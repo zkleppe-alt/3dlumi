@@ -154,3 +154,6 @@ if '--png' in sys.argv:
             t=T(x,y); c=COL[bio(x,y)]
             im[y,x]=(52,120,190) if t in (3,21) else (110,180,205) if t==20 else (190,160,110) if t in (2,12) else (170,165,160) if t in (5,6,9) else tuple(int(q*0.62) for q in c) if t in (1,7) else (120,110,100) if t==33 else c
     Image.fromarray(im).resize((W*3,H*3),Image.NEAREST).save(sys.argv[sys.argv.index('--png')+1])
+
+# V295: doors turned to their paths, footpaths laid to them
+import subprocess as _sp; _sp.check_call([sys.executable,os.path.join(ROOT,"tools","doorpaths.py")])

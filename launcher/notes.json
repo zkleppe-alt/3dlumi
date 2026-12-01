@@ -1,5 +1,15 @@
 [
  {
+  "v": "V295",
+  "date": "2026-12-01",
+  "title": "Every door on its path",
+  "notes": [
+   "Every house, shop and inn in the realm now has its front door on the side nearest its village's lanes, so doors look onto the path instead of onto a hedge or a back garden.",
+   "Houses set back from the main lanes now have a little footpath of their own running from the lane to the front door.",
+   "The maps show the new footpaths too."
+  ]
+ },
+ {
   "v": "V294",
   "date": "2026-12-01",
   "title": "Shops and inns you can spot",

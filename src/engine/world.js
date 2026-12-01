@@ -1533,17 +1533,9 @@ function buildWorld(WD,opt){
   // the heart of its town (north, east or west instead) wherever the ground on that side is open and joined to its old doorstep,
   // so a village's doors look in on its square. The footprint, and so the walk, is the game's own; only the face turns.
   const FACE={};
-  if(!opt.land) WD.buildings.forEach(b=>{ if(b.deck!==undefined||b.cave||b.inca) return; if(b.id==='sg_keep'||b.id==='sg_cathedral'||b.id==='home_house'||b.id==='home_barn') return;
-    const bx=b.x+b.w/2, by=b.y+b.h/2; let best=null, bd=1e9; (WD.towns||[]).forEach(([n,tx,ty])=>{ const d=Math.hypot(tx+0.5-bx,ty+0.5-by); if(d<bd){ bd=d; best=[tx+0.5,ty+0.5]; } });
-    if(!best||bd>26||bd<2.5) return; const vx=best[0]-bx, vy=best[1]-by;
-    const dirs=[['S',0,1],['N',0,-1],['E',1,0],['W',-1,0]].map(([d,a,c])=>[d,a,c,(a*vx+c*vy)/Math.hypot(vx,vy)]).sort((p,q)=>q[3]-p[3]);
-    for(const [d,,,dot] of dirs){ if(d==='S') return; if(dot<0.35) return;
-      const tx=d==='N'?Math.floor(bx):d==='E'?b.x+b.w:b.x-1, ty=d==='N'?b.y-1:Math.floor(by);
-      if(!WK(tx,ty)||bAt.has(ty*W+tx)||dAt.has(ty*W+tx)||Math.abs(E(tx,ty)-E(b.door.x,b.door.y))>0) continue;
-      // joined to the old doorstep, by a short walk?
-      const s0=[b.door.x,b.door.y+1], seen=new Set([s0[0]+','+s0[1]]), q=[s0]; let ok=false;
-      for(let i=0;i<q.length&&i<900&&!ok;i++){ const [x,y]=q[i]; for(const [a,c] of [[1,0],[-1,0],[0,1],[0,-1]]){ const X=x+a,Y=y+c,kk=X+','+Y; if(seen.has(kk)||Math.abs(X-s0[0])>18||Math.abs(Y-s0[1])>18) continue; if(!lv.canMove(x+0.5,y+0.5,X+0.5,Y+0.5)) continue; if(X===tx&&Y===ty){ ok=true; break; } seen.add(kk); q.push([X,Y]); } }
-      if(ok){ FACE[b.id]={dir:d,tx,ty}; return; } } });
+  // V295: which way each door faces is now decided in the data (tools/doorpaths.py: the side with the shortest way to a lane,
+  // and a footpath laid from it), so a house's door always looks onto its path. b.face = {dir:'N'|'E'|'W', tx, ty}; none = south.
+  if(!opt.land) WD.buildings.forEach(b=>{ if(b.face&&b.deck===undefined&&!b.cave&&!b.inca) FACE[b.id]={dir:b.face.dir,tx:b.face.tx,ty:b.face.ty}; });
   lv.facing=FACE;
   const hingeOf={}; WD.buildings.forEach(b=>hingeOf[b.id]=[]); lv._hingeOf=hingeOf; lv._buildings=WD.buildings;
   const SMOKES=[], SMK=new Set(); if(typeof LOOK2!=='undefined'&&LOOK2&&typeof LIFE!=='undefined') LIFE.attach(lv,scene,SMOKES);   // V111: chimney smoke, birds, butterflies, fireflies, windows lit at night
