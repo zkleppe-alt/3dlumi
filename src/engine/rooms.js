@@ -180,21 +180,33 @@ function homePlan(spec){ const G0=spec.grid; if(!G0||spec.theme!=='home'||spec.p
   const W=14, H=9, flip=hsh(id.length*7,id.charCodeAt(0)||1)<0.5, G=[]; for(let y=0;y<H;y++){ const r=[]; for(let x=0;x<W;x++) r.push(x===0||y===0||x===W-1||y===H-1?5:12); G.push(r); }
   const X=x=>flip?W-1-x:x, set=(x,y,t)=>{ G[y][X(x)]=t; };
   for(let y=1;y<H-1;y++) set(8,y,5); set(8,5,12);                                   // the partition and its doorway
-  set(3,0,45); set(1,0,51); set(6,0,51); set(11,0,51);                               // hearth, windows
+  set(3,0,45); set(6,0,51); set(11,0,51);                                           // hearth, windows (none over the shelf by the corner)
   set(3,8,9); set(4,8,9);                                                            // the front door
   [[2,1],[3,1],[4,1],[2,2],[3,2],[4,2]].forEach(([x,y])=>set(x,y,13));                 // a hearth rug
   set(4,4,40); set(3,4,41); set(5,4,41); set(4,5,41);                                // the table and its chairs
   set(7,1,47); set(1,1,44); set(1,6,48); set(7,6,49); set(1,4,50);
-  const beds=[[9,1],[11,1],[9,5],[11,5]].slice(0,n);                                  // beds along the chamber's walls
-  beds.forEach(([x,y])=>{ set(x,y,42); set(x,y+1,43); if(y===1) set(x,3,66); else set(x,4,66); });
-  set(12,1,50); for(let y=1;y<=6;y++) if(G[y][X(10)]===12) set(10,y,13); if(n<4) set(12,6,49);   // a runner between the beds
+  const beds=[[9,1],[11,1],[11,5],[12,5]].slice(0,n);                                 // beds along the chamber's walls, the way in from the doorway (9,5) kept clear (V299)
+  beds.forEach(([x,y],i)=>{ set(x,y,42); set(x,y+1,43); if(y===1) set(x,3,66); else if(i===2) set(x,4,66); });
+  set(12,1,50); for(let y=1;y<=6;y++) if(G[y][X(10)]===12) set(10,y,13); if(n<4) set(12,7,49);   // a runner between the beds
   const npcs=(spec.npcs||[]).map((q,i)=>Object.assign({},q,{x:X(5+(i%2)),y:6-(i>1?1:0)}));
   return Object.assign({},spec,{grid:G,npcs,planned:true}); }
 function gridRoom(spec){ if(typeof HOMESTEAD!=='undefined') spec=HOMESTEAD.pre(spec); spec=homePlan(spec);   // the farmhouse, furnished for real; the village homes laid out as houses
-  const G=spec.grid, lv=roomShell(spec,G), {W,H,room,pal}=lv, at=(x,y)=>G[y]&&G[y][x];
+  const V2=typeof TAVERN!=='undefined'&&TAVERN.home&&TAVERN.home(spec);   /* V299: the homes rebuilt in the painted style, each village its own look */
+  const G=spec.grid, lv=V2?TAVERN.shell(spec,G):roomShell(spec,G), {W,H,room,pal}=lv, at=(x,y)=>G[y]&&G[y][x];
+  const tp=Object.assign({},pal,{accent:spec.blanket||pal.accent});
+  const tabs=[]; for(let y=0;y<H;y++) for(let x=0;x<W;x++) if(G[y][x]===40) tabs.push({x:x+0.5,z:y+0.5});
+  const v2=(t,x,y)=>{ if(!V2) return false; const cx=x+0.5, cz=y+0.5, O=TAVERN.O, WL=TAVERN.WALL, o=(e)=>Object.assign({x,y,w:1,h:1,cx,cz,pal:tp,lv,tables:tabs,spec},e||{}), wallN=at(x,y-1)===5||y===0;
+    switch(t){ case 40: O.table(room,o()); return true; case 41: O.chair(room,o()); return true;
+      case 42: { const two=at(x,y+1)===43; O.bed(room,o({h:two?2:1,cz:y+(two?1:0.5)})); return true; }
+      case 44: if(!wallN) return false; WL.goods(room,o({z:y+0.2})); return true;
+      case 45: if(y!==0) return false; WL.hearth(room,o({z:y+1.0})); return true;
+      case 48: O.barrel(room,o()); return true; case 49: O.plant(room,o()); return true; case 66: O.chest(room,o()); return true;
+      case 51: if(y!==0) return false; WL.window(room,o({z:1.0})); return true; }
+    return false; };
   for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const t=G[y][x], cx=x+0.5, cz=y+0.5;
+    if(v2(t,x,y)) continue;
     switch(t){
-      case 13: { const K_=m=>{ m.userData.keepScale=true; return m; }; K_(B(1.0,0.015,1.0,pal.cloth,cx,0,cz,room)); if(at(x,y-1)!==13) K_(B(1.0,0.018,0.06,pal.trim,cx,0,y+0.04,room)); if(at(x,y+1)!==13) K_(B(1.0,0.018,0.06,pal.trim,cx,0,y+0.96,room)); if(at(x-1,y)!==13) K_(B(0.06,0.018,1.0,pal.trim,x+0.04,0,cz,room)); if(at(x+1,y)!==13) K_(B(0.06,0.018,1.0,pal.trim,x+0.96,0,cz,room)); break; }   /* V287: one rug, not tiles: full size, edged all round */
+      case 13: { const K_=m=>{ m.userData.keepScale=true; return m; }; const rc=V2?new THREE.Color(pal.cloth).lerp(new THREE.Color(0x8a6a4a),0.45).getHex():pal.cloth, rt=V2?new THREE.Color(pal.trim).lerp(new THREE.Color(0x8a6a4a),0.55).getHex():pal.trim; K_(B(1.0,0.015,1.0,rc,cx,0,cz,room)); if(at(x,y-1)!==13) K_(B(1.0,0.018,0.06,rt,cx,0,y+0.04,room)); if(at(x,y+1)!==13) K_(B(1.0,0.018,0.06,rt,cx,0,y+0.96,room)); if(at(x-1,y)!==13) K_(B(0.06,0.018,1.0,rt,x+0.04,0,cz,room)); if(at(x+1,y)!==13) K_(B(0.06,0.018,1.0,rt,x+0.96,0,cz,room)); break; }   /* V287: one rug, not tiles: full size, edged all round */
       case 40: PROP.table(room,cx,cz,1,1,pal); break;
       case 41: { const tt=[[1,0],[-1,0],[0,1],[0,-1]].find(([a,b])=>at(x+a,y+b)===40)||[0,-1]; PROP.chair(room,cx,cz,Math.atan2(tt[0],tt[1]),pal); break; }
       case 42: PROP.bed(room,cx,y+(at(x,y+1)===43?1:0.5),at(x,y+1)===43?1.9:0.95,pal,spec.blanket); break;
@@ -241,9 +253,22 @@ function gridRoom(spec){ if(typeof HOMESTEAD!=='undefined') spec=HOMESTEAD.pre(s
     const night=[]; res.forEach((v,i)=>{ const out=(v.key||'').split(':').pop(), sp=spotsIn[i%spotsIn.length]; const own=(typeof DIALOGUE!=='undefined'&&DIALOGUE.lines(v.key))||null; const f=addPerson(lv,lv.room,out,sp[0],sp[1],0,v.who,(own&&own.lines)||v.lines||['God keep you, knight.'],{rest:0}); f.atHomeIn=true;
       f.key=v.key; f.town=v.town; if(v.away) f.away=v.away; f.idle=v.idle||'clasped'; f.lookAbout=0.4; f.breathe=true; f.rest=faceTo(f.x,f.z,W/2,H-1); night.push(f); });
     night.forEach(f=>{ f.sleeper=true; f.nightOnly=true; f.g.visible=false; f.mute=true; f.ghost=true; }); } }   /* V288: SLEEP brings them in for the evening and puts them to bed */
+  if(V2) TAVERN.after(lv,spec);
+  unbox(lv);   /* V299: nobody stands where the door can't reach */
   if(/^in:home_(house|barn):/.test(spec.id||'')){ if(typeof HOMEHOLD!=='undefined') HOMEHOLD.attach(lv,spec,lv._items||[]); }   /* V289: the Homestead keeps its own hours (homehold.js) */
   else if(typeof SLEEP!=='undefined') SLEEP.room(lv,spec,lv._items||[]);
   return lv; }
+// V299: anyone standing where you can't walk to from the door (behind a counter's end, boxed in by a dresser and a bed) steps out
+//  to the nearest floor you can reach. Not those meant to be out of reach: a keeper behind his counter (f.reach) still answers.
+function unbox(lv){ try{ if(!lv.canMove||!lv.W) return; const W=lv.W, H=lv.H, seen=new Uint8Array(W*H), q=[];
+    let sp=lv.spawn; if(typeof sp==='function'){ try{ sp=sp(lv); }catch(e){ sp=null; } } const starts=[]; if(sp) starts.push([Math.floor(sp.x),Math.floor(sp.z)]); if(lv.upAt) starts.push([Math.floor(lv.upAt.x),Math.floor(lv.upAt.z)]); if(lv.downAt) starts.push([Math.floor(lv.downAt.x),Math.floor(lv.downAt.z)]);
+    starts.forEach(([x0,z0])=>{ let b=null,bd=9; for(let dz=-2;dz<=2;dz++) for(let dx=-2;dx<=2;dx++){ const x=x0+dx, z=z0+dz; if(x>=0&&z>=0&&x<W&&z<H&&lv.canMove(x+0.5,z+0.5,x+0.5,z+0.5)&&Math.hypot(dx,dz)<bd){ bd=Math.hypot(dx,dz); b=[x,z]; } } if(b&&!seen[b[1]*W+b[0]]){ seen[b[1]*W+b[0]]=1; q.push(b[0],b[1]); } }); if(!q.length) return;
+    for(let h=0;h<q.length;h+=2){ const x=q[h], z=q[h+1]; for(const [a,c] of [[1,0],[-1,0],[0,1],[0,-1]]){ const X=x+a, Z=z+c; if(X<0||Z<0||X>=W||Z>=H||seen[Z*W+X]) continue; if(!lv.canMove(x+0.5,z+0.5,X+0.5,Z+0.5)) continue; seen[Z*W+X]=1; q.push(X,Z); } }
+    const ok=(x,z)=>{ const X=Math.floor(x), Z=Math.floor(z); for(let dz=-1;dz<=1;dz++) for(let dx=-1;dx<=1;dx++){ const a=X+dx, b=Z+dz; if(a>=0&&b>=0&&a<W&&b<H&&seen[b*W+a]&&Math.hypot(a+0.5-x,b+0.5-z)<1.25) return true; } return false; };
+    lv.folk.forEach(f=>{ if(f.reach||f.lie||f.sit||!f.g) return; if(ok(f.x,f.z)&&lv.canMove(f.x,f.z,f.x,f.z)) return; let best=null, bd=1e9; for(let i=0;i<q.length;i+=2){ const cx=q[i]+0.5, cz=q[i+1]+0.5, d=Math.hypot(cx-f.x,cz-f.z); if(d<bd){ bd=d; best=[cx,cz]; } }
+      if(best){ f.x=best[0]; f.z=best[1]; f.g.position.x=f.x; f.g.position.z=f.z; } });
+    // and the windows and other things to look at, where the floor before them can't be reached
+    (lv.spots||[]).forEach(sp2=>{ if(!/^Look/.test(sp2.label||'')||ok(sp2.x,sp2.z)) return; let best=null, bd=3.2; for(let i=0;i<q.length;i+=2){ const cx=q[i]+0.5, cz=q[i+1]+0.5, d=Math.hypot(cx-sp2.x,cz-sp2.z); if(d<bd){ bd=d; best=[cx,cz]; } } if(best){ sp2.x=best[0]; sp2.z=best[1]; sp2.r=Math.max(sp2.r||1,0.9); } }); }catch(e){ console.warn('[unbox]',e); } }
 // a stair's landing must be floor you can stand on: the nearest open cell to the stair, in front of it if it can be
 function landings(lv){ ['upAt','downAt'].forEach(k=>{ const p=lv[k]; if(!p||lv.canMove(p.x,p.z,p.x,p.z)) return; const sx=Math.floor(p.x), sy=Math.floor(p.z-1.6); let best=null, bd=99;
   for(let y=sy-2;y<=sy+3;y++) for(let x=sx-2;x<=sx+2;x++){ const cx=x+0.5, cz=y+0.5; if(!lv.canMove(cx,cz,cx,cz)) continue; const d=Math.hypot(x-sx,(y-sy-1)*0.8); if(d<bd&&(x!==sx||y!==sy)){ bd=d; best={x:cx,z:cz}; } }
@@ -276,7 +301,7 @@ function objectRoom(spec){ if(typeof ROOMSTYLE_EXTRA!=='undefined') spec=ROOMSTY
       if(m==='chair'){ let best=null,bd=9; tables.forEach(t=>{ const d=Math.hypot(t.x-cx,t.z-cz); if(d<bd){bd=d;best=t;} }); face=best?faceTo(cx,cz,best.x,best.z):0; } if(m==='armchair') face=Math.PI;
       items.push({k:m,x:cx,z:cz,face,w,h}); });
     (R.wall||[]).forEach(([k,x,w])=>{ w=w||1; if(k==='window') for(let i=0;i<w;i++) items.push({k:'window',x:x+i+0.5,z:1.0}); else if(k==='hearth') items.push({k:'hearth',x:x+w/2,z:0.75}); else if(k==='clock') items.push({k:'clock',x:x+w/2,z:1.05}); else if(k==='goods') items.push({k:'goods',x:x+w/2,z:1.2}); });
-    try{ ROOMLIFE(lv,spec,items); }catch(e){ console.warn('roomlife',e); } if(V2) TAVERN.after(lv,spec); if(typeof SLEEP!=='undefined'&&(spec.theme==='shop'||(spec.theme==='inn'&&!spec.floor))) SLEEP.room(lv,spec,items); }
+    try{ ROOMLIFE(lv,spec,items); }catch(e){ console.warn('roomlife',e); } if(V2) TAVERN.after(lv,spec); unbox(lv); if(typeof SLEEP!=='undefined'&&(spec.theme==='shop'||(spec.theme==='inn'&&!spec.floor))) SLEEP.room(lv,spec,items); }
   return lv; }
 const OBJECTS={
   counter:(p,o)=>PROP.counter(p,o.cx,o.cz,o.w,o.pal), bar:(p,o)=>PROP.counter(p,o.cx,o.cz,o.w,o.pal,0x6b4426),

@@ -1,5 +1,16 @@
 [
  {
+  "v": "V299",
+  "date": "2026-12-01",
+  "title": "Homes in the painted style",
+  "notes": [
+   "Every village home is rebuilt like the shops and inns, in its own village's look: timbered plaster in Hearthvale, stone in Ironhold and Stormgate, whitewash in Saltmere, logs in Thornwood, adobe and tile in Dusthaven, and so on. Each has a stone hearth with a real fire, trestle tables and ladder-back chairs, box beds with patchwork quilts, chests, barrels, plants, leaded windows and herbs hung from the beams.",
+   "Rugs are softer colours that suit the rooms.",
+   "Fixed: in houses with four beds, one bed stood in the bedroom's doorway. The beds now leave the way in clear.",
+   "Fixed: people who stood where you couldn't reach them (behind furniture, or outside the room's walls, like Hannah of the Warm Hearth and Widow Esther) now step out onto open floor, and windows you couldn't get to now open onto floor you can stand on."
+  ]
+ },
+ {
   "v": "V298",
   "date": "2026-12-01",
   "title": "Benches and wares at the folk's size, out of the doorways",

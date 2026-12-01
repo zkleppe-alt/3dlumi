@@ -19,7 +19,7 @@ const TAVERN=(()=>{
     ironhold:   {wall:[0xb4aea6,'field'],wallD:0x8a847c,frame:0x4a3a30,oak:0xb89878,oakD:0x7a6050,floor:[0xa8a49c,'flags'],stone:0xc8c0b4,timber:false,hang:'iron'},
     saltmere:   {wall:[0xfaf6f0,'plaster'],wallD:0xd8e0e4,frame:0x4a6a8a,oak:0xe0d4c0,oakD:0xa8a090,floor:[0xe8e2d8,'planks'],stone:0xf0ece4,timber:true,hang:'nets'},
     thornwood:  {wall:[0xd8a870,'oak'],wallD:0xa07a50,frame:0x5a4028,oak:0xd8b080,oakD:0x9a7448,floor:[0xc8a478,'planks'],stone:0xd8d0b8,timber:true,hang:'pine'},
-    dusthaven:  {wall:[0xf0c890,'plaster'],wallD:0xd8a870,frame:0xa07848,oak:0xe8c8a0,oakD:0xb89068,floor:[0xd8c4ac,'tiles'],stone:0xf8e0c0,timber:false,hang:'chili'},
+    dusthaven:  {wall:[0xf0c890,'plaster'],wallD:0xd8a870,frame:0xa07848,oak:0xe8c8a0,oakD:0xb89068,floor:[0xc0ae9c,'tiles'],stone:0xf8e0c0,timber:false,hang:'chili'},
     crystalpeak:{wall:[0xe0e4ec,'ashlar'],wallD:0xa8b0bc,frame:0x6a5444,oak:0xe0c8a8,oakD:0xa88a6a,floor:[0xe8dcc8,'planks'],stone:0xf0f4f8,timber:true,hang:'pine'},
     ashfield:   {wall:[0xf4ead8,'plaster'],wallD:0xd8ccb4,frame:0xc8a070,oak:0xf0d8b0,oakD:0xc8a678,floor:[0xf8ecd8,'planks'],stone:0xc8c0b8,timber:true,hang:'herbs'},
     stormgate:  {wall:[0xfff0d0,'ashlar'],wallD:0xc8b48c,frame:0x5a3a28,oak:0xd8b088,oakD:0x8a6448,floor:[0xf0e8d8,'flags'],stone:0xf8ecd0,timber:false,hang:'banners'},
@@ -39,7 +39,7 @@ const TAVERN=(()=>{
   function shell(spec,G0){ const lv=roomShell(spec,G0), R=lv.room, W=lv.W, H=lv.H, WH=WALL_H, pal=lv.pal;
     R.children.slice().forEach(c=>R.remove(c));   // the old shell's look goes; its doors, stairs, clamps and camera rules stay
     const S=new THREE.Group(); S.userData.keepScale=true; R.add(S);
-    const isWall=(x,y)=>{ const t=G0[y]&&G0[y][x]; return t===5; }, wall=MAT.plaster(), frame=MAT.frame(), stone=MAT.stone();
+    const isWall=(x,y)=>{ const t=G0[y]&&G0[y][x]; return t===5||((y===0||y===H-1||x===0||x===W-1)&&(t===45||t===51||t===54)); }   /* V299: a home's hearth and windows stand in its outer wall */, wall=MAT.plaster(), frame=MAT.frame(), stone=MAT.stone();
     // floor: one run of boards over the room
     { const f=box(W-1.6,0.1,H-1.6,MAT.floor(),W/2,-0.1,H/2,S,1.7); f.castShadow=false; }
     // walls: runs of wall cells as single blocks (perimeter and partitions)
@@ -49,6 +49,7 @@ const TAVERN=(()=>{
     runs.forEach(([x,y,w,h])=>{ const b=box(w,WH,h,wall,x+w/2,0,y+h/2,S,1.6); b.castShadow=false; });
     // the inner faces: a fieldstone plinth, a sill rail on it, posts, a wall-plate, and braces in the bays the walls leave bare
     const busy=new Set(); ((spec.room&&spec.room.wall)||[]).forEach(([k,x,w])=>{ for(let i=-1;i<=(w||1);i++) busy.add(x+i); });
+    for(let x=0;x<W;x++){ const t=G0[0]&&G0[0][x]; if(t===45||t===51||t===54) for(let i=-1;i<=1;i++) busy.add(x+i); }
     const faces=[]; for(let x=1;x<W-1;x++){ if(isWall(x,0)&&!isWall(x,1)) faces.push([x+0.5,1.0,0,'n',x]); if(isWall(x,H-1)&&!isWall(x,H-2)&&G0[H-1][x]!==9) faces.push([x+0.5,H-1,Math.PI,'s',x]); }
     for(let y=1;y<H-1;y++){ if(isWall(0,y)&&!isWall(1,y)) faces.push([1.0,y+0.5,Math.PI/2,'w',y]); if(isWall(W-1,y)&&!isWall(W-2,y)) faces.push([W-1,y+0.5,-Math.PI/2,'e',y]); }
     for(let y=1;y<H-1;y++) for(let x=1;x<W-1;x++) if(isWall(x,y)){ const fl=(i,j)=>!isWall(i,j)&&G0[j]&&G0[j][i]!==undefined;
@@ -142,19 +143,19 @@ const TAVERN=(()=>{
         else { if(i%2) for(let c=0;c<3;c++) Cy(0.02,0.02,0.22,6,MAT.cream(),x-0.05+c*0.05,y+0.05,0.05,g); else { const r=new THREE.Mesh(new THREE.TorusGeometry(0.08,0.03,6,12),M(0xb89a6a)); r.position.set(x,y+0.14,0.02); g.add(r); } } } });
     return g; }
   function sackOn(g,x,y){ const b=new THREE.Mesh(new THREE.SphereGeometry(0.1,8,6),MAT.burlap()); b.scale.set(1,1.3,0.9); b.position.set(x,y+0.15,0.02); g.add(b); }
-  function wallShelf(p,o){ const g=G(p,o.cx,1.2,0,true), L=o.w-0.2; [0.9,1.35,1.8].forEach((y,j)=>{ box(L,0.05,0.28,MAT.oak(),0,y,0,g,1); for(let i=0;i<Math.floor(L/0.28);i++){ const x=-L/2+0.2+i*0.28;
+  function wallShelf(p,o){ const g=G(p,o.cx,o.z!==undefined?o.z:1.2,0,true), L=o.w-0.2; [0.9,1.35,1.8].forEach((y,j)=>{ box(L,0.05,0.28,MAT.oak(),0,y,0,g,1); for(let i=0;i<Math.floor(L/0.28);i++){ const x=-L/2+0.2+i*0.28;
       if(j===0) Cy(0.06,0.07,0.16,10,M([0xc89060,0x6a8ab8,0xe8dcc8,0x8a5a3a][i%4]),x,y+0.05,0,g); else if(j===1) Cy(0.05,0.05,0.2+(i%2)*0.08,8,M([0x3a6a3a,0x6a2a2a,0x2a4a6a,0x8a6a2a][i%4]),x,y+0.05,0,g); else { const pl=Cy(0.11,0.11,0.02,14,MAT.pewter(),x,y+0.14,-0.05,g); pl.rotation.x=1.2; } } });
     [-L/2+0.1,L/2-0.1].forEach(x=>beam(0.05,0.3,0.05,MAT.iron(),x,0.75,0.05,g,1)); return g; }
   // ── wall pieces (at the room's own size, against the north wall) ──
   // one glass and one sunbeam material to a room, following the day: honey-bright by day, deep blue at night, the beam gone
   function dayGlass(lv){ if(lv._glass) return lv._glass; const gl=new THREE.MeshBasicMaterial({map:T.lead()}), sh=ROOM_SHAFT.clone(), day=new THREE.Color(0xffffff), nite=new THREE.Color(0x2a3456);
     lv.anim.push(()=>{ const st=typeof ROOM_DAY!=='undefined'?ROOM_DAY():{night:0}; gl.color.copy(day).lerp(nite,st.night); sh.opacity=ROOM_SHAFT.opacity*(1-st.night); }); return lv._glass={gl,sh}; }
-  function window2(p,o){ const GL=dayGlass(o.lv); for(let i=0;i<o.w;i++){ const x=o.x+i+0.5, g=G(p,x,1.0,0,false), w=0.78;
+  function window2(p,o){ const GL=dayGlass(o.lv); for(let i=0;i<o.w;i++){ const x=o.x+i+0.5, g=G(p,x,o.z!==undefined?o.z:1.0,0,false), w=0.78;
       box(w+0.12,0.08,0.24,MAT.oak(),0,1.02,0.08,g,1); box(w,1.0,0.03,GL.gl,0,1.1,-0.02,g); beam(w+0.2,0.12,0.12,MAT.frame(),0,2.1,0.06,g,1);
       [-1,1].forEach(s=>{ box(0.08,1.1,0.2,MAT.plasterD(),s*(w/2+0.04),1.04,0.08,g,1.6); const sh=box(0.36,0.92,0.04,MAT.oakD(),s*(w/2+0.24),1.12,0.12,g,0.8); sh.rotation.y=-s*0.5; });
       Cy(0.07,0.05,0.1,8,MAT.clay(),0.22,1.1,0.1,g); for(let k=0;k<4;k++) Sp(0.05,MAT.leaf(),0.22+(k-1.5)*0.03,1.22,0.1,g,6,4);
       const sh=new THREE.Mesh(new THREE.BoxGeometry(w*0.85,0.9,3.2),GL.sh); sh.position.set(0,1.0,1.5); sh.rotation.x=0.45; sh.renderOrder=3; g.add(sh); } }
-  function hearth2(p,o){ const g=G(p,o.cx,1.0,0,false), w=o.w+0.6, st=MAT.stone(), an=o.lv.anim;
+  function hearth2(p,o){ const g=G(p,o.cx,o.z!==undefined?o.z:1.0,0,false), w=o.w+0.6, st=MAT.stone(), an=o.lv.anim;
     box(w+0.3,WALL_H,0.62,st,0,0,0.25,g,0.9); box(w*0.66,0.95,0.06,MAT.soot(),0,0.08,0.57,g); box(w*0.7,0.08,0.4,MAT.stoneD(),0,0,0.72,g,0.9);   // the breast, the dark mouth, the hearthstone
     beam(w+0.5,0.18,0.24,MAT.frame(),0,1.1,0.62,g,1.2); box(w+0.6,0.05,0.3,MAT.oakD(),0,1.28,0.62,g,1);   // the mantel beam and shelf
     // on the mantel: candlesticks, pewter plates, a jug, a sprig of dried herbs
@@ -210,7 +211,7 @@ const TAVERN=(()=>{
       else if(hang==='lanterns'&&i%2===0){ Cy(0.06,0.06,0.14,6,M(0x2a2624),0,-0.45,0,g); Sp(0.045,glow(0x9ae0c8),0,-0.42,0,g,6,4); }
       else { for(let k=0;k<5;k++){ const s=Sp(0.05,i%3?MAT.leafD():M(0xe8e0c8),(k-2)*0.025,-0.3-Math.abs(k-2)*0.03,0,g,6,4); s.scale.y=1.8; } } }
     // on the tables: mugs, a candle in a holder, bread on a board
-    (spec.room.objs||[]).filter(o=>o[0]==='table'||o[0]==='btable').forEach(([k,x,y,w,h],j)=>{ w=w||1; h=h||1; const cx=x+w/2, cz=y+h/2, top=0.69*K();
+    ((spec.room&&spec.room.objs)||[]).filter(o=>o[0]==='table'||o[0]==='btable').forEach(([k,x,y,w,h],j)=>{ w=w||1; h=h||1; const cx=x+w/2, cz=y+h/2, top=0.69*K();
       const g=new THREE.Group(); g.position.set(cx,top,cz); deco.add(g); g.scale.setScalar(K());
       Cy(0.04,0.06,0.05,8,MAT.brass(),0,0,0,g); Cy(0.025,0.025,0.12,6,MAT.cream(),0,0.05,0,g); flame(cx,top+0.19*K()+0.02,cz,R,an,0.45);
       if(spec.theme==='inn'){ [[-0.35,0.12],[0.4,-0.1],[0.1,0.18]].slice(0,1+(j%3)).forEach(([a,b])=>Cy(0.055,0.05,0.13,10,j%2?MAT.pewter():MAT.clay(),a*(w>h?1:0.4),0,b*(w>h?0.4:1),g)); }
@@ -218,10 +219,10 @@ const TAVERN=(()=>{
     // the store: a barrel of apples by the counter, brooms, baskets
     if(spec.theme==='shop'){ const P=[[lv.W-3.5,lv.H-2.5],[2.5,lv.H-3.5]]; const sp=typeof lv.spawn==='function'?null:lv.spawn; P.forEach(([x,z],i)=>{ if(lv.canMove(x,z,x,z)&&!(sp&&Math.hypot(sp.x-x,sp.z-z)<3)) barrel(R,{cx:x,cz:z},'apples'); }); }
     // inn life: the patrons sit at the tables with their drink; a girl carries ale between them
-    if(spec.theme==='inn'&&!spec.floor){ const chairs=(spec.room.objs||[]).filter(o=>o[0]==='chair').map(([k,x,y])=>({x:x+0.5,z:y+0.5})), tabs=(spec.room.objs||[]).filter(o=>o[0]==='table'||o[0]==='btable').map(([k,x,y,w,h])=>({x:x+(w||1)/2,z:y+(h||1)/2}));
+    if(spec.theme==='inn'&&!spec.floor){ const chairs=((spec.room&&spec.room.objs)||[]).filter(o=>o[0]==='chair').map(([k,x,y])=>({x:x+0.5,z:y+0.5})), tabs=((spec.room&&spec.room.objs)||[]).filter(o=>o[0]==='table'||o[0]==='btable').map(([k,x,y,w,h])=>({x:x+(w||1)/2,z:y+(h||1)/2}));
       const used=new Set(); lv.folk.filter(f=>/Patron|Stranger|Traveller|Pilgrim/i.test(f.who||'')).forEach(f=>{ let best=-1,bd=9; chairs.forEach((c,i)=>{ if(used.has(i)) return; const d=Math.hypot(c.x-f.x,c.z-f.z); if(d<bd){ bd=d; best=i; } }); if(best<0) return; used.add(best); const c=chairs[best];
         let t=null,td=9; tabs.forEach(q=>{ const d=Math.hypot(q.x-c.x,q.z-c.z); if(d<td){ td=d; t=q; } }); f.x=c.x; f.z=c.z; f.rest=t?faceTo(c.x,c.z,t.x,t.z):0; f.g.position.set(f.x,0.02,f.z); f.g.rotation.y=f.rest; f.sit=true; f.still=true; f.near=30; f.lookAbout=0.5; f.breathe=true; });
-      if(tabs.length&&typeof addPerson==='function'){ const bar=(spec.room.objs||[]).find(o=>o[0]==='bar'); const home={x:bar?bar[1]+bar[3]/2:W/2,z:bar?bar[2]+1.6:3};
+      if(tabs.length&&typeof addPerson==='function'){ const bar=((spec.room&&spec.room.objs)||[]).find(o=>o[0]==='bar'); const home={x:bar?bar[1]+bar[3]/2:W/2,z:bar?bar[2]+1.6:3};
         const sg=addPerson(lv,R,'vill',home.x,home.z,0,'Serving Girl',['Ale, cider, or the stew? The stew\'s lamb tonight — Mother\'s own.','Mind the step by the hearth, sir. Everyone trips on it once.','Busy night! Half the town\'s come in out of the cold.'],{outfit:'peasantF',rest:Math.PI});
         sg.still=true; sg.near=30; sg.breathe=true; sg.lookAbout=0.4; sg.idle='clasped'; const tray=new THREE.Group(); sg.g.add(tray); tray.position.set(0.22,0.95,0.18); box(0.3,0.02,0.22,MAT.oakD(),0,0,0,tray,0.6); Cy(0.04,0.035,0.09,8,MAT.pewter(),-0.06,0.02,0,tray); Cy(0.04,0.035,0.09,8,MAT.clay(),0.07,0.02,0.03,tray);
         // a walk between the bar and the tables, along open floor (a little grid search), a pause at each
@@ -236,5 +237,7 @@ const TAVERN=(()=>{
           wait-=dt; if(wait>0) return; si=(si+1+Math.floor((t*3)%2))%stops.length; dest=stops[si]; path=route({x:sg.x,z:sg.z},dest); }); } }
     // a notice board by the door with the village's news
     mergeByMat(deco); }catch(e){ console.warn('[tavern]',e); } }
-  return {on,shell,O,WALL,after};
+  // V299: the village homes too (gridRoom): the same shell and furniture in the village's look
+  const home=spec=>{ const ok=!!(spec&&spec.theme==='home'&&typeof PKIT!=='undefined'&&!window.NO_TAVERN&&!/^in:home_(house|barn)|robby/i.test(spec.id||'')); if(ok) cur=styleOf(spec); return ok; };
+  return {on,home,shell,O,WALL,after};
 })();
