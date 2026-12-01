@@ -1,5 +1,15 @@
 [
  {
+  "v": "V303",
+  "date": "2026-12-01",
+  "title": "Village signs where the road comes in",
+  "notes": [
+   "Each village's name-board now stands at the roadside where you arrive, on each main road into the village (up to three per village). The old single board in the middle of the village has been taken up.",
+   "The boards are sized to suit the villagers and turned to face along the road; their words are the same as before (Hearthvale's 'Pop. small, faith large', and so on).",
+   "Stormgate, Hellgate, Crystalpeak and the Homestead keep their own signs at their gates and stairs."
+  ]
+ },
+ {
   "v": "V302",
   "date": "2026-12-01",
   "title": "Liveries come off cleanly",
