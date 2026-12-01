@@ -6,7 +6,7 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* V229: an installable web app — play offline, in its own window (sw.js); only where it is served over the web.
    V282: installed (its own window), it keeps the version you have until you choose to update, like the desktop launcher. */
-window.KLK_VER='V295';
+window.KLK_VER='V296';
 try{ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search))) addEventListener('load',async()=>{
   try{ const reg=await navigator.serviceWorker.register('sw.js'); const app=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
     if(!app) return; await navigator.serviceWorker.ready; const sw=navigator.serviceWorker.controller||reg.active; if(!sw) return; sw.postMessage({pin:true});
@@ -6457,6 +6457,16 @@ const PKIT=(()=>{
           x.fillStyle=`rgb(${c[0]},${c[1]},${c[2]})`; x.beginPath(); x.ellipse(px+sw/2,j*rh+rh/2,sw/2-2,rh/2-2,(r()-0.5)*0.3,0,6.3); x.fill();
           const g=x.createRadialGradient(px+sw*0.4,j*rh+rh*0.35,2,px+sw/2,j*rh+rh/2,sw/2); g.addColorStop(0,'rgba(255,245,225,0.18)'); g.addColorStop(1,'rgba(30,25,20,0.2)'); x.fillStyle=g; x.beginPath(); x.ellipse(px+sw/2,j*rh+rh/2,sw/2-2,rh/2-2,0,0,6.3); x.fill(); px+=sw; } }
       for(let k=0;k<600;k++){ x.fillStyle=r()<0.5?'rgba(40,35,30,0.12)':'rgba(255,250,235,0.08)'; x.fillRect(r()*w,r()*h,1+r()*2,1); } }),
+    // V296: dressed stone in courses (ashlar), and flagstones / square tiles for floors
+    ashlar:()=>canvasTex('ashlar',256,256,(x,w,h)=>{ const r=rnd(53); x.fillStyle='#a89c88'; x.fillRect(0,0,w,h); const rows=6, rh=h/rows;
+      for(let j=0;j<rows;j++){ let px=(j%2)*-40; while(px<w){ const sw=60+r()*40, v=0.82+r()*0.24, c=[200,190,172].map(q=>Math.min(255,q*v+(r()-0.5)*14)|0); x.fillStyle=`rgb(${c[0]},${c[1]},${c[2]})`; x.fillRect(px+2,j*rh+2,sw-4,rh-4);
+        x.fillStyle='rgba(255,250,235,0.14)'; x.fillRect(px+2,j*rh+2,sw-4,3); x.fillStyle='rgba(40,32,24,0.14)'; x.fillRect(px+2,j*rh+rh-5,sw-4,3); px+=sw; } }
+      for(let k=0;k<700;k++){ x.fillStyle=r()<0.5?'rgba(40,35,30,0.1)':'rgba(255,250,235,0.07)'; x.fillRect(r()*w,r()*h,1+r()*2,1); } }),
+    flags:()=>canvasTex('flags',256,256,(x,w,h)=>{ const r=rnd(61); x.fillStyle='#8a8070'; x.fillRect(0,0,w,h); const cells=[[0,0,128,96],[128,0,128,96],[0,96,96,80],[96,96,160,80],[0,176,140,80],[140,176,116,80]];
+      cells.forEach(([a,b,c,d])=>{ const v=0.84+r()*0.22, col=[196,188,170].map(q=>Math.min(255,q*v)|0); x.fillStyle=`rgb(${col[0]},${col[1]},${col[2]})`; x.fillRect(a+3,b+3,c-6,d-6); const g=x.createLinearGradient(a,b,a+c,b+d); g.addColorStop(0,'rgba(255,250,235,0.12)'); g.addColorStop(1,'rgba(30,25,20,0.12)'); x.fillStyle=g; x.fillRect(a+3,b+3,c-6,d-6); });
+      for(let k=0;k<500;k++){ x.fillStyle=r()<0.5?'rgba(40,35,30,0.1)':'rgba(255,250,235,0.07)'; x.fillRect(r()*w,r()*h,1+r()*2,1); } }),
+    tiles:()=>canvasTex('tiles',128,128,(x,w,h)=>{ const r=rnd(67); x.fillStyle='#e8dcc4'; x.fillRect(0,0,w,h); for(let j=0;j<4;j++) for(let i=0;i<4;i++){ const v=0.86+r()*0.2, c=[214,126,82].map(q=>Math.min(255,q*v)|0); x.fillStyle=`rgb(${c[0]},${c[1]},${c[2]})`; x.fillRect(i*32+2,j*32+2,28,28); }
+      for(let k=0;k<300;k++){ x.fillStyle='rgba(60,30,20,0.08)'; x.fillRect(r()*w,r()*h,1,1); } }),
     // small diamond leaded panes, honey-pale, self-lit
     lead:()=>canvasTex('lead',64,64,(x,w,h)=>{ const g=x.createLinearGradient(0,0,0,h); g.addColorStop(0,'#fff4d6'); g.addColorStop(1,'#f2dcae'); x.fillStyle=g; x.fillRect(0,0,w,h);
       x.strokeStyle='#4a3a2a'; x.lineWidth=2.5; x.beginPath(); for(let k=-2;k<=2;k++){ x.moveTo(k*w/2,0); x.lineTo(k*w/2+w,h); x.moveTo(k*w/2+w,0); x.lineTo(k*w/2,h); } x.stroke(); }),
@@ -6488,13 +6498,27 @@ const PKIT=(()=>{
 //  Everything else (where people stand, the counter's trade, the beds, the doors, the stairs) is as before.
 // ════════════════════════════════════════════════════════════════
 const TAVERN=(()=>{
-  const ON={'in:shop:0':'hearthvale','in:inn:0':'hearthvale','in:inn:1':'hearthvale'};
-  const on=spec=>!!(spec&&ON[spec.id]&&typeof PKIT!=='undefined'&&!window.NO_TAVERN);
+  // V296: every village's shops and inns, each in its own look. A style: walls (plaster, stone, logs, adobe or boards) and
+  // their tint, the frame timber (posts, braces and rails, or none for stone and adobe), the floor, the hearth stone, and
+  // what hangs from the beams.
+  const STY={
+    hearthvale: {wall:[0xf2e4cc,'plaster'],wallD:0xd8c8ac,frame:0x8a6a52,oak:0xe8c8a0,oakD:0xb08c6c,floor:[0xf2e6d6,'planks'],stone:0xfff4e8,timber:true,hang:'herbs'},
+    ironhold:   {wall:[0xb4aea6,'field'],wallD:0x8a847c,frame:0x4a3a30,oak:0xb89878,oakD:0x7a6050,floor:[0xa8a49c,'flags'],stone:0xc8c0b4,timber:false,hang:'iron'},
+    saltmere:   {wall:[0xfaf6f0,'plaster'],wallD:0xd8e0e4,frame:0x4a6a8a,oak:0xe0d4c0,oakD:0xa8a090,floor:[0xe8e2d8,'planks'],stone:0xf0ece4,timber:true,hang:'nets'},
+    thornwood:  {wall:[0xd8a870,'oak'],wallD:0xa07a50,frame:0x5a4028,oak:0xd8b080,oakD:0x9a7448,floor:[0xc8a478,'planks'],stone:0xd8d0b8,timber:true,hang:'pine'},
+    dusthaven:  {wall:[0xf0c890,'plaster'],wallD:0xd8a870,frame:0xa07848,oak:0xe8c8a0,oakD:0xb89068,floor:[0xd8c4ac,'tiles'],stone:0xf8e0c0,timber:false,hang:'chili'},
+    crystalpeak:{wall:[0xe0e4ec,'ashlar'],wallD:0xa8b0bc,frame:0x6a5444,oak:0xe0c8a8,oakD:0xa88a6a,floor:[0xe8dcc8,'planks'],stone:0xf0f4f8,timber:true,hang:'pine'},
+    ashfield:   {wall:[0xf4ead8,'plaster'],wallD:0xd8ccb4,frame:0xc8a070,oak:0xf0d8b0,oakD:0xc8a678,floor:[0xf8ecd8,'planks'],stone:0xc8c0b8,timber:true,hang:'herbs'},
+    stormgate:  {wall:[0xfff0d0,'ashlar'],wallD:0xc8b48c,frame:0x5a3a28,oak:0xd8b088,oakD:0x8a6448,floor:[0xf0e8d8,'flags'],stone:0xf8ecd0,timber:false,hang:'banners'},
+    shadowmere: {wall:[0x9aa6a0,'planks'],wallD:0x76827c,frame:0x2e3430,oak:0xa8a090,oakD:0x6a6a5e,floor:[0x8a8a80,'planks'],stone:0x9a9690,timber:true,hang:'lanterns'} };
+  let cur=STY.hearthvale;
+  const styleOf=spec=>STY[(typeof TOWN_KEYS!=='undefined'&&TOWN_KEYS[spec.town|0])||'hearthvale']||STY.hearthvale;
+  const on=spec=>{ const ok=!!(spec&&(spec.theme==='shop'||spec.theme==='inn')&&typeof PKIT!=='undefined'&&!window.NO_TAVERN); if(ok) cur=styleOf(spec); return ok; };
   const K=()=>(typeof PROP_IN!=='undefined'?PROP_IN:0.76);
   const T=PKIT.tex, M=PKIT.mat, box=PKIT.box, beam=PKIT.beam;
   // the village's materials
-  const MAT={ plaster:()=>M(0xf2e4cc,T.plaster()), plasterD:()=>M(0xd8c8ac,T.plaster()), frame:()=>M(0x8a6a52,T.oak()), oak:()=>M(0xe8c8a0,T.oak()), oakD:()=>M(0xb08c6c,T.oak()),
-    floor:()=>M(0xf2e6d6,T.planks()), stone:()=>M(0xfff4e8,T.field()), stoneD:()=>M(0xb8ac9c,T.field()), iron:()=>M(0x3a3634), pewter:()=>M(0xb8bcc4), brass:()=>M(0xd8b060),
+  const MAT={ plaster:()=>M(cur.wall[0],T[cur.wall[1]]()), plasterD:()=>M(cur.wallD,T.plaster()), frame:()=>M(cur.frame,T.oak()), oak:()=>M(cur.oak,T.oak()), oakD:()=>M(cur.oakD,T.oak()),
+    floor:()=>M(cur.floor[0],T[cur.floor[1]]()), stone:()=>M(cur.stone,T.field()), stoneD:()=>M(0xb8ac9c,T.field()), iron:()=>M(0x3a3634), pewter:()=>M(0xb8bcc4), brass:()=>M(0xd8b060),
     cream:()=>M(0xf4ecd8), rush:()=>M(0xc8a860), burlap:()=>M(0xffffff,T.burlap()), soot:()=>M(0x1c1612), clay:()=>M(0xb86a42), leaf:()=>M(0x5a8a3a), leafD:()=>M(0x3e6a2c) };
   const G=(par,x,z,ry,keep)=>{ const g=new THREE.Group(); g.position.set(x,0,z); if(ry) g.rotation.y=ry; g.userData.keepScale=true; if(keep!==false) g.scale.setScalar(K()); par.add(g); return g; };
   const hex=c=>'#'+new THREE.Color(c).getHexString();
@@ -6519,6 +6543,7 @@ const TAVERN=(()=>{
     const PH=0.48;   // the plinth's height
     faces.forEach(([x,z,ry,side,k])=>{ const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=ry; S.add(g);
       box(1.0,PH,0.08,stone,0,0,0.04,g,0.9); beam(1.02,0.12,0.12,frame,0,PH,0.06,g,1.2); beam(1.02,0.16,0.14,frame,0,WH-0.16,0.07,g,1.2);
+      if(!cur.timber) return;
       if(k%2===0){ beam(0.16,WH-PH,0.12,frame,0.5,PH,0.06,g,1.2); }
       if(side==='n'&&busy.has(k)) return; if(k%4===1){ const hh=WH-PH-0.3, L=Math.hypot(0.86,hh), br=beam(0.1,L,0.09,frame,0,0,0.06,g,1.2); br.position.y=PH+0.12+hh/2; br.rotation.z=(k%8===1?1:-1)*Math.atan2(0.86,hh); }   /* a brace corner to corner of its bay */
       if(k%4===3) beam(1.02,0.1,0.1,frame,0,PH+0.95,0.06,g,1.2); });
@@ -6650,17 +6675,27 @@ const TAVERN=(()=>{
       x=>{ for(let i=0;i<4;i++) Cy(0.055,0.07,0.15+(i%2)*0.06,10,M([0xb86a4a,0x6a8ab8,0xe8dcc8,0x8a5a3a][i]),x-0.18+i*0.12,top,0.02*(i%2),g); },
       x=>{ for(let i=0;i<3;i++) Cy(0.11,0.11,0.07,14,M(0xf0d070),x-0.12+i*0.13,top+(i===2?0.07:0),i===2?0:0.05,g); }];
     const k=Math.floor(o.cx*3); goods[k%4](-w*0.25); goods[(k+1)%4](w*0.25); return g; }
-  const O={display,table,btable:table,lowtable:table,chair,armchair:wingChair,booth:settle,bar,counter,barrel:(p,o)=>barrel(p,o),
+  const O={display,table,btable:table,chair,armchair:wingChair,booth:settle,bar,counter,barrel:(p,o)=>barrel(p,o),
     kegs2:(p,o)=>{ for(let i=0;i<o.w;i++) cask(p,o.x+i+0.5,o.cz,0,0); },
     crates:(p,o)=>{ for(let i=0;i<o.w;i++) crate(p,o.x+i+0.5,o.cz,i%2?[0xc8302a,0x8ab040]:[0xd8a040,0xc87a2a]); }, crate:(p,o)=>crate(p,o.cx,o.cz),
     sacks:(p,o)=>{ for(let i=0;i<o.w;i++) sack(p,o.x+i+0.5,o.cz,[0xe8d8a8,0xc8a050,0x8a5a3a][i%3]); },
-    plant, pot:plant, hearthrug:rug, carpet:rug, rugs:rug, runner, hallrunner:runner, bed, chest, wash, wheel, chandelier:wheel, sconces, shelf:shelfUnit };
+    plant, hearthrug:rug, runner, hallrunner:runner, bed, chest, wash, wheel, sconces, shelf:shelfUnit };
   const WALL={window:window2, hearth:hearth2, kegs:kegsWall, clock:clock2, goods:wallShelf};
   // ── last of all: the life of the place ──
-  function after(lv,spec){ try{ const R=lv.room, an=lv.anim, W=lv.W, H=lv.H, deco=G(R,0,0,0,false), dk=MAT.frame();
-    // dried herbs and garlic hung from the joists, bunches here and there
+  const o2=spec=>spec.pal||{};
+  function after(lv,spec){ try{ cur=styleOf(spec); const R=lv.room, an=lv.anim, W=lv.W, H=lv.H, deco=G(R,0,0,0,false), dk=MAT.frame();
+    // hung from the joists, by the village: dried herbs and garlic, nets and floats, pine boughs and cones, strings of red
+    // peppers, iron lamps, little banners, or the marsh's lanterns
+    const hang=cur.hang;
     for(let i=0;i<Math.round(W*0.8);i++){ const x=1.6+((i*7.3)%(W-3.2)), z=1.6+((i*3.7)%(H-3.2)); if(!lv.canMove(x,z,x,z)) continue; const g=new THREE.Group(); g.position.set(x,WALL_H-0.12,z); deco.add(g);
-      Cy(0.004,0.004,0.2,3,M(0x6a5a3a),0,-0.2,0,g); for(let k=0;k<5;k++){ const s=Sp(0.05,i%3?MAT.leafD():M(0xe8e0c8),(k-2)*0.025,-0.3-Math.abs(k-2)*0.03,0,g,6,4); s.scale.y=1.8; } }
+      Cy(0.004,0.004,0.2,3,M(0x6a5a3a),0,-0.2,0,g);
+      if(hang==='nets'){ const n=box(0.5,0.4,0.01,M(0x8a7a5a),0,-0.62,0,g); n.material=new THREE.MeshLambertMaterial({color:0x8a7a5a,transparent:true,opacity:0.55}); [-0.2,0.2].forEach(a=>Sp(0.05,M(i%2?0xd83a2a:0xe8d8a8),a,-0.66,0.01,g,8,6)); }
+      else if(hang==='pine'){ for(let k=0;k<4;k++){ const c=new THREE.Mesh(new THREE.ConeGeometry(0.04,0.11,7),M(0x6a4428)); c.position.set((k-1.5)*0.05,-0.3-(k%2)*0.06,0); c.rotation.x=Math.PI; g.add(c); } const b=box(0.36,0.03,0.12,MAT.leafD(),0,-0.22,0,g); b.rotation.z=0.2; }
+      else if(hang==='chili'){ for(let k=0;k<7;k++){ const c=new THREE.Mesh(new THREE.ConeGeometry(0.025,0.08,6),M(k%3?0xc8281e:0xe0601e)); c.position.set(Math.sin(k)*0.02,-0.26-k*0.06,0); c.rotation.x=Math.PI; g.add(c); } }
+      else if(hang==='iron'&&i%2===0){ Cy(0.07,0.05,0.12,6,MAT.iron(),0,-0.42,0,g); Sp(0.04,glow(0xffb050),0,-0.44,0,g,6,4); }
+      else if(hang==='banners'){ const b=box(0.26,0.42,0.01,M(i%2?(o2(spec).accent||0x2f4a8f):(o2(spec).trim||0xe8c766)),0,-0.62,0,g); }
+      else if(hang==='lanterns'&&i%2===0){ Cy(0.06,0.06,0.14,6,M(0x2a2624),0,-0.45,0,g); Sp(0.045,glow(0x9ae0c8),0,-0.42,0,g,6,4); }
+      else { for(let k=0;k<5;k++){ const s=Sp(0.05,i%3?MAT.leafD():M(0xe8e0c8),(k-2)*0.025,-0.3-Math.abs(k-2)*0.03,0,g,6,4); s.scale.y=1.8; } } }
     // on the tables: mugs, a candle in a holder, bread on a board
     (spec.room.objs||[]).filter(o=>o[0]==='table'||o[0]==='btable').forEach(([k,x,y,w,h],j)=>{ w=w||1; h=h||1; const cx=x+w/2, cz=y+h/2, top=0.69*K();
       const g=new THREE.Group(); g.position.set(cx,top,cz); deco.add(g); g.scale.setScalar(K());
@@ -6674,7 +6709,7 @@ const TAVERN=(()=>{
       const used=new Set(); lv.folk.filter(f=>/Patron|Stranger|Traveller|Pilgrim/i.test(f.who||'')).forEach(f=>{ let best=-1,bd=9; chairs.forEach((c,i)=>{ if(used.has(i)) return; const d=Math.hypot(c.x-f.x,c.z-f.z); if(d<bd){ bd=d; best=i; } }); if(best<0) return; used.add(best); const c=chairs[best];
         let t=null,td=9; tabs.forEach(q=>{ const d=Math.hypot(q.x-c.x,q.z-c.z); if(d<td){ td=d; t=q; } }); f.x=c.x; f.z=c.z; f.rest=t?faceTo(c.x,c.z,t.x,t.z):0; f.g.position.set(f.x,0.02,f.z); f.g.rotation.y=f.rest; f.sit=true; f.still=true; f.near=30; f.lookAbout=0.5; f.breathe=true; });
       if(tabs.length&&typeof addPerson==='function'){ const bar=(spec.room.objs||[]).find(o=>o[0]==='bar'); const home={x:bar?bar[1]+bar[3]/2:W/2,z:bar?bar[2]+1.6:3};
-        const sg=addPerson(lv,R,'vill',home.x,home.z,0,'Serving Girl',['Ale, cider, or the stew? The stew\'s lamb tonight — Mother\'s own.','Mind the step by the hearth, sir. Everyone trips on it once.','Busy night! Half the valley\'s come in out of the cold.'],{outfit:'peasantF',rest:Math.PI});
+        const sg=addPerson(lv,R,'vill',home.x,home.z,0,'Serving Girl',['Ale, cider, or the stew? The stew\'s lamb tonight — Mother\'s own.','Mind the step by the hearth, sir. Everyone trips on it once.','Busy night! Half the town\'s come in out of the cold.'],{outfit:'peasantF',rest:Math.PI});
         sg.still=true; sg.near=30; sg.breathe=true; sg.lookAbout=0.4; sg.idle='clasped'; const tray=new THREE.Group(); sg.g.add(tray); tray.position.set(0.22,0.95,0.18); box(0.3,0.02,0.22,MAT.oakD(),0,0,0,tray,0.6); Cy(0.04,0.035,0.09,8,MAT.pewter(),-0.06,0.02,0,tray); Cy(0.04,0.035,0.09,8,MAT.clay(),0.07,0.02,0.03,tray);
         // a walk between the bar and the tables, along open floor (a little grid search), a pause at each
         const free=(x,z)=>lv.canMove(x,z,x,z); const stops=[home].concat(tabs.map(t=>{ for(const [dx,dz] of [[0,1.1],[0,-1.1],[1.2,0],[-1.2,0]]) if(free(t.x+dx,t.z+dz)) return {x:t.x+dx,z:t.z+dz,face:faceTo(t.x+dx,t.z+dz,t.x,t.z)}; return null; }).filter(Boolean));
@@ -7025,7 +7060,7 @@ function gridRoom(spec){ if(typeof HOMESTEAD!=='undefined') spec=HOMESTEAD.pre(s
   if(spec.theme==='home'&&typeof ROUTINE!=='undefined'&&/:0$|^[^:]*$/.test(spec.id||'')){ const id=(spec.id||'').replace(/^in:/,'').replace(/:\d+$/,''), res=ROUTINE.residents(id); if(res.length){
     const flip=spec.planned&&hsh(id.length*7,id.charCodeAt(0)||1)<0.5, spotsIn=[[4.5,6.5],[2.5,5.5],[6.5,4.5],[5.5,6.2]].map(([x,z])=>[flip?W-x:x,z]);
     const night=[]; res.forEach((v,i)=>{ const out=(v.key||'').split(':').pop(), sp=spotsIn[i%spotsIn.length]; const own=(typeof DIALOGUE!=='undefined'&&DIALOGUE.lines(v.key))||null; const f=addPerson(lv,lv.room,out,sp[0],sp[1],0,v.who,(own&&own.lines)||v.lines||['God keep you, knight.'],{rest:0}); f.atHomeIn=true;
-      f.key=v.key; f.town=v.town; f.idle=v.idle||'clasped'; f.lookAbout=0.4; f.breathe=true; f.rest=faceTo(f.x,f.z,W/2,H-1); night.push(f); });
+      f.key=v.key; f.town=v.town; if(v.away) f.away=v.away; f.idle=v.idle||'clasped'; f.lookAbout=0.4; f.breathe=true; f.rest=faceTo(f.x,f.z,W/2,H-1); night.push(f); });
     night.forEach(f=>{ f.sleeper=true; f.nightOnly=true; f.g.visible=false; f.mute=true; f.ghost=true; }); } }   /* V288: SLEEP brings them in for the evening and puts them to bed */
   if(/^in:home_(house|barn):/.test(spec.id||'')){ if(typeof HOMEHOLD!=='undefined') HOMEHOLD.attach(lv,spec,lv._items||[]); }   /* V289: the Homestead keeps its own hours (homehold.js) */
   else if(typeof SLEEP!=='undefined') SLEEP.room(lv,spec,lv._items||[]);
@@ -12474,6 +12509,10 @@ const SIDEQ=(function(){
     for(const t in D.quests){ const tw=(W.towns||[]).find(q=>q[0]===TOWNS[+t]); if(!tw) continue;
       D.quests[t].forEach((q0,i)=>{ const q=Object.assign({town:+t},q0), at=spotNear(tw[1],tw[2],i+(+t)); if(!at) return; placed[q.id]=at;
         let f=null; try{ f=addPerson(W,W.scene,q.giver.look,at[0],at[1],W.ground(at[0],at[1])+0.02,q.giver.name,[],{rest:Math.atan2(tw[1]-at[0],tw[2]-at[1]),lazy:typeof folkWake==='function'}); }catch(e){ return; } f.still=true; f.sideq=q.id; f.label='Talk';
+        // V296: they sit on a bench at their spot while they wait (a lantern lit beside them after dark), and once their errand
+        // is done they keep the day there and go home at night with the rest (ROUTINE: f.quest)
+        const rr=f.rest||0, ux=Math.cos(rr), uz=-Math.sin(rr); f.key='q:'+q.id+':'+q.giver.look; f.town=TOWNS[q.town]; f.quest={id:q.id,state:()=>qs(q.id),lost:q.kind==='lost'?q.lost:null,mate:[at[0]+ux*0.8,at[1]+uz*0.8]};
+        f.seat=true; f.sit=true; f.near=30; f.breathe=true; f.lookAbout=0.5; benchAt(W,at[0]+ux*0.4,at[1]+uz*0.4,rr,s=>{ f.qBench=s; });
         const mk=new THREE.Sprite(markMat('!')); mk.scale.setScalar(0.5); mk.position.y=2.25; f.g.add(mk);
         f.action=()=>{ const s0=qs(q.id); const sp=(lines,after)=>ENGINE.speak(q.giver.name,lines.map(strip),f,after);
           if(q.giver.needs==='helper'&&!(S().cata&&S().cata[q.town]&&S().cata[q.town].helper)&&s0===0){ sp(['(He is not here yet — he is still below, in the cage. Come back when he is free.)']); return; }
@@ -12484,7 +12523,17 @@ const SIDEQ=(function(){
         // the one who was lost, home beside the one who asked
         let home=null;
         W.anim.push(()=>{ const s0=qs(q.id); mk.visible=s0===0||s0===2; mk.material=markMat(s0===2?'?':'!'); mk.position.y=2.25+Math.sin(performance.now()/400)*0.06;
-          if(q.kind==='lost'&&s0>=2&&!home){ try{ home=addPerson(W,W.scene,q.lost.look,at[0]+0.9,at[1]+0.5,W.ground(at[0]+0.9,at[1]+0.5)+0.02,q.lost.name,[s0===3?'I’m home. I’m not going down there again on my own — not ever.':'I came straight up. I’m home now.'],{rest:Math.PI}); home.still=true; }catch(e){ home={}; } } }); }); } }
+          if(q.kind==='lost'&&s0>=2&&!home){ try{ const [mx,mz]=f.quest.mate; home=addPerson(W,W.scene,q.lost.look,mx,mz,W.ground(mx,mz)+0.02,q.lost.name,[s0===3?'I’m home. I’m not going down there again on my own — not ever.':'I came straight up. I’m home now.'],{rest:rr}); home.still=true;
+            home.seat=true; home.sit=true; home.near=30; home.breathe=true; home.lookAbout=0.5; home.key='q:'+q.id+':lost:'+q.lost.look; home.town=TOWNS[q.town]; if(typeof ROUTINE!=='undefined'&&ROUTINE.adopt) ROUTINE.adopt(home,f); }catch(e){ home={}; } }
+          // the bench's lantern burns while someone waits there after dark
+          if(f.qBench&&f.qBench.lamp){ const nt=typeof ROUTINE!=='undefined'&&ROUTINE.night&&ROUTINE.night(); f.qBench.lamp.visible=!!nt&&f.g.visible!==false; } }); }); } }
+  // a plain bench of two planks on trestles, with a lantern on the ground at one end (lit at night)
+  function benchAt(W,x,z,ry,done){ const g=new THREE.Group(); g.position.set(x,W.ground(x,z),z); g.rotation.y=ry; W.scene.add(g);
+    const wood=new THREE.MeshLambertMaterial({color:0x8a6440}), dark=new THREE.MeshLambertMaterial({color:0x5a3e26}), B2=(w,h,d,m,px,py,pz)=>{ const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); b.position.set(px,py,pz); b.castShadow=true; b.receiveShadow=true; g.add(b); return b; };
+    B2(1.7,0.06,0.36,wood,0,0.29,-0.14); [-0.7,0.7].forEach(a=>{ B2(0.07,0.27,0.3,dark,a,0.135,-0.14); }); B2(1.4,0.05,0.05,dark,0,0.1,-0.14);
+    const lamp=new THREE.Group(); lamp.position.set(-1.05,0,0); g.add(lamp); const gl=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.16,0.12),new THREE.MeshBasicMaterial({color:0xffd27a})); gl.position.y=0.1; lamp.add(gl);
+    const cap=new THREE.Mesh(new THREE.ConeGeometry(0.1,0.08,4),dark); cap.position.y=0.22; cap.rotation.y=Math.PI/4; lamp.add(cap); const pl=new THREE.PointLight(0xffc070,0.55,5,1.8); pl.position.y=0.25; lamp.add(pl); lamp.visible=false;
+    done({g,lamp}); }
   // ── in the catacombs: the tomb, the one who is lost, the thing that was hidden ──
   function cata(lv,t,n,X){ if(!D||!D.quests[t]) return; const glintM=()=>{ const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'), gr=g.createRadialGradient(32,32,0,32,32,32); gr.addColorStop(0,'rgba(255,250,210,1)'); gr.addColorStop(0.3,'rgba(255,220,140,0.6)'); gr.addColorStop(1,'rgba(255,200,100,0)'); g.fillStyle=gr; g.fillRect(0,0,64,64); return new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}); };
     D.quests[t].forEach(q=>{ if(q.level!==n) return; const [x,y]=q.at, cx=x+0.5, cz=y+0.5, gy=()=>X.hAt(x,y), act=()=>qs(q.id)===1;
@@ -15671,13 +15720,20 @@ const ROUTINE=(()=>{ const API={spd:1};
     const out=[pts[0]]; let i=0; while(i<pts.length-1){ let j=Math.min(pts.length-1,i+8); while(j>i+1&&!clear(pts[i],pts[j])) j--; out.push(pts[j]); i=j; } return out; }
   function attach(lv){ if(!lv||typeof WORLD_DATA==='undefined') return; LV=lv; const WD=WORLD_DATA, towns=WD.towns||[];
     const townOf=(x,y)=>{ let bt=null, bd=1e9; towns.forEach(([n,tx,ty])=>{ const d=Math.hypot(tx-x,ty-y); if(d<bd){ bd=d; bt=n; } }); return [bt,bd]; };
-    const houses={}; (WD.buildings||[]).forEach(b=>{ if(!/house|cottage/.test(b.style||'')||b.deck!==undefined||!b.interior||b.id==='home_barn'||b.id==='home_house') return; const [t,d]=townOf(b.x+b.w/2,b.y+b.h/2); if(d>48) return; (houses[t]=houses[t]||[]).push(b); });
+    // V296: the treehouses count as homes too (they go in at the foot of their tree's ladder)
+    const houses={}; (WD.buildings||[]).forEach(b=>{ if(b.id==='home_barn'){ (houses.Homestead=houses.Homestead||[]).push(b); return; }   // the Homestead's farmhands sleep in the barn
+      if(!/house|cottage/.test(b.style||'')||!b.interior||b.id==='home_house') return; const [t,d]=townOf(b.x+b.w/2,b.y+b.h/2); if(d>48) return; (houses[t]=houses[t]||[]).push(b); });
+    // how many each house can sleep: four beds, less those who are in it by day already (not the animals)
+    const beds=b=>{ const J=WD.interiors&&WD.interiors[b.interior]; const n=((J&&J.npcs)||[]).filter(q=>!/cat|dog|hound|goat|hen/i.test(q.name||'')).length; return Math.max(1,4-n); };
     const halls={}; (WD.buildings||[]).forEach(b=>{ if(!/keep|inn/.test(b.style||'')) return; const [t,d]=townOf(b.x+b.w/2,b.y+b.h/2); if(d>48) return; const cur=halls[t]; if(!cur||(b.style==='keep'&&cur.style!=='keep')) halls[t]=b; });
-    const folk=(lv.folk||[]).filter(f=>f.town&&f.key&&/^v:/.test(f.key));
-    const load={}; folk.forEach(f=>{ const guard=/soldier|guard|watcher/.test(f.key.split(':').pop()); f.R={x0:f.x,z0:f.z,rest0:f.rest||0,ph:'out',path:null,i:0,guard,kid:/child/.test(f.key)};
+    const folk=(lv.folk||[]).filter(f=>f.town&&f.key&&/^v:/.test(f.key)).concat((lv.folk||[]).filter(f=>f.quest&&f.town));   // V296: and those who asked an errand
+    const load={}; folk.forEach(f=>{ const guard=!f.quest&&/soldier|guard|watcher/.test(f.key.split(':').pop()); f.R={x0:f.x,z0:f.z,rest0:f.rest||0,ph:'out',path:null,i:0,guard,kid:/child/.test(f.key)};
       const H=houses[f.town]||[]; if(guard){ const hb=halls[f.town]||H[0]; f.R.hall=hb; return; }
-      const cand=H.map(b=>({b,d:Math.hypot(b.x+b.w/2-f.x,b.y+b.h/2-f.z)})).sort((a,c)=>a.d-c.d); const pick=cand.find(c=>(load[c.b.id]||0)<3)||cand[0]; if(!pick) return;
-      f.home=pick.b.id; f.R.house=pick.b; load[pick.b.id]=(load[pick.b.id]||0)+1; (RES[pick.b.id]=RES[pick.b.id]||[]).push(f);
+      const need=f.quest&&f.quest.lost?2:1;   // one who was lost goes home with the one who asked: a bed for each
+      const cand=H.map(b=>({b,d:Math.hypot(b.x+b.w/2-f.x,b.y+b.h/2-f.z)})).sort((a,c)=>a.d-c.d); const pick=cand.find(c=>(load[c.b.id]||0)+need<=beds(c.b))||cand.find(c=>(load[c.b.id]||0)<4)||cand[0]; if(!pick) return;
+      f.home=pick.b.id; f.R.house=pick.b; load[pick.b.id]=(load[pick.b.id]||0)+need; (RES[pick.b.id]=RES[pick.b.id]||[]).push(f);
+      if(f.quest){ const Q=f.quest; f.away=()=>Q.state()<3; f.R.gate=()=>Q.state()>=3;   // out on their bench until the errand's done
+        if(Q.lost){ const L={who:Q.lost.name,key:'q:'+Q.id+':lost:'+Q.lost.look,town:f.town,lines:['I’m home. I’m not going down there again on my own — not ever.','Thank you for coming for me, knight.'],away:()=>Q.state()<2,idle:'clasped'}; RES[pick.b.id].push(L); } }
       f.R.go=(f.R.kid?0.80:0.832)+hh(f.key,'go')*0.026; f.R.back=0.272+hh(f.key,'back')*0.04; });
     // the night watch: a second guard for every post, out from the barracks at dusk with a lantern
     folk.filter(f=>f.R&&f.R.guard&&f.R.hall).forEach(f=>{ const D=lv.doorAt(f.R.hall), out=f.key.split(':').pop();
@@ -15689,13 +15745,13 @@ const ROUTINE=(()=>{ const API={spd:1};
     const hide=(f,h)=>{ f.atHome=h; f.g.visible=!h; f.mute=h; f.ghost=h; };
     const place=(f,x,z)=>{ f.x=x; f.z=z; f.g.position.set(x,lv.ground(x,z)+0.02,z); };
     const startWalk=(f,tx,tz,then)=>{ const p=route(lv,f.x,f.z,tx,tz); if(!p){ then(true); return; } f.R.path=p; f.R.i=1; f.R.then=then; f.walking=true; f.R.spd=0.95+hh(f.key,'spd')*0.25; };
-    const doorOf=b=>lv.doorAt(b);
+    const doorOf=b=>{ if(b.deck!==undefined&&WD.treetops){ const L=(WD.treetops.ladders||[]).find(l=>l.deck===b.deck); if(L){ const x=L.x+(L.dx||0)+0.5, z=L.y+(L.dy||0)+0.5; return {sx:x,sz:z}; } } return lv.doorAt(b); };
     // dusk: home (or off duty); dawn: out again (or relieved)
     function goIn(f,far){ const b=f.R.house||f.R.hall; if(!b){ hide(f,true); f.R.ph='home'; return; } const D=doorOf(b);
       if(far){ place(f,D.sx,D.sz); hide(f,true); f.R.ph='home'; return; } f.R.ph='going'; startWalk(f,D.sx,D.sz,(failed)=>{ if(failed) place(f,D.sx,D.sz); f.R.ph='home'; f.walking=false; f.R.fade=1; }); }
     function comeOut(f,far){ const b=f.R.house||f.R.hall; const D=b?doorOf(b):{sx:f.R.x0,sz:f.R.z0};
-      if(far){ f.R.fade=0; place(f,f.R.x0,f.R.z0); hide(f,false); f.rest=f.R.rest0; f.R.ph='out'; return; } f.R.fade=0; place(f,D.sx,D.sz); hide(f,false); f.R.ph='coming';
-      startWalk(f,f.R.x0,f.R.z0,(failed)=>{ if(failed) place(f,f.R.x0,f.R.z0); f.R.ph='out'; f.walking=false; f.rest=f.R.rest0; }); }
+      if(far){ f.R.fade=0; place(f,f.R.x0,f.R.z0); hide(f,false); f.rest=f.R.rest0; f.R.ph='out'; f.sit=!!f.seat; return; } f.R.fade=0; place(f,D.sx,D.sz); hide(f,false); f.R.ph='coming';
+      startWalk(f,f.R.x0,f.R.z0,(failed)=>{ place(f,f.R.x0,f.R.z0); f.R.ph='out'; f.walking=false; f.rest=f.R.rest0; f.sit=!!f.seat; }); }
     let acc=0;
     lv.anim.push((t,dt)=>{ dt=Math.min(dt||0.016,0.1); const P=typeof ENGINE!=='undefined'&&ENGINE.P; if(!P) return; const fr=frac();
       // walking
@@ -15710,7 +15766,8 @@ const ROUTINE=(()=>{ const API={spd:1};
           if(nt&&R.ph==='barracks'){ comeOut(f,far); }
           else if(!nt&&(R.ph==='out'||R.ph==='coming')&&!R.path){ goIn(f,far); R.ph=far?'barracks':R.ph; }
           if(R.ph==='home') R.ph='barracks'; return; }
-        if(nt&&R.ph==='out'&&!R.path) goIn(f,far);
+        if(R.gate&&!R.gate()) return;   // still waiting on their errand
+        if(nt&&R.ph==='out'&&!R.path){ f.sit=false; goIn(f,far); }
         else if(!nt&&R.ph==='home') comeOut(f,far); }catch(e){ if(!API.err){ API.err=String(e&&e.stack||e); console.warn('[routine]',f.who,e); } } });
       // the lanterns of the night watch
       all().forEach(f=>{ if(f.lantern&&f.g&&!f.g.userData.lantern&&f.g.rig){ const r=f.g.rig, l=new THREE.Group(); const c=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.1,0.07),new THREE.MeshBasicMaterial({color:0xffd27a}));
@@ -15718,7 +15775,8 @@ const ROUTINE=(()=>{ const API={spd:1};
           const pl=new THREE.PointLight(0xffc070,0.5,4.5,1.8); pl.position.y=-0.02; l.add(pl); f.g.userData.lantern=l; } });
     });
     lv.routine=true; }
-  return Object.assign(API,{attach,night,residents:id=>(RES[id]||[]),inNight});
+  function adopt(f,mate){ if(!f||!mate||!mate.R) return; f.R={x0:f.x,z0:f.z,rest0:f.rest||0,ph:'out',path:null,i:0,house:mate.R.house,go:(mate.R.go||0.84)+0.004,back:(mate.R.back||0.28)+0.004,gate:mate.R.gate}; f.home=mate.home; }
+  return Object.assign(API,{attach,adopt,night,residents:id=>(RES[id]||[]),inNight});
 })();
 
 // ── engine/reactions.js ──
@@ -15847,8 +15905,9 @@ const SLEEP=(()=>{
       ENGINE.speak(f.who,[line],f,()=>{ f.sit=false; set(f,Z.bed.x+0.75,Z.bed.z+0.4,Math.PI/2,0); if(Z.act0) Z.act0(f); else if(f.lines) ENGINE.speak(f.who,f.lines,f); }); f.action=Z.act0; }
     const mine=sleepers.slice();
     const tick=(t,dt)=>{ const ph=phase(); mine.forEach(f=>{ const Z=f.Z; if(!Z) return;
-        if(Z.awake>0){ Z.awake-=Math.min(dt||0.016,0.1); if(Z.awake<=0&&ph==='night'&&!(ENGINE.talking&&ENGINE.talking()===f)) apply(f,'night'); return; }
-        if(Z.ph!==ph) apply(f,ph); }); };
+        if(Z.awake>0){ Z.awake-=Math.min(dt||0.016,0.1); if(Z.awake<=0&&ph==='night'&&!(f.away&&f.away())&&!(ENGINE.talking&&ENGINE.talking()===f)) apply(f,'night'); return; }
+        const p2=(f.away&&f.away())?'day':ph;   // V296: someone not home yet (waiting on an errand, or still lost below)
+        if(Z.ph!==p2) apply(f,p2); }); };
     lv.anim.push(tick); const oe=lv.onEnter; lv.onEnter=sp=>{ mine.forEach(f=>{ if(f.Z) f.Z.ph=null; f.Z&&(f.Z.awake=0); }); tick(0,0); if(oe) oe(sp); };
     tick(0,0); LIST.push(lv.id);
   }catch(e){ console.warn('[sleep]',e); } }
@@ -15972,6 +16031,10 @@ const HOMEHOLD=(()=>{
     f.key='home_barn:hal'; f.still=true; f.near=30; f.lookAbout=0.4; f.breathe=true; f.idle='thumbs';
     const fork=group(0,0,0,f.g); B(0.03,1.5,0.03,0x8a6a3a,0.3,0,0.12,fork); [-0.05,0,0.05].forEach(x=>B(0.012,0.2,0.012,0x8a8a90,0.3+x,1.5,0.12,fork));
     const cov=cot?SLEEP.cover(lv,{x:cot.x,z:cot.z-0.15,top:cot.top},0x7a5a3a,0.7):null;
+    // V296: the Homestead's farmhands sleep here too, on straw pallets by the bales (ROUTINE gives them the barn)
+    { const res=typeof ROUTINE!=='undefined'?ROUTINE.residents('home_barn'):[]; res.forEach((v,i)=>{ const x=2.0+i*1.25, z=6.6; const P=group(x,0,z,R); P.userData.keepScale=true; B(0.78,0.08,1.6,0xd8b860,0,0,0,P); B(0.82,0.04,1.0,[0x6a5a8a,0x8a4a3a][i%2],0,0.1,0.25,P);
+        const out=(v.key||'').split(':').pop()||'farmer', p=addPerson(lv,R,'vill',x,z,0,v.who,['Mm? Up before the cock crows, are we?','The mule kept me up half the night. Leave me be till dawn.'],{outfit:out,rest:0});
+        p.key=v.key; p.near=30; p.breathe=true; p.still=true; lv.anim.push(()=>{ const n=ROUTINE.night(); p.g.visible=n; p.mute=!n; p.ghost=!n; p.lie=n; if(n){ p.x=x; p.z=z+0.1; p.g.position.set(x,0.12,z+0.1); p.g.rotation.y=0; p.rest=0; } }); }); }
     let lastPh='', awake=0;
     const set=(x,z,rest,y)=>{ f.x=x; f.z=z; f.rest=rest; f.g.position.set(x,y||0,z); f.g.rotation.y=rest; };
     const place=()=>{ const ph=phase(); f.lie=false; f.sit=false; fork.visible=false; f.action=null; if(cov) cov.visible=false;
@@ -28175,15 +28238,15 @@ const VILLAGE3=(function(){
   WD.buildings.forEach(b=>{ const id=b.interior||b.id, J=I[id]; if(!J||J.theme==='chapel'||id==='sg_keep'||id==='hg_keep') return;
     const town=townOfId(id), st=J.siTown||['#2f4a8f','#e8c766','crown'], pal={accent:hexn(st[0]),trim:hexn(st[1]),cloth:hexn(st[0])}, sign=st[2], L=n=>'in:'+id+':'+n;
     if(J.theme==='inn'){
-      ENGINE.add({id:L(0),lazy:()=>{ const lv=objectRoom({id:L(0),name:J.name,theme:'inn',pal,sign,room:WD.siRooms.inn0,npcs:J.npcs,floor:0,zone:'The common room',exit:back(b.id),stairs:{up:{level:L(1),spawn:near(l=>l.downAt)}}});
+      ENGINE.add({id:L(0),lazy:()=>{ const lv=objectRoom({id:L(0),name:J.name,theme:'inn',town,pal,sign,room:WD.siRooms.inn0,npcs:J.npcs,floor:0,zone:'The common room',exit:back(b.id),stairs:{up:{level:L(1),spawn:near(l=>l.downAt)}}});
         lv.folk.filter(f=>f.who==='Innkeeper').forEach(f=>{ f.label='Rest'; f.action=()=>ENGINE.speak('Innkeeper',f.lines,f,()=>SERVICES.openInn('Innkeeper')); });
         if(BOUNTY&&PASTIME_DATA.bounty.innTown[id]!==undefined) BOUNTY.stranger(lv,PASTIME_DATA.bounty.innTown[id]);
         lv.folk.filter(f=>f.who==='Patron').forEach(f=>{ const own=f.lines; f.lines=null; f.next=()=>{ const r=REUBEN&&REUBEN.rumor(); return r?r.concat(own):own; }; }); return lv; }});
-      ENGINE.add({id:L(1),lazy:()=>objectRoom({id:L(1),name:J.name,theme:'inn',pal,sign,room:WD.siRooms.inn1,npcs:J.npcs,floor:1,zone:'Upstairs',stairs:{down:{level:L(0),spawn:near(l=>l.upAt)}}})});
+      ENGINE.add({id:L(1),lazy:()=>objectRoom({id:L(1),name:J.name,theme:'inn',town,pal,sign,room:WD.siRooms.inn1,npcs:J.npcs,floor:1,zone:'Upstairs',stairs:{down:{level:L(0),spawn:near(l=>l.upAt)}}})});
       return; }
     if(J.theme==='shop'){ const R=WD.siRooms[J.siRoom[0]], shopTown=WD.shopTown[id]!==undefined?WD.shopTown[id]:town;
       ENGINE.add({id:L(0),lazy:()=>{ const keeper=(J.npcs.find(n=>R.keep&&n.x===R.keep[0]&&n.y===R.keep[1])||J.npcs[0]||{}).name;
-        const lv=objectRoom({id:L(0),name:J.name,theme:'shop',pal,sign,room:R,npcs:J.npcs,keeper,exit:back(b.id),zone:J.name});
+        const lv=objectRoom({id:L(0),name:J.name,theme:'shop',town:shopTown,pal,sign,room:R,npcs:J.npcs,keeper,exit:back(b.id),zone:J.name});
         lv.folk.filter(f=>f.who===keeper).forEach(f=>{ f.label='Shop'; const tt=TRADE?TRADE.townOf(id):null; f.action=()=>{ const wares0=()=>SERVICES.openShop(shopTown,keeper), wares=id==='ih_forge'&&typeof HERALD!=='undefined'?()=>HERALD.smithy(keeper,wares0):wares0;   /* V233: the Great Forge's smith paints your shield */ if(TRADE&&tt!==null&&TRADE.unlocked()) TRADE.shopMenu(tt,wares); else wares(); }; }); return lv; }});
       return; }
     // homes and keeps: rooms whose tiles are the furniture

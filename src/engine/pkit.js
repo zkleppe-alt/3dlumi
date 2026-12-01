@@ -51,6 +51,16 @@ const PKIT=(()=>{
           x.fillStyle=`rgb(${c[0]},${c[1]},${c[2]})`; x.beginPath(); x.ellipse(px+sw/2,j*rh+rh/2,sw/2-2,rh/2-2,(r()-0.5)*0.3,0,6.3); x.fill();
           const g=x.createRadialGradient(px+sw*0.4,j*rh+rh*0.35,2,px+sw/2,j*rh+rh/2,sw/2); g.addColorStop(0,'rgba(255,245,225,0.18)'); g.addColorStop(1,'rgba(30,25,20,0.2)'); x.fillStyle=g; x.beginPath(); x.ellipse(px+sw/2,j*rh+rh/2,sw/2-2,rh/2-2,0,0,6.3); x.fill(); px+=sw; } }
       for(let k=0;k<600;k++){ x.fillStyle=r()<0.5?'rgba(40,35,30,0.12)':'rgba(255,250,235,0.08)'; x.fillRect(r()*w,r()*h,1+r()*2,1); } }),
+    // V296: dressed stone in courses (ashlar), and flagstones / square tiles for floors
+    ashlar:()=>canvasTex('ashlar',256,256,(x,w,h)=>{ const r=rnd(53); x.fillStyle='#a89c88'; x.fillRect(0,0,w,h); const rows=6, rh=h/rows;
+      for(let j=0;j<rows;j++){ let px=(j%2)*-40; while(px<w){ const sw=60+r()*40, v=0.82+r()*0.24, c=[200,190,172].map(q=>Math.min(255,q*v+(r()-0.5)*14)|0); x.fillStyle=`rgb(${c[0]},${c[1]},${c[2]})`; x.fillRect(px+2,j*rh+2,sw-4,rh-4);
+        x.fillStyle='rgba(255,250,235,0.14)'; x.fillRect(px+2,j*rh+2,sw-4,3); x.fillStyle='rgba(40,32,24,0.14)'; x.fillRect(px+2,j*rh+rh-5,sw-4,3); px+=sw; } }
+      for(let k=0;k<700;k++){ x.fillStyle=r()<0.5?'rgba(40,35,30,0.1)':'rgba(255,250,235,0.07)'; x.fillRect(r()*w,r()*h,1+r()*2,1); } }),
+    flags:()=>canvasTex('flags',256,256,(x,w,h)=>{ const r=rnd(61); x.fillStyle='#8a8070'; x.fillRect(0,0,w,h); const cells=[[0,0,128,96],[128,0,128,96],[0,96,96,80],[96,96,160,80],[0,176,140,80],[140,176,116,80]];
+      cells.forEach(([a,b,c,d])=>{ const v=0.84+r()*0.22, col=[196,188,170].map(q=>Math.min(255,q*v)|0); x.fillStyle=`rgb(${col[0]},${col[1]},${col[2]})`; x.fillRect(a+3,b+3,c-6,d-6); const g=x.createLinearGradient(a,b,a+c,b+d); g.addColorStop(0,'rgba(255,250,235,0.12)'); g.addColorStop(1,'rgba(30,25,20,0.12)'); x.fillStyle=g; x.fillRect(a+3,b+3,c-6,d-6); });
+      for(let k=0;k<500;k++){ x.fillStyle=r()<0.5?'rgba(40,35,30,0.1)':'rgba(255,250,235,0.07)'; x.fillRect(r()*w,r()*h,1+r()*2,1); } }),
+    tiles:()=>canvasTex('tiles',128,128,(x,w,h)=>{ const r=rnd(67); x.fillStyle='#e8dcc4'; x.fillRect(0,0,w,h); for(let j=0;j<4;j++) for(let i=0;i<4;i++){ const v=0.86+r()*0.2, c=[214,126,82].map(q=>Math.min(255,q*v)|0); x.fillStyle=`rgb(${c[0]},${c[1]},${c[2]})`; x.fillRect(i*32+2,j*32+2,28,28); }
+      for(let k=0;k<300;k++){ x.fillStyle='rgba(60,30,20,0.08)'; x.fillRect(r()*w,r()*h,1,1); } }),
     // small diamond leaded panes, honey-pale, self-lit
     lead:()=>canvasTex('lead',64,64,(x,w,h)=>{ const g=x.createLinearGradient(0,0,0,h); g.addColorStop(0,'#fff4d6'); g.addColorStop(1,'#f2dcae'); x.fillStyle=g; x.fillRect(0,0,w,h);
       x.strokeStyle='#4a3a2a'; x.lineWidth=2.5; x.beginPath(); for(let k=-2;k<=2;k++){ x.moveTo(k*w/2,0); x.lineTo(k*w/2+w,h); x.moveTo(k*w/2+w,0); x.lineTo(k*w/2,h); } x.stroke(); }),

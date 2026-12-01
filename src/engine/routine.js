@@ -32,13 +32,20 @@ const ROUTINE=(()=>{ const API={spd:1};
     const out=[pts[0]]; let i=0; while(i<pts.length-1){ let j=Math.min(pts.length-1,i+8); while(j>i+1&&!clear(pts[i],pts[j])) j--; out.push(pts[j]); i=j; } return out; }
   function attach(lv){ if(!lv||typeof WORLD_DATA==='undefined') return; LV=lv; const WD=WORLD_DATA, towns=WD.towns||[];
     const townOf=(x,y)=>{ let bt=null, bd=1e9; towns.forEach(([n,tx,ty])=>{ const d=Math.hypot(tx-x,ty-y); if(d<bd){ bd=d; bt=n; } }); return [bt,bd]; };
-    const houses={}; (WD.buildings||[]).forEach(b=>{ if(!/house|cottage/.test(b.style||'')||b.deck!==undefined||!b.interior||b.id==='home_barn'||b.id==='home_house') return; const [t,d]=townOf(b.x+b.w/2,b.y+b.h/2); if(d>48) return; (houses[t]=houses[t]||[]).push(b); });
+    // V296: the treehouses count as homes too (they go in at the foot of their tree's ladder)
+    const houses={}; (WD.buildings||[]).forEach(b=>{ if(b.id==='home_barn'){ (houses.Homestead=houses.Homestead||[]).push(b); return; }   // the Homestead's farmhands sleep in the barn
+      if(!/house|cottage/.test(b.style||'')||!b.interior||b.id==='home_house') return; const [t,d]=townOf(b.x+b.w/2,b.y+b.h/2); if(d>48) return; (houses[t]=houses[t]||[]).push(b); });
+    // how many each house can sleep: four beds, less those who are in it by day already (not the animals)
+    const beds=b=>{ const J=WD.interiors&&WD.interiors[b.interior]; const n=((J&&J.npcs)||[]).filter(q=>!/cat|dog|hound|goat|hen/i.test(q.name||'')).length; return Math.max(1,4-n); };
     const halls={}; (WD.buildings||[]).forEach(b=>{ if(!/keep|inn/.test(b.style||'')) return; const [t,d]=townOf(b.x+b.w/2,b.y+b.h/2); if(d>48) return; const cur=halls[t]; if(!cur||(b.style==='keep'&&cur.style!=='keep')) halls[t]=b; });
-    const folk=(lv.folk||[]).filter(f=>f.town&&f.key&&/^v:/.test(f.key));
-    const load={}; folk.forEach(f=>{ const guard=/soldier|guard|watcher/.test(f.key.split(':').pop()); f.R={x0:f.x,z0:f.z,rest0:f.rest||0,ph:'out',path:null,i:0,guard,kid:/child/.test(f.key)};
+    const folk=(lv.folk||[]).filter(f=>f.town&&f.key&&/^v:/.test(f.key)).concat((lv.folk||[]).filter(f=>f.quest&&f.town));   // V296: and those who asked an errand
+    const load={}; folk.forEach(f=>{ const guard=!f.quest&&/soldier|guard|watcher/.test(f.key.split(':').pop()); f.R={x0:f.x,z0:f.z,rest0:f.rest||0,ph:'out',path:null,i:0,guard,kid:/child/.test(f.key)};
       const H=houses[f.town]||[]; if(guard){ const hb=halls[f.town]||H[0]; f.R.hall=hb; return; }
-      const cand=H.map(b=>({b,d:Math.hypot(b.x+b.w/2-f.x,b.y+b.h/2-f.z)})).sort((a,c)=>a.d-c.d); const pick=cand.find(c=>(load[c.b.id]||0)<3)||cand[0]; if(!pick) return;
-      f.home=pick.b.id; f.R.house=pick.b; load[pick.b.id]=(load[pick.b.id]||0)+1; (RES[pick.b.id]=RES[pick.b.id]||[]).push(f);
+      const need=f.quest&&f.quest.lost?2:1;   // one who was lost goes home with the one who asked: a bed for each
+      const cand=H.map(b=>({b,d:Math.hypot(b.x+b.w/2-f.x,b.y+b.h/2-f.z)})).sort((a,c)=>a.d-c.d); const pick=cand.find(c=>(load[c.b.id]||0)+need<=beds(c.b))||cand.find(c=>(load[c.b.id]||0)<4)||cand[0]; if(!pick) return;
+      f.home=pick.b.id; f.R.house=pick.b; load[pick.b.id]=(load[pick.b.id]||0)+need; (RES[pick.b.id]=RES[pick.b.id]||[]).push(f);
+      if(f.quest){ const Q=f.quest; f.away=()=>Q.state()<3; f.R.gate=()=>Q.state()>=3;   // out on their bench until the errand's done
+        if(Q.lost){ const L={who:Q.lost.name,key:'q:'+Q.id+':lost:'+Q.lost.look,town:f.town,lines:['I’m home. I’m not going down there again on my own — not ever.','Thank you for coming for me, knight.'],away:()=>Q.state()<2,idle:'clasped'}; RES[pick.b.id].push(L); } }
       f.R.go=(f.R.kid?0.80:0.832)+hh(f.key,'go')*0.026; f.R.back=0.272+hh(f.key,'back')*0.04; });
     // the night watch: a second guard for every post, out from the barracks at dusk with a lantern
     folk.filter(f=>f.R&&f.R.guard&&f.R.hall).forEach(f=>{ const D=lv.doorAt(f.R.hall), out=f.key.split(':').pop();
@@ -50,13 +57,13 @@ const ROUTINE=(()=>{ const API={spd:1};
     const hide=(f,h)=>{ f.atHome=h; f.g.visible=!h; f.mute=h; f.ghost=h; };
     const place=(f,x,z)=>{ f.x=x; f.z=z; f.g.position.set(x,lv.ground(x,z)+0.02,z); };
     const startWalk=(f,tx,tz,then)=>{ const p=route(lv,f.x,f.z,tx,tz); if(!p){ then(true); return; } f.R.path=p; f.R.i=1; f.R.then=then; f.walking=true; f.R.spd=0.95+hh(f.key,'spd')*0.25; };
-    const doorOf=b=>lv.doorAt(b);
+    const doorOf=b=>{ if(b.deck!==undefined&&WD.treetops){ const L=(WD.treetops.ladders||[]).find(l=>l.deck===b.deck); if(L){ const x=L.x+(L.dx||0)+0.5, z=L.y+(L.dy||0)+0.5; return {sx:x,sz:z}; } } return lv.doorAt(b); };
     // dusk: home (or off duty); dawn: out again (or relieved)
     function goIn(f,far){ const b=f.R.house||f.R.hall; if(!b){ hide(f,true); f.R.ph='home'; return; } const D=doorOf(b);
       if(far){ place(f,D.sx,D.sz); hide(f,true); f.R.ph='home'; return; } f.R.ph='going'; startWalk(f,D.sx,D.sz,(failed)=>{ if(failed) place(f,D.sx,D.sz); f.R.ph='home'; f.walking=false; f.R.fade=1; }); }
     function comeOut(f,far){ const b=f.R.house||f.R.hall; const D=b?doorOf(b):{sx:f.R.x0,sz:f.R.z0};
-      if(far){ f.R.fade=0; place(f,f.R.x0,f.R.z0); hide(f,false); f.rest=f.R.rest0; f.R.ph='out'; return; } f.R.fade=0; place(f,D.sx,D.sz); hide(f,false); f.R.ph='coming';
-      startWalk(f,f.R.x0,f.R.z0,(failed)=>{ if(failed) place(f,f.R.x0,f.R.z0); f.R.ph='out'; f.walking=false; f.rest=f.R.rest0; }); }
+      if(far){ f.R.fade=0; place(f,f.R.x0,f.R.z0); hide(f,false); f.rest=f.R.rest0; f.R.ph='out'; f.sit=!!f.seat; return; } f.R.fade=0; place(f,D.sx,D.sz); hide(f,false); f.R.ph='coming';
+      startWalk(f,f.R.x0,f.R.z0,(failed)=>{ place(f,f.R.x0,f.R.z0); f.R.ph='out'; f.walking=false; f.rest=f.R.rest0; f.sit=!!f.seat; }); }
     let acc=0;
     lv.anim.push((t,dt)=>{ dt=Math.min(dt||0.016,0.1); const P=typeof ENGINE!=='undefined'&&ENGINE.P; if(!P) return; const fr=frac();
       // walking
@@ -71,7 +78,8 @@ const ROUTINE=(()=>{ const API={spd:1};
           if(nt&&R.ph==='barracks'){ comeOut(f,far); }
           else if(!nt&&(R.ph==='out'||R.ph==='coming')&&!R.path){ goIn(f,far); R.ph=far?'barracks':R.ph; }
           if(R.ph==='home') R.ph='barracks'; return; }
-        if(nt&&R.ph==='out'&&!R.path) goIn(f,far);
+        if(R.gate&&!R.gate()) return;   // still waiting on their errand
+        if(nt&&R.ph==='out'&&!R.path){ f.sit=false; goIn(f,far); }
         else if(!nt&&R.ph==='home') comeOut(f,far); }catch(e){ if(!API.err){ API.err=String(e&&e.stack||e); console.warn('[routine]',f.who,e); } } });
       // the lanterns of the night watch
       all().forEach(f=>{ if(f.lantern&&f.g&&!f.g.userData.lantern&&f.g.rig){ const r=f.g.rig, l=new THREE.Group(); const c=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.1,0.07),new THREE.MeshBasicMaterial({color:0xffd27a}));
@@ -79,5 +87,6 @@ const ROUTINE=(()=>{ const API={spd:1};
           const pl=new THREE.PointLight(0xffc070,0.5,4.5,1.8); pl.position.y=-0.02; l.add(pl); f.g.userData.lantern=l; } });
     });
     lv.routine=true; }
-  return Object.assign(API,{attach,night,residents:id=>(RES[id]||[]),inNight});
+  function adopt(f,mate){ if(!f||!mate||!mate.R) return; f.R={x0:f.x,z0:f.z,rest0:f.rest||0,ph:'out',path:null,i:0,house:mate.R.house,go:(mate.R.go||0.84)+0.004,back:(mate.R.back||0.28)+0.004,gate:mate.R.gate}; f.home=mate.home; }
+  return Object.assign(API,{attach,adopt,night,residents:id=>(RES[id]||[]),inNight});
 })();

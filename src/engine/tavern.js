@@ -11,13 +11,27 @@
 //  Everything else (where people stand, the counter's trade, the beds, the doors, the stairs) is as before.
 // ════════════════════════════════════════════════════════════════
 const TAVERN=(()=>{
-  const ON={'in:shop:0':'hearthvale','in:inn:0':'hearthvale','in:inn:1':'hearthvale'};
-  const on=spec=>!!(spec&&ON[spec.id]&&typeof PKIT!=='undefined'&&!window.NO_TAVERN);
+  // V296: every village's shops and inns, each in its own look. A style: walls (plaster, stone, logs, adobe or boards) and
+  // their tint, the frame timber (posts, braces and rails, or none for stone and adobe), the floor, the hearth stone, and
+  // what hangs from the beams.
+  const STY={
+    hearthvale: {wall:[0xf2e4cc,'plaster'],wallD:0xd8c8ac,frame:0x8a6a52,oak:0xe8c8a0,oakD:0xb08c6c,floor:[0xf2e6d6,'planks'],stone:0xfff4e8,timber:true,hang:'herbs'},
+    ironhold:   {wall:[0xb4aea6,'field'],wallD:0x8a847c,frame:0x4a3a30,oak:0xb89878,oakD:0x7a6050,floor:[0xa8a49c,'flags'],stone:0xc8c0b4,timber:false,hang:'iron'},
+    saltmere:   {wall:[0xfaf6f0,'plaster'],wallD:0xd8e0e4,frame:0x4a6a8a,oak:0xe0d4c0,oakD:0xa8a090,floor:[0xe8e2d8,'planks'],stone:0xf0ece4,timber:true,hang:'nets'},
+    thornwood:  {wall:[0xd8a870,'oak'],wallD:0xa07a50,frame:0x5a4028,oak:0xd8b080,oakD:0x9a7448,floor:[0xc8a478,'planks'],stone:0xd8d0b8,timber:true,hang:'pine'},
+    dusthaven:  {wall:[0xf0c890,'plaster'],wallD:0xd8a870,frame:0xa07848,oak:0xe8c8a0,oakD:0xb89068,floor:[0xd8c4ac,'tiles'],stone:0xf8e0c0,timber:false,hang:'chili'},
+    crystalpeak:{wall:[0xe0e4ec,'ashlar'],wallD:0xa8b0bc,frame:0x6a5444,oak:0xe0c8a8,oakD:0xa88a6a,floor:[0xe8dcc8,'planks'],stone:0xf0f4f8,timber:true,hang:'pine'},
+    ashfield:   {wall:[0xf4ead8,'plaster'],wallD:0xd8ccb4,frame:0xc8a070,oak:0xf0d8b0,oakD:0xc8a678,floor:[0xf8ecd8,'planks'],stone:0xc8c0b8,timber:true,hang:'herbs'},
+    stormgate:  {wall:[0xfff0d0,'ashlar'],wallD:0xc8b48c,frame:0x5a3a28,oak:0xd8b088,oakD:0x8a6448,floor:[0xf0e8d8,'flags'],stone:0xf8ecd0,timber:false,hang:'banners'},
+    shadowmere: {wall:[0x9aa6a0,'planks'],wallD:0x76827c,frame:0x2e3430,oak:0xa8a090,oakD:0x6a6a5e,floor:[0x8a8a80,'planks'],stone:0x9a9690,timber:true,hang:'lanterns'} };
+  let cur=STY.hearthvale;
+  const styleOf=spec=>STY[(typeof TOWN_KEYS!=='undefined'&&TOWN_KEYS[spec.town|0])||'hearthvale']||STY.hearthvale;
+  const on=spec=>{ const ok=!!(spec&&(spec.theme==='shop'||spec.theme==='inn')&&typeof PKIT!=='undefined'&&!window.NO_TAVERN); if(ok) cur=styleOf(spec); return ok; };
   const K=()=>(typeof PROP_IN!=='undefined'?PROP_IN:0.76);
   const T=PKIT.tex, M=PKIT.mat, box=PKIT.box, beam=PKIT.beam;
   // the village's materials
-  const MAT={ plaster:()=>M(0xf2e4cc,T.plaster()), plasterD:()=>M(0xd8c8ac,T.plaster()), frame:()=>M(0x8a6a52,T.oak()), oak:()=>M(0xe8c8a0,T.oak()), oakD:()=>M(0xb08c6c,T.oak()),
-    floor:()=>M(0xf2e6d6,T.planks()), stone:()=>M(0xfff4e8,T.field()), stoneD:()=>M(0xb8ac9c,T.field()), iron:()=>M(0x3a3634), pewter:()=>M(0xb8bcc4), brass:()=>M(0xd8b060),
+  const MAT={ plaster:()=>M(cur.wall[0],T[cur.wall[1]]()), plasterD:()=>M(cur.wallD,T.plaster()), frame:()=>M(cur.frame,T.oak()), oak:()=>M(cur.oak,T.oak()), oakD:()=>M(cur.oakD,T.oak()),
+    floor:()=>M(cur.floor[0],T[cur.floor[1]]()), stone:()=>M(cur.stone,T.field()), stoneD:()=>M(0xb8ac9c,T.field()), iron:()=>M(0x3a3634), pewter:()=>M(0xb8bcc4), brass:()=>M(0xd8b060),
     cream:()=>M(0xf4ecd8), rush:()=>M(0xc8a860), burlap:()=>M(0xffffff,T.burlap()), soot:()=>M(0x1c1612), clay:()=>M(0xb86a42), leaf:()=>M(0x5a8a3a), leafD:()=>M(0x3e6a2c) };
   const G=(par,x,z,ry,keep)=>{ const g=new THREE.Group(); g.position.set(x,0,z); if(ry) g.rotation.y=ry; g.userData.keepScale=true; if(keep!==false) g.scale.setScalar(K()); par.add(g); return g; };
   const hex=c=>'#'+new THREE.Color(c).getHexString();
@@ -42,6 +56,7 @@ const TAVERN=(()=>{
     const PH=0.48;   // the plinth's height
     faces.forEach(([x,z,ry,side,k])=>{ const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=ry; S.add(g);
       box(1.0,PH,0.08,stone,0,0,0.04,g,0.9); beam(1.02,0.12,0.12,frame,0,PH,0.06,g,1.2); beam(1.02,0.16,0.14,frame,0,WH-0.16,0.07,g,1.2);
+      if(!cur.timber) return;
       if(k%2===0){ beam(0.16,WH-PH,0.12,frame,0.5,PH,0.06,g,1.2); }
       if(side==='n'&&busy.has(k)) return; if(k%4===1){ const hh=WH-PH-0.3, L=Math.hypot(0.86,hh), br=beam(0.1,L,0.09,frame,0,0,0.06,g,1.2); br.position.y=PH+0.12+hh/2; br.rotation.z=(k%8===1?1:-1)*Math.atan2(0.86,hh); }   /* a brace corner to corner of its bay */
       if(k%4===3) beam(1.02,0.1,0.1,frame,0,PH+0.95,0.06,g,1.2); });
@@ -173,17 +188,27 @@ const TAVERN=(()=>{
       x=>{ for(let i=0;i<4;i++) Cy(0.055,0.07,0.15+(i%2)*0.06,10,M([0xb86a4a,0x6a8ab8,0xe8dcc8,0x8a5a3a][i]),x-0.18+i*0.12,top,0.02*(i%2),g); },
       x=>{ for(let i=0;i<3;i++) Cy(0.11,0.11,0.07,14,M(0xf0d070),x-0.12+i*0.13,top+(i===2?0.07:0),i===2?0:0.05,g); }];
     const k=Math.floor(o.cx*3); goods[k%4](-w*0.25); goods[(k+1)%4](w*0.25); return g; }
-  const O={display,table,btable:table,lowtable:table,chair,armchair:wingChair,booth:settle,bar,counter,barrel:(p,o)=>barrel(p,o),
+  const O={display,table,btable:table,chair,armchair:wingChair,booth:settle,bar,counter,barrel:(p,o)=>barrel(p,o),
     kegs2:(p,o)=>{ for(let i=0;i<o.w;i++) cask(p,o.x+i+0.5,o.cz,0,0); },
     crates:(p,o)=>{ for(let i=0;i<o.w;i++) crate(p,o.x+i+0.5,o.cz,i%2?[0xc8302a,0x8ab040]:[0xd8a040,0xc87a2a]); }, crate:(p,o)=>crate(p,o.cx,o.cz),
     sacks:(p,o)=>{ for(let i=0;i<o.w;i++) sack(p,o.x+i+0.5,o.cz,[0xe8d8a8,0xc8a050,0x8a5a3a][i%3]); },
-    plant, pot:plant, hearthrug:rug, carpet:rug, rugs:rug, runner, hallrunner:runner, bed, chest, wash, wheel, chandelier:wheel, sconces, shelf:shelfUnit };
+    plant, hearthrug:rug, runner, hallrunner:runner, bed, chest, wash, wheel, sconces, shelf:shelfUnit };
   const WALL={window:window2, hearth:hearth2, kegs:kegsWall, clock:clock2, goods:wallShelf};
   // ── last of all: the life of the place ──
-  function after(lv,spec){ try{ const R=lv.room, an=lv.anim, W=lv.W, H=lv.H, deco=G(R,0,0,0,false), dk=MAT.frame();
-    // dried herbs and garlic hung from the joists, bunches here and there
+  const o2=spec=>spec.pal||{};
+  function after(lv,spec){ try{ cur=styleOf(spec); const R=lv.room, an=lv.anim, W=lv.W, H=lv.H, deco=G(R,0,0,0,false), dk=MAT.frame();
+    // hung from the joists, by the village: dried herbs and garlic, nets and floats, pine boughs and cones, strings of red
+    // peppers, iron lamps, little banners, or the marsh's lanterns
+    const hang=cur.hang;
     for(let i=0;i<Math.round(W*0.8);i++){ const x=1.6+((i*7.3)%(W-3.2)), z=1.6+((i*3.7)%(H-3.2)); if(!lv.canMove(x,z,x,z)) continue; const g=new THREE.Group(); g.position.set(x,WALL_H-0.12,z); deco.add(g);
-      Cy(0.004,0.004,0.2,3,M(0x6a5a3a),0,-0.2,0,g); for(let k=0;k<5;k++){ const s=Sp(0.05,i%3?MAT.leafD():M(0xe8e0c8),(k-2)*0.025,-0.3-Math.abs(k-2)*0.03,0,g,6,4); s.scale.y=1.8; } }
+      Cy(0.004,0.004,0.2,3,M(0x6a5a3a),0,-0.2,0,g);
+      if(hang==='nets'){ const n=box(0.5,0.4,0.01,M(0x8a7a5a),0,-0.62,0,g); n.material=new THREE.MeshLambertMaterial({color:0x8a7a5a,transparent:true,opacity:0.55}); [-0.2,0.2].forEach(a=>Sp(0.05,M(i%2?0xd83a2a:0xe8d8a8),a,-0.66,0.01,g,8,6)); }
+      else if(hang==='pine'){ for(let k=0;k<4;k++){ const c=new THREE.Mesh(new THREE.ConeGeometry(0.04,0.11,7),M(0x6a4428)); c.position.set((k-1.5)*0.05,-0.3-(k%2)*0.06,0); c.rotation.x=Math.PI; g.add(c); } const b=box(0.36,0.03,0.12,MAT.leafD(),0,-0.22,0,g); b.rotation.z=0.2; }
+      else if(hang==='chili'){ for(let k=0;k<7;k++){ const c=new THREE.Mesh(new THREE.ConeGeometry(0.025,0.08,6),M(k%3?0xc8281e:0xe0601e)); c.position.set(Math.sin(k)*0.02,-0.26-k*0.06,0); c.rotation.x=Math.PI; g.add(c); } }
+      else if(hang==='iron'&&i%2===0){ Cy(0.07,0.05,0.12,6,MAT.iron(),0,-0.42,0,g); Sp(0.04,glow(0xffb050),0,-0.44,0,g,6,4); }
+      else if(hang==='banners'){ const b=box(0.26,0.42,0.01,M(i%2?(o2(spec).accent||0x2f4a8f):(o2(spec).trim||0xe8c766)),0,-0.62,0,g); }
+      else if(hang==='lanterns'&&i%2===0){ Cy(0.06,0.06,0.14,6,M(0x2a2624),0,-0.45,0,g); Sp(0.045,glow(0x9ae0c8),0,-0.42,0,g,6,4); }
+      else { for(let k=0;k<5;k++){ const s=Sp(0.05,i%3?MAT.leafD():M(0xe8e0c8),(k-2)*0.025,-0.3-Math.abs(k-2)*0.03,0,g,6,4); s.scale.y=1.8; } } }
     // on the tables: mugs, a candle in a holder, bread on a board
     (spec.room.objs||[]).filter(o=>o[0]==='table'||o[0]==='btable').forEach(([k,x,y,w,h],j)=>{ w=w||1; h=h||1; const cx=x+w/2, cz=y+h/2, top=0.69*K();
       const g=new THREE.Group(); g.position.set(cx,top,cz); deco.add(g); g.scale.setScalar(K());
@@ -197,7 +222,7 @@ const TAVERN=(()=>{
       const used=new Set(); lv.folk.filter(f=>/Patron|Stranger|Traveller|Pilgrim/i.test(f.who||'')).forEach(f=>{ let best=-1,bd=9; chairs.forEach((c,i)=>{ if(used.has(i)) return; const d=Math.hypot(c.x-f.x,c.z-f.z); if(d<bd){ bd=d; best=i; } }); if(best<0) return; used.add(best); const c=chairs[best];
         let t=null,td=9; tabs.forEach(q=>{ const d=Math.hypot(q.x-c.x,q.z-c.z); if(d<td){ td=d; t=q; } }); f.x=c.x; f.z=c.z; f.rest=t?faceTo(c.x,c.z,t.x,t.z):0; f.g.position.set(f.x,0.02,f.z); f.g.rotation.y=f.rest; f.sit=true; f.still=true; f.near=30; f.lookAbout=0.5; f.breathe=true; });
       if(tabs.length&&typeof addPerson==='function'){ const bar=(spec.room.objs||[]).find(o=>o[0]==='bar'); const home={x:bar?bar[1]+bar[3]/2:W/2,z:bar?bar[2]+1.6:3};
-        const sg=addPerson(lv,R,'vill',home.x,home.z,0,'Serving Girl',['Ale, cider, or the stew? The stew\'s lamb tonight — Mother\'s own.','Mind the step by the hearth, sir. Everyone trips on it once.','Busy night! Half the valley\'s come in out of the cold.'],{outfit:'peasantF',rest:Math.PI});
+        const sg=addPerson(lv,R,'vill',home.x,home.z,0,'Serving Girl',['Ale, cider, or the stew? The stew\'s lamb tonight — Mother\'s own.','Mind the step by the hearth, sir. Everyone trips on it once.','Busy night! Half the town\'s come in out of the cold.'],{outfit:'peasantF',rest:Math.PI});
         sg.still=true; sg.near=30; sg.breathe=true; sg.lookAbout=0.4; sg.idle='clasped'; const tray=new THREE.Group(); sg.g.add(tray); tray.position.set(0.22,0.95,0.18); box(0.3,0.02,0.22,MAT.oakD(),0,0,0,tray,0.6); Cy(0.04,0.035,0.09,8,MAT.pewter(),-0.06,0.02,0,tray); Cy(0.04,0.035,0.09,8,MAT.clay(),0.07,0.02,0.03,tray);
         // a walk between the bar and the tables, along open floor (a little grid search), a pause at each
         const free=(x,z)=>lv.canMove(x,z,x,z); const stops=[home].concat(tabs.map(t=>{ for(const [dx,dz] of [[0,1.1],[0,-1.1],[1.2,0],[-1.2,0]]) if(free(t.x+dx,t.z+dz)) return {x:t.x+dx,z:t.z+dz,face:faceTo(t.x+dx,t.z+dz,t.x,t.z)}; return null; }).filter(Boolean));

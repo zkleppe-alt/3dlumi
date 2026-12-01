@@ -55,8 +55,9 @@ const SLEEP=(()=>{
       ENGINE.speak(f.who,[line],f,()=>{ f.sit=false; set(f,Z.bed.x+0.75,Z.bed.z+0.4,Math.PI/2,0); if(Z.act0) Z.act0(f); else if(f.lines) ENGINE.speak(f.who,f.lines,f); }); f.action=Z.act0; }
     const mine=sleepers.slice();
     const tick=(t,dt)=>{ const ph=phase(); mine.forEach(f=>{ const Z=f.Z; if(!Z) return;
-        if(Z.awake>0){ Z.awake-=Math.min(dt||0.016,0.1); if(Z.awake<=0&&ph==='night'&&!(ENGINE.talking&&ENGINE.talking()===f)) apply(f,'night'); return; }
-        if(Z.ph!==ph) apply(f,ph); }); };
+        if(Z.awake>0){ Z.awake-=Math.min(dt||0.016,0.1); if(Z.awake<=0&&ph==='night'&&!(f.away&&f.away())&&!(ENGINE.talking&&ENGINE.talking()===f)) apply(f,'night'); return; }
+        const p2=(f.away&&f.away())?'day':ph;   // V296: someone not home yet (waiting on an errand, or still lost below)
+        if(Z.ph!==p2) apply(f,p2); }); };
     lv.anim.push(tick); const oe=lv.onEnter; lv.onEnter=sp=>{ mine.forEach(f=>{ if(f.Z) f.Z.ph=null; f.Z&&(f.Z.awake=0); }); tick(0,0); if(oe) oe(sp); };
     tick(0,0); LIST.push(lv.id);
   }catch(e){ console.warn('[sleep]',e); } }

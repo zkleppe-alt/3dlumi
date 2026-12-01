@@ -239,7 +239,7 @@ function gridRoom(spec){ if(typeof HOMESTEAD!=='undefined') spec=HOMESTEAD.pre(s
   if(spec.theme==='home'&&typeof ROUTINE!=='undefined'&&/:0$|^[^:]*$/.test(spec.id||'')){ const id=(spec.id||'').replace(/^in:/,'').replace(/:\d+$/,''), res=ROUTINE.residents(id); if(res.length){
     const flip=spec.planned&&hsh(id.length*7,id.charCodeAt(0)||1)<0.5, spotsIn=[[4.5,6.5],[2.5,5.5],[6.5,4.5],[5.5,6.2]].map(([x,z])=>[flip?W-x:x,z]);
     const night=[]; res.forEach((v,i)=>{ const out=(v.key||'').split(':').pop(), sp=spotsIn[i%spotsIn.length]; const own=(typeof DIALOGUE!=='undefined'&&DIALOGUE.lines(v.key))||null; const f=addPerson(lv,lv.room,out,sp[0],sp[1],0,v.who,(own&&own.lines)||v.lines||['God keep you, knight.'],{rest:0}); f.atHomeIn=true;
-      f.key=v.key; f.town=v.town; f.idle=v.idle||'clasped'; f.lookAbout=0.4; f.breathe=true; f.rest=faceTo(f.x,f.z,W/2,H-1); night.push(f); });
+      f.key=v.key; f.town=v.town; if(v.away) f.away=v.away; f.idle=v.idle||'clasped'; f.lookAbout=0.4; f.breathe=true; f.rest=faceTo(f.x,f.z,W/2,H-1); night.push(f); });
     night.forEach(f=>{ f.sleeper=true; f.nightOnly=true; f.g.visible=false; f.mute=true; f.ghost=true; }); } }   /* V288: SLEEP brings them in for the evening and puts them to bed */
   if(/^in:home_(house|barn):/.test(spec.id||'')){ if(typeof HOMEHOLD!=='undefined') HOMEHOLD.attach(lv,spec,lv._items||[]); }   /* V289: the Homestead keeps its own hours (homehold.js) */
   else if(typeof SLEEP!=='undefined') SLEEP.room(lv,spec,lv._items||[]);

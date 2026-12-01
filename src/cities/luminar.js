@@ -201,15 +201,15 @@
   WD.buildings.forEach(b=>{ const id=b.interior||b.id, J=I[id]; if(!J||J.theme==='chapel'||id==='sg_keep'||id==='hg_keep') return;
     const town=townOfId(id), st=J.siTown||['#2f4a8f','#e8c766','crown'], pal={accent:hexn(st[0]),trim:hexn(st[1]),cloth:hexn(st[0])}, sign=st[2], L=n=>'in:'+id+':'+n;
     if(J.theme==='inn'){
-      ENGINE.add({id:L(0),lazy:()=>{ const lv=objectRoom({id:L(0),name:J.name,theme:'inn',pal,sign,room:WD.siRooms.inn0,npcs:J.npcs,floor:0,zone:'The common room',exit:back(b.id),stairs:{up:{level:L(1),spawn:near(l=>l.downAt)}}});
+      ENGINE.add({id:L(0),lazy:()=>{ const lv=objectRoom({id:L(0),name:J.name,theme:'inn',town,pal,sign,room:WD.siRooms.inn0,npcs:J.npcs,floor:0,zone:'The common room',exit:back(b.id),stairs:{up:{level:L(1),spawn:near(l=>l.downAt)}}});
         lv.folk.filter(f=>f.who==='Innkeeper').forEach(f=>{ f.label='Rest'; f.action=()=>ENGINE.speak('Innkeeper',f.lines,f,()=>SERVICES.openInn('Innkeeper')); });
         if(BOUNTY&&PASTIME_DATA.bounty.innTown[id]!==undefined) BOUNTY.stranger(lv,PASTIME_DATA.bounty.innTown[id]);
         lv.folk.filter(f=>f.who==='Patron').forEach(f=>{ const own=f.lines; f.lines=null; f.next=()=>{ const r=REUBEN&&REUBEN.rumor(); return r?r.concat(own):own; }; }); return lv; }});
-      ENGINE.add({id:L(1),lazy:()=>objectRoom({id:L(1),name:J.name,theme:'inn',pal,sign,room:WD.siRooms.inn1,npcs:J.npcs,floor:1,zone:'Upstairs',stairs:{down:{level:L(0),spawn:near(l=>l.upAt)}}})});
+      ENGINE.add({id:L(1),lazy:()=>objectRoom({id:L(1),name:J.name,theme:'inn',town,pal,sign,room:WD.siRooms.inn1,npcs:J.npcs,floor:1,zone:'Upstairs',stairs:{down:{level:L(0),spawn:near(l=>l.upAt)}}})});
       return; }
     if(J.theme==='shop'){ const R=WD.siRooms[J.siRoom[0]], shopTown=WD.shopTown[id]!==undefined?WD.shopTown[id]:town;
       ENGINE.add({id:L(0),lazy:()=>{ const keeper=(J.npcs.find(n=>R.keep&&n.x===R.keep[0]&&n.y===R.keep[1])||J.npcs[0]||{}).name;
-        const lv=objectRoom({id:L(0),name:J.name,theme:'shop',pal,sign,room:R,npcs:J.npcs,keeper,exit:back(b.id),zone:J.name});
+        const lv=objectRoom({id:L(0),name:J.name,theme:'shop',town:shopTown,pal,sign,room:R,npcs:J.npcs,keeper,exit:back(b.id),zone:J.name});
         lv.folk.filter(f=>f.who===keeper).forEach(f=>{ f.label='Shop'; const tt=TRADE?TRADE.townOf(id):null; f.action=()=>{ const wares0=()=>SERVICES.openShop(shopTown,keeper), wares=id==='ih_forge'&&typeof HERALD!=='undefined'?()=>HERALD.smithy(keeper,wares0):wares0;   /* V233: the Great Forge's smith paints your shield */ if(TRADE&&tt!==null&&TRADE.unlocked()) TRADE.shopMenu(tt,wares); else wares(); }; }); return lv; }});
       return; }
     // homes and keeps: rooms whose tiles are the furniture

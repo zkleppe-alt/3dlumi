@@ -1,5 +1,16 @@
 [
  {
+  "v": "V296",
+  "date": "2026-12-01",
+  "title": "Every village's shop and inn, and a bed for everyone",
+  "notes": [
+   "Every shop and inn in the realm now has the rebuilt interior Hearthvale got, each in its own village's look: Ironhold's stone walls and flagstones under iron lamps, Saltmere's whitewash and blue timbers hung with nets and floats, Thornwood's log walls and pine boughs, Dusthaven's adobe and terracotta tiles with strings of red peppers, Crystalpeak's dressed stone and pine, Ashfield's fresh new timber, Stormgate's ashlar and banners, and Shadowmere's weathered boards and marsh lanterns.",
+   "Every villager now has a home to go to at night, Thornwood's folk included: they climb up to their treehouses. The Homestead's farmhands bed down in the barn beside Hal.",
+   "The people who ask you for help now sit on a bench at their spot while they wait, with a lantern lit beside them after dark. They stay out until you've done their errand; after that they go home at night like everyone else.",
+   "Anyone you rescue from the catacombs comes home to sit beside the one who asked you, goes home with them at night, and has their own bed in that house."
+  ]
+ },
+ {
   "v": "V295",
   "date": "2026-12-01",
   "title": "Every door on its path",

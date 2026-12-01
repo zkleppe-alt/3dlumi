@@ -114,6 +114,10 @@ const HOMEHOLD=(()=>{
     f.key='home_barn:hal'; f.still=true; f.near=30; f.lookAbout=0.4; f.breathe=true; f.idle='thumbs';
     const fork=group(0,0,0,f.g); B(0.03,1.5,0.03,0x8a6a3a,0.3,0,0.12,fork); [-0.05,0,0.05].forEach(x=>B(0.012,0.2,0.012,0x8a8a90,0.3+x,1.5,0.12,fork));
     const cov=cot?SLEEP.cover(lv,{x:cot.x,z:cot.z-0.15,top:cot.top},0x7a5a3a,0.7):null;
+    // V296: the Homestead's farmhands sleep here too, on straw pallets by the bales (ROUTINE gives them the barn)
+    { const res=typeof ROUTINE!=='undefined'?ROUTINE.residents('home_barn'):[]; res.forEach((v,i)=>{ const x=2.0+i*1.25, z=6.6; const P=group(x,0,z,R); P.userData.keepScale=true; B(0.78,0.08,1.6,0xd8b860,0,0,0,P); B(0.82,0.04,1.0,[0x6a5a8a,0x8a4a3a][i%2],0,0.1,0.25,P);
+        const out=(v.key||'').split(':').pop()||'farmer', p=addPerson(lv,R,'vill',x,z,0,v.who,['Mm? Up before the cock crows, are we?','The mule kept me up half the night. Leave me be till dawn.'],{outfit:out,rest:0});
+        p.key=v.key; p.near=30; p.breathe=true; p.still=true; lv.anim.push(()=>{ const n=ROUTINE.night(); p.g.visible=n; p.mute=!n; p.ghost=!n; p.lie=n; if(n){ p.x=x; p.z=z+0.1; p.g.position.set(x,0.12,z+0.1); p.g.rotation.y=0; p.rest=0; } }); }); }
     let lastPh='', awake=0;
     const set=(x,z,rest,y)=>{ f.x=x; f.z=z; f.rest=rest; f.g.position.set(x,y||0,z); f.g.rotation.y=rest; };
     const place=()=>{ const ph=phase(); f.lie=false; f.sit=false; fork.visible=false; f.action=null; if(cov) cov.visible=false;

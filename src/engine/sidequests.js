@@ -52,6 +52,10 @@ const SIDEQ=(function(){
     for(const t in D.quests){ const tw=(W.towns||[]).find(q=>q[0]===TOWNS[+t]); if(!tw) continue;
       D.quests[t].forEach((q0,i)=>{ const q=Object.assign({town:+t},q0), at=spotNear(tw[1],tw[2],i+(+t)); if(!at) return; placed[q.id]=at;
         let f=null; try{ f=addPerson(W,W.scene,q.giver.look,at[0],at[1],W.ground(at[0],at[1])+0.02,q.giver.name,[],{rest:Math.atan2(tw[1]-at[0],tw[2]-at[1]),lazy:typeof folkWake==='function'}); }catch(e){ return; } f.still=true; f.sideq=q.id; f.label='Talk';
+        // V296: they sit on a bench at their spot while they wait (a lantern lit beside them after dark), and once their errand
+        // is done they keep the day there and go home at night with the rest (ROUTINE: f.quest)
+        const rr=f.rest||0, ux=Math.cos(rr), uz=-Math.sin(rr); f.key='q:'+q.id+':'+q.giver.look; f.town=TOWNS[q.town]; f.quest={id:q.id,state:()=>qs(q.id),lost:q.kind==='lost'?q.lost:null,mate:[at[0]+ux*0.8,at[1]+uz*0.8]};
+        f.seat=true; f.sit=true; f.near=30; f.breathe=true; f.lookAbout=0.5; benchAt(W,at[0]+ux*0.4,at[1]+uz*0.4,rr,s=>{ f.qBench=s; });
         const mk=new THREE.Sprite(markMat('!')); mk.scale.setScalar(0.5); mk.position.y=2.25; f.g.add(mk);
         f.action=()=>{ const s0=qs(q.id); const sp=(lines,after)=>ENGINE.speak(q.giver.name,lines.map(strip),f,after);
           if(q.giver.needs==='helper'&&!(S().cata&&S().cata[q.town]&&S().cata[q.town].helper)&&s0===0){ sp(['(He is not here yet — he is still below, in the cage. Come back when he is free.)']); return; }
@@ -62,7 +66,17 @@ const SIDEQ=(function(){
         // the one who was lost, home beside the one who asked
         let home=null;
         W.anim.push(()=>{ const s0=qs(q.id); mk.visible=s0===0||s0===2; mk.material=markMat(s0===2?'?':'!'); mk.position.y=2.25+Math.sin(performance.now()/400)*0.06;
-          if(q.kind==='lost'&&s0>=2&&!home){ try{ home=addPerson(W,W.scene,q.lost.look,at[0]+0.9,at[1]+0.5,W.ground(at[0]+0.9,at[1]+0.5)+0.02,q.lost.name,[s0===3?'I’m home. I’m not going down there again on my own — not ever.':'I came straight up. I’m home now.'],{rest:Math.PI}); home.still=true; }catch(e){ home={}; } } }); }); } }
+          if(q.kind==='lost'&&s0>=2&&!home){ try{ const [mx,mz]=f.quest.mate; home=addPerson(W,W.scene,q.lost.look,mx,mz,W.ground(mx,mz)+0.02,q.lost.name,[s0===3?'I’m home. I’m not going down there again on my own — not ever.':'I came straight up. I’m home now.'],{rest:rr}); home.still=true;
+            home.seat=true; home.sit=true; home.near=30; home.breathe=true; home.lookAbout=0.5; home.key='q:'+q.id+':lost:'+q.lost.look; home.town=TOWNS[q.town]; if(typeof ROUTINE!=='undefined'&&ROUTINE.adopt) ROUTINE.adopt(home,f); }catch(e){ home={}; } }
+          // the bench's lantern burns while someone waits there after dark
+          if(f.qBench&&f.qBench.lamp){ const nt=typeof ROUTINE!=='undefined'&&ROUTINE.night&&ROUTINE.night(); f.qBench.lamp.visible=!!nt&&f.g.visible!==false; } }); }); } }
+  // a plain bench of two planks on trestles, with a lantern on the ground at one end (lit at night)
+  function benchAt(W,x,z,ry,done){ const g=new THREE.Group(); g.position.set(x,W.ground(x,z),z); g.rotation.y=ry; W.scene.add(g);
+    const wood=new THREE.MeshLambertMaterial({color:0x8a6440}), dark=new THREE.MeshLambertMaterial({color:0x5a3e26}), B2=(w,h,d,m,px,py,pz)=>{ const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); b.position.set(px,py,pz); b.castShadow=true; b.receiveShadow=true; g.add(b); return b; };
+    B2(1.7,0.06,0.36,wood,0,0.29,-0.14); [-0.7,0.7].forEach(a=>{ B2(0.07,0.27,0.3,dark,a,0.135,-0.14); }); B2(1.4,0.05,0.05,dark,0,0.1,-0.14);
+    const lamp=new THREE.Group(); lamp.position.set(-1.05,0,0); g.add(lamp); const gl=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.16,0.12),new THREE.MeshBasicMaterial({color:0xffd27a})); gl.position.y=0.1; lamp.add(gl);
+    const cap=new THREE.Mesh(new THREE.ConeGeometry(0.1,0.08,4),dark); cap.position.y=0.22; cap.rotation.y=Math.PI/4; lamp.add(cap); const pl=new THREE.PointLight(0xffc070,0.55,5,1.8); pl.position.y=0.25; lamp.add(pl); lamp.visible=false;
+    done({g,lamp}); }
   // ── in the catacombs: the tomb, the one who is lost, the thing that was hidden ──
   function cata(lv,t,n,X){ if(!D||!D.quests[t]) return; const glintM=()=>{ const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'), gr=g.createRadialGradient(32,32,0,32,32,32); gr.addColorStop(0,'rgba(255,250,210,1)'); gr.addColorStop(0.3,'rgba(255,220,140,0.6)'); gr.addColorStop(1,'rgba(255,200,100,0)'); g.fillStyle=gr; g.fillRect(0,0,64,64); return new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}); };
     D.quests[t].forEach(q=>{ if(q.level!==n) return; const [x,y]=q.at, cx=x+0.5, cz=y+0.5, gy=()=>X.hAt(x,y), act=()=>qs(q.id)===1;
