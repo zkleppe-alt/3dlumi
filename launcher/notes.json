@@ -1,5 +1,13 @@
 [
  {
+  "v": "V302",
+  "date": "2026-12-01",
+  "title": "Liveries come off cleanly",
+  "notes": [
+   "Fixed: changing out of a livery at the wardrobe glass now takes all of its armour off. The Armour of God's wings and cape stayed on under the next livery, or all of it under a plain one; now every piece goes back to what you wore before."
+  ]
+ },
+ {
   "v": "V301",
   "date": "2026-12-01",
   "title": "Every inn its own common room; the errand-askers at their work",

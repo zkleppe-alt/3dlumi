@@ -776,8 +776,16 @@ const ARMOR=(function(){
     if(trim){ mesh(g,surf((u,v)=>{ const p=pt(u,1,0.004); p.y+=0.016*v; return p; },48,1,{two:0.003}),trim,'gold'); }
     return g; }
   // V263: putting on an earned livery (the wardrobe glass) puts on its armour set, once; you may change pieces after
-  function liverySync(K){ const G=SG(), lv=G.livery||'azure'; if(G._lvArm===lv) return; const had=G._lvArm; G._lvArm=lv; if(had===undefined) return; const id='lv_'+lv;
-    if(SLOTS.some(sl=>PIECES[sl][id])){ G.armorPick=G.armorPick||{}; G.armorOff=G.armorOff||{}; SLOTS.forEach(sl=>{ if(PIECES[sl][id]){ G.armorPick[sl]=id; delete G.armorOff[sl]; } }); apply(); } }
+  /* V302: taking a livery off takes its armour off too. Every slot still wearing the old livery's piece goes back to what was worn
+     before that livery was put on (G._lvPrev) — the Armour of God's wings (in the hood slot) and its cape went on lingering under
+     the next livery, or under a plain one, because only the new livery's own slots were changed. */
+  function liverySync(K){ const G=SG(), lv=G.livery||'azure'; if(G._lvArm===lv) return; const had=G._lvArm; G._lvArm=lv; if(had===undefined) return; const id='lv_'+lv, old='lv_'+had;
+    G.armorPick=G.armorPick||{}; G.armorOff=G.armorOff||{}; let changed=false; const prev=G._lvPrev||{};
+    SLOTS.forEach(sl=>{ if(G.armorPick[sl]!==old) return; const p=prev[sl]; if(p&&p.pick&&!String(p.pick).startsWith('lv_')) G.armorPick[sl]=p.pick; else delete G.armorPick[sl]; if(p&&p.off) G.armorOff[sl]=p.off; changed=true; });
+    if(SLOTS.some(sl=>PIECES[sl][id])){ const keep={}; SLOTS.forEach(sl=>{ keep[sl]={pick:G.armorPick[sl],off:G.armorOff[sl]}; }); G._lvPrev=keep;
+      SLOTS.forEach(sl=>{ if(PIECES[sl][id]){ G.armorPick[sl]=id; delete G.armorOff[sl]; } }); changed=true; }
+    else G._lvPrev=null;
+    if(changed) apply(); }
   function fighting(K){ return K._st==='drawn'||K._st==='drawing'||!!K.guarding||!!K.alert||(K.raise>0)||(K.charge>0); }
   function shroudSync(K,list,dt){ const f=fighting(K); for(const m of list){ const r0=m.userData.rest0; if(!r0) continue; const want=(f||(m.userData.shroudBack&&m.userData.shroudBack(K)))?1:0, t0=m.userData.shroudT;
       const t=t0+(want-t0)*Math.min(1,dt*(want?7:2.5)); if(Math.abs(t-t0)<1e-4&&m.userData.rest&&m.userData._shrT===t) continue; m.userData.shroudT=t; m.userData._shrT=t;

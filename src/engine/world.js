@@ -1583,7 +1583,7 @@ function buildWorld(WD,opt){
     if(sub){ let f2=28; x.font=`italic ${f2}px Georgia,serif`; while(x.measureText(sub).width>440&&f2>14){ f2-=2; x.font=`italic ${f2}px Georgia,serif`; } x.fillStyle='#4a2c14'; x.fillText(sub,256,158); }
     const t=new THREE.CanvasTexture(c); t.anisotropy=4; return t; }
   function townSign(g,s){ const L=s.v.split('\n'), title=L[0].trim(), sub=(L[1]||'').trim();
-    if(s.ang!==undefined) g.rotation.y=s.ang;
+    if(s.ang!==undefined) g.rotation.y=s.ang; g.scale.setScalar(0.8);   /* V303: at the folk's size */
     const wood=0x6a4426, dk=0x4a2e18, BW=2.1, BH=0.92, y0=1.05;
     [-1,1].forEach(sd=>{ Cy(0.08,0.1,y0+BH+0.5,8,wood,sd*(BW/2+0.06),0,0,g); B(0.26,0.12,0.26,0x8a8478,sd*(BW/2+0.06),0,0,g); Sp(0.09,dk,sd*(BW/2+0.06),y0+BH+0.52,0,g,8,6); });
     B(BW+0.36,0.1,0.14,dk,0,y0+BH+0.06,0,g); B(BW+0.36,0.1,0.14,dk,0,y0-0.12,0,g); B(BW,BH,0.08,0x9a7444,0,y0-0.02,0,g);
@@ -1594,7 +1594,8 @@ function buildWorld(WD,opt){
   // ── signs: read with Ⓐ (lines that point at something not built are left out) ──
   const signs=Object.entries(WD.signs).map(([k,v])=>{ const [x,y]=k.split(',').map(Number); return {x,y,v,wx:x+0.5,wz:y+0.5}; });
   // V106: a town's sign steps out past its gate to the roadside, turned to the road out, so it's seen as you come in
-  signs.forEach(s=>{ if(!TOWN_SIGN.test(s.v.split('\n')[0].trim())) return; let best=null, bd=1e9; (WD.towns||[]).forEach(([n,tx,ty])=>{ const d=Math.hypot(tx-s.x,ty-s.y); if(d<bd){ bd=d; best=[tx,ty]; } });
+  const SANG=WD.signAng||{};   // V303: the village signs at the roadside where you come in (tools/townsigns.py) stand where they're put, turned to the road
+  signs.forEach(s=>{ const ka=s.x+','+s.y; if(SANG[ka]!==undefined){ s.ang=SANG[ka]; return; } if(!TOWN_SIGN.test(s.v.split('\n')[0].trim())) return; let best=null, bd=1e9; (WD.towns||[]).forEach(([n,tx,ty])=>{ const d=Math.hypot(tx-s.x,ty-s.y); if(d<bd){ bd=d; best=[tx,ty]; } });
     if(!best||bd<0.5) return; const a=Math.round(Math.atan2(s.x-best[0],s.y-best[1])/(Math.PI/4))*(Math.PI/4); s.ang=a; const fx=Math.sin(a), fz=Math.cos(a);
     const ok=(X,Z)=>{ const tx=Math.floor(X), tz=Math.floor(Z); return WK(tx,tz)&&!bAt.has(tz*W+tx)&&!dAt.has(tz*W+tx); };
     for(const f of [2.6,2.0,1.5,3.4,4.2,5.0]) for(const sd of [1.4,-1.4]){ const X=s.x+0.5+fx*f+fz*sd, Z=s.y+0.5+fz*f-fx*sd, X2=X+fx, Z2=Z+fz;   // on level ground (not a stair), clear of houses and props
