@@ -67,19 +67,19 @@ vec3 artGrade(vec3 c){ vec2 q=vArtW.xz+vArtW.y*vec2(0.37,0.61);
   const BLADE=(()=>{ const pos=[],col=[],nor=[]; for(let b=0;b<5;b++){ const a=b/5*Math.PI*2+b*1.3, r=0.05+(b%3)*0.05, h=0.17+((b*37)%10)/10*0.13, w=0.026, lean=0.07+(b%2)*0.05, ox=Math.cos(a)*r, oz=Math.sin(a)*r, ca=Math.cos(a+1.57), sa=Math.sin(a+1.57);
       const seg=3, pt=i=>{ const t=i/seg, ww=w*(1-t*0.92); return [ox+Math.cos(a)*lean*t*t, h*t, oz+Math.sin(a)*lean*t*t, ww]; };
       for(let i=0;i<seg;i++){ const [x0,y0,z0,w0]=pt(i), [x1,y1,z1,w1]=pt(i+1), q=[[x0-ca*w0,y0,z0-sa*w0],[x0+ca*w0,y0,z0+sa*w0],[x1+ca*w1,y1,z1+sa*w1],[x1-ca*w1,y1,z1-sa*w1]];
-        [[0,1,2],[0,2,3],[0,2,1],[0,3,2]].forEach(tri=>tri.forEach(k=>{ pos.push(...q[k]); const t=q[k][1]/h; col.push(0.62+0.38*t,0.7+0.3*t,0.55+0.25*t); nor.push(0,1,0); })); } }   // both faces wound, so each side takes the light from above
+        [[0,1,2],[0,2,3]].forEach(tri=>tri.forEach(k=>{ pos.push(...q[k]); const t=q[k][1]/h; col.push(0.62+0.38*t,0.7+0.3*t,0.55+0.25*t); nor.push(0,1,0); })); } }   // V291: one face, drawn from both sides (grassMat), lit from above on both
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); return g; })();
-  const grassMat=new THREE.MeshLambertMaterial({vertexColors:true});
-  grassMat.onBeforeCompile=sh=>{ sh.uniforms.uT=T; sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>',`#include <begin_vertex>
+  const grassMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});   /* V291: half the triangles — both sides take the front's light */
+  grassMat.onBeforeCompile=sh=>{ sh.uniforms.uT=T; sh.fragmentShader=sh.fragmentShader.split('( gl_FrontFacing ) ?').join('( true ) ?'); sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>',`#include <begin_vertex>
     { vec4 wp=instanceMatrix*vec4(0.,0.,0.,1.); float h=position.y, gust=sin(uT*0.9+wp.x*0.11+wp.z*0.07)*0.5+0.5;
       float w=(sin(uT*1.9+wp.x*0.42+wp.z*0.31)*0.55+sin(uT*3.3+wp.x*1.1-wp.z*0.7)*0.18)*(0.35+gust*0.9);
-      vec3 dir=inverse(mat3(instanceMatrix))*vec3(0.8,0.0,0.45); transformed+=dir*w*h*h*0.9; transformed.y-=abs(w)*h*h*0.12;
+      mat3 m3=mat3(instanceMatrix); vec3 dir=transpose(m3)*vec3(0.8,0.0,0.45); dir/=max(1e-4,dot(m3[0],m3[0]));   /* V291: the blade's own frame without a per-vertex inverse (a turn about y and a scale) */ transformed+=dir*w*h*h*0.9; transformed.y-=abs(w)*h*h*0.12;
       #ifdef USE_COLOR
       float wave=smoothstep(0.55,1.0,sin(uT*0.7+wp.x*0.16+wp.z*0.1)*0.5+0.5); vColor.rgb*=1.0+wave*0.3*clamp(h*4.0,0.0,1.0);   /* the wind runs over the field in pale waves */
       #endif
     }`); };
-  grassMat.customProgramCacheKey=()=>'artgrass';
-  function grassField(lv){ if(!lv.T||!lv.ground||lv.id!=='world') return null; const MAX=9000, im=new THREE.InstancedMesh(BLADE,grassMat,MAX); im.frustumCulled=false; im.receiveShadow=true;
+  grassMat.customProgramCacheKey=()=>'artgrass2';
+  function grassField(lv){ if(!lv.T||!lv.ground||lv.id!=='world') return null; const MAX=Math.round(9000*({low:0.35,medium:0.65,high:1,ultra:1.2}[typeof GFX_GUESS==='function'?GFX_GUESS():'high']||1)), im=new THREE.InstancedMesh(BLADE,grassMat,MAX); im.frustumCulled=false; im.receiveShadow=true;
     im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(MAX*3),3); im.count=0;
     const m=new THREE.Matrix4(), q=new THREE.Quaternion(), s=new THREE.Vector3(), p=new THREE.Vector3(), c=new THREE.Color(), up=new THREE.Vector3(0,1,0); let cx=-1e9, cz=-1e9;
     const h=(a,b)=>{ const v=Math.sin(a*127.1+b*311.7)*43758.5453; return v-Math.floor(v); };
@@ -129,7 +129,9 @@ vec3 artGrade(vec3 c){ vec2 q=vArtW.xz+vArtW.y*vec2(0.37,0.61);
     sc.traverse(o=>{ if(o.isHemisphereLight){ o.color.lerp(new THREE.Color(0xcfe2ff),0.6); o.groundColor.lerp(new THREE.Color(0x7a7458),0.5); o.intensity*=1.18; }
       if(o.isDirectionalLight) o.color.lerp(new THREE.Color(0xfff0d6),0.7); });
     const gf=grassField(lv); if(gf){ sc.add(gf); lv.artGrass=gf; } }
-  function sweep(){ const L=ENGINE.level; if(!L) return; dress(L); L.scene.traverse(o=>{ if((o.userData.ink||o.userData.outline)&&o.visible) o.visible=false; }); }
+  // V291: a slice of the scene each time (about 3000 objects, round the scene's top-level children in turn), not the whole realm every 300ms
+  let swI=0, swSc=null; function sweep(){ const L=ENGINE.level; if(!L) return; dress(L); const sc=L.scene; if(sc!==swSc){ swSc=sc; swI=0; } const ch=sc.children; if(!ch.length) return; let n=0, k=0;
+    while(n<3000&&k<ch.length){ const o0=ch[swI%ch.length]; swI++; k++; o0.traverse(o=>{ n++; if((o.userData.ink||o.userData.outline)&&o.visible) o.visible=false; }); } }
   let last=performance.now();
   (function loop(){ const n=performance.now(); T.value+=(n-last)/1000; last=n; try{ const L=ENGINE.level; if(L&&L.artGrass) L.artGrass.userData.update(); }catch(e){} requestAnimationFrame(loop); })();
   setInterval(()=>{ try{ sweep(); }catch(e){} },300);

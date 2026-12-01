@@ -1,3 +1,38 @@
+// V291 — clones copy userData the cheap way. three.js r128 copies an object's (and a material's) userData by JSON round-trip;
+//  several of ours keep groups, figures and materials there (userData.armor, castK, oldG, matOrig…), so every clone serialised
+//  whole armour sets and re-encoded their textures as PNGs (toDataURL) — seconds of stutter when armour was refitted. Now plain
+//  data is still deep-copied (as before), and three.js objects are shared by reference instead of serialised.
+(function(){ if(typeof THREE==='undefined'||THREE.__udPatch) return; THREE.__udPatch=true;
+  const live=v=>v&&typeof v==='object'&&(v.isObject3D||v.isMaterial||v.isTexture||v.isBufferGeometry||v.isSkeleton||v.isBone||(typeof Node!=='undefined'&&v instanceof Node)||ArrayBuffer.isView(v));
+  const cp=ud=>{ const o={}; for(const k in ud){ const v=ud[k]; if(v===null||typeof v!=='object'){ if(typeof v!=='function'&&v!==undefined) o[k]=v; else if(typeof v==='function') o[k]=v; continue; }
+      if(live(v)){ o[k]=v; continue; } if(Array.isArray(v)&&v.some(live)){ o[k]=v.slice(); continue; } try{ o[k]=JSON.parse(JSON.stringify(v)); }catch(e){ o[k]=v; } } return o; };
+  [THREE.Object3D,THREE.Material].forEach(C=>{ const c0=C.prototype.copy; C.prototype.copy=function(src,rec){ const ud=src.userData; src.userData={}; try{ c0.call(this,src,rec); } finally{ src.userData=ud; } this.userData=cp(ud||{}); return this; }; });
+})();
+// V291 — the graphics tier this device will run at, known before the renderer is up (what HUD's Auto will choose): the player's
+//  own choice, else Low on a software renderer, Medium on a phone or tablet, High on a computer. For things sized once at build.
+const GFX_GUESS=(()=>{ let v=null; return ()=>{ if(v) return v; try{ const p=localStorage.getItem('klk3d_gfx'); if(p&&p!=='auto'){ v=p; return v; } }catch(e){}
+  try{ const gl=document.createElement('canvas').getContext('webgl'); const ext=gl&&gl.getExtension('WEBGL_debug_renderer_info'); const n=ext?String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)):''; const lose=gl&&gl.getExtension('WEBGL_lose_context'); if(lose) lose.loseContext();
+    if(/swiftshader|llvmpipe|software|microsoft basic/i.test(n)){ v='low'; return v; } }catch(e){}
+  try{ v=matchMedia('(any-pointer: coarse)').matches?'medium':'high'; }catch(e){ v='high'; } return v; }; })();
+// V291 — LIGHTBUDGET: point lights are drawn through a small fixed pool. Every point light the game makes (lanterns, braziers, the
+//  night watch, landmarks — 30 at once in the open world) is kept off the camera's layer; before each frame the nearest ones the
+//  game is showing are copied into the pool (2/4/6/8 by graphics tier in the open world; up to 8 in a room). Each lit pixel pays
+//  for a handful of lights instead of thirty, and because the pool's size never changes as lanterns come and go, no material has
+//  to be rebuilt mid-ride (three.js recompiles every shader when the number of lights changes).
+const LIGHTBUDGET=(()=>{ if(typeof THREE==='undefined') return {before(){}}; const PL0=THREE.PointLight, REG=new Set(), LAY=30, wp=new THREE.Vector3(), ref=new THREE.Vector3();
+  class PL extends PL0 { constructor(...a){ super(...a); this.layers.set(LAY); REG.add(this); } }
+  try{ THREE.PointLight=PL; }catch(e){}
+  const tierK=()=>({low:2,medium:4,high:6,ultra:8})[(typeof HUD!=='undefined'&&HUD.tier)||'high']||6;
+  function before(sc,cam){ if(!sc||!sc.isScene) return; const U=sc.userData; const cand=[]; const W=typeof ENGINE!=='undefined'&&ENGINE.get&&ENGINE.get('world'), lvId=W&&W.scene===sc?'world':'', P=cam&&cam.getWorldPosition?cam.getWorldPosition(new THREE.Vector3()):null;
+    for(const l of REG){ let o=l, root=null, vis=true; while(o){ if(!o.visible){ vis=false; break; } if(!o.parent){ root=o; break; } o=o.parent; } if(!vis||root!==sc||!(l.intensity>0.001)) continue; cand.push(l); }
+    let K; if(lvId==='world') K=tierK(); else { if(U._lbK===undefined||U._lbN<cand.length) { U._lbN=cand.length; U._lbK=Math.min(8,Math.max(U._lbK||0,cand.length)); } K=U._lbK; }
+    if(!U._lbPool||U._lbPool.length!==K){ if(U._lbPool) U._lbPool.forEach(q=>sc.remove(q)); U._lbPool=[]; for(let i=0;i<K;i++){ const q=new PL0(0xffffff,0,8,2); q.userData.pool=true; sc.add(q); U._lbPool.push(q); } }
+    if(P) ref.set(P.x,P.y||0,P.z); const sc2=cand.map(l=>{ l.getWorldPosition(wp); const d=wp.distanceTo(ref)-(l.distance||10)*0.25; return {l,d,x:wp.x,y:wp.y,z:wp.z}; }).sort((a,b)=>a.d-b.d);
+    U._lbPool.forEach((q,i)=>{ const c=sc2[i]; if(!c){ q.intensity=0; return; } const l=c.l; q.position.set(c.x,c.y,c.z); q.color.copy(l.color); q.intensity=l.intensity; q.distance=l.distance; q.decay=l.decay; }); }
+  // every renderer runs the pool before it draws a scene (the game's, the title's, the previews', the minigames')
+  const WR0=THREE.WebGLRenderer; class WR extends WR0 { constructor(...a){ super(...a); const r0=this.render.bind(this); this.render=(s,c)=>{ try{ before(s,c); }catch(e){} return r0(s,c); }; } }
+  try{ THREE.WebGLRenderer=WR; }catch(e){}
+  return {before,REG,get size(){ return REG.size; }}; })();
 // V116: the realm stretched (tools/stretch.py) — new country inserted along seams between the towns. The game's own fixed places
 //  in the code are written in the old (2D) coordinates and pass through SX/SY (or SP for a {x,z} spot) to land where they now are.
 const _STR=(typeof STRETCH!=='undefined'&&STRETCH)||{x:[],y:[]};
@@ -101,6 +136,27 @@ function mergeStatic(g){ g.updateMatrixWorld(true); const inv=new THREE.Matrix4(
   buckets.forEach(bk=>{ const bg=new THREE.BufferGeometry(); bg.setAttribute('position',new THREE.Float32BufferAttribute(bk.pos,3)); bg.setAttribute('normal',new THREE.Float32BufferAttribute(bk.nor,3)); if(bk.vc) bg.setAttribute('color',new THREE.Float32BufferAttribute(bk.col,3));
     const m=new THREE.Mesh(bg,bk.mat); m.castShadow=bk.cast; m.receiveShadow=true; g.add(m); });
   return g; }
+// V291 — mergeByMat(g, opt): the still meshes under g that share a material become one mesh (texture coordinates, colours and all
+//  kept, unlike mergeStatic): far fewer draw calls for a kit house, a cart or a sheep's fleece. Left alone: skinned, instanced,
+//  hidden or multi-material meshes, anything marked userData.keep, and (opt.direct) anything not a direct child of g.
+function mergeByMat(g,opt){ if(window.NO_MERGE) return 0; opt=opt||{}; g.updateMatrixWorld(true); const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(), m4=new THREE.Matrix4(), nm=new THREE.Matrix3(), buckets=new Map();
+  const take=o=>{ if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!o.visible||!o.material||Array.isArray(o.material)||o.userData.keep||o.morphTargetInfluences||!o.geometry||!o.geometry.attributes.position) return;
+    for(let p=o.parent;p&&p!==g;p=p.parent) if(!p.visible||p.userData.keep) return;
+    const ge=o.geometry, names=Object.keys(ge.attributes).filter(n=>['position','normal','uv','color'].includes(n)).sort(), key=o.material.uuid+'|'+names.join(',')+'|'+(o.renderOrder||0);
+    let bk=buckets.get(key); if(!bk){ bk={mat:o.material,names,list:[],cast:false,recv:false,ro:o.renderOrder||0}; buckets.set(key,bk); } bk.list.push(o); bk.cast=bk.cast||o.castShadow; bk.recv=bk.recv||o.receiveShadow; };
+  if(opt.direct) g.children.slice().forEach(take); else g.traverse(take);
+  let saved=0; buckets.forEach(bk=>{ if(bk.list.length<2) return; const parts=bk.list.map(o=>{ const ge=o.geometry.clone(); m4.multiplyMatrices(inv,o.matrixWorld); ge.applyMatrix4(m4); return ge; });   /* indices kept: a third of the memory of unrolled triangles */
+    const n=parts.reduce((a,ge)=>a+ge.attributes.position.count,0), out=new THREE.BufferGeometry();
+    { const ni=parts.reduce((a,ge)=>a+(ge.index?ge.index.count:ge.attributes.position.count),0), ix=n>65535?new Uint32Array(ni):new Uint16Array(ni); let o2=0, base=0;
+      parts.forEach(ge=>{ const c=ge.attributes.position.count; if(ge.index){ const a=ge.index.array; for(let i=0;i<ge.index.count;i++) ix[o2++]=a[i]+base; } else for(let i=0;i<c;i++) ix[o2++]=i+base; base+=c; }); out.setIndex(new THREE.BufferAttribute(ix,1)); }
+    bk.names.forEach(nmz=>{ const sz=parts[0].attributes[nmz].itemSize, arr=new Float32Array(n*sz); let off=0; parts.forEach(ge=>{ const at=ge.attributes[nmz]; arr.set(at.array.length===at.count*sz?at.array:Float32Array.from({length:at.count*sz},(_,i)=>at.array[i]),off); off+=at.count*sz; }); out.setAttribute(nmz,new THREE.BufferAttribute(arr,sz)); });
+    if(!out.attributes.normal) out.computeVertexNormals(); out.computeBoundingSphere();
+    const m=new THREE.Mesh(out,bk.mat); m.castShadow=bk.cast; m.receiveShadow=bk.recv; m.renderOrder=bk.ro; m.userData.merged=bk.list.length; g.add(m);
+    bk.list.forEach(o=>{ if(o.parent) o.parent.remove(o); }); parts.forEach(ge=>ge.dispose()); saved+=bk.list.length-1; });
+  return saved; }
+// V291 — freezeStill(g): g and everything under it never move again, so three.js needn't rebuild their matrices every frame (it did,
+//  for every house and barrel in the realm). Their matrices are set once now; moving one later needs .updateMatrix() by hand.
+function freezeStill(g){ g.traverse(o=>{ o.updateMatrix(); o.matrixAutoUpdate=false; o.matrixWorldNeedsUpdate=true; }); return g; }
 const UNIT=(()=>{ const g=new THREE.BoxGeometry(1,1,1); g.translate(0,0.5,0); return g; })();
 // one InstancedMesh for a list of items; fn(item, matrix, colour) fills each
 // a flat floor of tiles as one seamless mesh: each top split in four, its colour running halfway into any neighbour that

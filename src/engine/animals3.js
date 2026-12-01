@@ -47,6 +47,7 @@ const ANIM3=(function(){
         pt('body',[0,dur/4,dur/2,dur*3/4,dur],[0.56,0.56+bob,0.56,0.56+bob,0.56]),qt('neck',t,'x',[0.05,-0.08,0.05,-0.08,0.05])]); };
     const idle=new THREE.AnimationClip('Idle',4,[qt('neck',[0,1,2,3,4],['y','y','y','y','y'],[0,0.35,0.35,-0.2,0]),qt('head',[0,1.6,1.8,2,4],'z',[0,0,0.25,0,0])]);
     const eat=new THREE.AnimationClip('Eating',3,[qt('neck',[0,0.5,2.5,3],'x',[0.95,1.05,1.05,0.95]),qt('head',[0,0.4,0.8,1.2,1.6,2,3],'x',[0,0.15,0,0.15,0,0.15,0])]);
+    try{ [body,head].forEach(n=>mergeByMat(n,{direct:true})); }catch(e){}   /* V291: the fleece's clumps and the face's pieces, one mesh a material */
     return {scene,animations:[idle,eat,gait('Walk',0.9,0.45,0.025),gait('Run',0.5,0.75,0.06)]}; }
   function get(kind){ if(src[kind]) return Promise.resolve(src[kind]); if(kind==='sheep') return loadLibs().then(()=>src.sheep=sheepSrc()); if(wait[kind]) return wait[kind]; const f=FILE[kind]; if(!f) return Promise.reject(kind);
     return wait[kind]=loadLibs().then(()=>new Promise((res,rej)=>new THREE.GLTFLoader().load(BASE+f,g=>{ g.scene.traverse(o=>{ if(o.isMesh){ o.material=Array.isArray(o.material)?o.material.map(m=>cel(m,!!o.isSkinnedMesh)):cel(o.material,!!o.isSkinnedMesh); } }); src[kind]=g; res(g); },undefined,rej))); }

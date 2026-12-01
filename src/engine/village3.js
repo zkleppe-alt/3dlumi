@@ -65,7 +65,7 @@ const VILLAGE3=(function(){
     const ch=piece('Prop_Chimney',P); if(ch){ ch.position.set(along?-Wk/4:-Wk/3,T+0.4,along?-Dk/4:0); ch.scale.setScalar(0.8); H.add(ch); }
     // to the game's size: the footprint, and the eave at the house's own height
     H.scale.set(o.w/Wk,(o.h||1.8)/T,o.d/Dk); return H; }
-  function house(g,o){ if(!on()||!g) return; const old=g.children.slice(); ready().then(()=>{ const H=assemble(o); old.forEach(c=>{ c.visible=false; }); g.add(H); g.userData.v3=H; }).catch(()=>{}); }
+  function house(g,o){ if(!on()||!g) return; const old=g.children.slice(); ready().then(()=>{ const H=assemble(o); try{ mergeByMat(H); freezeStill(H); }catch(e){} old.forEach(c=>{ c.visible=false; }); g.add(H); g.userData.v3=H; }).catch(()=>{}); }
   // ── the world's towns: every house, cottage, shop and inn, in its town's colours ──
   const KINDS={house:1.8,cottage:1.5,shop:1.9,inn:2.5}, KEEP=new Set(['home_house','home_barn','sg_keep','sg_cathedral','ih_forge','sm_market']);
   // what each town is made of: the kit tinted (plaster, timber, stone, roof); stone: the walls in rubble-stone panels
@@ -79,7 +79,7 @@ const VILLAGE3=(function(){
     const o=chapel?{w:bm.w-0.6,d:bm.h-0.3,c:pal,dark:!!c.dark}:{w:bm.w-0.4,d:bm.h-0.3,h:KINDS[b.style],c:pal,storeys:KINDS[b.style]>2.2?2:1,shop:b.style==='shop'};
     // the kit's building goes inside the merged one (mergeStatic keeps the house's own group), so whatever shows or hides it
     //  (a chapel's bound and cleansed forms) does the same to the new one
-    ready().then(()=>{ const H=chapel?gothic(o):assemble(o); kids.forEach(k=>{ k.visible=false; }); M0.add(H); M0.userData.v3=b.id; }).catch(e=>{ if(window.DEBUG_V3) console.error('VILLAGE3',e&&e.message||e); }); }
+    ready().then(()=>{ const H=chapel?gothic(o):assemble(o); try{ mergeByMat(H); freezeStill(H); }catch(e){}   /* V291: a house of ~40 kit pieces drawn in a handful of calls */ kids.forEach(k=>{ k.visible=false; }); M0.add(H); M0.userData.v3=b.id; }).catch(e=>{ if(window.DEBUG_V3) console.error('VILLAGE3',e&&e.message||e); }); }
   // ── V195: THE CHAPELS, GOTHIC — a tall nave between lower aisles, flying buttresses with pinnacles leaning in to it,
   //  lancets of stained glass, the west front with a pointed portal and a rose window under a spired tower, a polygonal
   //  apse at the east end. Stone from the kit's rubble-stone texture, slate roofs; while the general is bound it stands

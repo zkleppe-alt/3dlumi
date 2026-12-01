@@ -1,5 +1,18 @@
 [
  {
+  "v": "V291",
+  "date": "2026-11-30",
+  "title": "Smooth as butter (part 1)",
+  "notes": [
+   "The first few minutes of a new game no longer stutter: the merchants' roads are worked out in advance instead of on your computer while you play.",
+   "Riding into new country stutters far less: lamps and lanterns are lit through a small fixed set of lights, so the game no longer pauses to rebuild its shaders whenever one comes into view.",
+   "Villagers are lighter to draw (the body under their clothes isn't drawn twice) and far-off villagers aren't drawn at all.",
+   "Grass draws with half the work, and its density now follows your graphics setting.",
+   "Village houses and still decorations are drawn in far fewer pieces.",
+   "No more stalls when your armour is refitted."
+  ]
+ },
+ {
   "v": "V290",
   "date": "2026-11-27",
   "title": "The war table",

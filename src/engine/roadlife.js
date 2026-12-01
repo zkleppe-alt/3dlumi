@@ -55,7 +55,7 @@ const ROADLIFE=(function(){
       const a=R.p[lo], b=R.p[hi], u=(s-R.L[lo])/((R.L[hi]-R.L[lo])||1), dx=b[0]-a[0], dz=b[1]-a[1], l=Math.hypot(dx,dz)||1;
       return {x:a[0]+dx*u-dz/l*side, z:a[1]+dz*u+dx/l*side, h:Math.atan2(dx/l,dz/l)}; }
     const routes=[]; const todo=PAIRS.filter(([a,b])=>town(a)&&town(b)).slice(); const CK='klk3d_roads_v132_'+W+'x'+H;
-    try{ const c=JSON.parse(localStorage.getItem(CK)||'null'); if(c&&c.length){ c.forEach(q=>{ const R=line(q.p.map(v=>[v[0],v[1]])); R.a=q.a; R.b=q.b; routes.push(R); }); todo.length=0; } }catch(e){}
+    try{ const c=(typeof ROAD_DATA!=='undefined'&&ROAD_DATA&&ROAD_DATA.key===CK&&ROAD_DATA.routes)||JSON.parse(localStorage.getItem(CK)||'null'); if(c&&c.length){   /* V291: baked into the build (roads_data.js) */ c.forEach(q=>{ const R=line(q.p.map(v=>[v[0],v[1]])); R.a=q.a; R.b=q.b; routes.push(R); }); todo.length=0; } }catch(e){}
     const raw=[]; const save=()=>{ if(todo.length) return; try{ localStorage.setItem(CK,JSON.stringify(raw)); }catch(e){} };
     let busyR=false; function nextRoute(){ if(busyR||!todo.length) return; busyR=true; const [a,b]=todo.shift(), A=town(a), Bt=town(b);
       setTimeout(()=>{ try{ const s0=gate(A,Bt), s1=gate(Bt,A); const p=s0&&s1&&astar(s0,s1); if(p&&p.length>12){ raw.push({a,b,p:p.map(v=>[v[0],v[1]])}); const R=line(p); R.a=a; R.b=b; routes.push(R); } save(); }catch(e){} busyR=false; },30); }

@@ -291,6 +291,9 @@ const BODY3=(function(){
       // the garments: one shell for each colour, over the regions it covers (cloth smoothed well, leather and steel a little less)
       const byCol={}; for(const rg in d){ if(rg==='head'||rg==='hand') continue; const k=d[rg]+'|'+(sp.kind[rg]||'cloth'); (byCol[k]=byCol[k]||[]).push(rg); }
       Object.keys(byCol).forEach(k=>{ const [c,kd]=k.split('|'), regs=byCol[k], thick=kd==='steel'?0.022:regs.includes('foot')?0.014:0.02; shell(F,regs,+c,thick,kd==='cloth'?26:10,{any:true,kind:kd==='steel'?'steel':kd==='leather'?'leather':'cloth',pat:sp.pat[+c]}); });   /* cloth smoothed hard, so it hangs as cloth rather than clinging to the muscle */
+      // V291: the body under the clothes isn't drawn (as the knight's) — the garments are shells of its own triangles, so it was drawn twice;
+      //  a villager drops from ~25k triangles to ~15k. Triangles at a garment's edge stay (the shell takes them too: no gap at the seams).
+      try{ const cov=Object.keys(d).filter(rg=>rg!=='head'&&rg!=='hand'&&d[rg]!=null); if(cov.length&&F.body&&F.body.geometry.index) cut(F,cov); }catch(e){}
       // eyes keep their own texture; brows take the hair's colour
       F.extra.forEach(o=>{ const m=o.material; if(m&&m.map){ o.material=toon({map:m.map,skinning:true}); } else o.material=mat('fur',sp.hairCol); });
       // hair and beard, pinned to the head as the files stand them

@@ -105,7 +105,7 @@ const MOSS_GEO=()=>{ const g=new THREE.IcosahedronGeometry(0.32,1); g.scale(1,0.
 const SHAFT_GEO=()=>{ const g=new THREE.CylinderGeometry(0.35,1.0,7,8,1,true); g.translate(0,3.5,0); g.rotateZ(0.16); return g; };
 // the wind: crowns and grass sway — higher points more — in a slow, gusting breeze that moves across the land
 /* V135: how lush the sward is, by the graphics tier chosen (read once, as the realm is built: a change shows after a reload) */
-const GRASS_K=(()=>{ try{ const p=localStorage.getItem('klk3d_gfx'); const t=p&&p!=='auto'?p:(matchMedia('(any-pointer: coarse)').matches?'medium':'high'); return t==='ultra'?2.6:t==='high'?2:t==='low'?0.6:1; }catch(e){ return 1; } })();
+const GRASS_K=(()=>{ try{ const t=GFX_GUESS(); return t==='ultra'?2.6:t==='high'?2:t==='low'?0.6:1; }catch(e){ return 1; } })();   /* V291: the tier this device really runs (a software renderer is Low) */
 // V225: THE CANOPY GIVES WAY — whatever of a tree stands between the camera and the knight (a crown, a bough, a trunk) is
 //  dissolved in a soft dither, a narrow tube at his shoulders widening toward the lens, so you never lose him under the
 //  tall woods. U: {p: the knight's chest, c: the camera, on}. The shadows are untouched (their own depth pass).
@@ -1502,10 +1502,11 @@ function buildWorld(WD,opt){
      you are well away (undressChunk, from lv.follow): a house is hundreds of stones, straws and timbers, and kept for every
      chunk ever seen they ran a long journey up past what a browser tab can hold. The ground and its trees stay (they are
      light). Whatever the dressing animates runs from ch.anims, so a chunk built again never doubles its animations. */
+  const _DL={}; const DECOR_LIVE=k=>_DL[k]!==undefined?_DL[k]:(_DL[k]=/ANIM3|userData|\ban\b|requestAnimationFrame|setInterval|setTimeout/.test(String(DECOR_KINDS[k]||'')));   // V291: decor that moves or is changed later isn't merged
   function dressChunk(ch){ const before=new Set(ch.g.children), AN=ch.anims=[];
     WD.buildings.forEach(b=>{ if(b.deck===undefined&&!b.cave&&!b.inca&&chunkAt(b.x+b.w/2,b.y+b.h/2)===ch) buildHouse(b,ch.g,AN); });   /* (the treetops draw their own) */
-    WD.decor.forEach(d=>{ if(chunkAt(d.x,d.y)!==ch) return; const fn=DECOR_KINDS[d.kind]; if(!fn) return; const g=new THREE.Group(); fn(d,g,AN); if(PERSON_SIZED.has(d.kind)) g.scale.setScalar(VIEWMODE.ps(lv));
-      g.position.x+=d.x+(d.w===2?1:0.5); g.position.z+=d.y+(d.w===2?1:0.5); g.position.y=EH(d.x,d.y)+0.02+(ROLL?roll(d.x+(d.w===2?1:0.5),d.y+(d.w===2?1:0.5)):0); if(d.kind==='lighthouse'&&LIFT(d.x,d.y)>1) g.scale.multiplyScalar(1.7); if(typeof LOOK2!=='undefined'&&LOOK2){ soften(g); g.traverse(o=>{ if(o.isMesh&&o.geometry&&o.geometry.type==='IcosahedronGeometry'&&o.material&&o.material.userData.soft){ const gg=o.geometry.parameters; o.geometry=new THREE.SphereGeometry(gg.radius,14,10); } }); const r=ROLL?roll(d.x+(d.w===2?1:0.5),d.y+(d.w===2?1:0.5)):0; g.position.y+=r; } ch.g.add(shade(g)); });   // the capital's harbour lights stand tall
+    WD.decor.forEach(d=>{ if(chunkAt(d.x,d.y)!==ch) return; const fn=DECOR_KINDS[d.kind]; if(!fn) return; const g=new THREE.Group(), an0=AN.length; fn(d,g,AN); if(PERSON_SIZED.has(d.kind)) g.scale.setScalar(VIEWMODE.ps(lv));
+      g.position.x+=d.x+(d.w===2?1:0.5); g.position.z+=d.y+(d.w===2?1:0.5); g.position.y=EH(d.x,d.y)+0.02+(ROLL?roll(d.x+(d.w===2?1:0.5),d.y+(d.w===2?1:0.5)):0); if(d.kind==='lighthouse'&&LIFT(d.x,d.y)>1) g.scale.multiplyScalar(1.7); if(typeof LOOK2!=='undefined'&&LOOK2){ soften(g); g.traverse(o=>{ if(o.isMesh&&o.geometry&&o.geometry.type==='IcosahedronGeometry'&&o.material&&o.material.userData.soft){ const gg=o.geometry.parameters; o.geometry=new THREE.SphereGeometry(gg.radius,14,10); } }); const r=ROLL?roll(d.x+(d.w===2?1:0.5),d.y+(d.w===2?1:0.5)):0; g.position.y+=r; } shade(g); if(AN.length===an0&&!Object.keys(g.userData).length&&!DECOR_LIVE(d.kind)) try{ mergeByMat(g); freezeStill(g); }catch(e){}   /* V291: still decor, one mesh a material */ ch.g.add(g); });   // the capital's harbour lights stand tall
     signs.forEach(s=>{ if(chunkAt(s.x,s.y)!==ch) return; const g=group(s.wx,EH(Math.floor(s.wx),Math.floor(s.wz))+0.02,s.wz,ch.g);
       if(TOWN_SIGN.test(s.v.split('\n')[0].trim())){ townSign(g,s); shade(g); return; }
       Cy(0.05,0.05,0.9,6,0x5b3a1f,0,0,0,g); B(0.8,0.45,0.07,0xcaa56a,0,0.75,0,g); B(0.8,0.06,0.075,0xe0c089,0,1.17,0,g); shade(g); });
@@ -1654,7 +1655,7 @@ function buildWorld(WD,opt){
   
   let CHG=null; function cullFar(p,R){ CHG=CHG||new Set(chunks.map(c=>c.g)); for(const o of scene.children){ if(o.isLight||o.isPoints||o.isSprite||o.frustumCulled===false||CHG.has(o)||(typeof ENGINE!=='undefined'&&o===ENGINE.K)) continue;
       const x=o.position.x, z=o.position.z; if(Math.abs(x)<0.5&&Math.abs(z)<0.5) continue;   // things laid out from the origin (the roads, the birds) look after themselves
-      const far=Math.hypot(x-p.x,z-p.z)>R; if(far!==!!o.userData._far){ o.userData._far=far; o.traverse(q=>q.layers.set(far?5:0)); } } }
+      const far=Math.hypot(x-p.x,z-p.z)>R; if(far!==!!o.userData._far){ o.userData._far=far; o.traverse(q=>{ if(!q.isLight) q.layers.set(far?5:0); }); } } }
   lv.follow=p=>{ const G=lv.gfx; const VIEW0=VIEW, VIEWX=(HGB&&VIEW0>=56&&p.x>HGB[0]-20&&p.x<HGB[2]+20&&p.z>HGB[1]-10&&p.z<HGB[3]+30)?VIEW0+34:VIEW0;   /* V208: the great city is seen whole from its gate — the near land is drawn further out round Hellgate */
     if(FAR){ FAR.U.uR.value=Math.max(18,VIEWX-16); FAR.U.uC.value.set(p.x,p.z); scene.fog.near=G.fogN; scene.fog.far=G.fogF; } if(typeof DAYNIGHT!=='undefined'){ const L=DAYNIGHT.state().light; const SD=G.sunD||34; sun.position.set(p.x+L.x*SD,p.y+L.y*SD,p.z+L.z*SD); } else sun.position.set(p.x-12,p.y+30,p.z+14); sun.target.position.set(p.x,p.y,p.z);
     const cam=ENGINE.cam; cam.updateMatrixWorld(); PM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse); frus.setFromProjectionMatrix(PM);
@@ -1669,6 +1670,10 @@ function buildWorld(WD,opt){
     if((tick%20)===0) cullFar(p,VIEWX+30);
     if((tick%8)===0&&typeof folkWake==='function'){ let woke=0; for(const f of lv.folk){ if(!f._mk) continue; const d=Math.hypot(f.x-p.x,f.z-p.z);   // V228: the villagers near you, built two at a time; those far behind, let go
         if(d<48&&woke<2&&folkWake(f)) woke++; else if(d>72) folkSleep(f); } }
+    // V291: folk have a draw distance — beyond it (a figure a couple of percent of the screen high) they're not drawn at all, nor
+    //  their shadow (layer 5, as cullFar). ~25k triangles a villager made them the realm's heaviest thing to draw. By graphics tier.
+    if((tick%4)===2){ const T=(typeof HUD!=='undefined'&&HUD.tier)||'high', FR={low:26,medium:34,high:46,ultra:60}[T]||46, again=(tick%48)===2;
+      for(const f of lv.folk){ const g=f.g; if(!g) continue; const far=Math.hypot(f.x-p.x,f.z-p.z)>FR, u=g.userData; if(far!==!!u._fd||(far&&again)){ u._fd=far; g.traverse(q=>{ if(!q.isLight) q.layers.set(far?5:0); }); } } }
   // redraw the ground of an area in place (the tiles only — people, buildings and decorations stay)
   lv.retile=(x0,y0,x1,y1)=>chunks.forEach(ch=>{ if(!ch.built) return; const cx0=ch.cx*CHUNK, cy0=ch.cy*CHUNK; if(cx0>x1||cy0>y1||cx0+CHUNK<x0||cy0+CHUNK<y0) return; ch.ims.forEach(im=>ch.g.remove(im)); ch.ims=[]; buildChunk(ch,true); }); };
   lv._builds=0;
