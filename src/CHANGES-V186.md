@@ -1394,3 +1394,11 @@ Zak: going to Crystalpeak, the floor goes invisible and he can see through the m
 - **Cause** (world.js `lv.follow`): the land is built in 16-tile chunks, two every sixth frame, in the order the chunks were made (west to east, north to south), not by distance. After a long jump (fast travel, a far door, a quick ride) ~80 chunks within view wait to be built, and the one under you could be among the last. Meanwhile the far-country mesh is cut away in a circle round you (it expects near chunks there), so you stood over nothing and saw through the mountain. Reproduced at Crystalpeak's plaza: after 12 s the eleven chunks round the knight were still unbuilt.
 - **Fix:** each step, the unbuilt chunks within reach (1.6 chunks) are built at once; of the rest, the two nearest are built next. Same scene after the fix: every chunk round the knight built and dressed, the town and its terraces drawn.
 - **style.js:** the painted look's `vArtW` varying and `artGrade` are now only declared for Lambert/Phong shaders. Declared in every shader's common block, it broke the bloom pass's blur ShaderMaterials ("FRAGMENT varying vArtW does not match any VERTEX varying", five programs on every load).
+
+## V298 — benches and wares at the folk's size, out of the doorways
+Zak: some of the furniture and benches get in the way of doors, and they're scaled to the regular size, not the downscaled character size.
+- Measured: outdoors the knight and villagers stand ~1.3–1.5 tall (scale 0.45); indoors ~1.9 (scale 0.68). The V294/V296 outdoor pieces were made for ~1.8-tall people.
+- sidequests.js `benchAt`: the bench (and its lantern) at 0.7; the asker and the rescued sit 0.56 apart on it. `spotNear` now refuses a spot within 3.6 of any door step or within 1.6 of any building's walls.
+- storefront.js: crates of wares, the barrel and its basket, and the inn's bench and barrel at 0.7 (`WS`), set where they were beside the door; the signboard, lantern and awning are unchanged (they hang from the wall above head height).
+- roomlife.js `spot()`: a spot whose place is under furniture moves to the nearest open floor within 2.6 (an audit of all 128 interiors found 30 "Look out" window spots behind dressers and shelves; doors, stairs and exits were all reachable).
+- tavern.js: the shop's apple barrels aren't placed within 3 of the door you come in by.

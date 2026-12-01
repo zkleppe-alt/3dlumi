@@ -1,5 +1,15 @@
 [
  {
+  "v": "V298",
+  "date": "2026-12-01",
+  "title": "Benches and wares at the folk's size, out of the doorways",
+  "notes": [
+   "The benches the quest-givers sit on, and the crates, barrels, baskets and benches outside the shops and inns, are now sized for the realm's villagers instead of full-size people.",
+   "Quest benches are kept well clear of every door and house wall.",
+   "Indoors, window seats and other spots that were stuck behind furniture now open onto floor you can stand on, and the shop's apple barrels stay out of the doorway."
+  ]
+ },
+ {
   "v": "V297",
   "date": "2026-12-01",
   "title": "The ground under Crystalpeak",
