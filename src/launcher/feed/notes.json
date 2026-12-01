@@ -1,5 +1,15 @@
 [
  {
+  "v": "V294",
+  "date": "2026-12-01",
+  "title": "Shops and inns you can spot",
+  "notes": [
+   "Every shop and inn in the realm now looks like one from the street: a painted signboard swings from an iron bracket by the door — a sack of goods for a store, a tankard for an inn, an anvil for a smithy, a fish, a spice jar, a gem — in the village's own colours, with a lantern on the other side.",
+   "Shops have a striped awning out on two posts in their village's colours, with crates of wares, a barrel and a basket set out beneath. Inns have a bench and a barrel by the door.",
+   "Both maps now mark every village's shop and inn with the same little pictures. On the ☰ Map, tap one to see its name and town."
+  ]
+ },
+ {
   "v": "V293",
   "date": "2026-12-01",
   "title": "Hearthvale's shop and inn, rebuilt",

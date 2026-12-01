@@ -21,7 +21,7 @@ function minimap(world,extras){
   cv.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); if(typeof MENU!=='undefined') MENU.show('Map'); });
   let t0=0;
   // every level with a map: the realm (SYS.MAP), and each portal world (MINIMAP.add, drawn from its own tiles)
-  const maps=new Map([[world,{img,W:M.W,H:M.H,pins:()=>M.towns.map(([n,x,y])=>{ const ti=SYS.TOWN_DATA.findIndex(t=>t.name===n); return {x:x+0.5,y:y+0.5,col:ti<0?'#ffe04a':ti<GAME.S.chapels?'#6fdf8a':'#ff6a7a'}; }).concat(extras?extras():[]),bg:'#1a3a5a'}]]);
+  const maps=new Map([[world,{img,W:M.W,H:M.H,pins:()=>(typeof STOREFRONT!=='undefined'?STOREFRONT.pins().map(p=>({x:p.x,y:p.y,img:p.icon,r:5.5})):[]).concat(M.towns.map(([n,x,y])=>{ const ti=SYS.TOWN_DATA.findIndex(t=>t.name===n); return {x:x+0.5,y:y+0.5,col:ti<0?'#ffe04a':ti<GAME.S.chapels?'#6fdf8a':'#ff6a7a'}; })).concat(extras?extras():[]),bg:'#1a3a5a'}]]);
   MINIMAP.add=(lv,e)=>{ maps.set(lv,e); lv.anim.push(t=>{ if(t-t0<0.08&&ENGINE.level===lv) return; t0=t; draw(); }); };
   function draw(){ const P=ENGINE.P, e=maps.get(ENGINE.level), here=!!e&&!document.body.classList.contains('mg')&&!(UI.open);
     cv.style.display=here?'block':'none'; if(!here||(e.img.complete===false)) return;
@@ -30,7 +30,8 @@ function minimap(world,extras){
     const ox=size/2-P.x*scale, oy=size/2-P.z*scale; g.imageSmoothingEnabled=false; g.drawImage(e.img,ox,oy,e.W*scale,e.H*scale);
     const ring=(x,y,col,r)=>{ const px=ox+x*scale, py=oy+y*scale; if(Math.hypot(px-size/2,py-size/2)>size/2+6) return; g.strokeStyle='#06141c'; g.lineWidth=3; g.beginPath(); g.arc(px,py,r||4.5,0,7); g.stroke(); g.strokeStyle=col; g.lineWidth=1.6; g.stroke(); };
     const pin=(x,y,col,r)=>{ const px=ox+x*scale, py=oy+y*scale; if(Math.hypot(px-size/2,py-size/2)>size/2+4) return; g.fillStyle=col; g.strokeStyle='#120c08'; g.lineWidth=1.2; g.beginPath(); g.arc(px,py,r||3.5,0,7); g.fill(); g.stroke(); };
-    const ps=e.pins?e.pins():[]; ps.forEach(p=>p.ring?ring(p.x,p.y,p.col,p.r):pin(p.x,p.y,p.col,p.r));
+    const ps=e.pins?e.pins():[]; const icon=(x,y,im,r)=>{ const px=ox+x*scale, py=oy+y*scale; if(Math.hypot(px-size/2,py-size/2)>size/2+r) return; g.imageSmoothingEnabled=true; g.drawImage(im,px-r,py-r,r*2,r*2); g.imageSmoothingEnabled=false; };   // V294: shops and inns
+    ps.forEach(p=>p.img?icon(p.x,p.y,p.img,p.r):p.ring?ring(p.x,p.y,p.col,p.r):pin(p.x,p.y,p.col,p.r));
     g.restore();
     // a quarry none of which is in the window gets a pulsing arrow on the rim, pointing to the nearest (as the game's hunt does)
     const far={}; ps.forEach(p=>{ if(!p.seek) return; const d=Math.hypot(p.x-P.x,p.y-P.z), on=d*scale<=size/2-4, f=far[p.seek]||(far[p.seek]={shown:0,near:null,nd:1e9,col:p.col}); if(on) f.shown++; if(d<f.nd){ f.nd=d; f.near=p; } });

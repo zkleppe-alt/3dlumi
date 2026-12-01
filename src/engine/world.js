@@ -1557,6 +1557,7 @@ function buildWorld(WD,opt){
       g.position.set(b.x+b.w/2,e*TIER*LIFT(b.door.x,b.door.y)+0.02,b.y+b.h/2); if(typeof LOOK2!=='undefined'&&LOOK2){ g.updateMatrixWorld(true); const v=new THREE.Vector3(); g.traverse(o=>{ if(o.userData.smoke){ o.getWorldPosition(v); const sk=Math.round(v.x*20)+','+Math.round(v.z*20)+','+Math.round(v.y*20); if(!SMK.has(sk)){ SMK.add(sk); SMOKES.push({x:v.x,y:v.y,z:v.z,dark:o.userData.smoke===2}); } } }); soften(g); } const M0=mergeStatic(shade(g)); par.add(M0);
       if(typeof VILLAGE3!=='undefined') VILLAGE3.swap(M0,par,g,b,bm,c,key);   // V194: the village kit's house takes its place once the pieces have loaded
       return g; };
+    if(typeof STOREFRONT!=='undefined'&&lv.doorAt) STOREFRONT.dress(b,par,lv,AN,e*TIER*LIFT(b.door.x,b.door.y)+0.02);   // V294: a shop's or inn's sign, awning and wares
     if(b.style!=='chapel'){ make(colours(b)); return; }
     // a chapel is drawn both ways — dark while its general is bound, bright once the town is cleansed
     const c=colours(b), lit=make(Object.assign({},c,{dark:false})), dark=make(Object.assign({},c,{dark:true}));
