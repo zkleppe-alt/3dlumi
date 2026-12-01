@@ -1,5 +1,13 @@
 [
  {
+  "v": "V305",
+  "date": "2026-12-01",
+  "title": "Mountain ground, kept on screen",
+  "notes": [
+   "Another fix for ground vanishing on Crystalpeak as the camera moves up and down. Each piece of land now measures everything it holds once it's built (ground, rocks, trees) to decide whether it's in view, and the ground and mountainside no longer use a second, separate check that could be measured before the land was shaped."
+  ]
+ },
+ {
   "v": "V304",
   "date": "2026-12-01",
   "title": "Crystalpeak's ground, for real this time",

@@ -1313,11 +1313,7 @@ function buildWorld(WD,opt){
     if(h(79)<0.022){ const px=x+0.5, pz=y+0.5, a=h(83)*6.28; if(!trunkAt(x+1,y)&&!trunkAt(x-1,y)&&!trunkAt(x,y+1)&&!trunkAt(x,y-1)) L.logs.push({x:px,z:pz,y:gy(px,pz)-0.06,h:1,sx:0.8+h(89)*0.5,sz:1,ry:a}); }
     if(h(97)<0.014&&fdens(x,y)>=16){ const px=x+0.5, pz=y+0.5; L.shafts.push({x:px,z:pz,y:gy(px,pz),h:0.9+h(101)*0.4,sx:0.8+h(103)*0.6,sz:0.8+h(107)*0.6,ry:h(109)*6.28}); } }
   function buildChunk(ch,tilesOnly){ ch.built=true; const boxes=[], trees={}, bush=[], fence=[], lava=[], x0=ch.cx*CHUNK, y0=ch.cy*CHUNK;
-    /* V304: the chunk's bounds for the view test span its real heights. They were a ball at height 1 (radius 12): on Crystalpeak's
-       and Hellgate's mountains (land 15–40 up) a level look at the knight left those balls below the view, so the ground, trees and
-       rocks of the chunks round him were switched off — the floor vanished and you saw through the mountain. */
-    if(!ch._hs){ ch._hs=1; let lo=1e9, hi=-1e9; for(let yy=y0;yy<y0+CHUNK;yy+=2) for(let xx=x0;xx<x0+CHUNK;xx+=2){ let h=0; try{ h=EH(Math.min(W-1,xx),Math.min(H-1,yy)); }catch(e){} if(h<lo) lo=h; if(h>hi) hi=h; }
-      if(hi>-1e9){ const mid=(lo+hi)/2, half=(hi-lo)/2+14; ch.sphere.center.y=mid; ch.sphere.radius=Math.hypot(CHUNK*0.75,half); } }
+    ch._bb=false;   /* V305: its view bounds are measured from what it holds, once built (fitSphere, in lv.follow) */
     const cellsIn=new Map(), cells=cellsIn, mcells=new Map(), box=(x,z,y,h,c,sx,sz,ry,l)=>{ sx=sx||1; sz=sz||1; const fx=Math.floor(x), fz=Math.floor(z), cells=MG?mcells:cellsIn;
         if(sx===1&&sz===1&&!ry&&Math.abs(x-fx-0.5)<1e-4&&Math.abs(z-fz-0.5)<1e-4){ const kk=fz*W+fx; let q=cells.get(kk); if(!q) cells.set(kk,q={x:fx,y:fz,segs:[]}); q.segs.push([y,y+h,c,l||0]); return; }   // a whole tile's column: part of the ground mesh
         boxes.push({x,z,y,h,c,sx,sz,ry,l}); }, tufts=[], ferns=[], fl2=[], logs=[], moss=[], shafts=[], cones=[], rocks=[], relief=[], crystals=[], lamps=[], flowers=[];
@@ -1660,6 +1656,15 @@ function buildWorld(WD,opt){
      the land is drawn, and back when you come near: the game's own showing and hiding (.visible) is left untouched. Before,
      some two hundred of them, most of them hundreds of tiles away, were sorted, culled and shadow-tested every frame. */
   
+  /* V304/V305: a chunk's view test (frus.intersectsSphere) uses a ball round everything it actually holds: every mesh, and for
+     the instanced trees, rocks and tufts each instance (its own ball, moved by its matrix). A ball at a fixed height let the
+     mountain towns' land switch off as the camera looked up, down or level. */
+  const _fb=new THREE.Box3(), _fm=new THREE.Matrix4(), _fv=new THREE.Vector3(), _fs=new THREE.Sphere();
+  function fitSphere(ch){ ch._bb=true; try{ _fb.makeEmpty(); ch.g.updateMatrixWorld(true);
+      ch.ims.forEach(m=>{ if(!m.geometry) return; m.geometry.computeBoundingSphere(); m.frustumCulled=false; const gs=m.geometry.boundingSphere;   /* the chunk's own test culls these; three's per-mesh test could go by a ball measured before the land was shaped */
+        if(m.isInstancedMesh){ for(let i=0;i<m.count;i++){ m.getMatrixAt(i,_fm); _fm.premultiply(m.matrixWorld); _fs.copy(gs).applyMatrix4(_fm); _fb.expandByPoint(_fv.copy(_fs.center).addScalar(_fs.radius)); _fb.expandByPoint(_fv.copy(_fs.center).addScalar(-_fs.radius)); } }
+        else { _fs.copy(gs).applyMatrix4(m.matrixWorld); _fb.expandByPoint(_fv.copy(_fs.center).addScalar(_fs.radius)); _fb.expandByPoint(_fv.copy(_fs.center).addScalar(-_fs.radius)); } });
+      if(!_fb.isEmpty()){ _fb.expandByPoint(_fv.set(ch.x-CHUNK/2,_fb.min.y,ch.z-CHUNK/2)); _fb.expandByPoint(_fv.set(ch.x+CHUNK/2,_fb.max.y,ch.z+CHUNK/2)); _fb.getBoundingSphere(ch.sphere); ch.sphere.radius+=1; } }catch(e){ ch._bb=true; } }
   let CHG=null; function cullFar(p,R){ CHG=CHG||new Set(chunks.map(c=>c.g)); for(const o of scene.children){ if(o.isLight||o.isPoints||o.isSprite||o.frustumCulled===false||CHG.has(o)||(typeof ENGINE!=='undefined'&&o===ENGINE.K)) continue;
       const x=o.position.x, z=o.position.z; if(Math.abs(x)<0.5&&Math.abs(z)<0.5) continue;   // things laid out from the origin (the roads, the birds) look after themselves
       const far=Math.hypot(x-p.x,z-p.z)>R; if(far!==!!o.userData._far){ o.userData._far=far; o.traverse(q=>{ if(!q.isLight) q.layers.set(far?5:0); }); } } }
@@ -1674,7 +1679,7 @@ function buildWorld(WD,opt){
        chunks are built first, and any within reach of your feet at once. */
     if(heavy){ let todo=null; for(const ch of chunks){ if(ch.built) continue; const d=Math.hypot(ch.x-p.x,ch.z-p.z); if(d>=VIEWX+10) continue; if(d<CHUNK*1.6){ buildChunk(ch); lv._builds++; continue; } (todo=todo||[]).push([d,ch]); }
       if(todo&&lv._builds<2){ todo.sort((a,b)=>a[0]-b[0]); for(const [,ch] of todo){ if(lv._builds>=2) break; buildChunk(ch); lv._builds++; } } }
-    chunks.forEach(ch=>{ const d=Math.hypot(ch.x-p.x,ch.z-p.z);
+    chunks.forEach(ch=>{ const d=Math.hypot(ch.x-p.x,ch.z-p.z); if(ch.built&&!ch._bb) fitSphere(ch);
       if(heavy&&ch.built&&!ch.dressed&&d<VIEWX+10&&lv._builds<1){ dressChunk(ch); lv._builds+=2; }   /* V227: a town's houses are the heavy part: one chunk's worth a step, so a ride through the country never hitches on two at once */
       else if(ch.dressed&&d>VIEWX+26&&(lv._freed||0)<4){ undressChunk(ch); lv._freed=(lv._freed||0)+1; }
       const show=d<VIEWX+12; ch.g.visible=show&&ch.built; if(!ch.g.visible) return;
