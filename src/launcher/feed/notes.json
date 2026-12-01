@@ -1,5 +1,15 @@
 [
  {
+  "v": "V301",
+  "date": "2026-12-01",
+  "title": "Every inn its own common room; the errand-askers at their work",
+  "notes": [
+   "Each village's inn now has its own common room: Ironhold's long feasting tables under two iron candle-wheels, Saltmere's taproom of little tables under strung floats and nets, Thornwood's one great board down the middle, Dusthaven's rugs and cushions round low brass tea tables under glowing lanterns, Crystalpeak's pilgrims' table by the big fire, Ashfield's new tables in rows, Stormgate's booths and gilt chandeliers on a fine carpet, and Shadowmere's dim booths under lanterns. Hearthvale keeps its own.",
+   "The people who ask you for help now do something while they wait: the brothers and sisters kneel in prayer at a little wayside cross with a candle, Martha the baker kneads dough at her table, the fisher-folk mend nets and the foragers and traders sort baskets sitting on a crate, the soldiers stand their post with a spear, the seamstress sews on her bench, and the rest sit on a bench. Their hands keep working, and they stop when you talk to them.",
+   "The garlic hung from inn and shop beams is a softer colour."
+  ]
+ },
+ {
   "v": "V300",
   "date": "2026-12-01",
   "title": "The smithies, fish market, bazaars and fine shop",

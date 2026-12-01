@@ -209,7 +209,7 @@ const TAVERN=(()=>{
       else if(hang==='iron'&&i%2===0){ Cy(0.07,0.05,0.12,6,MAT.iron(),0,-0.42,0,g); Sp(0.04,glow(0xffb050),0,-0.44,0,g,6,4); }
       else if(hang==='banners'){ const b=box(0.26,0.42,0.01,M(i%2?(o2(spec).accent||0x2f4a8f):(o2(spec).trim||0xe8c766)),0,-0.62,0,g); }
       else if(hang==='lanterns'&&i%2===0){ Cy(0.06,0.06,0.14,6,M(0x2a2624),0,-0.45,0,g); Sp(0.045,glow(0x9ae0c8),0,-0.42,0,g,6,4); }
-      else { for(let k=0;k<5;k++){ const s=Sp(0.05,i%3?MAT.leafD():M(0xe8e0c8),(k-2)*0.025,-0.3-Math.abs(k-2)*0.03,0,g,6,4); s.scale.y=1.8; } } }
+      else { for(let k=0;k<5;k++){ const s=Sp(0.05,i%3?MAT.leafD():M(0xd0bc94),(k-2)*0.025,-0.3-Math.abs(k-2)*0.03,0,g,6,4); s.scale.y=1.8; } } }
     // on the tables: mugs, a candle in a holder, bread on a board
     ((spec.room&&spec.room.objs)||[]).filter(o=>o[0]==='table'||o[0]==='btable').forEach(([k,x,y,w,h],j)=>{ w=w||1; h=h||1; const cx=x+w/2, cz=y+h/2, top=0.69*K();
       const g=new THREE.Group(); g.position.set(cx,top,cz); deco.add(g); g.scale.setScalar(K());
