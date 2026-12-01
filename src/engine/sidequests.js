@@ -48,13 +48,16 @@ const SIDEQ=(function(){
     let vT=0; W.anim.push(()=>{ const nw=performance.now(); if(nw-vT<800) return; vT=nw; W.folk.forEach(wrapV); });
     // the three who ask, in the middle of each town
     const placed={};
-    function spotNear(cx,cz,i){ for(let r=4;r<14;r+=0.5){ for(let k=0;k<16;k++){ const a=i*2.1+k*0.39, x=Math.floor(cx+Math.cos(a)*r), z=Math.floor(cz+Math.sin(a)*r); let ok=true; for(let dy=-1;dy<=1&&ok;dy++) for(let dx=-1;dx<=1;dx++) if(!W.walkTile(x+dx,z+dy)){ ok=false; break; } if(ok&&!Object.values(placed).some(p=>Math.hypot(p[0]-x,p[1]-z)<3)) return [x+0.5,z+0.5]; } } return null; }
+    // V297: never in front of a door, nor hard against a wall (the bench would be in the way)
+    const doors=(typeof WORLD_DATA!=='undefined'&&W.doorAt?WORLD_DATA.buildings:[]).map(b=>{ try{ const d=W.doorAt(b); return {x:d.sx,z:d.sz,b}; }catch(e){ return null; } }).filter(Boolean);
+    const nearDoor=(x,z)=>doors.some(d=>Math.hypot(d.x-x,d.z-z)<3.6||(x>d.b.x-1.6&&x<d.b.x+d.b.w+1.6&&z>d.b.y-1.6&&z<d.b.y+d.b.h+1.6));
+    function spotNear(cx,cz,i){ for(let r=4;r<14;r+=0.5){ for(let k=0;k<16;k++){ const a=i*2.1+k*0.39, x=Math.floor(cx+Math.cos(a)*r), z=Math.floor(cz+Math.sin(a)*r); let ok=true; for(let dy=-1;dy<=1&&ok;dy++) for(let dx=-1;dx<=1;dx++) if(!W.walkTile(x+dx,z+dy)){ ok=false; break; } if(ok&&!Object.values(placed).some(p=>Math.hypot(p[0]-x,p[1]-z)<3)&&!nearDoor(x+0.5,z+0.5)) return [x+0.5,z+0.5]; } } return null; }
     for(const t in D.quests){ const tw=(W.towns||[]).find(q=>q[0]===TOWNS[+t]); if(!tw) continue;
       D.quests[t].forEach((q0,i)=>{ const q=Object.assign({town:+t},q0), at=spotNear(tw[1],tw[2],i+(+t)); if(!at) return; placed[q.id]=at;
         let f=null; try{ f=addPerson(W,W.scene,q.giver.look,at[0],at[1],W.ground(at[0],at[1])+0.02,q.giver.name,[],{rest:Math.atan2(tw[1]-at[0],tw[2]-at[1]),lazy:typeof folkWake==='function'}); }catch(e){ return; } f.still=true; f.sideq=q.id; f.label='Talk';
         // V296: they sit on a bench at their spot while they wait (a lantern lit beside them after dark), and once their errand
         // is done they keep the day there and go home at night with the rest (ROUTINE: f.quest)
-        const rr=f.rest||0, ux=Math.cos(rr), uz=-Math.sin(rr); f.key='q:'+q.id+':'+q.giver.look; f.town=TOWNS[q.town]; f.quest={id:q.id,state:()=>qs(q.id),lost:q.kind==='lost'?q.lost:null,mate:[at[0]+ux*0.8,at[1]+uz*0.8]};
+        const rr=f.rest||0, ux=Math.cos(rr)*0.7, uz=-Math.sin(rr)*0.7; f.key='q:'+q.id+':'+q.giver.look; f.town=TOWNS[q.town]; f.quest={id:q.id,state:()=>qs(q.id),lost:q.kind==='lost'?q.lost:null,mate:[at[0]+ux*0.8,at[1]+uz*0.8]};
         f.seat=true; f.sit=true; f.near=30; f.breathe=true; f.lookAbout=0.5; benchAt(W,at[0]+ux*0.4,at[1]+uz*0.4,rr,s=>{ f.qBench=s; });
         const mk=new THREE.Sprite(markMat('!')); mk.scale.setScalar(0.5); mk.position.y=2.25; f.g.add(mk);
         f.action=()=>{ const s0=qs(q.id); const sp=(lines,after)=>ENGINE.speak(q.giver.name,lines.map(strip),f,after);
@@ -71,7 +74,7 @@ const SIDEQ=(function(){
           // the bench's lantern burns while someone waits there after dark
           if(f.qBench&&f.qBench.lamp){ const nt=typeof ROUTINE!=='undefined'&&ROUTINE.night&&ROUTINE.night(); f.qBench.lamp.visible=!!nt&&f.g.visible!==false; } }); }); } }
   // a plain bench of two planks on trestles, with a lantern on the ground at one end (lit at night)
-  function benchAt(W,x,z,ry,done){ const g=new THREE.Group(); g.position.set(x,W.ground(x,z),z); g.rotation.y=ry; W.scene.add(g);
+  function benchAt(W,x,z,ry,done){ const g=new THREE.Group(); g.position.set(x,W.ground(x,z),z); g.rotation.y=ry; g.scale.setScalar(0.7); W.scene.add(g);   /* V297: at the folk's size */
     const wood=new THREE.MeshLambertMaterial({color:0x8a6440}), dark=new THREE.MeshLambertMaterial({color:0x5a3e26}), B2=(w,h,d,m,px,py,pz)=>{ const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); b.position.set(px,py,pz); b.castShadow=true; b.receiveShadow=true; g.add(b); return b; };
     B2(1.7,0.06,0.36,wood,0,0.29,-0.14); [-0.7,0.7].forEach(a=>{ B2(0.07,0.27,0.3,dark,a,0.135,-0.14); }); B2(1.4,0.05,0.05,dark,0,0.1,-0.14);
     const lamp=new THREE.Group(); lamp.position.set(-1.05,0,0); g.add(lamp); const gl=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.16,0.12),new THREE.MeshBasicMaterial({color:0xffd27a})); gl.position.y=0.1; lamp.add(gl);

@@ -1662,9 +1662,14 @@ function buildWorld(WD,opt){
     const cam=ENGINE.cam; cam.updateMatrixWorld(); PM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse); frus.setFromProjectionMatrix(PM);
     const heavy=(tick++%6)===0;
     const LODR=window.__LODR||(({low:20,medium:26,high:32,ultra:42})[(typeof HUD!=="undefined"&&HUD.tier)||"high"]||32);   // V291b: trees beyond this are drawn with their far twins
+    /* V297: the ground goes in nearest first. Chunks were built in the order they were made (west to east, north to south), two
+       a step, so after a fast journey (or arriving by a far door) the land under you could be among the last of ~80 to come —
+       and until it did, the far country is cut away round you and you could see through the mountain. Now the nearest unbuilt
+       chunks are built first, and any within reach of your feet at once. */
+    if(heavy){ let todo=null; for(const ch of chunks){ if(ch.built) continue; const d=Math.hypot(ch.x-p.x,ch.z-p.z); if(d>=VIEWX+10) continue; if(d<CHUNK*1.6){ buildChunk(ch); lv._builds++; continue; } (todo=todo||[]).push([d,ch]); }
+      if(todo&&lv._builds<2){ todo.sort((a,b)=>a[0]-b[0]); for(const [,ch] of todo){ if(lv._builds>=2) break; buildChunk(ch); lv._builds++; } } }
     chunks.forEach(ch=>{ const d=Math.hypot(ch.x-p.x,ch.z-p.z);
-      if(heavy&&!ch.built&&d<VIEWX+10&&lv._builds<2){ buildChunk(ch); lv._builds++; }
-      else if(heavy&&ch.built&&!ch.dressed&&d<VIEWX+10&&lv._builds<1){ dressChunk(ch); lv._builds+=2; }   /* V227: a town's houses are the heavy part: one chunk's worth a step, so a ride through the country never hitches on two at once */
+      if(heavy&&ch.built&&!ch.dressed&&d<VIEWX+10&&lv._builds<1){ dressChunk(ch); lv._builds+=2; }   /* V227: a town's houses are the heavy part: one chunk's worth a step, so a ride through the country never hitches on two at once */
       else if(ch.dressed&&d>VIEWX+26&&(lv._freed||0)<4){ undressChunk(ch); lv._freed=(lv._freed||0)+1; }
       const show=d<VIEWX+12; ch.g.visible=show&&ch.built; if(!ch.g.visible) return;
       const inView=frus.intersectsSphere(ch.sphere), near=d<G.shR; const far=d>LODR; ch.ims.forEach(im=>{ const tu=im.material===tuftMat, lod=im.userData.lod; im.visible=inView&&(!tu||d<G.tuftR)&&(!lod||(lod==='lo')===far); im.castShadow=lod!=='lo'&&!tu&&(near&&im.material!==boxMat&&im.material!==groundMat||near&&d<G.shR*0.7); }); });

@@ -47,12 +47,13 @@ const STOREFRONT=(()=>{
   const M=(c)=>typeof PKIT!=='undefined'?PKIT.mat(c):new THREE.MeshLambertMaterial({color:c});
   const OAK=()=>typeof PKIT!=='undefined'?PKIT.mat(0xb08c6c,PKIT.tex.oak()):new THREE.MeshLambertMaterial({color:0x6a4426});
   // ── the front ──
+  const WS=0.7;   // V297: the wares, benches and barrels at the size of the realm's folk (who stand about 1.3 tall), not a man's
   function dress(b,par,lv,AN,Y){ try{ const kind=kindOf(b); if(!kind||!lv||!lv.doorAt) return; const D=WD(), J=D.interiors[b.interior||b.id], st=J.siTown||['#2f4a8f','#e8c766'];
     const d=lv.doorAt(b), ax=d.auto[0], az=d.auto[1], ox=-ax, oz=-az, lx=-oz, lz=ox;   // auto: into the house; o: out of it; l: along the wall
     const wx=d.x+ax*0.32, wz=d.z+az*0.32, y0=Y||0, face=Math.atan2(ox,oz);
     const g=new THREE.Group(); g.position.set(wx,y0,wz); g.rotation.y=face; par.add(g);   // local: +z out from the wall, +x along it
     const iron=M(0x2a2624);
-    const barrel=(x,z)=>{ const c=new THREE.Group(); c.position.set(x,0,z); g.add(c); const bd=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.6,12),M(0x8a5a32)); bd.position.y=0.3; c.add(bd); const mid=new THREE.Mesh(new THREE.CylinderGeometry(0.225,0.225,0.3,12),M(0x8a5a32)); mid.position.y=0.3; c.add(mid);
+    const barrel=(x,z)=>{ const c=new THREE.Group(); c.position.set(x,0,z); c.scale.setScalar(WS); g.add(c); const bd=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.6,12),M(0x8a5a32)); bd.position.y=0.3; c.add(bd); const mid=new THREE.Mesh(new THREE.CylinderGeometry(0.225,0.225,0.3,12),M(0x8a5a32)); mid.position.y=0.3; c.add(mid);
       [0.08,0.52].forEach(y=>{ const h=new THREE.Mesh(new THREE.CylinderGeometry(0.212,0.212,0.04,12),iron); h.position.y=y; c.add(h); }); const lid=new THREE.Mesh(new THREE.CylinderGeometry(0.19,0.19,0.02,12),M(0x6a4426)); lid.position.y=0.605; c.add(lid); return c; };
     // the signboard on its bracket, beside the door, hanging out over the street
     const side=(b.id.length%2)?1:-1, sx=side*(kind==='inn'?0.95:1.5); const br=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.05,0.85),iron); br.position.set(sx,1.88,0.42); g.add(br);
@@ -65,7 +66,7 @@ const STOREFRONT=(()=>{
     { const l=new THREE.Group(); l.position.set(-side*0.85,1.55,0.12); g.add(l); const a=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.03,0.18),iron); a.position.set(0,0.12,-0.04); l.add(a);
       const gl=new THREE.Mesh(new THREE.BoxGeometry(0.11,0.15,0.11),new THREE.MeshBasicMaterial({color:0xffd27a})); gl.position.set(0,-0.02,0.05); l.add(gl); const cap=new THREE.Mesh(new THREE.ConeGeometry(0.09,0.07,4),iron); cap.position.set(0,0.09,0.05); cap.rotation.y=Math.PI/4; l.add(cap); }
     if(kind==='inn'){ // a bench by the door and a barrel to lean on
-      const be=new THREE.Group(); be.position.set(sx*1.6,0,0.42); g.add(be); const top=new THREE.Mesh(new THREE.BoxGeometry(1.0,0.06,0.3),OAK()); top.position.y=0.36; be.add(top); [-0.4,0.4].forEach(a=>{ const lg=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.36,0.26),OAK()); lg.position.set(a,0.18,0); be.add(lg); });
+      const be=new THREE.Group(); be.position.set(sx*1.6,0,0.42); be.scale.setScalar(WS); g.add(be); const top=new THREE.Mesh(new THREE.BoxGeometry(1.0,0.06,0.3),OAK()); top.position.y=0.36; be.add(top); [-0.4,0.4].forEach(a=>{ const lg=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.36,0.26),OAK()); lg.position.set(a,0.18,0); be.add(lg); });
       fin(g); return; }
     // a shop: a striped awning in the village's colours, out on two posts past the eaves, and the wares set out beneath it
     const W=2.5, ax0=-side*0.05, z0=0.25, z1=1.6, y0a=2.06, y1a=1.74, sl=Math.atan2(y0a-y1a,z1-z0), Ln=Math.hypot(y0a-y1a,z1-z0), N=7, cA=new THREE.Color(st[0]).getHex(), cB=0xf4ecd8;
@@ -75,11 +76,11 @@ const STOREFRONT=(()=>{
     const rail=new THREE.Mesh(new THREE.BoxGeometry(W+0.08,0.06,0.06),M(new THREE.Color(st[1]).getHex())); rail.position.set(ax0,y1a+0.01,z1+0.03); g.add(rail);
     [-W/2+0.05,W/2-0.05].forEach(a=>{ const p=new THREE.Mesh(new THREE.BoxGeometry(0.08,y1a,0.08),OAK()); p.position.set(ax0+a,y1a/2,z1-0.02); g.add(p); });
     const goods=kind==='fish'?[0x9ab0c0,0xc0a080,0x8aa0b0]:kind==='bazaar'?[0xd8742a,0xc8402e,0xe8c040]:kind==='smith'?[0x6a6a74,0x8a8a94,0x5a5a64]:kind==='fine'?[0xe8c766,0x8a5ab8,0xc8402e]:[0xc8302a,0x8ab040,0xd8a040];
-    const crate=(x,z,col,y)=>{ const c=new THREE.Group(); c.position.set(x,y||0,z); c.rotation.y=(x*3)%0.5; g.add(c); const bx=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.34,0.4),OAK()); bx.position.y=0.17; c.add(bx);
+    const crate=(x,z,col,y)=>{ const c=new THREE.Group(); c.position.set(x,(y||0)*WS,z); c.rotation.y=(x*3)%0.5; c.scale.setScalar(WS); g.add(c); const bx=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.34,0.4),OAK()); bx.position.y=0.17; c.add(bx);
       for(let i=0;i<6;i++){ const s=new THREE.Mesh(new THREE.SphereGeometry(0.075,7,5),M(col)); s.position.set(-0.15+(i%3)*0.15,0.36,-0.08+Math.floor(i/3)*0.16); c.add(s); } };
-    crate(side*0.95,0.55,goods[0]); crate(side*1.0,0.52,goods[1],0.34); crate(side*1.6,0.62,goods[2]);   // two stacked, one beside
+    crate(side*0.95,0.45,goods[0]); crate(side*1.0,0.43,goods[1],0.34); crate(side*1.45,0.5,goods[2]);   // two stacked, one beside
     barrel(-side*1.45,0.4);
-    const bk=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.13,0.14,10),M(0xc8a860)); bk.position.set(-side*1.45,0.69,0.4); g.add(bk);
+    const bk=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.13,0.14,10),M(0xc8a860)); bk.position.set(-side*1.45,0.69*WS,0.4); bk.scale.setScalar(WS); g.add(bk);
     fin(g); }catch(e){ console.warn('[storefront]',e); } }
   function fin(g){ g.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } }); if(typeof mergeByMat==='function') mergeByMat(g); if(typeof freezeStill==='function') g.children.forEach(c=>{ if(!c.userData.keep) freezeStill(c); }); }
   // ── the maps ──

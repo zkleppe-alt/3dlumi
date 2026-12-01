@@ -1388,3 +1388,9 @@ Zak: give the other villages the Hearthvale interior treatment; make sure every 
 - **sidequests.js**: each asker sits on a bench at their spot (`benchAt`: planks on trestles, a lantern at one end lit at night), facing the town; the rescued sits beside them on it. After the errand they keep the day there and walk home at dusk.
 - **rooms.js / sleep.js**: a resident who isn't home yet (`f.away`: still waiting on an errand, or still lost below) stays out of the house at night instead of appearing in bed.
 - **homehold.js**: the barn's farmhands sleep on straw pallets by the bales at night.
+
+## V297 — the ground under Crystalpeak (chunks nearest first)
+Zak: going to Crystalpeak, the floor goes invisible and he can see through the mountain.
+- **Cause** (world.js `lv.follow`): the land is built in 16-tile chunks, two every sixth frame, in the order the chunks were made (west to east, north to south), not by distance. After a long jump (fast travel, a far door, a quick ride) ~80 chunks within view wait to be built, and the one under you could be among the last. Meanwhile the far-country mesh is cut away in a circle round you (it expects near chunks there), so you stood over nothing and saw through the mountain. Reproduced at Crystalpeak's plaza: after 12 s the eleven chunks round the knight were still unbuilt.
+- **Fix:** each step, the unbuilt chunks within reach (1.6 chunks) are built at once; of the rest, the two nearest are built next. Same scene after the fix: every chunk round the knight built and dressed, the town and its terraces drawn.
+- **style.js:** the painted look's `vArtW` varying and `artGrade` are now only declared for Lambert/Phong shaders. Declared in every shader's common block, it broke the bloom pass's blur ShaderMaterials ("FRAGMENT varying vArtW does not match any VERTEX varying", five programs on every load).

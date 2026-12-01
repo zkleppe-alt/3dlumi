@@ -216,7 +216,7 @@ const TAVERN=(()=>{
       if(spec.theme==='inn'){ [[-0.35,0.12],[0.4,-0.1],[0.1,0.18]].slice(0,1+(j%3)).forEach(([a,b])=>Cy(0.055,0.05,0.13,10,j%2?MAT.pewter():MAT.clay(),a*(w>h?1:0.4),0,b*(w>h?0.4:1),g)); }
       else { const bd=box(0.34,0.03,0.22,MAT.oakD(),0.3,0,0.05,g,0.6); const loaf=Sp(0.1,M(0xc8843a),0.3,0.08,0.05,g,10,7); loaf.scale.set(1.4,0.7,0.9); } });
     // the store: a barrel of apples by the counter, brooms, baskets
-    if(spec.theme==='shop'){ const P=[[lv.W-3.5,lv.H-2.5],[2.5,lv.H-3.5]]; P.forEach(([x,z],i)=>{ if(lv.canMove(x,z,x,z)) barrel(R,{cx:x,cz:z},'apples'); }); }
+    if(spec.theme==='shop'){ const P=[[lv.W-3.5,lv.H-2.5],[2.5,lv.H-3.5]]; const sp=typeof lv.spawn==='function'?null:lv.spawn; P.forEach(([x,z],i)=>{ if(lv.canMove(x,z,x,z)&&!(sp&&Math.hypot(sp.x-x,sp.z-z)<3)) barrel(R,{cx:x,cz:z},'apples'); }); }
     // inn life: the patrons sit at the tables with their drink; a girl carries ale between them
     if(spec.theme==='inn'&&!spec.floor){ const chairs=(spec.room.objs||[]).filter(o=>o[0]==='chair').map(([k,x,y])=>({x:x+0.5,z:y+0.5})), tabs=(spec.room.objs||[]).filter(o=>o[0]==='table'||o[0]==='btable').map(([k,x,y,w,h])=>({x:x+(w||1)/2,z:y+(h||1)/2}));
       const used=new Set(); lv.folk.filter(f=>/Patron|Stranger|Traveller|Pilgrim/i.test(f.who||'')).forEach(f=>{ let best=-1,bd=9; chairs.forEach((c,i)=>{ if(used.has(i)) return; const d=Math.hypot(c.x-f.x,c.z-f.z); if(d<bd){ bd=d; best=i; } }); if(best<0) return; used.add(best); const c=chairs[best];

@@ -51,7 +51,9 @@ const ROOMLIFE=(function(){
   function make(lv,spec,items){ const room=lv.room, an=lv.anim, pal=lv.pal, G=lv.G, W=lv.W, H=lv.H, id=lv.id, home=/^in:home_house:/.test(id)||!!spec.ownHome, inn=spec.theme==='inn', theme=spec.theme||'home';
     const life=group(0,0,0,room); life.userData.keepScale=true; const K=PROP_IN;
     const at=(x,y)=>G[y]&&G[y][x], floorT=t=>t===12||t===13||t===53||t===undefined;
-    const spot=(x,z,label,who,action,r)=>lv.spots.push({x,z,r:r||1.05,label,who,action});
+    // V297: a spot behind furniture (a window over a dresser, say) moves out to the nearest floor you can stand on
+    const spot=(x,z,label,who,action,r)=>{ r=r||1.05; if(lv.canMove&&!lv.canMove(x,z,x,z)){ let best=null,bd=2.6; for(let dz=-3;dz<=3;dz++) for(let dx=-3;dx<=3;dx++){ const cx=Math.floor(x+dx)+0.5, cz=Math.floor(z+dz)+0.5, d=Math.hypot(cx-x,cz-z); if(d<bd&&lv.canMove(cx,cz,cx,cz)){ bd=d; best=[cx,cz]; } }
+        if(best){ r=Math.max(r,0.9); x=best[0]; z=best[1]; } } lv.spots.push({x,z,r,label,who,action}); };
     const stateKey=(x,z)=>id+':'+Math.floor(x)+','+Math.floor(z);
     const sit=(x,z,face,secs,msg)=>{ if(ENGINE.holding) return; const P=ENGINE.P, back={x:P.x,z:P.z}; P.x=x; P.z=z; P.face=face; ENGINE.hold(secs,'sit'); let el=0;
       const tick=(t,dt)=>{ el+=dt||0.016; P.x=x; P.z=z; P.face=face; if(el>=secs){ an.splice(an.indexOf(tick),1); P.x=back.x; P.z=back.z; } }; an.push(tick); UI.toast(msg||STAY[Math.floor(Math.random()*STAY.length)],1500); };

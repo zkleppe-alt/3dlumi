@@ -15,23 +15,29 @@ const ART=(function(){
   //  every surface carries a broad watercolour drift of warm and cool and faint brush strokes laid in world space (vArtW),
   //  the shade side goes blue-violet instead of grey, the lit side warm, and the greens lean to sunlit meadow.
   SC.common+=`
+#if defined(PHONG)||defined(LAMBERT)
 varying vec3 vArtW;
+#endif
 float artRamp(float x){ return 0.58*smoothstep(-0.02,0.05,x)+0.42*smoothstep(0.40,0.48,x); }
 float artH(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 float artN(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(artH(i),artH(i+vec2(1,0)),f.x),mix(artH(i+vec2(0,1)),artH(i+vec2(1,1)),f.x),f.y); }
+#if defined(PHONG)||defined(LAMBERT)
 vec3 artGrade(vec3 c){ vec2 q=vArtW.xz+vArtW.y*vec2(0.37,0.61);
   float w=(artN(q*0.21)+0.5*artN(q*0.63+4.0))/1.5-0.5, st=artN(vec2(dot(q,vec2(0.8,0.6))*0.8,dot(q,vec2(-0.6,0.8))*5.0))-0.5;
   float l=dot(c,vec3(0.299,0.587,0.114)); c*=1.0+w*0.16+st*0.055; c+=vec3(0.05,0.018,-0.045)*w*l*1.6;       // the wash: lighter and warmer here, deeper and cooler there
   c=mix(vec3(l),c,1.02); c=c*0.95+0.03;
   float gx=max(0.0,c.g-max(c.r,c.b)); c.r+=gx*0.3; c.b-=gx*0.1; c.g-=gx*0.22;                                   // greens toward a sunlit meadow, not neon
   c+=vec3(-0.012,0.006,0.05)*(1.0-smoothstep(0.0,0.42,l)); c*=mix(vec3(1.0),vec3(1.05,1.02,0.955),smoothstep(0.45,0.9,l)); return c; }  // blue-violet shade, warm light
+#endif
 `;
   SC.project_vertex+=`
+#if defined(PHONG)||defined(LAMBERT)
 { vec4 artw=vec4(transformed,1.0);
 #ifdef USE_INSTANCING
   artw=instanceMatrix*artw;
 #endif
   vArtW=(modelMatrix*artw).xyz; }
+#endif
 `;
   SC.lights_phong_pars_fragment=SC.lights_phong_pars_fragment.split('float dotNL = saturate( dot( geometry.normal, directLight.direction ) );').join('float dotNL = artRamp( dot( geometry.normal, directLight.direction ) );');
   SC.lights_lambert_vertex=SC.lights_lambert_vertex.split('vLightFront += saturate( dotNL ) * directLightColor_Diffuse;').join('vLightFront += artRamp( dotNL ) * directLightColor_Diffuse;');

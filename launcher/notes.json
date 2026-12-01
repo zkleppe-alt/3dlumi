@@ -1,5 +1,14 @@
 [
  {
+  "v": "V297",
+  "date": "2026-12-01",
+  "title": "The ground under Crystalpeak",
+  "notes": [
+   "Fixed: arriving somewhere far away (a fast journey, or Crystalpeak), the ground under your feet could be one of the last pieces of land to load, so for a while you saw straight through the mountain. The land nearest you is now always built first, and the ground right around you at once.",
+   "Fixed: the glow effect's shaders failed to build on every load (a hidden error in the painted look)."
+  ]
+ },
+ {
   "v": "V296",
   "date": "2026-12-01",
   "title": "Every village's shop and inn, and a bed for everyone",
