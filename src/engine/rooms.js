@@ -259,12 +259,13 @@ function siGrid(R){ const g=[]; for(let y=0;y<R.H;y++){ g.push([]); for(let x=0;
 function addBedroom(R){ if(R.part||!R.W) return R; const W0=R.W; return Object.assign({},R,{W:W0+4,part:{x:W0-1,door:R.H-3},objs:R.objs.concat([['bed',W0,1,1,2],['chest',W0+2,1,1,1],['plant',W0+2,R.H-2,1,1],['crate',W0,R.H-2,1,1]]),wall:(R.wall||[]).concat([['window',W0+1,1]])}); }
 function objectRoom(spec){ if(typeof ROOMSTYLE_EXTRA!=='undefined') spec=ROOMSTYLE_EXTRA(spec);   // the shared templates, filled out for 3D
   if(spec.room&&(spec.theme==='shop'||(spec.theme==='inn'&&!spec.floor))) spec=Object.assign({},spec,{room:addBedroom(spec.room)});
-  const R=spec.room, G=siGrid(R), lv=roomShell(spec,G), {room,pal}=lv, solid=G.map(r=>r.map(t=>t===5));
+  const V2=typeof TAVERN!=='undefined'&&TAVERN.on(spec);   /* V293: rebuilt in the painted style (tavern.js) */
+  const R=spec.room, G=siGrid(R), lv=V2?TAVERN.shell(spec,G):roomShell(spec,G), {room,pal}=lv, solid=G.map(r=>r.map(t=>t===5));
   const tables=R.objs.filter(o=>o[0]==='table'||o[0]==='btable').map(([k,x,y,w,h])=>({x:x+(w||1)/2,z:y+(h||1)/2}));
   R.objs.forEach(([k,x,y,w,h,s])=>{ w=w||1; h=h||1; const cx=x+w/2, cz=y+h/2;
     if(s!==0) for(let j=0;j<h;j++) for(let i=0;i<w;i++) if(solid[y+j]) solid[y+j][x+i]=true;
-    const O=OBJECTS[k]; if(O) O(room,{x,y,w,h,cx,cz,pal,lv,tables,spec}); });
-  (R.wall||[]).forEach(([k,x,w])=>{ const O=WALL_PIECES[k]; if(O) O(room,{x,w:w||1,cx:x+(w||1)/2,pal,lv,spec}); });
+    const O=(V2&&TAVERN.O[k])||OBJECTS[k]; if(O) O(room,{x,y,w,h,cx,cz,pal,lv,tables,spec}); });
+  (R.wall||[]).forEach(([k,x,w])=>{ const O=(V2&&TAVERN.WALL[k])||WALL_PIECES[k]; if(O) O(room,{x,w:w||1,cx:x+(w||1)/2,pal,lv,spec}); });
   lv.canMove=(fx,fz,tx,tz)=>{ for(const [ox,oz] of [[0.2,0],[-0.2,0],[0,0.2],[0,-0.2]]){ const X=Math.floor(tx+ox),Y=Math.floor(tz+oz); if(!solid[Y]||solid[Y][X]===undefined||solid[Y][X]) return false; } return true; };
   propsToScale(lv); placeNpcs(lv,spec.npcs,spec.floor||0); landings(lv);
   // anyone the new furniture has landed on steps to the nearest open floor
@@ -275,7 +276,7 @@ function objectRoom(spec){ if(typeof ROOMSTYLE_EXTRA!=='undefined') spec=ROOMSTY
       if(m==='chair'){ let best=null,bd=9; tables.forEach(t=>{ const d=Math.hypot(t.x-cx,t.z-cz); if(d<bd){bd=d;best=t;} }); face=best?faceTo(cx,cz,best.x,best.z):0; } if(m==='armchair') face=Math.PI;
       items.push({k:m,x:cx,z:cz,face,w,h}); });
     (R.wall||[]).forEach(([k,x,w])=>{ w=w||1; if(k==='window') for(let i=0;i<w;i++) items.push({k:'window',x:x+i+0.5,z:1.0}); else if(k==='hearth') items.push({k:'hearth',x:x+w/2,z:0.75}); else if(k==='clock') items.push({k:'clock',x:x+w/2,z:1.05}); else if(k==='goods') items.push({k:'goods',x:x+w/2,z:1.2}); });
-    try{ ROOMLIFE(lv,spec,items); }catch(e){ console.warn('roomlife',e); } if(typeof SLEEP!=='undefined'&&(spec.theme==='shop'||(spec.theme==='inn'&&!spec.floor))) SLEEP.room(lv,spec,items); }
+    try{ ROOMLIFE(lv,spec,items); }catch(e){ console.warn('roomlife',e); } if(V2) TAVERN.after(lv,spec); if(typeof SLEEP!=='undefined'&&(spec.theme==='shop'||(spec.theme==='inn'&&!spec.floor))) SLEEP.room(lv,spec,items); }
   return lv; }
 const OBJECTS={
   counter:(p,o)=>PROP.counter(p,o.cx,o.cz,o.w,o.pal), bar:(p,o)=>PROP.counter(p,o.cx,o.cz,o.w,o.pal,0x6b4426),
