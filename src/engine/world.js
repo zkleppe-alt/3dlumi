@@ -1313,6 +1313,11 @@ function buildWorld(WD,opt){
     if(h(79)<0.022){ const px=x+0.5, pz=y+0.5, a=h(83)*6.28; if(!trunkAt(x+1,y)&&!trunkAt(x-1,y)&&!trunkAt(x,y+1)&&!trunkAt(x,y-1)) L.logs.push({x:px,z:pz,y:gy(px,pz)-0.06,h:1,sx:0.8+h(89)*0.5,sz:1,ry:a}); }
     if(h(97)<0.014&&fdens(x,y)>=16){ const px=x+0.5, pz=y+0.5; L.shafts.push({x:px,z:pz,y:gy(px,pz),h:0.9+h(101)*0.4,sx:0.8+h(103)*0.6,sz:0.8+h(107)*0.6,ry:h(109)*6.28}); } }
   function buildChunk(ch,tilesOnly){ ch.built=true; const boxes=[], trees={}, bush=[], fence=[], lava=[], x0=ch.cx*CHUNK, y0=ch.cy*CHUNK;
+    /* V304: the chunk's bounds for the view test span its real heights. They were a ball at height 1 (radius 12): on Crystalpeak's
+       and Hellgate's mountains (land 15–40 up) a level look at the knight left those balls below the view, so the ground, trees and
+       rocks of the chunks round him were switched off — the floor vanished and you saw through the mountain. */
+    if(!ch._hs){ ch._hs=1; let lo=1e9, hi=-1e9; for(let yy=y0;yy<y0+CHUNK;yy+=2) for(let xx=x0;xx<x0+CHUNK;xx+=2){ let h=0; try{ h=EH(Math.min(W-1,xx),Math.min(H-1,yy)); }catch(e){} if(h<lo) lo=h; if(h>hi) hi=h; }
+      if(hi>-1e9){ const mid=(lo+hi)/2, half=(hi-lo)/2+14; ch.sphere.center.y=mid; ch.sphere.radius=Math.hypot(CHUNK*0.75,half); } }
     const cellsIn=new Map(), cells=cellsIn, mcells=new Map(), box=(x,z,y,h,c,sx,sz,ry,l)=>{ sx=sx||1; sz=sz||1; const fx=Math.floor(x), fz=Math.floor(z), cells=MG?mcells:cellsIn;
         if(sx===1&&sz===1&&!ry&&Math.abs(x-fx-0.5)<1e-4&&Math.abs(z-fz-0.5)<1e-4){ const kk=fz*W+fx; let q=cells.get(kk); if(!q) cells.set(kk,q={x:fx,y:fz,segs:[]}); q.segs.push([y,y+h,c,l||0]); return; }   // a whole tile's column: part of the ground mesh
         boxes.push({x,z,y,h,c,sx,sz,ry,l}); }, tufts=[], ferns=[], fl2=[], logs=[], moss=[], shafts=[], cones=[], rocks=[], relief=[], crystals=[], lamps=[], flowers=[];

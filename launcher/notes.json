@@ -1,5 +1,13 @@
 [
  {
+  "v": "V304",
+  "date": "2026-12-01",
+  "title": "Crystalpeak's ground, for real this time",
+  "notes": [
+   "Fixed: high up on Crystalpeak (and Hellgate's mountain), looking out level, the ground, trees and rocks around you switched off, leaving floating grass and rocks and see-through cliffs. The game thought those pieces of land were out of view because it was checking for them down at sea level. It now checks at their real height."
+  ]
+ },
+ {
   "v": "V303",
   "date": "2026-12-01",
   "title": "Village signs where the road comes in",
