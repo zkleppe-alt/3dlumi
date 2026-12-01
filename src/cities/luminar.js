@@ -201,7 +201,7 @@
   WD.buildings.forEach(b=>{ const id=b.interior||b.id, J=I[id]; if(!J||J.theme==='chapel'||id==='sg_keep'||id==='hg_keep') return;
     const town=townOfId(id), st=J.siTown||['#2f4a8f','#e8c766','crown'], pal={accent:hexn(st[0]),trim:hexn(st[1]),cloth:hexn(st[0])}, sign=st[2], L=n=>'in:'+id+':'+n;
     if(J.theme==='inn'){
-      ENGINE.add({id:L(0),lazy:()=>{ const lv=objectRoom({id:L(0),name:J.name,theme:'inn',town,pal,sign,room:WD.siRooms.inn0,npcs:J.npcs,floor:0,zone:'The common room',exit:back(b.id),stairs:{up:{level:L(1),spawn:near(l=>l.downAt)}}});
+      ENGINE.add({id:L(0),lazy:()=>{ const lv=objectRoom({id:L(0),name:J.name,theme:'inn',town,pal,sign,room:(typeof INNPLAN!=='undefined'&&INNPLAN(town))||WD.siRooms.inn0,npcs:J.npcs,floor:0,zone:'The common room',exit:back(b.id),stairs:{up:{level:L(1),spawn:near(l=>l.downAt)}}});
         lv.folk.filter(f=>f.who==='Innkeeper').forEach(f=>{ f.label='Rest'; f.action=()=>ENGINE.speak('Innkeeper',f.lines,f,()=>SERVICES.openInn('Innkeeper')); });
         if(BOUNTY&&PASTIME_DATA.bounty.innTown[id]!==undefined) BOUNTY.stranger(lv,PASTIME_DATA.bounty.innTown[id]);
         lv.folk.filter(f=>f.who==='Patron').forEach(f=>{ const own=f.lines; f.lines=null; f.next=()=>{ const r=REUBEN&&REUBEN.rumor(); return r?r.concat(own):own; }; }); return lv; }});

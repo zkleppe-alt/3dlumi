@@ -111,7 +111,7 @@ function castPose(f,t,dt,P,talking){ const K=f.g, r=K.rig, ph=f.ph||0, d=Math.hy
      and their feet on the slope; each gets its rig the first time you come near (none on the Low graphics tier) */
   if(K.mocap===undefined){ K.npc=true; K.footIK=true; K._tph=ph*3; K.mocap=(typeof RIG!=='undefined'&&RIG.ok&&!(typeof HUD!=='undefined'&&HUD.tier==='low')&&d<(f.near||18))?RIG.make({only:['idleCalm','walk','agree']}):undefined; }
   K._talk=st.tk;
-  K.animate(Math.min(dt,0.05),f.lie?'lie':f.sit?'sit':f.walking?'walk':'idle',0.5);   // V283: f.sit — seated (the king on his throne)
+  K.animate(Math.min(dt,0.05),f.lie?'lie':f.kneel&&!f.walking?'kneel':f.sit?'sit':f.walking?'walk':'idle',0.5);   // V302: f.kneel — at prayer   // V283: f.sit — seated (the king on his throne)
   let hy=0; if(d<2.6){ let a=Math.atan2(P.x-f.x,P.z-f.z)-K.rotation.y; a=Math.atan2(Math.sin(a),Math.cos(a)); hy=Math.max(-0.75,Math.min(0.75,a)); }
   st.hy+=(hy-st.hy)*Math.min(1,dt*5); r.head.rotation.y+=st.hy*0.8; r.torso.rotation.y+=st.hy*0.2;
   st.tk+=((talking?1:0)-st.tk)*Math.min(1,dt*5);
@@ -129,7 +129,7 @@ function castPose(f,t,dt,P,talking){ const K=f.g, r=K.rig, ph=f.ph||0, d=Math.hy
   /* V285: HOW THEY STAND. Standing about (not walking, not talking), townsfolk settle into a stance of their own — hands clasped
      behind the back, arms folded, hands on the hips, thumbs in the belt — and the guards stand square with their weight set; each
      eases in when they stop and out when they move off, laid over the idle clip so they still breathe and shift. */
-  if(f.idle){ const want=!f.walking&&!talking&&!f.sit&&!f.lie?1:0; st.iw=(st.iw||0)+(want-(st.iw||0))*Math.min(1,dt*2.5); const w=st.iw;
+  if(f.idle){ const want=!f.walking&&!talking&&!f.sit&&!f.lie&&!f.kneel?1:0; st.iw=(st.iw||0)+(want-(st.iw||0))*Math.min(1,dt*2.5); const w=st.iw;
     if(w>0.01){ const S=IDLE_STANCE[f.idle]; if(S){ const L=(o,ax,v)=>{ o.rotation[ax]+=(v-o.rotation[ax])*w; };
       [['AR',S.R],['AL',S.L]].forEach(([k,A])=>{ if(!A) return; L(r[k].sh,'x',A[0]); L(r[k].sh,'y',A[1]); L(r[k].sh,'z',A[2]); L(r[k].el,'x',A[3]); if(A[4]!=null) L(r[k].el,'y',A[4]); if(A[5]!=null&&r[k].hand) L(r[k].hand,'x',A[5]); });
       if(S.chest) r.torso.rotation.x+=S.chest*w; if(S.sway) r.torso.rotation.z+=Math.sin(t*0.5+ph*3)*S.sway*w; } } }

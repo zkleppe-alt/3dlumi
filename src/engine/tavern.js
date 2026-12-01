@@ -239,5 +239,6 @@ const TAVERN=(()=>{
     mergeByMat(deco); }catch(e){ console.warn('[tavern]',e); } }
   // V299: the village homes too (gridRoom): the same shell and furniture in the village's look
   const home=spec=>{ const ok=!!(spec&&spec.theme==='home'&&typeof PKIT!=='undefined'&&!window.NO_TAVERN&&!/^in:home_(house|barn)|robby/i.test(spec.id||'')); if(ok) cur=styleOf(spec); return ok; };
-  return {on,home,shell,O,WALL,after};
+  const KIT={G,MAT,M,T,box,beam,K,barrel,cask,crate,sack,table,counter,bar,plant,hex,mute};
+  return {on,home,shell,O,WALL,after,KIT};
 })();

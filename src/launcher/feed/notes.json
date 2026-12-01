@@ -1,5 +1,16 @@
 [
  {
+  "v": "V300",
+  "date": "2026-12-01",
+  "title": "The smithies, fish market, bazaars and fine shop",
+  "notes": [
+   "The smithies of Ironhold and Ashfield: a stone furnace with a hood and glowing coals, leather bellows, an anvil on its stump with hammer and tongs, a quench tub, a water trough, racks of swords, armour on stands, blades laid out on a bench, a turning grindstone, a coal heap, and tools hung on the wall.",
+   "Saltmere's fish market: oak stalls heaped with crushed ice and the day's catch with slate price boards, lobster pots, buckets, floats strung on a line, nets on the walls and a mounted swordfish.",
+   "The bazaars of Dusthaven and Shadowmere: low stalls of brass pots and bolts of cloth, baskets of spice heaped in coloured cones, rolled and hanging carpets, patterned rugs, floor cushions with tassels, glowing pierced brass lanterns, great painted jars, and a low brass table set with tea glasses.",
+   "Stormgate's fine shop: a gilded counter, cabinets of silks and scent bottles, glass cases of rings and jewels, palms in glazed pots, a bordered carpet, a gilt chandelier, banners and a tapestry."
+  ]
+ },
+ {
   "v": "V299",
   "date": "2026-12-01",
   "title": "Homes in the painted style",

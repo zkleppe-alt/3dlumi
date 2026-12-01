@@ -58,7 +58,7 @@ const SIDEQ=(function(){
         // V296: they sit on a bench at their spot while they wait (a lantern lit beside them after dark), and once their errand
         // is done they keep the day there and go home at night with the rest (ROUTINE: f.quest)
         const rr=f.rest||0, ux=Math.cos(rr)*0.7, uz=-Math.sin(rr)*0.7; f.key='q:'+q.id+':'+q.giver.look; f.town=TOWNS[q.town]; f.quest={id:q.id,state:()=>qs(q.id),lost:q.kind==='lost'?q.lost:null,mate:[at[0]+ux*0.8,at[1]+uz*0.8]};
-        f.seat=true; f.sit=true; f.near=30; f.breathe=true; f.lookAbout=0.5; benchAt(W,at[0]+ux*0.4,at[1]+uz*0.4,rr,s=>{ f.qBench=s; });
+        f.near=30; f.breathe=true; f.lookAbout=0.5; pastime(W,q,f,at,rr,ux,uz);
         const mk=new THREE.Sprite(markMat('!')); mk.scale.setScalar(0.5); mk.position.y=2.25; f.g.add(mk);
         f.action=()=>{ const s0=qs(q.id); const sp=(lines,after)=>ENGINE.speak(q.giver.name,lines.map(strip),f,after);
           if(q.giver.needs==='helper'&&!(S().cata&&S().cata[q.town]&&S().cata[q.town].helper)&&s0===0){ sp(['(He is not here yet — he is still below, in the cage. Come back when he is free.)']); return; }
@@ -70,9 +70,35 @@ const SIDEQ=(function(){
         let home=null;
         W.anim.push(()=>{ const s0=qs(q.id); mk.visible=s0===0||s0===2; mk.material=markMat(s0===2?'?':'!'); mk.position.y=2.25+Math.sin(performance.now()/400)*0.06;
           if(q.kind==='lost'&&s0>=2&&!home){ try{ const [mx,mz]=f.quest.mate; home=addPerson(W,W.scene,q.lost.look,mx,mz,W.ground(mx,mz)+0.02,q.lost.name,[s0===3?'I’m home. I’m not going down there again on my own — not ever.':'I came straight up. I’m home now.'],{rest:rr}); home.still=true;
-            home.seat=true; home.sit=true; home.near=30; home.breathe=true; home.lookAbout=0.5; home.key='q:'+q.id+':lost:'+q.lost.look; home.town=TOWNS[q.town]; if(typeof ROUTINE!=='undefined'&&ROUTINE.adopt) ROUTINE.adopt(home,f); }catch(e){ home={}; } }
+            if(f.qBench&&!f.qBench.crate){ home.seat=true; home.sit=true; } else { home.idle='clasped'; } home.near=30; home.breathe=true; home.lookAbout=0.5; home.key='q:'+q.id+':lost:'+q.lost.look; home.town=TOWNS[q.town]; if(typeof ROUTINE!=='undefined'&&ROUTINE.adopt) ROUTINE.adopt(home,f); }catch(e){ home={}; } }
           // the bench's lantern burns while someone waits there after dark
           if(f.qBench&&f.qBench.lamp){ const nt=typeof ROUTINE!=='undefined'&&ROUTINE.night&&ROUTINE.night(); f.qBench.lamp.visible=!!nt&&f.g.visible!==false; } }); }); } }
+  // V302: what each asker does while they wait — by who they are. The brothers and sisters kneel at a wayside cross with a
+  //  candle; the baker kneads dough at a little table; the fisher-folk, foragers and traders sit on a crate mending a net or
+  //  sorting a basket; the soldiers stand their post with a spear; the seamstress sews on her bench; the rest sit on a bench.
+  //  Their hands work at it (f.pose), and stop while you speak to them.
+  function pastime(W,q,f,at,rr,ux,uz){ const n=q.giver.name, fx=Math.sin(rr), fz=Math.cos(rr), K=0.7;
+    const grp=(x,z)=>{ const g=new THREE.Group(); g.position.set(x,W.ground(x,z),z); g.rotation.y=rr; g.scale.setScalar(K); W.scene.add(g); return g; };
+    const B3=(g,w,h,d,c,x,y,z)=>{ const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),typeof c==='number'?new THREE.MeshLambertMaterial({color:c}):c); b.position.set(x,y+h/2,z); b.castShadow=true; b.receiveShadow=true; g.add(b); return b; };
+    const work=(amp,speed,arms)=>{ f.pose=(r,t,dt,talking)=>{ if(talking||f.walking||f.R&&f.R.ph!=='out') return; const s=Math.sin(t*speed), c2=Math.cos(t*speed*1.3); arms(r,s,c2); }; };
+    if(/^(Brother|Sister) /.test(n)){ f.seat='kneel'; f.kneel=true; const g=grp(at[0]+fx*0.55,at[1]+fz*0.55); B3(g,0.08,1.1,0.08,0x6a4a2a,0,0,0); B3(g,0.5,0.08,0.08,0x6a4a2a,0,0.78,0); B3(g,0.3,0.06,0.24,0x8a8478,0,0,0.12);
+      const cd=B3(g,0.05,0.12,0.05,0xf4ecd8,0.08,0.06,0.16); const fl=new THREE.Mesh(new THREE.ConeGeometry(0.025,0.07,6),new THREE.MeshBasicMaterial({color:0xffd27a})); fl.position.set(0.08,0.24,0.16); g.add(fl);
+      f.pose=(r,t,dt,talking)=>{ if(talking||f.walking||!f.kneel) return; [['AR',1],['AL',-1]].forEach(([k,sd])=>{ r[k].sh.rotation.x=-0.95; r[k].sh.rotation.y=sd*0.55; r[k].sh.rotation.z=0; r[k].el.rotation.x=-1.55; }); r.head.rotation.x+=0.35; }; return; }
+    if(/baker/i.test(n)){ f.idle=null; const g=grp(at[0]+fx*0.5,at[1]+fz*0.5); [-0.32,0.32].forEach(a=>[-0.18,0.18].forEach(b=>B3(g,0.06,0.62,0.06,0x6a4a2a,a,0,b))); B3(g,0.8,0.05,0.5,0xa8845a,0,0.62,0);
+      const d=new THREE.Mesh(new THREE.SphereGeometry(0.13,10,8),new THREE.MeshLambertMaterial({color:0xf0e0c0})); d.scale.set(1.3,0.5,1); d.position.set(0,0.7,0.02); g.add(d); B3(g,0.2,0.08,0.2,0xb86a42,0.28,0.67,-0.08);
+      const loaf=new THREE.Mesh(new THREE.SphereGeometry(0.08,10,7),new THREE.MeshLambertMaterial({color:0xc8843a})); loaf.scale.set(1.5,0.7,0.9); loaf.position.set(-0.28,0.71,-0.05); g.add(loaf);
+      W.anim.push(t=>{ d.scale.x=1.3+Math.sin(t*3.2)*0.12; d.scale.z=1-Math.sin(t*3.2)*0.08; });
+      work(1,3.2,(r,s)=>{ ['AR','AL'].forEach((k,i)=>{ r[k].sh.rotation.x=-0.85+s*0.18*(i?-1:1); r[k].sh.rotation.y=(i?-1:1)*0.25; r[k].el.rotation.x=-0.75-s*0.15; }); r.torso.rotation.x+=0.12+s*0.04; }); return; }
+    if(/Sergeant|Captain|Corporal/.test(n)){ f.idle='guard'; const sp=new THREE.Group(); sp.position.set(at[0]+ux*0.42/0.7,W.ground(at[0],at[1]),at[1]+uz*0.42/0.7); W.scene.add(sp);
+      const sh=new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.018,1.7,6),new THREE.MeshLambertMaterial({color:0x6a4a2a})); sh.position.y=0.85; sp.add(sh); const hd=new THREE.Mesh(new THREE.ConeGeometry(0.04,0.16,4),new THREE.MeshLambertMaterial({color:0xb8bcc4})); hd.position.y=1.78; sp.add(hd); return; }
+    if(/fisher|reed|forager|trader|Rhoda|Peter|Mordecai|Gideon/i.test(n)){ f.seat='sit'; f.sit=true; const g=grp(at[0],at[1]); B3(g,0.5,0.3,0.4,0x8a6440,0,0,-0.12); f.qBench={g,lamp:null,crate:true};
+      const net=/reed|forager|trader/i.test(n)?null:true; if(net){ const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d'); x.strokeStyle='rgba(200,184,150,0.95)'; x.lineWidth=2; for(let i=-64;i<128;i+=8){ x.beginPath(); x.moveTo(i,0); x.lineTo(i+64,64); x.stroke(); x.beginPath(); x.moveTo(i,64); x.lineTo(i+64,0); x.stroke(); }
+          const m=new THREE.Mesh(new THREE.PlaneGeometry(0.9,0.6),new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(c),transparent:true,alphaTest:0.3,side:THREE.DoubleSide})); m.rotation.x=-1.2; m.position.set(0,0.3,0.28); g.add(m);
+          const pile=new THREE.Mesh(new THREE.SphereGeometry(0.3,10,6),m.material); pile.scale.set(1,0.3,0.8); pile.position.set(0.45,0.06,0.25); g.add(pile); }
+      else { const bk=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.15,0.18,12),new THREE.MeshLambertMaterial({color:0xc8a860})); bk.position.set(0.4,0.09,0.2); g.add(bk); for(let i=0;i<6;i++){ const s2=new THREE.Mesh(new THREE.SphereGeometry(0.05,6,4),new THREE.MeshLambertMaterial({color:[0x6a8a3a,0xc8402e,0x8a5a3a][i%3]})); s2.position.set(0.4+Math.sin(i)*0.08,0.2,0.2+Math.cos(i)*0.08); g.add(s2); } }
+      work(1,2.4,(r,s,c2)=>{ r.AR.sh.rotation.x=-0.7+s*0.12; r.AR.sh.rotation.y=0.3; r.AR.el.rotation.x=-0.9+c2*0.2; r.AL.sh.rotation.x=-0.65-s*0.08; r.AL.sh.rotation.y=-0.3; r.AL.el.rotation.x=-0.95; r.head.rotation.x+=0.3; }); return; }
+    f.seat=true; f.sit=true; benchAt(W,at[0]+ux*0.4,at[1]+uz*0.4,rr,s=>{ f.qBench=s; });
+    if(/seamstress/i.test(n)) work(1,4,(r,s)=>{ r.AR.sh.rotation.x=-0.55; r.AR.el.rotation.x=-1.2+s*0.25; r.AR.sh.rotation.z=-0.1+s*0.08; r.AL.sh.rotation.x=-0.6; r.AL.sh.rotation.y=-0.2; r.AL.el.rotation.x=-1.3; r.head.rotation.x+=0.3; }); }
   // a plain bench of two planks on trestles, with a lantern on the ground at one end (lit at night)
   function benchAt(W,x,z,ry,done){ const g=new THREE.Group(); g.position.set(x,W.ground(x,z),z); g.rotation.y=ry; g.scale.setScalar(0.7); W.scene.add(g);   /* V297: at the folk's size */
     const wood=new THREE.MeshLambertMaterial({color:0x8a6440}), dark=new THREE.MeshLambertMaterial({color:0x5a3e26}), B2=(w,h,d,m,px,py,pz)=>{ const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); b.position.set(px,py,pz); b.castShadow=true; b.receiveShadow=true; g.add(b); return b; };
