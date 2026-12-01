@@ -1199,6 +1199,12 @@ function buildWorld(WD,opt){
   const L2=typeof LOOK2!=='undefined'&&LOOK2;
   const tuftMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}), boxMat=detailify(new THREE.MeshLambertMaterial()), vcMat=detailify(new THREE.MeshLambertMaterial({vertexColors:true}),{amp:0.12,strata:0,grit:0.06}), geos={};
   const geo=k=>geos[k]||(geos[k]=(TREE_GEO[k]||(k==='bush'?(L2?BUSH_GEO2:BUSH_GEO):k==='tuft'?TUFT_GEO:(L2?FENCE_GEO2:FENCE_GEO)))());
+  // V291b: each tree kind's far twin — the same recipe built with coarse primitives (leaf clumps of 20 faces, not 80; cones and
+  //  trunks of 6 sides, one band) — about a quarter of the triangles, the same shape and colours from a distance
+  const geoLo=k=>{ const key=k+':lo'; if(geos[key]) return geos[key]; if(!TREE_GEO[k]) return null; const I0=THREE.IcosahedronGeometry, C0=THREE.ConeGeometry, Y0=THREE.CylinderGeometry, S0=THREE.SphereGeometry;
+    class I extends I0 { constructor(r,d){ super(r,0); } } class C extends C0 { constructor(r,h,n,hs,...a){ super(r,h,Math.min(n||8,6),1,...a); } } class Y extends Y0 { constructor(a,b,h,n,hs,...x){ super(a,b,h,Math.min(n||8,5),1,...x); } } class S extends S0 { constructor(r,w,h,...x){ super(r,Math.min(w||8,6),Math.min(h||6,4),...x); } }
+    try{ THREE.IcosahedronGeometry=I; THREE.ConeGeometry=C; THREE.CylinderGeometry=Y; THREE.SphereGeometry=S; geos[key]=TREE_GEO[k](); }
+    finally{ THREE.IcosahedronGeometry=I0; THREE.ConeGeometry=C0; THREE.CylinderGeometry=Y0; THREE.SphereGeometry=S0; } return geos[key]; };
   const treeMat=L2?windSway(detailify(new THREE.MeshLambertMaterial({vertexColors:true}),{amp:0.08,strata:0,grit:0.04}),[0.045,1.2]):vcMat;
   const CANO={p:{value:new THREE.Vector3()},c:{value:new THREE.Vector3()},on:{value:0}};
   if(L2&&TALLW){ canopyFade(treeMat,CANO); lv.anim.push(()=>{ const on=typeof ENGINE!=='undefined'&&ENGINE.level===lv&&!!ENGINE.cam; CANO.on.value=on?1:0; if(!on) return; const P=ENGINE.P; CANO.p.value.set(P.x,P.y+0.45,P.z); CANO.c.value.copy(ENGINE.cam.position); }); }
@@ -1210,7 +1216,9 @@ function buildWorld(WD,opt){
   const Q=new THREE.Quaternion(), V=new THREE.Vector3(), S3=new THREE.Vector3(), Y=new THREE.Vector3(0,1,0), Cc=new THREE.Color();
   function instList(ch,list,g,mat,cast){ if(!list.length) return; const im=new THREE.InstancedMesh(g,mat,list.length);
     list.forEach((b,i)=>{ Q.setFromAxisAngle(Y,b.ry||0); V.set(b.x,b.y,b.z); S3.set(b.sx,b.h,b.sz); M4.compose(V,Q,S3); im.setMatrixAt(i,M4); if(b.c!==undefined){ Cc.setHex(b.c); if(b.l) Cc.offsetHSL(0,0,b.l); im.setColorAt(i,Cc); } });
-    im.frustumCulled=false; im.castShadow=!!cast; im.receiveShadow=true; ch.g.add(im); ch.ims.push(im); }
+    im.frustumCulled=false; im.castShadow=!!cast; im.receiveShadow=true; ch.g.add(im); ch.ims.push(im); return im; }
+  function treeList(ch,k,l){ const hi=instList(ch,l,geo(k),treeMat,true), gl=hi&&geoLo(k); if(!gl) return;   // V291b: the far twin, shown instead when the chunk is far
+    const lo=new THREE.InstancedMesh(gl,treeMat,l.length); lo.instanceMatrix=hi.instanceMatrix; if(hi.instanceColor) lo.instanceColor=hi.instanceColor; lo.frustumCulled=false; lo.castShadow=false; lo.receiveShadow=true; lo.visible=false; hi.userData.lod='hi'; lo.userData.lod='lo'; ch.g.add(lo); ch.ims.push(lo); }
   /* V197: each country's own turf, run into its neighbours over a few tiles so no border is a line; the high fells whiten
      with height, the highlands grey, the dunes pale on their crests */
   const BCOL=[0x66aa5c,0x4a8a46,0xd2b984,0x77725e,0x86ac84,0x5c7a5c,0x86bc6e,0x7e9860,0x4c3c3a,0x82b458];
@@ -1492,7 +1500,7 @@ function buildWorld(WD,opt){
      } finally { if(MG) unsnap(S0); } }
     if(ROLL){ const lift=o=>{ if(o.rv) return; const r=roll(o.x,o.z); if(r) o.y+=r; }; boxes.forEach(lift); bush.forEach(lift); fence.forEach(lift); tufts.forEach(lift); flowers.forEach(lift); ferns.forEach(lift); fl2.forEach(lift); logs.forEach(lift); moss.forEach(lift); shafts.forEach(lift); cones.forEach(lift); rocks.forEach(lift); crystals.forEach(lift); lamps.forEach(o=>{ if(o.x!==undefined&&o.y!==undefined) lift(o); }); Object.values(trees).forEach(l=>l.forEach(lift)); }
     groundMesh(ch,cells,mcells); reliefMesh(ch,relief); instList(ch,boxes,UNIT,boxMat,true); if(cones.length) instList(ch,cones,CONE_U,bmat(0xffffff,'roof'),true); if(rocks.length) instList(ch,rocks,ROCK_U,rockMat,true); if(crystals.length) instList(ch,crystals,CRYSTAL_U,crystalMat,false); if(lamps.length){ instList(ch,lamps,UNIT,lampMat,false); if(typeof DAYNIGHT!=='undefined') lamps.forEach(l=>{ const o=new THREE.Object3D(); o.position.set(l.x,l.y+l.h*0.5,l.z); ch.g.add(o); DAYNIGHT.lamp(o,1.2+l.h*1.5); }); };
-    Object.entries(trees).forEach(([k,l])=>instList(ch,l,geo(k),treeMat,true));
+    Object.entries(trees).forEach(([k,l])=>treeList(ch,k,l));
     if(flowers.length){ const FC=[0xfff8f0,0xf6d040,0xe8607a,0xb08ae8,0xf0a0c8]; for(let k=0;k<5;k++){ const l=flowers.filter(f=>f.k===k); if(l.length) instList(ch,l,geos['flower'+k]||(geos['flower'+k]=FLOWER_GEO(FC[k])),flowerMat,false); } }
     instList(ch,bush,geo('bush'),vcMat,true); if(tufts.length) instList(ch,tufts,geo('tuft'),tuftMat,false); if(ferns.length) instList(ch,ferns,geos.fern||(geos.fern=FERN_GEO()),fernMat,false); if(fl2.length) instList(ch,fl2,geos.mush||(geos.mush=MUSH_GEO()),vcMat,false); if(logs.length) instList(ch,logs,geos.log||(geos.log=LOG_GEO()),vcMat,true); if(moss.length) instList(ch,moss,geos.moss||(geos.moss=MOSS_GEO()),vcMat,false); if(shafts.length) instList(ch,shafts,geos.shaft||(geos.shaft=SHAFT_GEO()),shaftMat,false); instList(ch,fence,geo('fence'),vcMat,true);
     instList(ch,lava,UNIT,glow(0xff6a1a));
@@ -1660,12 +1668,13 @@ function buildWorld(WD,opt){
     if(FAR){ FAR.U.uR.value=Math.max(18,VIEWX-16); FAR.U.uC.value.set(p.x,p.z); scene.fog.near=G.fogN; scene.fog.far=G.fogF; } if(typeof DAYNIGHT!=='undefined'){ const L=DAYNIGHT.state().light; const SD=G.sunD||34; sun.position.set(p.x+L.x*SD,p.y+L.y*SD,p.z+L.z*SD); } else sun.position.set(p.x-12,p.y+30,p.z+14); sun.target.position.set(p.x,p.y,p.z);
     const cam=ENGINE.cam; cam.updateMatrixWorld(); PM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse); frus.setFromProjectionMatrix(PM);
     const heavy=(tick++%6)===0;
+    const LODR=window.__LODR||(({low:20,medium:26,high:32,ultra:42})[(typeof HUD!=="undefined"&&HUD.tier)||"high"]||32);   // V291b: trees beyond this are drawn with their far twins
     chunks.forEach(ch=>{ const d=Math.hypot(ch.x-p.x,ch.z-p.z);
       if(heavy&&!ch.built&&d<VIEWX+10&&lv._builds<2){ buildChunk(ch); lv._builds++; }
       else if(heavy&&ch.built&&!ch.dressed&&d<VIEWX+10&&lv._builds<1){ dressChunk(ch); lv._builds+=2; }   /* V227: a town's houses are the heavy part: one chunk's worth a step, so a ride through the country never hitches on two at once */
       else if(ch.dressed&&d>VIEWX+26&&(lv._freed||0)<4){ undressChunk(ch); lv._freed=(lv._freed||0)+1; }
       const show=d<VIEWX+12; ch.g.visible=show&&ch.built; if(!ch.g.visible) return;
-      const inView=frus.intersectsSphere(ch.sphere), near=d<G.shR; ch.ims.forEach(im=>{ const tu=im.material===tuftMat; im.visible=inView&&(!tu||d<G.tuftR); im.castShadow=!tu&&(near&&im.material!==boxMat&&im.material!==groundMat||near&&d<G.shR*0.7); }); });
+      const inView=frus.intersectsSphere(ch.sphere), near=d<G.shR; const far=d>LODR; ch.ims.forEach(im=>{ const tu=im.material===tuftMat, lod=im.userData.lod; im.visible=inView&&(!tu||d<G.tuftR)&&(!lod||(lod==='lo')===far); im.castShadow=lod!=='lo'&&!tu&&(near&&im.material!==boxMat&&im.material!==groundMat||near&&d<G.shR*0.7); }); });
     lv._builds=0; lv._freed=0;
     if((tick%20)===0) cullFar(p,VIEWX+30);
     if((tick%8)===0&&typeof folkWake==='function'){ let woke=0; for(const f of lv.folk){ if(!f._mk) continue; const d=Math.hypot(f.x-p.x,f.z-p.z);   // V228: the villagers near you, built two at a time; those far behind, let go

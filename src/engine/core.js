@@ -60,7 +60,7 @@ const ENGINE=(function(){
 
   // ── HUD ──
   const plateH=$('placeName'), zoneEl=$('zone'), talkB=$('talk'), swingB=$('swing'), say=$('say'), sayWho=$('sayWho'), sayText=$('sayText'), sayMore=$('sayMore'), fade=$('fade'), acts=$('acts');
-  let lastZone='', near=null, convo=null, busy=false, ps=1, presT=0, holdT=0, holdMode=null;
+  let snapCam=0, pendGo=null, goT=0; let lastZone='', near=null, convo=null, busy=false, ps=1, presT=0, holdT=0, holdMode=null;
   // V140: THE PACE — on foot he walks (a brisk walk, the stick's push for slower); sprint is a toggle (V / L3 / the 🏃 button),
   //  and crouch is a toggle (X / ✚→ / the 🦶 button): a slow creep, low, that the demons are slower to notice. Either one turns
   //  the other off; mounting, swimming and the rest keep their own pace. Remembered for the session.
@@ -120,14 +120,14 @@ const ENGINE=(function(){
     yaw=sp.yaw!==undefined&&!lv.close&&!lv.interior?sp.yaw:P.face+Math.PI; /* in close quarters, always from behind him */ ps=VIEWMODE.ps(lv); pitch=ps<1?Math.min(lv.cam.pitch,0.3):lv.cam.pitch; dist=lv.cam.dist*(ps<1?GRAND_CAM:1); K.scale.setScalar(ps*ACTOR_S(lv)); kS=1; camPa=0; camYa=0; { const fv=lv.interior?66:55; if(cam.fov!==fv){ cam.fov=fv; cam.updateProjectionMatrix(); } }   // indoors, a wider lens: more of the room, less of his back   // in close quarters he's drawn a little smaller, so the walls stand over him
     plateH.textContent=lv.name; lastZone=null; convo=null; say.hidden=true;
     const c=lv.custom; document.body.classList.toggle('mg',!!c); $('hudMg').hidden=!c; talkB.hidden=true; swingB.hidden=!!c; $('stick').hidden=!!(c&&c.noStick); buildButtons(c?c.buttons:[]);
-    cam.position.set(P.x+Math.sin(yaw)*dist*Math.cos(pitch),P.y+1+Math.sin(pitch)*dist,P.z+Math.cos(yaw)*dist*Math.cos(pitch));
+    cam.position.set(P.x+Math.sin(yaw)*dist*Math.cos(pitch),P.y+1+Math.sin(pitch)*dist,P.z+Math.cos(yaw)*dist*Math.cos(pitch)); snapCam=3;   /* V291b: the first frames put the camera straight where it settles (no swoop in from inside a wall)*/
     if(lv.clamp) lv.clamp(cam.position);
     if(PETS3D) PETS3D.place(lv);
     if(lv.onEnter) lv.onEnter(sp);
     if(c&&c.onEnter) c.onEnter(sp);
     if(lv.banner) speak(lv.name,[lv.banner]); }
-  function go(id,sp){ if(busy) return; const lv=get(id); if(!lv) return; busy=true; convo=null; say.hidden=true; UI.close(); fade.classList.add('on');
-    setTimeout(()=>{ if(L&&L.onLeave) L.onLeave(); place(lv, sp||lv.spawn); lv._used=performance.now(); try{ evict(); }catch(e){} GAME.save(); fade.classList.remove('on'); setTimeout(()=>busy=false,200); }, calm?10:380); }
+  function go(id,sp){ if(busy){ if(performance.now()-goT>300) pendGo=[id,sp]; return; } const lv=get(id); if(!lv) return; busy=true; goT=performance.now(); pendGo=null;   /* V291b: a door pressed just as you arrive is kept, and taken once the fade is done */ convo=null; say.hidden=true; UI.close(); fade.classList.add('on');
+    setTimeout(()=>{ if(L&&L.onLeave) L.onLeave(); place(lv, sp||lv.spawn); lv._used=performance.now(); try{ evict(); }catch(e){} GAME.save(); fade.classList.remove('on'); setTimeout(()=>{ busy=false; const q=pendGo; pendGo=null; if(q&&q[0]!==(L&&L.id)) go(q[0],q[1]); },200); }, calm?10:380); }
   function start(id,sp){ hud(); dressKnight(); const lv=get(id); place(lv, sp||lv.spawn); requestAnimationFrame(frame); }
 
   // ── input: keys, joystick, drag to turn, wheel to zoom, and action buttons ──
@@ -316,7 +316,7 @@ const ENGINE=(function(){
         let bs=-9, bp=0, by=0; outer: for(const pa of [0,0.22,0.45,0.8]) for(const ya of [0,-0.32,0.32,-0.65,0.65]){ const q=pose(pa,ya), k=Math.min(1,hitAt(q.cx,q.cy,q.cz)), sc=(k>=0.42?k:k*0.5)-pa*0.5-Math.abs(ya)*0.28;
           if(sc>bs){ bs=sc; bp=pa; by=ya; } if(pa===0&&ya===0&&k>=0.98) break outer; }
         camPa+=(bp-camPa)*Math.min(1,dt*2.6); camYa+=(by-camYa)*Math.min(1,dt*2.6); best=pose(camPa,camYa); best.k=hitAt(best.cx,best.cy,best.cz); }
-      kS+=(best.k-kS)*Math.min(1,dt*(best.k<kS?14:1.8)); best.k=Math.min(best.k,kS);   // pull in at once, ease back out slowly: no pumping in and out at every corner
+      if(snapCam>0) kS=best.k; kS+=(best.k-kS)*Math.min(1,dt*(best.k<kS?14:1.8)); best.k=Math.min(best.k,kS);   // pull in at once, ease back out slowly: no pumping in and out at every corner
       tmp.set(P.x+(best.cx-P.x)*best.k,hy+(best.cy-hy)*best.k+(best.k<1?0.15:0)+(L.interior?Math.max(0,0.85-best.k)*1.1*AS:0),P.z+(best.cz-P.z)*best.k); 
       // V160: a hard stop — whatever the easing, the camera never ends inside stone: walk in along the line to the last clear point
       { const HB=L.camHard; if(HB&&HB(tmp.x,tmp.z,tmp.y)){   /* only where the level knows exactly what is stone (the catacombs, the chapels) */ const dx=tmp.x-P.x, dy=tmp.y-hy, dz=tmp.z-P.z, D=Math.hypot(dx,dy,dz)||1; let f=0.2/D;
@@ -328,7 +328,7 @@ const ENGINE=(function(){
     { const tg=typeof COMBAT!=='undefined'&&L.combat&&COMBAT.lockTarget(); const want=tg?Math.min(0.5,0.12+Math.hypot(tg.x-P.x,tg.z-P.z)*0.05):0; lockMix+=(want-lockMix)*Math.min(1,dt*4); if(tg){ lockPt.x=tg.x; lockPt.z=tg.z; }   // locked on: frame the foe as well as you
       if(lockMix>0.005){ tmp.x-=(lockPt.x-P.x)*lockMix*0.6; tmp.z-=(lockPt.z-P.z)*lockMix*0.6; tmp.y+=lockMix*0.8; } }
     if(!Number.isFinite(P.y)) P.y=L.ground?L.ground(P.x,P.z)||0:0; if(!Number.isFinite(tmp.x+tmp.y+tmp.z)) tmp.set(P.x,P.y+2.5,P.z+3.5); if(!Number.isFinite(cam.position.x+cam.position.y+cam.position.z)) cam.position.copy(tmp);   /* V176c: a bad height never sticks the camera in nowhere */
-    cam.position.lerp(tmp,Math.min(1,dt*8)); { const HB=L.camHard; if(HB&&HB(cam.position.x,cam.position.z,cam.position.y)&&!HB(tmp.x,tmp.z,tmp.y)) cam.position.copy(tmp); }   /* V160: gliding after the knight, never through the stone: if the glide is in a wall, go straight to the clear spot */ const upK=Math.max(0,0.14-PIT)*dist*1.15+airLook*0.55; cam.lookAt(P.x+(lockPt.x-P.x)*lockMix+(CQ?-Math.sin(yaw)*(L.interior?2.6*AS:1.2):0),P.y+(ps<1?0.9*ps+0.35:HY)+(L.cam.lookH||0)+upK,P.z+(lockPt.z-P.z)*lockMix+(CQ?-Math.cos(yaw)*(L.interior?2.6*AS:1.2):0));   // in close quarters, look past him down the way ahead
+    if(snapCam>0){ cam.position.copy(tmp); snapCam--; } else cam.position.lerp(tmp,Math.min(1,dt*8)); { const HB=L.camHard; if(HB&&HB(cam.position.x,cam.position.z,cam.position.y)&&!HB(tmp.x,tmp.z,tmp.y)) cam.position.copy(tmp); }   /* V160: gliding after the knight, never through the stone: if the glide is in a wall, go straight to the clear spot */ const upK=Math.max(0,0.14-PIT)*dist*1.15+airLook*0.55; cam.lookAt(P.x+(lockPt.x-P.x)*lockMix+(CQ?-Math.sin(yaw)*(L.interior?2.6*AS:1.2):0),P.y+(ps<1?0.9*ps+0.35:HY)+(L.cam.lookH||0)+upK,P.z+(lockPt.z-P.z)*lockMix+(CQ?-Math.cos(yaw)*(L.interior?2.6*AS:1.2):0));   // in close quarters, look past him down the way ahead
     if(typeof COMBAT!=='undefined'&&COMBAT.shakeAmt>0.001&&!calm){ const a=COMBAT.shakeAmt*(ps<1?0.6:1); cam.position.x+=(Math.random()-0.5)*a; cam.position.y+=(Math.random()-0.5)*a; cam.position.z+=(Math.random()-0.5)*a; }   // the blow lands
     if(L.follow) L.follow(P);
     if(L.cine) L.cine(cam,dt);   /* V150: a level's own cutscene camera (it blends from the follow camera and back) */

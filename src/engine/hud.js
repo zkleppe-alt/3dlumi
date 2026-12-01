@@ -20,7 +20,7 @@ const HUD=(function(){
     #stick{z-index:2;transition:opacity .25s;opacity:.7} #stick.live{opacity:1;transition:none} body.notouch #stick{display:none!important}
     .act{touch-action:none;transition:width .15s,height .15s} #lockBtn{font-size:20px}
     .paceBtn{font-size:18px} .paceBtn.on{background:rgba(242,193,78,.85)!important;color:#1a1410!important} body.notouch .paceBtn{display:none!important} body.mg .paceBtn{display:none!important}
-    body.notouch #mhint{display:block}`;
+    body.notouch:not(.mlook):not(.mg):not(.saying) #mhint{display:block}`;
   document.head.appendChild(css);
   let s=1, ready=false;
   const px=v=>Math.round(v)+'px';

@@ -1,5 +1,17 @@
 [
  {
+  "v": "V292",
+  "date": "2026-11-30",
+  "title": "Smooth as butter (part 2)",
+  "notes": [
+   "Distant trees are drawn with simpler shapes — about a third less work in the deep woods, and you can't tell the difference.",
+   "Pressing a door just as you arrive somewhere now goes through once the screen fades back, instead of being ignored.",
+   "Stepping through a door no longer swoops the camera in from inside a wall — it's already in place when the screen fades back.",
+   "On a computer, the \"Click the game to steer with the mouse\" hint no longer covers what people are saying to you.",
+   "On phones and small screens, the lyre button no longer covers the clock and your current goal."
+  ]
+ },
+ {
   "v": "V291",
   "date": "2026-11-30",
   "title": "Smooth as butter (part 1)",
