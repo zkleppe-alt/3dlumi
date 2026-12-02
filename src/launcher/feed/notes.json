@@ -1,5 +1,15 @@
 [
  {
+  "v": "V307",
+  "date": "2026-12-01",
+  "title": "Dice, draughts, and a song for the room",
+  "notes": [
+   "Every inn's patrons will now play you at the tables, just for fun (no coin). Dice: best of three hands; roll three, keep what you like and roll the rest once more. Three of a kind beats a run, a run beats a pair, and the higher dice break ties. Draughts: a full game of checkers on an 8×8 board; captures must be taken, and pieces reaching the far side are crowned.",
+   "Win three games at an inn and its regulars count you one of their own (a little XP, a journal entry, and a warmer welcome).",
+   "Ask the bard for a song: Old Hundredth, Amazing Grace or What Child Is This. He plays it through twice, everyone seated sways and sings along, and the words appear on screen as the verses go."
+  ]
+ },
+ {
   "v": "V306",
   "date": "2026-12-01",
   "title": "Village nights",

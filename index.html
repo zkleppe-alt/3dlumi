@@ -6,7 +6,7 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* V229: an installable web app — play offline, in its own window (sw.js); only where it is served over the web.
    V282: installed (its own window), it keeps the version you have until you choose to update, like the desktop launcher. */
-window.KLK_VER='V306';
+window.KLK_VER='V307';
 try{ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search))) addEventListener('load',async()=>{
   try{ const reg=await navigator.serviceWorker.register('sw.js'); const app=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
     if(!app) return; await navigator.serviceWorker.ready; const sw=navigator.serviceWorker.controller||reg.active; if(!sw) return; sw.postMessage({pin:true});
@@ -1876,11 +1876,13 @@ const LYREBOOK=(function(){
     let h='<p class="gm-intro">'+(has?(rep.length?'“I know '+rep.length+' of yours now. Shall I play one — or have you another to teach me?”':'“You carry a lyre! Teach me one of your songs, and this room will hear it long after you have gone.”'):'“A hymn for the road, friend?”')+'</p>';
     if(gig&&gig.lv===lv) h+='<button class="gm-item" data-act="stop"><span>■ Enough for now</span></button>';
     h+='<button class="gm-item" data-act="hymn"><span>🎶 Sing a hymn</span></button>';
+    if(typeof INNLIFE!=='undefined'&&typeof MINSTRELS!=='undefined'&&/^in:/.test(id)){ h+='<div class="gm-sec">Ask for a song — the room sings along</div>'; MINSTRELS.SONGS.forEach((S,i)=>{ h+='<button class="gm-item" data-act="req:'+i+'"><span>🎶 '+esc(S.name)+'</span></button>'; }); }
     if(has){ if(rep.length){ h+='<div class="gm-sec">Ask to hear a song</div>'; rep.forEach(x=>{ const s=get(x); h+='<button class="gm-item" data-act="hear:'+x+'"><span>▶ '+esc(s.title)+' <span class="ds">'+LYRE.keyName(s.key)+' · '+MOODS[s.mood].name+'</span></span></button>'; }); }
       h+='<div class="gm-sec">Teach a song</div>'; if(!db.songs.length) h+='<p class="gm-hint">You have written no songs yet. Take out the lyre (🎵) and open 📖 Songs to write one.</p>'; else if(!mine.length) h+='<p class="gm-hint">He knows every song in your book.</p>';
       mine.forEach(s=>{ h+='<button class="gm-item" data-act="teach:'+s.id+'"><span>📜 '+esc(s.title)+'</span></button>'; });
       if(rep.length){ h+='<div class="gm-sec">Ask him to forget one</div>'; rep.forEach(x=>{ h+='<button class="gm-item" data-act="forget:'+x+'"><span>✕ '+esc(get(x).title)+'</span></button>'; }); } }
     UI.sheet({title:'🎵 The bard',html:h,act:a=>{ const [k,x]=a.split(':');
+      if(k==='req'){ gigStop(); UI.close(); INNLIFE.request(lv,+x); return; }
       if(k==='hymn'){ gigStop(); UI.close(); hymn&&hymn(); } else if(k==='stop'){ gigStop(); UI.close(); }
       else if(k==='hear'){ UI.close(); perform(lv,x); }
       else if(k==='teach'){ const r=db.bards[id]=db.bards[id]||[]; if(get(x)&&!r.includes(x)) r.push(x); save(); UI.toast('🎵 “'+get(x).title+'” — he has it by heart.',1800); bardMenu(lv,hymn); }
@@ -6707,7 +6709,7 @@ const TAVERN=(()=>{
     if(spec.theme==='shop'){ const P=[[lv.W-3.5,lv.H-2.5],[2.5,lv.H-3.5]]; const sp=typeof lv.spawn==='function'?null:lv.spawn; P.forEach(([x,z],i)=>{ if(lv.canMove(x,z,x,z)&&!(sp&&Math.hypot(sp.x-x,sp.z-z)<3)) barrel(R,{cx:x,cz:z},'apples'); }); }
     // inn life: the patrons sit at the tables with their drink; a girl carries ale between them
     if(spec.theme==='inn'&&!spec.floor){ const chairs=((spec.room&&spec.room.objs)||[]).filter(o=>o[0]==='chair').map(([k,x,y])=>({x:x+0.5,z:y+0.5})), tabs=((spec.room&&spec.room.objs)||[]).filter(o=>o[0]==='table'||o[0]==='btable').map(([k,x,y,w,h])=>({x:x+(w||1)/2,z:y+(h||1)/2}));
-      const used=new Set(); lv.folk.filter(f=>/Patron|Stranger|Traveller|Pilgrim/i.test(f.who||'')).forEach(f=>{ let best=-1,bd=9; chairs.forEach((c,i)=>{ if(used.has(i)) return; const d=Math.hypot(c.x-f.x,c.z-f.z); if(d<bd){ bd=d; best=i; } }); if(best<0) return; used.add(best); const c=chairs[best];
+      lv._tabs=tabs; const used=new Set(); lv.folk.filter(f=>/Patron|Stranger|Traveller|Pilgrim/i.test(f.who||'')).forEach(f=>{ let best=-1,bd=9; chairs.forEach((c,i)=>{ if(used.has(i)) return; const d=Math.hypot(c.x-f.x,c.z-f.z); if(d<bd){ bd=d; best=i; } }); if(best<0) return; used.add(best); const c=chairs[best];
         let t=null,td=9; tabs.forEach(q=>{ const d=Math.hypot(q.x-c.x,q.z-c.z); if(d<td){ td=d; t=q; } }); f.x=c.x; f.z=c.z; f.rest=t?faceTo(c.x,c.z,t.x,t.z):0; f.g.position.set(f.x,0.02,f.z); f.g.rotation.y=f.rest; f.sit=true; f.still=true; f.near=30; f.lookAbout=0.5; f.breathe=true; });
       if(tabs.length&&typeof addPerson==='function'){ const bar=((spec.room&&spec.room.objs)||[]).find(o=>o[0]==='bar'); const home={x:bar?bar[1]+bar[3]/2:W/2,z:bar?bar[2]+1.6:3};
         const sg=addPerson(lv,R,'vill',home.x,home.z,0,'Serving Girl',['Ale, cider, or the stew? The stew\'s lamb tonight — Mother\'s own.','Mind the step by the hearth, sir. Everyone trips on it once.','Busy night! Half the town\'s come in out of the cold.'],{outfit:'peasantF',rest:Math.PI});
@@ -6921,6 +6923,130 @@ const INNPLAN=(()=>{
     8:{ wall:[['hearth',1,2],['kegs',5,6],['window',12]], objs:[['armchair',1,3],['booth',14,4,1,4],['btable',13,5,1,2],
         T(3,6,2,1),C(2,6),C(5,6),T(9,7,2,1),C(9,6),C(11,7),['brass',3,4,9,1,0],['kegs2',11,9,2,1],['hearthrug',1,2,3,2,0]] } };
   return town=>{ const p=P[town]; if(!p||window.NO_INNPLAN) return null; return Object.assign({},BASE,{wall:p.wall,objs:COMMON.concat(p.objs)}); };
+})();
+
+// ── engine/innlife.js ──
+// ════════════════════════════════════════════════════════════════
+//  INNLIFE (V307) — something to do in the inns. Zak's choices: friendly games (no betting), both dice and draughts, and the
+//  bard taking requests with the whole room joining in.
+//   · Dice: one patron in each inn has three dice and a cup on his table. Best of three hands: roll, keep what you like, roll
+//     the rest once more; three of a kind beats a run (1-2-3 … 4-5-6) beats a pair beats nothing, the higher pips breaking ties.
+//   · Draughts: another patron has a board set out. English draughts on 8×8: you are the light pieces and move first; a capture
+//     must be taken (and carried on), a piece reaching the far row is crowned. He plays a careful, simple game.
+//   · Winning at an inn's tables (three games won there) earns the regulars' respect: a toast, the journal, a little XP, and they
+//     greet you as one of their own. No coin changes hands.
+//   · The bard (lyrebook.js bardMenu) takes requests: the old hymns and carols (MINSTRELS.SONGS) — he plays, the room sways and
+//     sings along, and the words are shown as the verse goes.
+//  INNLIFE.attach(lv, spec) — from TAVERN.after, for an inn's common room
+// ════════════════════════════════════════════════════════════════
+const INNLIFE=(()=>{
+  const S=()=>GAME.S, esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  // ── the words (all before 1929): two verses each, sung to the two passes ──
+  const WORDS={ 'Old Hundredth':[['All people that on earth do dwell,','Sing to the Lord with cheerful voice;','Him serve with mirth, His praise forth tell,','Come ye before Him and rejoice.'],
+      ['Know that the Lord is God indeed;','Without our aid He did us make;','We are His folk, He doth us feed,','And for His sheep He doth us take.']],
+    'Amazing Grace':[['Amazing grace! how sweet the sound,','That saved a wretch like me!','I once was lost, but now am found,','Was blind, but now I see.'],
+      ['’Twas grace that taught my heart to fear,','And grace my fears relieved;','How precious did that grace appear','The hour I first believed!']],
+    'What Child Is This':[['What child is this, who, laid to rest,','On Mary’s lap is sleeping?','Whom angels greet with anthems sweet,','While shepherds watch are keeping?'],
+      ['This, this is Christ the King,','Whom shepherds guard and angels sing:','Haste, haste to bring Him laud,','The babe, the son of Mary!']] };
+  // ── a panel over the game, holding the knight still while it's open ──
+  let pane=null, holdI=null, onClose=null;
+  function open(title,body,close){ shut(); pane=document.createElement('div'); pane.id='innPane';
+    pane.style.cssText='position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(10,8,6,0.55);font-family:Georgia,serif;color:#3a2a18';
+    pane.innerHTML='<div style="background:#f4e6c4;border:3px solid #6a4a28;border-radius:12px;box-shadow:0 8px 30px #000a;padding:14px 16px;max-width:min(560px,94vw);width:100%;max-height:92vh;overflow:auto">'
+      +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:20px">'+title+'</b><button data-x="1" style="font-size:18px;background:#6a4a28;color:#f4e6c4;border:0;border-radius:8px;padding:4px 12px;cursor:pointer">✕</button></div><div class="ib"></div></div>';
+    document.body.appendChild(pane); pane.querySelector('[data-x]').onclick=()=>shut(); pane.addEventListener('keydown',e=>{ if(e.key==='Escape') shut(); });
+    onClose=close; try{ ENGINE.hold&&ENGINE.hold(1); holdI=setInterval(()=>{ try{ ENGINE.hold&&ENGINE.hold(1); }catch(e){} },400); }catch(e){} body(pane.querySelector('.ib')); }
+  function shut(){ if(holdI){ clearInterval(holdI); holdI=null; } if(pane){ pane.remove(); pane=null; const c=onClose; onClose=null; c&&c(); } }
+  document.addEventListener('keydown',e=>{ if(pane&&e.key==='Escape'){ e.stopPropagation(); shut(); } },true);
+  const btn=(t,a,extra)=>'<button data-a="'+a+'" style="font:16px Georgia,serif;background:#8a5a2a;color:#fff6e0;border:0;border-radius:8px;padding:8px 14px;margin:4px;cursor:pointer;'+(extra||'')+'">'+t+'</button>';
+  // ── the regulars' respect ──
+  function won(lv,who,game){ const s=S(); s.innWins=s.innWins||{}; const k=lv.id; s.innWins[k]=(s.innWins[k]||0)+1; const n=s.innWins[k];
+    if(n===3){ const nm=lv.name||'the inn'; UI.toast('🍻 The regulars of '+nm+' count you one of their own.',3200); try{ JOURNAL.write('Won three games at the tables of '+nm+'. The regulars raised their mugs to me — no coin, just good company.'); }catch(e){} try{ GAME.gainXp&&GAME.gainXp(60); }catch(e){} }
+    GAME.save&&GAME.save(); }
+  const respected=lv=>((S().innWins||{})[lv.id]||0)>=3;
+  // ═══ DICE ═══
+  const PIPS=[[],[[50,50]],[[28,28],[72,72]],[[26,26],[50,50],[74,74]],[[28,28],[72,28],[28,72],[72,72]],[[28,28],[72,28],[50,50],[28,72],[72,72]],[[28,26],[72,26],[28,50],[72,50],[28,74],[72,74]]];
+  const die=(v,keep,i,act)=>'<div '+(act?'data-k="'+i+'"':'')+' style="display:inline-block;width:56px;height:56px;margin:4px;background:#fffaf0;border:2px solid '+(keep?'#c8402e':'#6a4a28')+';border-radius:10px;position:relative;cursor:'+(act?'pointer':'default')+';box-shadow:'+(keep?'0 0 0 3px #f0b040':'none')+'">'
+    +PIPS[v].map(([x,y])=>'<span style="position:absolute;left:'+(x-8)+'%;top:'+(y-8)+'%;width:16%;height:16%;border-radius:50%;background:#2a1a0e"></span>').join('')+'</div>';
+  function rank(d){ const a=d.slice().sort((x,y)=>x-y), sum=a[0]+a[1]+a[2]; if(a[0]===a[2]) return [3,a[0]*10+sum,'three '+a[0]+'s'];
+    if(a[1]===a[0]+1&&a[2]===a[1]+1) return [2,sum,'a run '+a.join('-')]; if(a[0]===a[1]||a[1]===a[2]){ const p=a[1]; return [1,p*10+sum,'a pair of '+p+'s']; } return [0,sum,'nothing — '+sum+' pips']; }
+  const cmp=(A,B)=>A[0]-B[0]||A[1]-B[1];
+  const r6=()=>1+Math.floor(Math.random()*6);
+  function foeKeep(d){ const a=d.slice(), c={}; a.forEach(v=>c[v]=(c[v]||0)+1); const pair=Object.keys(c).find(v=>c[v]>=2); if(pair) return a.map(v=>v==pair);
+    const s=a.slice().sort((x,y)=>x-y); if(s[1]===s[0]+1&&s[2]===s[1]+1) return [true,true,true]; if(s[1]===s[0]+1||s[2]===s[1]+1) return a.map(v=>v!==(s[1]===s[0]+1?s[2]:s[0])); return a.map(v=>v>=5); }
+  function dice(lv,f){ let G={round:1,me:0,him:0}; let st;
+    const newRound=()=>{ st={mine:[r6(),r6(),r6()],keep:[false,false,false],rolled:1,his:null,msg:'Tap the dice to keep, then roll the rest once more.'}; };
+    newRound();
+    open('🎲 Dice with '+esc(f.who),el=>{ const draw=()=>{ let h='<p style="margin:4px 0 10px">Best of three hands. Three of a kind beats a run beats a pair. <b>You '+G.me+' – '+G.him+' '+esc(f.who.split(' ')[0])+'</b> · hand '+G.round+'</p>';
+        h+='<div style="text-align:center"><div style="font-size:13px;opacity:0.8">Your dice</div>'+st.mine.map((v,i)=>die(v,st.keep[i],i,st.rolled===1&&!st.his)).join('')+'</div>';
+        if(st.his) h+='<div style="text-align:center;margin-top:6px"><div style="font-size:13px;opacity:0.8">'+esc(f.who)+'</div>'+st.his.map(v=>die(v,false,0,false)).join('')+'</div>';
+        h+='<p style="text-align:center;min-height:2.4em">'+st.msg+'</p><div style="text-align:center">';
+        if(!st.his) h+=(st.rolled===1?btn('🎲 Roll the rest','roll'):'')+btn('✋ Stand with these','stand'); else if(G.me<2&&G.him<2) h+=btn('Next hand','next'); else h+=btn('Another game','again')+btn('Leave the table','x');
+        el.innerHTML=h+'</div>';
+        el.querySelectorAll('[data-k]').forEach(d=>d.onclick=()=>{ const i=+d.dataset.k; st.keep[i]=!st.keep[i]; draw(); });
+        el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a)); };
+      const act=a=>{ if(a==='roll'){ st.mine=st.mine.map((v,i)=>st.keep[i]?v:r6()); st.rolled=2; st.msg='That’s your one re-roll. Stand with what you have.'; draw(); return; }
+        if(a==='stand'){ let h=[r6(),r6(),r6()]; const k=foeKeep(h); h=h.map((v,i)=>k[i]?v:r6()); st.his=h; const A=rank(st.mine), B=rank(h), c=cmp(A,B);
+          if(c>0){ G.me++; st.msg='You have '+A[2]+'; he has '+B[2]+'. <b>Your hand.</b>'; } else if(c<0){ G.him++; st.msg='You have '+A[2]+'; he has '+B[2]+'. <b>His hand.</b>'; } else st.msg='Both '+A[2]+'. <b>A tie — no one takes it.</b>';
+          if(G.me>=2){ st.msg+='<br>🎉 <b>You win the game!</b> “Well thrown, Sir Knight.”'; won(lv,f.who,'dice'); } else if(G.him>=2) st.msg+='<br>He grins and gathers the dice. “Better luck next round, friend.”';
+          if(c!==0) G.round++; draw(); return; }
+        if(a==='next'){ newRound(); draw(); return; } if(a==='again'){ G={round:1,me:0,him:0}; newRound(); draw(); return; } if(a==='x') shut(); };
+      draw(); }); }
+  // ═══ DRAUGHTS ═══
+  // board: 0 empty, 1 mine, 2 mine crowned, -1 his, -2 his crowned; I am at the bottom (rows 5–7), moving up
+  function initBoard(){ const B=[]; for(let r=0;r<8;r++){ B[r]=[]; for(let c=0;c<8;c++) B[r][c]=(r+c)%2===1?(r<3?-1:r>4?1:0):0; } return B; }
+  const own=(v,me)=>me?v>0:v<0, inB=(r,c)=>r>=0&&r<8&&c>=0&&c<8;
+  function dirs(v){ return Math.abs(v)===2?[[1,1],[1,-1],[-1,1],[-1,-1]]:v>0?[[-1,1],[-1,-1]]:[[1,1],[1,-1]]; }
+  function jumps(B,r,c,v,path,out){ let any=false; for(const [dr,dc] of dirs(v)){ const mr=r+dr, mc=c+dc, tr=r+2*dr, tc=c+2*dc; if(!inB(tr,tc)||B[tr][tc]!==0||!B[mr][mc]||own(B[mr][mc],v>0)) continue;
+      const cap=B[mr][mc]; B[mr][mc]=0; B[r][c]=0; let nv=v; const crown=(v===1&&tr===0)||(v===-1&&tr===7); if(crown) nv=v*2; B[tr][tc]=nv;
+      const p=path.concat([[tr,tc,mr,mc]]); if(crown||!jumps(B,tr,tc,nv,p,out)) out.push(p); B[tr][tc]=0; B[r][c]=v; B[mr][mc]=cap; any=true; } return any; }
+  function moves(B,me){ const caps=[], steps=[]; for(let r=0;r<8;r++) for(let c=0;c<8;c++){ const v=B[r][c]; if(!v||!own(v,me)) continue; const o=[]; jumps(B,r,c,v,[],o); o.forEach(p=>caps.push({from:[r,c],path:p}));
+      if(!caps.length) for(const [dr,dc] of dirs(v)){ const tr=r+dr, tc=c+dc; if(inB(tr,tc)&&B[tr][tc]===0) steps.push({from:[r,c],path:[[tr,tc]]}); } } return caps.length?caps:steps; }
+  function apply(B,m){ const N=B.map(r=>r.slice()); let [r,c]=m.from, v=N[r][c]; N[r][c]=0; m.path.forEach(s=>{ if(s.length>2) N[s[2]][s[3]]=0; r=s[0]; c=s[1]; }); if((v===1&&r===0)||(v===-1&&r===7)) v*=2; N[r][c]=v; return N; }
+  function score(B){ let s=0; B.forEach(row=>row.forEach(v=>{ s+=v===-1?-3:v===-2?-5:v===1?3:v===2?5:0; })); return s; }   // lower is better for him
+  function foeMove(B){ const ms=moves(B,false); if(!ms.length) return null; let best=null,bs=1e9;
+    ms.forEach(m=>{ const N=apply(B,m); const rep=moves(N,true); let worst=-1e9; (rep.length?rep:[null]).forEach(r=>{ const N2=r?apply(N,r):N; const v=score(N2); if(v>worst) worst=v; }); const v=worst+Math.random()*0.8; if(v<bs){ bs=v; best=m; } }); return best; }
+  function draughts(lv,f){ let B=initBoard(), sel=null, msg='You are the light pieces. Tap a piece, then where it goes. Captures must be taken.', over=false, busy=false;
+    open('⛀ Draughts with '+esc(f.who),el=>{ const draw=()=>{ const ms=over?[]:moves(B,true), from=new Set(ms.map(m=>m.from.join(','))), targ=sel?ms.filter(m=>m.from.join(',')===sel):[];
+        let h='<div style="display:grid;grid-template-columns:repeat(8,1fr);width:min(400px,84vw);aspect-ratio:1;margin:0 auto;border:4px solid #5a3a1a">';
+        for(let r=0;r<8;r++) for(let c=0;c<8;c++){ const dark=(r+c)%2===1, v=B[r][c], t=targ.find(m=>{ const e=m.path[m.path.length-1]; return e[0]===r&&e[1]===c; });
+          h+='<div data-c="'+r+','+c+'" style="background:'+(dark?(t?'#7a9a4a':'#6a4426'):'#e8d0a0')+';display:flex;align-items:center;justify-content:center;cursor:'+(dark?'pointer':'default')+'">';
+          if(v) h+='<div style="width:76%;height:76%;border-radius:50%;background:'+(v>0?'#f4ecd8':'#3a1a12')+';border:3px solid '+(sel===r+','+c?'#f0b040':(v>0?'#b8a078':'#1a0a06'))+';box-shadow:inset 0 -3px 0 #0004;display:flex;align-items:center;justify-content:center;color:'+(v>0?'#a07a2a':'#e8c060')+';font-size:min(4vw,22px)">'+(Math.abs(v)===2?'♛':'')+'</div>';
+          h+='</div>'; }
+        h+='</div><p style="text-align:center;min-height:2.6em">'+msg+'</p><div style="text-align:center">'+(over?btn('Another game','again'):'')+btn('Leave the table','x')+'</div>';
+        el.innerHTML=h;
+        el.querySelectorAll('[data-c]').forEach(d=>d.onclick=()=>{ if(over||busy) return; const k=d.dataset.c; if(from.has(k)){ sel=k; draw(); return; }
+          const m=targ.find(m=>{ const e=m.path[m.path.length-1]; return e[0]+','+e[1]===k; }); if(!m) return; B=apply(B,m); sel=null;
+          if(!moves(B,false).length){ over=true; msg='🎉 <b>You win!</b> “Ha! I never saw that coming.”'; won(lv,f.who,'draughts'); draw(); return; }
+          busy=true; msg='He studies the board…'; draw(); setTimeout(()=>{ const fm=foeMove(B); if(fm) B=apply(B,fm); busy=false;
+            if(!moves(B,true).length){ over=true; msg='He takes the game. “Good match — come back and try me again.”'; } else msg=fm&&fm.path.some(s=>s.length>2)?'He takes a piece. Your move.':'Your move.'; draw(); },650); });
+        el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{ if(b.dataset.a==='x') shut(); else { B=initBoard(); sel=null; over=false; msg='A fresh board. Your move.'; draw(); } }); };
+      draw(); }); }
+  // ═══ THE BARD'S REQUESTS: the room sways and sings; the words come up as the verse goes ═══
+  let cap=null;
+  function caption(t){ if(!cap){ cap=document.createElement('div'); cap.id='innCap'; cap.style.cssText='position:fixed;left:50%;bottom:16%;transform:translateX(-50%);z-index:40;pointer-events:none;font:italic 20px Georgia,serif;color:#fff6e0;text-shadow:0 2px 6px #000,0 0 2px #000;text-align:center;max-width:90vw;transition:opacity .4s'; document.body.appendChild(cap); }
+    cap.style.opacity=t?1:0; if(t) cap.textContent='♪ '+t+' ♪'; }
+  function request(lv,i){ if(typeof MINSTRELS==='undefined'||!MINSTRELS.request) return; MINSTRELS.request(i,lv); const nm=MINSTRELS.SONGS[i].name; UI.toast('🎶 “'+nm+'” — the whole room joins in.',2600); }
+  function attach(lv,spec){ try{ if(spec.theme!=='inn'||spec.floor) return; const P0=lv.folk.filter(f=>/Patron|Stranger|Traveller|Pilgrim/i.test(f.who||'')), pat=P0.filter(f=>f.sit).concat(P0.filter(f=>!f.sit));
+    const bard=lv.folk.find(f=>/bard/i.test(f.who||'')); if(bard) lv.bardAt={x:bard.x,z:bard.z};
+    const prop=(f,kind)=>{ const t=(lv._tabs||[]).reduce((b,q)=>{ const d=Math.hypot(q.x-f.x,q.z-f.z); return d<b[0]?[d,q]:b; },[9,null])[1]; if(!t) return; const g=new THREE.Group(); g.position.set(t.x,0.62*0.76+0.02,t.z); lv.room.add(g);
+      if(kind==='dice'){ const cup=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.06,0.13,10),new THREE.MeshLambertMaterial({color:0x6a3a1a})); cup.position.set(0.1,0.065,0); g.add(cup); [[-0.08,0.04],[-0.02,-0.06],[0.03,0.07]].forEach(([x,z],k)=>{ const d=new THREE.Mesh(new THREE.BoxGeometry(0.045,0.045,0.045),new THREE.MeshLambertMaterial({color:0xfffaf0})); d.position.set(x,0.023,z); d.rotation.y=k; g.add(d); }); }
+      else { const b=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.02,0.4),new THREE.MeshLambertMaterial({color:0x6a4426})); b.position.y=0.01; g.add(b); for(let i=0;i<8;i++){ const w=new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.018,0.012,10),new THREE.MeshLambertMaterial({color:i<4?0xf4ecd8:0x3a1a12})); w.position.set(-0.13+(i%4)*0.09,0.026,i<4?0.13:-0.13); g.add(w); } } };
+    // the patrons (not a stranger with business of his own) will play either game; the dice on one table, a board on another
+    const players=pat.filter(f=>/Patron|Traveller|Pilgrim/i.test(f.who||'')&&!f.action);
+    players.forEach((f,i)=>{ if(i===0) prop(f,'dice'); if(i===1||players.length===1) prop(f,'draughts'); const lines=f.lines||['Evening.'];
+      f.label='Play'; f.action=()=>{ if(typeof UI==='undefined'||!UI.sheet){ dice(lv,f); return; }
+        UI.sheet({title:f.who,html:'<p class="gm-intro">'+(respected(lv)?'“Ah, it’s you! Sit, sit — the board’s been waiting.”':'“Fancy a game? Just for the fun of it — no coin on this table.”')+'</p>'
+          +'<button class="gm-item" data-act="dice"><span>🎲 Dice — best of three hands</span></button><button class="gm-item" data-act="draughts"><span>⛀ Draughts</span></button><button class="gm-item" data-act="talk"><span>💬 Talk</span></button>',
+          act:a=>{ UI.close(); if(a==='dice') dice(lv,f); else if(a==='draughts') draughts(lv,f); else ENGINE.speak(f.who,lines,f); }}); }; });
+    // while a requested song plays here: everyone seated sways in time, the bard too, and the words come up
+    lv.anim.push(()=>{ const R=typeof MINSTRELS!=='undefined'&&MINSTRELS.req; const here=R&&R.lv===lv&&!R.done, b=here?MINSTRELS.beat():null;
+      lv.folk.forEach(f=>{ if(!f.sit&&!/bard/i.test(f.who||'')) return; if(here&&b!=null){ if(f._swayP===undefined){ f._swayP=f.pose||null; f.pose=(r,t)=>{ if(f._swayP) f._swayP(r,t); const B=MINSTRELS.beat(); if(B==null) return; r.torso.rotation.z+=Math.sin(B*Math.PI)*0.09; r.head.rotation.x+=Math.max(0,Math.sin(B*Math.PI*2))*0.08; }; } }
+        else if(f._swayP!==undefined){ f.pose=f._swayP||undefined; delete f._swayP; } });
+      if(here&&b!=null){ const S0=MINSTRELS.SONGS[R.i], W=WORDS[S0.name]; if(W){ const total=S0.notes.reduce((a,n)=>a+n[1],0), lines=W[R.passN?1:0], per=total/lines.length, k=Math.min(lines.length-1,Math.max(0,Math.floor(b/per))); caption(b>=0&&b<total+1?lines[k]:''); } }
+      else if(cap&&cap.style.opacity!=='0') caption(''); });
+  }catch(e){ console.warn('[innlife]',e); } }
+  return {attach,request,dice,draughts,WORDS};
 })();
 
 // ── engine/storefront.js ──
@@ -7320,7 +7446,7 @@ function objectRoom(spec){ if(typeof ROOMSTYLE_EXTRA!=='undefined') spec=ROOMSTY
       if(m==='chair'){ let best=null,bd=9; tables.forEach(t=>{ const d=Math.hypot(t.x-cx,t.z-cz); if(d<bd){bd=d;best=t;} }); face=best?faceTo(cx,cz,best.x,best.z):0; } if(m==='armchair') face=Math.PI;
       items.push({k:m,x:cx,z:cz,face,w,h}); });
     (R.wall||[]).forEach(([k,x,w])=>{ w=w||1; if(k==='window') for(let i=0;i<w;i++) items.push({k:'window',x:x+i+0.5,z:1.0}); else if(k==='hearth') items.push({k:'hearth',x:x+w/2,z:0.75}); else if(k==='clock') items.push({k:'clock',x:x+w/2,z:1.05}); else if(k==='goods') items.push({k:'goods',x:x+w/2,z:1.2}); });
-    try{ ROOMLIFE(lv,spec,items); }catch(e){ console.warn('roomlife',e); } if(V2) TAVERN.after(lv,spec); unbox(lv); if(typeof SLEEP!=='undefined'&&(spec.theme==='shop'||(spec.theme==='inn'&&!spec.floor))) SLEEP.room(lv,spec,items); }
+    try{ ROOMLIFE(lv,spec,items); }catch(e){ console.warn('roomlife',e); } if(V2) TAVERN.after(lv,spec); if(typeof INNLIFE!=='undefined') INNLIFE.attach(lv,spec); unbox(lv); if(typeof SLEEP!=='undefined'&&(spec.theme==='shop'||(spec.theme==='inn'&&!spec.floor))) SLEEP.room(lv,spec,items); }
   return lv; }
 const OBJECTS={
   counter:(p,o)=>PROP.counter(p,o.cx,o.cz,o.w,o.pal), bar:(p,o)=>PROP.counter(p,o.cx,o.cz,o.w,o.pal,0x6b4426),
@@ -20630,7 +20756,7 @@ const MINSTRELS=(()=>{
       ['G5',3],['G5',1.5],['F#5',.5],['E5',1],['D5',2],['B4',1],['G4',1.5],['A4',.5],['B4',1],['C5',2],['A4',1],['A4',1.5],['G#4',.5],['A4',1],['B4',2],['G#4',1],['E4',3],
       ['G5',3],['G5',1.5],['F#5',.5],['E5',1],['D5',2],['B4',1],['G4',1.5],['A4',.5],['B4',1],['C5',1.5],['B4',.5],['A4',1],['G#4',1.5],['F#4',.5],['G#4',1],['A4',3],['A4',2],[null,1]],
       chords:['Am','Am','G','G','F','E','E','E','Am','Am','G','G','Am','E','Am','Am','C','C','G','G','Am','E','E','E','C','C','G','G','Am','E','Am','Am'] } ];
-  let cur=null, songT=0, songB=0.6, A=null, out=null, wet=null, dry=null, playing=false, si=0, pass=0, tNext=0, evs=[], lvl=0, level=0;
+  let req=null, cur=null, songT=0, songB=0.6, A=null, out=null, wet=null, dry=null, playing=false, si=0, pass=0, tNext=0, evs=[], lvl=0, level=0;
   function setup(){ if(out) return true; A=typeof AUDIO2D!=='undefined'&&AUDIO2D.A?AUDIO2D.A():null; const bus=AUDIO2D&&AUDIO2D.audio&&AUDIO2D.audio.musicBus; if(!A||!bus) return false;
     out=A.createGain(); out.gain.value=0; out.connect(bus);
     dry=A.createGain(); dry.gain.value=0.8; dry.connect(out);
@@ -20690,8 +20816,9 @@ const MINSTRELS=(()=>{
     else if(k==='drum') drum(t,0.16*d); }
   let beatNow=0.6;
   function tick(){ if(!A) return; const now=A.currentTime;
-    if(playing&&evs.length===0&&now>tNext-0.5){ const S=SONGS[si]; cur=S.name; const t0=Math.max(now+0.1,tNext); const q=queue(S,t0,pass===1); songT=t0; songB=q.beat; evs=q.ev; beatNow=q.beat; tNext=Math.max(now+0.1,tNext)+q.len+(pass===1?3.2:0.6);
-      if(pass===1){ pass=0; si=(si+1)%SONGS.length; } else pass=1; }
+    if(req&&req.done&&now>req.end){ req=null; }   /* V307: a requested song, played twice through, then the band rests */
+    if(playing&&evs.length===0&&now>tNext-0.5&&!(req&&req.done)){ const S=SONGS[si]; cur=S.name; const t0=Math.max(now+0.1,tNext); const q=queue(S,t0,pass===1); songT=t0; songB=q.beat; evs=q.ev; beatNow=q.beat; tNext=Math.max(now+0.1,tNext)+q.len+(pass===1?3.2:0.6);
+      if(req){ req.passN=pass; req.t0=t0; } if(pass===1){ pass=0; si=(si+1)%SONGS.length; if(req){ req.done=true; req.end=tNext-3.0; } } else pass=1; }
     while(evs.length&&evs[0][0]<now+0.35){ const e=evs.shift(); if(e[0]>=now-0.02) fire(e,beatNow); } }
   function on(want,vol){ level=want?Math.max(0,Math.min(1,vol)):0;
     if(!want&&!playing) return; if(!setup()) return;
@@ -20699,7 +20826,10 @@ const MINSTRELS=(()=>{
     const now=A.currentTime, dt=Math.min(0.25,Math.max(0,now-(on.t||now))); on.t=now; lvl+=(level-lvl)*(1-Math.exp(-dt*2.2)); out.gain.value=lvl;   // a second or so to swell in or fade away
     if(!want&&lvl<0.004){ playing=false; evs=[]; out.gain.value=0; return; }
     if(playing) tick(); }
-  return {on,SONGS,beat:()=>playing&&A&&lvl>0.02?(A.currentTime-songT)/songB:null,now:()=>playing?cur:null,state:()=>({playing,song:cur,ctx:A&&A.state,t:A&&+A.currentTime.toFixed(1),gain:out&&+out.gain.value.toFixed(3)})};
+  // V307: an inn's bard asked for one song: it starts at once, is sung twice through, then stops (sound.js keeps the band on while it plays)
+  function request(i,lv){ if(!setup()) return false; si=Math.max(0,Math.min(SONGS.length-1,i|0)); pass=0; evs=[]; playing=true; tNext=A.currentTime+0.5; req={i:si,lv,passN:0,done:false,end:0}; return true; }
+  function cancel(){ if(req){ req.done=true; req.end=0; evs=[]; } }
+  return {request,cancel,get req(){ return req; },on,SONGS,beat:()=>playing&&A&&lvl>0.02?(A.currentTime-songT)/songB:null,now:()=>playing?cur:null,state:()=>({playing,song:cur,ctx:A&&A.state,t:A&&+A.currentTime.toFixed(1),gain:out&&+out.gain.value.toFixed(3)})};
 })();
 if(typeof window!=='undefined') window.__MINSTRELS=MINSTRELS;
 
@@ -25258,7 +25388,7 @@ const SFX=(function(){
       else if(t.want){ t.fk=Math.max(0,t.fk-dt/1.1); if(t.fk<=0) AU.rtPause(t); }
       if(t.want){ AU.rtApplyVol(t); AU.rtTick(t); } }
     /* no recording (or the file's missing): the 2D game's chiptune for it (Luminar's theme falls back to the overworld tune) */
-    if(typeof MINSTRELS!=='undefined'){ const band=want==='band'&&au.musicOn, L=lv(), M=L&&L.band, P=ENGINE.P; let v=1; if(M&&P){ const d=Math.hypot(P.x-M.x,P.z-M.z); v=0.5+0.5*Math.max(0,Math.min(1,1-(d-2.5)/16)); } MINSTRELS.on(band,v); if(want==='band') want=null; }
+    if(typeof MINSTRELS!=='undefined'){ const L=lv(), RQ=MINSTRELS.req&&MINSTRELS.req.lv===L, band=(want==='band'||RQ)&&au.musicOn, M=L&&(L.band||RQ&&L.bardAt), P=ENGINE.P; if(RQ) want=null; let v=1; if(M&&P){ const d=Math.hypot(P.x-M.x,P.z-M.z); v=0.5+0.5*Math.max(0,Math.min(1,1-(d-2.5)/16)); } MINSTRELS.on(band,v); if(want==='band') want=null; }
     let seq=ok?null:(rk?({theme:'overworld',home:'overworld',dungeon:'dungeon',forest:'forest',inn:'town',chapel:'town'}[rk]||null):want);
     if(!au.musicOn) seq=null;
     if(seq!==au.trackId){ if(seq) AU.musicPlay(seq); else AU.musicStop(); }

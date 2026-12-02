@@ -104,14 +104,16 @@ const INNLIFE=(()=>{
     const prop=(f,kind)=>{ const t=(lv._tabs||[]).reduce((b,q)=>{ const d=Math.hypot(q.x-f.x,q.z-f.z); return d<b[0]?[d,q]:b; },[9,null])[1]; if(!t) return; const g=new THREE.Group(); g.position.set(t.x,0.62*0.76+0.02,t.z); lv.room.add(g);
       if(kind==='dice'){ const cup=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.06,0.13,10),new THREE.MeshLambertMaterial({color:0x6a3a1a})); cup.position.set(0.1,0.065,0); g.add(cup); [[-0.08,0.04],[-0.02,-0.06],[0.03,0.07]].forEach(([x,z],k)=>{ const d=new THREE.Mesh(new THREE.BoxGeometry(0.045,0.045,0.045),new THREE.MeshLambertMaterial({color:0xfffaf0})); d.position.set(x,0.023,z); d.rotation.y=k; g.add(d); }); }
       else { const b=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.02,0.4),new THREE.MeshLambertMaterial({color:0x6a4426})); b.position.y=0.01; g.add(b); for(let i=0;i<8;i++){ const w=new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.018,0.012,10),new THREE.MeshLambertMaterial({color:i<4?0xf4ecd8:0x3a1a12})); w.position.set(-0.13+(i%4)*0.09,0.026,i<4?0.13:-0.13); g.add(w); } } };
-    const games=[['dice','🎲 Play dice',dice],['draughts','⛀ Play draughts',draughts]];
-    pat.slice(0,2).forEach((f,i)=>{ const [kind,label,fn]=games[i]; prop(f,kind); const lines=f.lines||['Evening.'];
-      f.label=label.split(' ').slice(1).join(' ').replace(/^./,c=>c.toUpperCase()); f.action=()=>{ if(typeof UI==='undefined'||!UI.sheet){ fn(lv,f); return; }
-        UI.sheet({title:f.who,html:'<p class="gm-intro">'+(respected(lv)?'“Ah, it’s you! Sit, sit — the board’s been waiting.”':kind==='dice'?'“Fancy a throw of the bones? Just for the fun of it — no coin on this table.”':'“A game of draughts? I’ve beaten every soul in this room twice.”')+'</p>'
-          +'<button class="gm-item" data-act="play"><span>'+label+'</span></button><button class="gm-item" data-act="talk"><span>💬 Talk</span></button>',act:a=>{ UI.close(); if(a==='play') fn(lv,f); else ENGINE.speak(f.who,lines,f); }}); }; });
+    // the patrons (not a stranger with business of his own) will play either game; the dice on one table, a board on another
+    const players=pat.filter(f=>/Patron|Traveller|Pilgrim/i.test(f.who||'')&&!f.action);
+    players.forEach((f,i)=>{ if(i===0) prop(f,'dice'); if(i===1||players.length===1) prop(f,'draughts'); const lines=f.lines||['Evening.'];
+      f.label='Play'; f.action=()=>{ if(typeof UI==='undefined'||!UI.sheet){ dice(lv,f); return; }
+        UI.sheet({title:f.who,html:'<p class="gm-intro">'+(respected(lv)?'“Ah, it’s you! Sit, sit — the board’s been waiting.”':'“Fancy a game? Just for the fun of it — no coin on this table.”')+'</p>'
+          +'<button class="gm-item" data-act="dice"><span>🎲 Dice — best of three hands</span></button><button class="gm-item" data-act="draughts"><span>⛀ Draughts</span></button><button class="gm-item" data-act="talk"><span>💬 Talk</span></button>',
+          act:a=>{ UI.close(); if(a==='dice') dice(lv,f); else if(a==='draughts') draughts(lv,f); else ENGINE.speak(f.who,lines,f); }}); }; });
     // while a requested song plays here: everyone seated sways in time, the bard too, and the words come up
     lv.anim.push(()=>{ const R=typeof MINSTRELS!=='undefined'&&MINSTRELS.req; const here=R&&R.lv===lv&&!R.done, b=here?MINSTRELS.beat():null;
-      lv.folk.forEach(f=>{ if(!f.sit&&!/bard/i.test(f.who||'')) return; if(here&&b!=null){ if(!f._swayP){ f._swayP=f.pose||null; f.pose=(r,t)=>{ if(f._swayP) f._swayP(r,t); const B=MINSTRELS.beat(); if(B==null) return; r.torso.rotation.z+=Math.sin(B*Math.PI)*0.09; r.head.rotation.x+=Math.max(0,Math.sin(B*Math.PI*2))*0.08; }; } }
+      lv.folk.forEach(f=>{ if(!f.sit&&!/bard/i.test(f.who||'')) return; if(here&&b!=null){ if(f._swayP===undefined){ f._swayP=f.pose||null; f.pose=(r,t)=>{ if(f._swayP) f._swayP(r,t); const B=MINSTRELS.beat(); if(B==null) return; r.torso.rotation.z+=Math.sin(B*Math.PI)*0.09; r.head.rotation.x+=Math.max(0,Math.sin(B*Math.PI*2))*0.08; }; } }
         else if(f._swayP!==undefined){ f.pose=f._swayP||undefined; delete f._swayP; } });
       if(here&&b!=null){ const S0=MINSTRELS.SONGS[R.i], W=WORDS[S0.name]; if(W){ const total=S0.notes.reduce((a,n)=>a+n[1],0), lines=W[R.passN?1:0], per=total/lines.length, k=Math.min(lines.length-1,Math.max(0,Math.floor(b/per))); caption(b>=0&&b<total+1?lines[k]:''); } }
       else if(cap&&cap.style.opacity!=='0') caption(''); });
