@@ -1,5 +1,17 @@
 [
  {
+  "v": "V308",
+  "date": "2026-12-02",
+  "title": "Lumenfire comes to the inns",
+  "notes": [
+   "Zak's board game Lumenfire is now in every inn. Find the board set out on a table (or ask any patron) and sit down to play.",
+   "It's played on a real board on the table: the red leather box board with its gold cord, the parchment realm and its roads, stone spaces, and a little carved castle at each house's gate. The armies are carved, painted figurines in their house colours: the Torchbearer with his torch alight, the Valor Knight charging with his sword up, the Guard Knight behind his great shield, the Faith Knight with staff and halo, the Templar in his great helm, and two hooded Rangers with bows.",
+   "Pieces are lifted and set down space by space as they move. They lunge, or loose an arrow, at the one they attack; the dice are thrown on screen; and a fallen piece topples and is laid beside the board.",
+   "Play one against one with a patron, or four houses at once (you and three regulars, last one standing). The rules are the v0.2 Knights of Luminar rules from Zak's prototype, and the computer players are his too. 📜 Rules at the table explains it all; drag to turn the board, scroll or pinch to lean in.",
+   "A win counts toward the regulars' respect, like dice and draughts."
+  ]
+ },
+ {
   "v": "V307",
   "date": "2026-12-01",
   "title": "Dice, draughts, and a song for the room",

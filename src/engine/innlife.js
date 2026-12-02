@@ -101,7 +101,7 @@ const INNLIFE=(()=>{
   function request(lv,i){ if(typeof MINSTRELS==='undefined'||!MINSTRELS.request) return; MINSTRELS.request(i,lv); const nm=MINSTRELS.SONGS[i].name; UI.toast('🎶 “'+nm+'” — the whole room joins in.',2600); }
   function attach(lv,spec){ try{ if(spec.theme!=='inn'||spec.floor) return; const P0=lv.folk.filter(f=>/Patron|Stranger|Traveller|Pilgrim/i.test(f.who||'')), pat=P0.filter(f=>f.sit).concat(P0.filter(f=>!f.sit));
     const bard=lv.folk.find(f=>/bard/i.test(f.who||'')); if(bard) lv.bardAt={x:bard.x,z:bard.z};
-    const prop=(f,kind)=>{ const t=(lv._tabs||[]).reduce((b,q)=>{ const d=Math.hypot(q.x-f.x,q.z-f.z); return d<b[0]?[d,q]:b; },[9,null])[1]; if(!t) return; const g=new THREE.Group(); g.position.set(t.x,0.62*0.76+0.02,t.z); lv.room.add(g);
+    const usedT=new Set(); const prop=(f,kind)=>{ const t=(lv._tabs||[]).reduce((b,q)=>{ const d=Math.hypot(q.x-f.x,q.z-f.z); return d<b[0]?[d,q]:b; },[9,null])[1]; if(!t) return; usedT.add(t); const g=new THREE.Group(); g.position.set(t.x,0.62*0.76+0.02,t.z); lv.room.add(g);
       if(kind==='dice'){ const cup=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.06,0.13,10),new THREE.MeshLambertMaterial({color:0x6a3a1a})); cup.position.set(0.1,0.065,0); g.add(cup); [[-0.08,0.04],[-0.02,-0.06],[0.03,0.07]].forEach(([x,z],k)=>{ const d=new THREE.Mesh(new THREE.BoxGeometry(0.045,0.045,0.045),new THREE.MeshLambertMaterial({color:0xfffaf0})); d.position.set(x,0.023,z); d.rotation.y=k; g.add(d); }); }
       else { const b=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.02,0.4),new THREE.MeshLambertMaterial({color:0x6a4426})); b.position.y=0.01; g.add(b); for(let i=0;i<8;i++){ const w=new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.018,0.012,10),new THREE.MeshLambertMaterial({color:i<4?0xf4ecd8:0x3a1a12})); w.position.set(-0.13+(i%4)*0.09,0.026,i<4?0.13:-0.13); g.add(w); } } };
     // the patrons (not a stranger with business of his own) will play either game; the dice on one table, a board on another
@@ -109,8 +109,12 @@ const INNLIFE=(()=>{
     players.forEach((f,i)=>{ if(i===0) prop(f,'dice'); if(i===1||players.length===1) prop(f,'draughts'); const lines=f.lines||['Evening.'];
       f.label='Play'; f.action=()=>{ if(typeof UI==='undefined'||!UI.sheet){ dice(lv,f); return; }
         UI.sheet({title:f.who,html:'<p class="gm-intro">'+(respected(lv)?'“Ah, it’s you! Sit, sit — the board’s been waiting.”':'“Fancy a game? Just for the fun of it — no coin on this table.”')+'</p>'
-          +'<button class="gm-item" data-act="dice"><span>🎲 Dice — best of three hands</span></button><button class="gm-item" data-act="draughts"><span>⛀ Draughts</span></button><button class="gm-item" data-act="talk"><span>💬 Talk</span></button>',
-          act:a=>{ UI.close(); if(a==='dice') dice(lv,f); else if(a==='draughts') draughts(lv,f); else ENGINE.speak(f.who,lines,f); }}); }; });
+          +'<button class="gm-item" data-act="dice"><span>🎲 Dice — best of three hands</span></button><button class="gm-item" data-act="draughts"><span>⛀ Draughts</span></button><button class="gm-item" data-act="lumen"><span>🔥 Lumenfire — the board of the realm</span></button><button class="gm-item" data-act="talk"><span>💬 Talk</span></button>',
+          act:a=>{ UI.close(); if(a==='dice') dice(lv,f); else if(a==='draughts') draughts(lv,f); else if(a==='lumen'&&typeof LUMEN3D!=='undefined') LUMEN3D.play(lv,f.who,players.filter(q=>q!==f).map(q=>q.who)); else ENGINE.speak(f.who,lines,f); }}); }; });
+    // V308: a Lumenfire board on a table of its own (the one nearest the middle of the room no game is on), to sit down to
+    if(typeof LUMEN3D!=='undefined'){ const free=(lv._tabs||[]).filter(t=>!usedT.has(t)), cx=(lv.W||12)/2, cz=(lv.H||10)/2; let t=(free.length?free:(lv._tabs||[])).slice().sort((a,b)=>Math.hypot(a.x-cx,a.z-cz)-Math.hypot(b.x-cx,b.z-cz))[0];
+      if(!t&&lv.canMove){ const base=(players[0]||lv.folk[0]||{x:(lv.W||12)/2,z:(lv.H||10)/2}); for(const [dx,dz] of [[1.2,0],[-1.2,0],[0,1.2],[0,-1.2],[1.6,1],[-1.6,1],[1.6,-1],[-1.6,-1],[2.2,0],[-2.2,0]]){ const x=base.x+dx, z=base.z+dz; if([[0,0],[0.5,0],[-0.5,0],[0,0.5],[0,-0.5]].every(([a,b])=>lv.canMove(x+a,z+b,x+a,z+b))&&!lv.folk.some(f=>Math.hypot(f.x-x,f.z-z)<0.9)){ t={x,z,floor:true}; break; } } }
+      if(t){ const near=players.slice().sort((a,b)=>Math.hypot(a.x-t.x,a.z-t.z)-Math.hypot(b.x-t.x,b.z-t.z)); LUMEN3D.attach(lv,t,0.62*0.76+0.02,near[0]?near[0].who:'a regular',near.slice(1).map(q=>q.who)); } }
     // while a requested song plays here: everyone seated sways in time, the bard too, and the words come up
     lv.anim.push(()=>{ const R=typeof MINSTRELS!=='undefined'&&MINSTRELS.req; const here=R&&R.lv===lv&&!R.done, b=here?MINSTRELS.beat():null;
       lv.folk.forEach(f=>{ if(!f.sit&&!/bard/i.test(f.who||'')) return; if(here&&b!=null){ if(f._swayP===undefined){ f._swayP=f.pose||null; f.pose=(r,t)=>{ if(f._swayP) f._swayP(r,t); const B=MINSTRELS.beat(); if(B==null) return; r.torso.rotation.z+=Math.sin(B*Math.PI)*0.09; r.head.rotation.x+=Math.max(0,Math.sin(B*Math.PI*2))*0.08; }; } }
@@ -118,5 +122,5 @@ const INNLIFE=(()=>{
       if(here&&b!=null){ const S0=MINSTRELS.SONGS[R.i], W=WORDS[S0.name]; if(W){ const total=S0.notes.reduce((a,n)=>a+n[1],0), lines=W[R.passN?1:0], per=total/lines.length, k=Math.min(lines.length-1,Math.max(0,Math.floor(b/per))); caption(b>=0&&b<total+1?lines[k]:''); } }
       else if(cap&&cap.style.opacity!=='0') caption(''); });
   }catch(e){ console.warn('[innlife]',e); } }
-  return {attach,request,dice,draughts,WORDS};
+  return {attach,request,dice,draughts,won,WORDS};
 })();

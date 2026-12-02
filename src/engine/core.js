@@ -228,7 +228,7 @@ const ENGINE=(function(){
   function resize(){ const w=innerWidth,h=innerHeight; R.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix(); if(window.KLK_POST) window.KLK_POST.resize(w,h); }
   addEventListener('resize',resize); resize();
   let last=performance.now(); const tmp=new THREE.Vector3();
-  function frame(now){ if(window.TITLE_UP){ last=now; requestAnimationFrame(frame); return; }   /* V179: the title is up — the realm waits behind it, the clock stopped */
+  function frame(now){ if(window.TITLE_UP||window.BOARD_UP){ last=now; requestAnimationFrame(frame); return; }   /* V179: the title is up — the realm waits behind it, the clock stopped */
     const dt=Math.max(0,Math.min(0.05,(now-last)/1000)); last=now; const t=now/1000; DETAIL_TIME.value=t%1000;
     GAME.tick();
     const paused=UI.open||(MENU&&MENU.open);
