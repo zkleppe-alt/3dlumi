@@ -159,7 +159,7 @@ const HOMESTEAD=(function(){
        5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5`};
   const F={
     2:{ set:[[1,1,44],[2,1,44],[4,1,44],[3,2,62],[6,1,62],[7,1,62],[5,2,62],[8,2,62],[9,1,62],[12,1,62],[10,1,62],[11,1,62],[10,2,62],[11,2,62],[10,3,62],[11,3,62],[1,4,56],[1,5,62],[1,6,62],[1,7,49],[12,4,62],[10,4,66],[11,4,62],
-      /* V310: the library — bookcases along the south wall, the lectern; the balcony is the farmhouse's own now, out in the world */ [2,7,62],[3,7,62],[4,7,62],[5,7,62],[8,7,62],[9,7,62],[10,7,62],[2,3,62],[6,8,5],[7,8,5]] } };
+      /* V310: the library — bookcases along the south wall, the lectern; the balcony is the farmhouse's own now, out in the world */ [2,7,62],[3,7,62],[4,7,62],[5,7,62],[8,7,62],[9,7,62],[10,7,62],[6,8,5],[7,8,5]] } };
   // V289: the barn, walked into: three stalls along the back, a hayloft on posts at the east end (Hal's cot up there), bales, a door
   const BARN=`5 5 5 51 5 5 5 5 5 5 51 5 5
        5 12 12 12 12 12 12 12 62 12 12 12 5

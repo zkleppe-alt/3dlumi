@@ -31,9 +31,10 @@ const HOMELIB=(()=>{
   if(typeof ENGINE!=='undefined'&&ENGINE.speak){ const sp=ENGINE.speak; ENGINE.speak=function(who,lines){ gather(lines,who); return sp.apply(this,arguments); }; }
   // what the journal already holds (verses written into it before the library kept them)
   function backfill(){ const s=S(); if(!s||s.versesBF) return; s.versesBF=1; (s.journal||[]).forEach(e=>gather([e.x],e.p||'The journal')); }
-  const verses=()=>{ backfill(); return (S().verses||[]).slice(); };
+  const verses=()=>{ backfill(); const s=S(), out=[]; ((s.codex&&s.codex.seen)||[]).forEach(e=>{ if(e.ref&&e.text&&!out.some(v=>v.r===e.ref)) out.push({r:e.ref,t:String(e.text).replace(/^[“"]|[”"]$/g,''),w:e.where||'',d:0}); });
+    (s.verses||[]).forEach(v=>{ if(!out.some(q=>q.r===v.r)) out.push(v); }); return out; };
   function readVerses(){ const V=verses().reverse(); let h=`<p class="gm-intro">${V.length?`The family Bible lies open on the lectern, and between its pages the verses you have met on the road, copied out in your own hand — ${V.length} of them, newest first.`:'The family Bible lies open on the lectern. Between its pages there is room for the verses you meet on the road — on standing stones, shrine walls, in the mouths of friends.'}</p>`;
-    V.forEach(v=>{ h+=`<div style="margin:10px 0;padding:10px 12px;border-radius:8px;background:linear-gradient(135deg,rgba(239,224,184,.10),rgba(216,192,138,.06));border:1px solid rgba(232,199,102,.25)"><div style="font:italic 15px/1.5 Georgia,serif">“${E(v.t)}”</div><div class="ds" style="margin-top:4px">— ${E(v.r)}${v.w?' · '+E(v.w):''} · day ${v.d}</div></div>`; });
+    V.forEach(v=>{ h+=`<div style="margin:10px 0;padding:10px 12px;border-radius:8px;background:linear-gradient(135deg,rgba(239,224,184,.10),rgba(216,192,138,.06));border:1px solid rgba(232,199,102,.25)"><div style="font:italic 15px/1.5 Georgia,serif">“${E(v.t)}”</div><div class="ds" style="margin-top:4px">— ${E(v.r)}${v.w?' · '+E(v.w):''}${v.d?' · day '+v.d:''}</div></div>`; });
     UI.sheet({title:'📜 Verses gathered on the road',html:h}); }
 
   // ── the room ──
@@ -50,18 +51,18 @@ const HOMELIB=(()=>{
   function room(lv,L){ try{ const an=lv.anim, K=typeof PROP_IN!=='undefined'?PROP_IN:0.68, oak=0x5a3a22, dk=0x3e2814;
       const books=[0x7a2a2a,0x2a4a6a,0x3a5a2a,0x6a4a2a,0x5a2a4a,0x8a6a2a,0x2a3a4a,0x6a2a1a,0x4a3a2a];
       // the bookcases along the south wall (tall, deep shelves full of books), the journal's case first
-      const bookcase=(x0,x1,journal)=>{ const w=x1-x0, cx=(x0+x1)/2, z=7.78, H=1.75, g=group(cx,0,z,L); B(w,H,0.4,oak,0,0,0,g); B(w+0.06,0.08,0.44,dk,0,H,0,g); B(w-0.08,H-0.12,0.02,0x2a1a0e,0,0.06,0.17,g);
-        const shelves=4; let jn=journal?Math.min(24,Math.ceil(((S().journal||[]).length)/6)):0;
-        for(let s=0;s<shelves;s++){ const y=0.12+s*(H-0.2)/shelves; B(w-0.06,0.035,0.36,dk,0,y,-0.01,g); let px=-w/2+0.08, k=0;
+      const bookcase=(x0,x1,journal)=>{ const w=x1-x0, cx=(x0+x1)/2, z=7.78, H=1.75, g=group(cx,0,z,L); B(w,H,0.04,0x2a1a0e,0,0,0.18,g); [-1,1].forEach(sd=>B(0.05,H,0.4,oak,sd*(w/2-0.025),0,0,g)); B(w,0.1,0.4,oak,0,0,0,g); B(w+0.06,0.08,0.44,dk,0,H,0,g); for(let px=-w/2+1.0;px<w/2-0.3;px+=1.0) B(0.04,H,0.38,oak,px,0,0,g);
+        const shelves=4; /* front is -z, toward the room */ let jn=journal?Math.min(24,Math.ceil(((S().journal||[]).length)/6)):0;
+        for(let s=0;s<shelves;s++){ const y=0.12+s*(H-0.2)/shelves; B(w-0.06,0.035,0.36,dk,0,y,0,g); let px=-w/2+0.08, k=0;
           while(px<w/2-0.1){ const bw=0.05+((s*7+k*3)%5)*0.012, bh=0.3+((s*5+k*11)%7)*0.025; let col=books[(s*3+k)%books.length], lean=0;
             if(journal&&s===shelves-1&&k<jn){ col=0x5a3418; } else if(journal&&s===shelves-1&&k>=jn){ px+=bw+0.004; k++; continue; }
             if(((s+k)%9)===8){ lean=0.25; }
-            const bk=B(bw,bh,0.24,col,px+bw/2,y+0.035,-0.04,g); if(lean){ bk.rotation.z=lean; bk.position.x+=0.04; }
-            if(journal&&s===shelves-1&&k<jn){ B(bw+0.004,0.025,0.245,0xc8a040,px+bw/2,y+0.035+bh*0.78,-0.04,g); B(bw+0.004,0.025,0.245,0xc8a040,px+bw/2,y+0.035+bh*0.22,-0.04,g); }
+            const bk=B(bw,bh,0.26,col,px+bw/2,y+0.035,0.02,g); if(lean){ bk.rotation.z=lean; bk.position.x+=0.04; }
+            if(journal&&s===shelves-1&&k<jn){ B(bw+0.004,0.025,0.265,0xc8a040,px+bw/2,y+0.035+bh*0.78,0.02,g); B(bw+0.004,0.025,0.265,0xc8a040,px+bw/2,y+0.035+bh*0.22,0.02,g); }
             px+=bw+0.006; k++; } }
         // a candle and a small cross on the top of each case
         Cy(0.04,0.045,0.14,8,0xf0e8d0,-w/2+0.2,H+0.08,0,g); const fl=Co(0.025,0.07,5,glow(0xffd27a),-w/2+0.2,H+0.24,0,g); an.push(t=>{ fl.scale.y=1+Math.sin(t*12+x0)*0.2; });
-        g.rotation.y=Math.PI; return g; };
+        return g; };
       bookcase(2.05,5.95,true); bookcase(8.05,11.0,false);
       lv.spots.push({x:3.5,z:6.9,r:1.0,label:'Read',who:'Your journal',action:()=>{ const n=(S().journal||[]).length; if(typeof JOURNAL!=='undefined'&&n) JOURNAL.open(); else ENGINE.speak('Your journal',['A shelf kept clear for your own journal. Nothing in it yet — the pages fill in the quiet moments on the road.']); }});
       lv.spots.push({x:9.5,z:6.9,r:1.0,label:'Browse',who:'The family’s books',action:()=>{ const P=[
@@ -75,10 +76,8 @@ const HOMELIB=(()=>{
       V.forEach((v,i)=>{ const x=slots[i]; const zz=i===7?1.06:7.6, y=i===7?2.45:2.42, g=group(x,y,zz,L); if(i===7) g.rotation.y=0; else g.rotation.y=Math.PI;
         B(0.84,0.62,0.04,0x6a4426,0,-0.31,0,g); const p=new THREE.Mesh(new THREE.PlaneGeometry(0.74,0.52),new THREE.MeshBasicMaterial({map:frameTex(v)})); p.position.set(0,0,0.025); g.add(p); });
       if(V.length) lv.spots.push({x:7.0,z:6.6,r:1.4,label:'Look',who:'The framed verses',action:()=>ENGINE.speak('The framed verses',V.slice().reverse().slice(0,3).map(v=>'“'+v.t+'” — '+v.r).concat(['(The rest are copied into the book on the lectern.)']))});
-      // the lectern with the family Bible
-      { const g=group(2.55,0,3.2,L); g.rotation.y=Math.PI*0.75; Cy(0.2,0.24,0.06,10,dk,0,0,0,g); Cy(0.05,0.06,1.0,8,oak,0,0.06,0,g); const top=B(0.52,0.04,0.4,oak,0,1.08,0,g); top.rotation.x=-0.35;
-        const bk=group(0,1.13,0.02,g); bk.rotation.x=-0.35; B(0.48,0.04,0.34,0x5a1a14,0,0,0,bk); [-0.11,0.11].forEach(x=>B(0.21,0.02,0.31,0xf4ecd8,x,0.04,0,bk)); B(0.01,0.025,0.3,0xa8201a,0.0,0.055,0.02,bk);
-        lv.spots.push({x:2.9,z:3.7,r:0.95,label:'Read',who:'The family Bible',action:readVerses}); }
+      // the house's own lectern (cities/luminar.js, the codex) opens the book of gathered verses
+      { let done=false; an.push(()=>{ if(done) return; const sp=lv.spots.find(q=>q.who==='The lectern'); if(!sp) return; done=true; sp.who='The family Bible'; sp.action=readVerses; }); }
       // before the fire: the braided rug, a low table with the teapot and two cups, a footstool, a blanket, the cat, logs, candles
       { const rug=new THREE.Mesh(new THREE.CylinderGeometry(1.45,1.45,0.02,40),M(0x8a4a3a)); rug.scale.z=0.62; rug.position.set(7.0,0.012,3.55); L.add(rug);
         [1.2,0.92,0.62,0.32].forEach((r,i)=>{ const ring=new THREE.Mesh(new THREE.TorusGeometry(r,0.04,4,40),M([0xc8a060,0x5a6a8a,0xb85a3a,0xd8c090][i])); ring.rotation.x=Math.PI/2; ring.scale.y=0.62; ring.position.set(7.0,0.025,3.55); L.add(ring); });
@@ -88,16 +87,11 @@ const HOMELIB=(()=>{
         B(0.14,0.03,0.1,0xd8b878,-0.22,0.39,0.08,t);   // a slice of cake
         const fs=group(6.2,0,3.95,L); Cy(0.2,0.18,0.22,12,0x7a2028,0,0.06,0,fs); [[-0.12,-0.12],[0.12,-0.12],[-0.12,0.12],[0.12,0.12]].forEach(([x,z])=>Cy(0.02,0.02,0.08,5,dk,x,0,z,fs));
         const bl=group(8.5,0,2.6,L); bl.rotation.y=Math.atan2(7-8.5,2.2-2.6)+Math.PI; const blk=B(0.16,0.42,0.5,0x5a7a5a,0.39,0.36,0.0,bl); for(let i=0;i<4;i++) B(0.165,0.04,0.505,0xe8dcc0,0.39,0.42+i*0.1,0,bl);
-        // the cat, asleep, curled on the rug
-        const cat=group(7.65,0.02,4.05,L); cat.rotation.y=0.6; const fur=0x6a5a4a; const body=Sp(0.16,fur,0,0.09,0,cat,10,8); body.scale.set(1.2,0.6,1.0); const hd=Sp(0.08,fur,0.13,0.1,0.09,cat,8,6);
-        [[-1,0.06],[1,0.12]].forEach(([sd,x])=>{ const e=Co(0.03,0.06,4,fur,0.13+sd*0.04,0.18,0.09,cat); e.rotation.z=sd*0.3; }); const tail=new THREE.Mesh(new THREE.TorusGeometry(0.15,0.025,5,12,Math.PI*1.2),M(fur)); tail.rotation.x=Math.PI/2; tail.position.y=0.04; cat.add(tail);
-        an.push(t=>{ body.scale.y=0.6+Math.sin(t*1.6)*0.025; });
-        lv.spots.push({x:7.65,z:4.6,r:0.8,label:'Pet',who:'The cat',action:()=>{ ENGINE.speak('The cat',[['It opens one eye, considers you, and closes it again. A slow purr starts up, like a far-off millstone.','It stretches one paw towards the fire and goes on sleeping. Some creatures have mastered rest.','A purr. The cat has decided you may stay.'][Math.floor(Math.random()*3)]]); }});
         const lb=group(9.25,0,1.95,L); Cy(0.24,0.2,0.3,10,0xb08a50,0,0,0,lb); for(let i=0;i<5;i++){ const l=Cy(0.05,0.05,0.42,7,0x6a4428,-0.12+i*0.06,0.32,0,lb); l.rotation.x=Math.PI/2; }
         [6.45,7.55].forEach((x,i)=>{ Cy(0.035,0.035,0.18+i*0.05,8,0xf0e8d0,x,1.24,1.98,L); const f=Co(0.022,0.06,5,glow(0xffd27a),x,1.45+i*0.05,1.98,L); an.push(t=>{ f.scale.y=1+Math.sin(t*13+x)*0.25; }); }); }
       // the glazed doors in the south wall, out onto the balcony
-      { const g=group(7.0,0,7.98,L); B(1.3,2.15,0.12,0x2e1e10,0,0,0,g); [-0.31,0.31].forEach(x=>{ const gl=B(0.54,1.9,0.03,glow(0x9ec4e8),x,0.1,-0.04,g); B(0.06,1.9,0.05,0x4a2e18,x,0.1,-0.06,g); [0.55,1.05,1.55].forEach(y=>B(0.54,0.04,0.05,0x4a2e18,x,y,-0.06,g)); });
-        B(0.07,2.0,0.07,0x4a2e18,0,0.05,-0.07,g); [-0.15,0.15].forEach(x=>Sp(0.025,0xd8b04a,x,1.05,-0.1,g,6,5));
+      { const g=group(7.0,0,7.98,L); B(1.3,2.15,0.12,0x2e1e10,0,0,0,g); [-0.31,0.31].forEach(x=>{ const gl=B(0.54,1.9,0.02,glow(0x9ec4e8),x,0.1,-0.072,g); an.push(()=>{ const f=((S().dayFrac||0)%1+1)%1; gl.material=glow(f>0.8||f<0.26?0x1c2a48:f>0.74?0xe8a870:0x9ec4e8); }); B(0.04,1.9,0.04,0x4a2e18,x,0.1,-0.09,g); [0.55,1.05,1.55].forEach(y=>B(0.54,0.035,0.04,0x4a2e18,x,y,-0.09,g)); }); /* the glass catches the sky (glow: dim by day? no — basic) */
+        B(0.07,2.0,0.05,0x4a2e18,0,0.05,-0.09,g); [-0.15,0.15].forEach(x=>Sp(0.025,0xd8b04a,x,1.05,-0.12,g,6,5));
         lv.spots.push({x:7.0,z:7.2,r:0.95,label:'Balcony',who:'Out onto the balcony',action:()=>out()}); }
     }catch(e){ console.warn('[homelib room]',e); } }
 

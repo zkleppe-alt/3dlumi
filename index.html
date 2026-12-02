@@ -6,7 +6,7 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* V229: an installable web app — play offline, in its own window (sw.js); only where it is served over the web.
    V282: installed (its own window), it keeps the version you have until you choose to update, like the desktop launcher. */
-window.KLK_VER='V309';
+window.KLK_VER='V310';
 try{ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search))) addEventListener('load',async()=>{
   try{ const reg=await navigator.serviceWorker.register('sw.js'); const app=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
     if(!app) return; await navigator.serviceWorker.ready; const sw=navigator.serviceWorker.controller||reg.active; if(!sw) return; sw.postMessage({pin:true});
@@ -8551,7 +8551,8 @@ const HOMESTEAD=(function(){
        5 10 12 12 12 12 12 12 12 12 12 12 12 5 12 12 12 5
        5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5`};
   const F={
-    2:{ set:[[1,1,44],[2,1,44],[4,1,44],[3,2,62],[6,1,62],[7,1,62],[5,2,62],[8,2,62],[9,1,62],[12,1,62],[10,1,62],[11,1,62],[10,2,62],[11,2,62],[10,3,62],[11,3,62],[1,4,56],[1,5,62],[1,6,62],[1,7,49],[12,4,62],[10,4,66],[11,4,62],[3,9,49],[10,9,49],[9,10,40],[8,10,41]] } };
+    2:{ set:[[1,1,44],[2,1,44],[4,1,44],[3,2,62],[6,1,62],[7,1,62],[5,2,62],[8,2,62],[9,1,62],[12,1,62],[10,1,62],[11,1,62],[10,2,62],[11,2,62],[10,3,62],[11,3,62],[1,4,56],[1,5,62],[1,6,62],[1,7,49],[12,4,62],[10,4,66],[11,4,62],
+      /* V310: the library — bookcases along the south wall, the lectern; the balcony is the farmhouse's own now, out in the world */ [2,7,62],[3,7,62],[4,7,62],[5,7,62],[8,7,62],[9,7,62],[10,7,62],[6,8,5],[7,8,5]] } };
   // V289: the barn, walked into: three stalls along the back, a hayloft on posts at the east end (Hal's cot up there), bales, a door
   const BARN=`5 5 5 51 5 5 5 5 5 5 51 5 5
        5 12 12 12 12 12 12 12 62 12 12 12 5
@@ -8567,7 +8568,7 @@ const HOMESTEAD=(function(){
     if(GRID[n]){ const g=GRID[n].trim().split('\n').map(r=>r.trim().split(/\s+/).map(Number)); return Object.assign({},spec,{grid:g,ownHome:true,homeFloor:n}); }
     const D=F[n]; if(!D) return spec; const g=spec.grid.map(r=>r.slice());
     D.set.forEach(([x,y,t])=>{ if(g[y]&&g[y][x]!==undefined&&g[y][x]!==10&&g[y][x]!==11&&g[y][x]!==9) g[y][x]=t; });
-    if(n===2) for(let y=9;y<=10;y++) for(let x=3;x<=10;x++) if(g[y]&&g[y][x]===12) g[y][x]=53;   // the balcony's flags
+    if(n===2) for(let y=8;y<=10;y++) for(let x=0;x<g[y].length;x++) if(g[y]) g[y][x]=5;   // V310: no balcony indoors; the glazed doors go out to the real one
     return Object.assign({},spec,{grid:g,ownHome:true,homeFloor:n}); }
   function post(lv,spec){ const items=[]; if(spec.barn) return barnPost(lv,spec); if(spec.homeFloor===undefined) return items; const room=lv.room, pal=lv.pal, an=lv.anim, K=PROP_IN, f=spec.homeFloor, L=group(0,0,0,room); L.userData.keepScale=true;
     const S=(par,k)=>{ par.scale.setScalar(k||K); return par; };
@@ -8635,6 +8636,7 @@ const HOMESTEAD=(function(){
       // the wardrobe; the writing desk with its chair; the chest at the bed's foot is the tile's own
       { const g=S(group(1.45,0,6.5,L)); g.rotation.y=Math.PI/2; B(0.95,1.95,0.5,0x5a3a20,0,0,0,g); B(0.02,1.7,0.02,0x2a1a10,0,0.12,0.26,g); [-0.08,0.08].forEach(x=>B(0.03,0.1,0.03,0xd8b04a,x,1.0,0.27,g)); B(1.0,0.08,0.55,0x4a2e18,0,1.95,0,g); items.push({k:'wardrobe',x:1.5,z:6.5}); }
       { const g=S(group(12.5,0,4.5,L)); g.rotation.y=-Math.PI/2; B(1.0,0.06,0.55,0x6a4428,0,0.7,0,g); [[-0.45,-0.22],[0.45,-0.22],[-0.45,0.22],[0.45,0.22]].forEach(([x,z])=>B(0.05,0.7,0.05,0x4a2e18,x,0,z,g)); B(0.3,0.02,0.22,0xf4eee0,-0.1,0.73,0,g); Cy(0.03,0.03,0.12,6,0x2a2a30,0.25,0.73,0.05,g); B(0.01,0.18,0.01,0xe8e0d0,0.25,0.85,0.05,g); items.push({k:'desk',x:12.5,z:4.5}); }
+      if(typeof HOMELIB!=='undefined') HOMELIB.room(lv,L);   // V310: the library, the verses, the fireside, the doors to the balcony
     }
     return items; }
   function barnPost(lv,spec){ const items=[], R=lv.room, L=group(0,0,0,R); L.userData.keepScale=true; const oak=0x6a4a2a, dkO=0x4a3018, straw=0xd8b860;
@@ -17473,7 +17475,7 @@ const HOMEHOLD=(()=>{
   // where everyone is, by the hour: {fl, x, z, face, m:'sit'|'stand'|'lie', bed} (bed: which bed they lie in)
   const SEAT={'Sir Aldric':[5.05,3.5,Math.PI/2],'Lady Elara':[10.95,3.5,-Math.PI/2],'Tobias':[5.5,2.5,0],'Mara':[7.5,2.5,0],'Tobiah':[9.5,2.5,0],'Princess Madison':[6.5,4.5,Math.PI],guest:[9.5,4.5,Math.PI]};
   const AFTER={'Sir Aldric':{fl:0,x:2.5,z:4.5,face:Math.PI,m:'sit'},'Lady Elara':{fl:0,x:2.45,z:6.75,face:-2.2,m:'stand'},'Tobias':{fl:0,x:3.75,z:2.15,face:-2.4,m:'stand'},
-    'Mara':{fl:1,x:10.22,z:1.4,face:0,m:'sit'},'Tobiah':{fl:1,x:10.78,z:1.4,face:0,m:'sit'},'Princess Madison':{fl:2,x:6.5,z:9.75,face:0,m:'stand'},guest:{fl:0,x:4.35,z:1.95,face:-2.0,m:'stand'}};
+    'Mara':{fl:1,x:10.22,z:1.4,face:0,m:'sit'},'Tobiah':{fl:1,x:10.78,z:1.4,face:0,m:'sit'},'Princess Madison':{fl:2,x:8.5,z:2.6,face:Math.atan2(7-8.5,2.2-2.6)+Math.PI,m:'sit'},guest:{fl:0,x:4.35,z:1.95,face:-2.0,m:'stand'}};
   const BEDS={'Sir Aldric':{fl:0,bed:'p',side:-0.4},'Lady Elara':{fl:0,bed:'p',side:0.4},'Tobias':{fl:1,bed:[14.5,2.0]},'Mara':{fl:1,bed:[2.5,2.0]},'Tobiah':{fl:1,bed:[6.5,2.0]},
     'Princess Madison':{fl:2,bed:'g',side:-0.42},guest:{fl:1,bed:[16.5,2.0]}};
   // the Princess's day about the house
@@ -17484,7 +17486,7 @@ const HOMEHOLD=(()=>{
     aft:['Your mother says you were a terror at six. I want to hear everything.'],
     home:['Your mother has asked me four times whether the palace fed me properly. I have stopped saying yes; she does not believe it.','I like it here. There is a window in your top room that faces east — I have watched the sun come up from it eleven mornings running, and it has not once failed.','Sunfall is keeping its own watch now. The lamps are theirs again. The boy with the kite writes to me, if you can believe it.'],
     supper:['Sit by me. Your grandfather is about to say grace, and he is not a brief man.'],
-    after:['Come and look. The first stars over Luminar… once I thought I would never see the sky again.','“The heavens declare the glory of God; and the firmament sheweth his handywork.” — Psalm 19:1'],
+    after:['Sit with me a while, my knight. The tea is still warm, and the cat has forgiven you for being away.','Read to me? Anything — the Psalms, your journal, the farrier’s almanac. I only want to hear your voice by the fire.','“Come unto me, all ye that labour and are heavy laden, and I will give you rest.” Your mother wrote that in the front of the old Bible, you know. For when you came home.'],
     wake:['Mm… there you are. Come to bed, my knight — the realm can spare you till morning.']};
   const LINES={
     supper:{'Sir Aldric':['Sit, my child. We waited grace for you.'],'Lady Elara':['Eat — you\'re thin as a fence-rail. There\'s more stew in the pot.'],'Tobias':['Pass the bread, young one. And tell us where you\'ve been.'],
@@ -17577,6 +17579,128 @@ const HOMEHOLD=(()=>{
     place(); }
   function attach(lv,spec,items){ try{ if(/^in:home_barn:/.test(lv.id)) attachBarn(lv,spec,items||[]); else attachHouse(lv,spec,items||[]); }catch(e){ console.warn('[homehold]',e); } }
   return {attach,phase,plan,guest};
+})();
+
+// ── engine/homelib.js ──
+// ════════════════════════════════════════════════════════════════
+//  HOMELIB (V310) — the knight's suite at the Homestead made a quiet library, and its balcony a real one. Zak: "not a place of
+//  the knight's glory, but homely and restful — a cozy library with his journal entries and scriptures, a warm place for the
+//  princess and knight to rest"; things appear as they're earned; "the balcony actually overlooks the Homestead".
+//   · Bookcases along the south wall. On the first, the knight's own journal: a leather volume for every six pages written
+//     (Read: the journal). The rest are the family's books.
+//   · The lectern with the family Bible, and the verses gathered on the road: every verse the knight has read on a standing
+//     stone, a shrine, a cell wall, or heard from someone, is copied into the book (Read: all of them, where and when); the
+//     latest eight hang framed above the bookcases, lettered on parchment.
+//   · Before the fire: a braided rug, a low table with the teapot and two cups, a footstool, a knitted blanket over the arm of a
+//     chair, candles on the mantel, a basket of logs, the cat asleep on the rug. Of an evening (after the wedding) the Princess
+//     sits in the far armchair (homehold.js); the near one is yours.
+//   · The glazed doors in the south wall open onto the farmhouse's own balcony, out in the world, over the porch: you stand on
+//     its deck (world.ground and canMove held to it), look out over the yard, the barn and the fields; "Go in" brings you back.
+//    HOMELIB.room(lv, L)       — roomlife.js HOMESTEAD.post, floor 2
+//    HOMELIB.attachWorld(W)    — cities/luminar.js, after MARKET
+//    HOMELIB.verses()          — the gathered verses [{r ref, t text, w who, d day}]
+// ════════════════════════════════════════════════════════════════
+const HOMELIB=(()=>{
+  const S=()=>GAME.S, E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  // ── the verses: whatever the knight reads or hears with a reference to the Scriptures is copied down ──
+  const BOOKS='Genesis|Exodus|Leviticus|Numbers|Deuteronomy|Joshua|Judges|Ruth|Samuel|Kings|Chronicles|Ezra|Nehemiah|Esther|Job|Psalms?|Proverbs|Ecclesiastes|Song of Solomon|Isaiah|Jeremiah|Lamentations|Ezekiel|Daniel|Hosea|Joel|Amos|Obadiah|Jonah|Micah|Nahum|Habakkuk|Zephaniah|Haggai|Zechariah|Malachi|Matthew|Mark|Luke|John|Acts|Romans|Corinthians|Galatians|Ephesians|Philippians|Colossians|Thessalonians|Timothy|Titus|Philemon|Hebrews|James|Peter|Jude|Revelation';
+  const REF=new RegExp('((?:[1-3] )?(?:'+BOOKS+')) (\\d{1,3}):(\\d{1,3}(?:[–-]\\d{1,3})?)');
+  const clean=s=>String(s).replace(/<[^>]+>/g,'').replace(/^[\s—–\-“"'‘(]+|[\s—–\-”"'’),.]+$/g,'').trim();
+  function gather(lines,who){ try{ const s=S(); if(!s) return; const L=(Array.isArray(lines)?lines:[lines]).map(x=>typeof x==='string'?x:'');
+      L.forEach((ln,i)=>{ const m=REF.exec(ln.replace(/<[^>]+>/g,'')); if(!m) return; const ref=m[1]+' '+m[2]+':'+m[3]; s.verses=s.verses||[]; if(s.verses.some(v=>v.r===ref)) return;
+        let t=clean(ln.replace(/<[^>]+>/g,'').slice(0,m.index)); const q=/“([^”]{12,})”/.exec(ln); if(q) t=q[1];
+        if(t.length<12&&i>0) t=clean(L[i-1]); const q2=/“([^”]{12,})”/.exec(t); if(q2) t=q2[1];
+        if(t.length<12) return; if(t.length>320) t=t.slice(0,317)+'…';
+        s.verses.push({r:ref,t,w:String(who||'').replace(/<[^>]+>/g,'').slice(0,40),d:s.jDay||s.day||1}); if(s.verses.length>300) s.verses.shift(); }); }catch(e){} }
+  if(typeof ENGINE!=='undefined'&&ENGINE.speak){ const sp=ENGINE.speak; ENGINE.speak=function(who,lines){ gather(lines,who); return sp.apply(this,arguments); }; }
+  // what the journal already holds (verses written into it before the library kept them)
+  function backfill(){ const s=S(); if(!s||s.versesBF) return; s.versesBF=1; (s.journal||[]).forEach(e=>gather([e.x],e.p||'The journal')); }
+  const verses=()=>{ backfill(); const s=S(), out=[]; ((s.codex&&s.codex.seen)||[]).forEach(e=>{ if(e.ref&&e.text&&!out.some(v=>v.r===e.ref)) out.push({r:e.ref,t:String(e.text).replace(/^[“"]|[”"]$/g,''),w:e.where||'',d:0}); });
+    (s.verses||[]).forEach(v=>{ if(!out.some(q=>q.r===v.r)) out.push(v); }); return out; };
+  function readVerses(){ const V=verses().reverse(); let h=`<p class="gm-intro">${V.length?`The family Bible lies open on the lectern, and between its pages the verses you have met on the road, copied out in your own hand — ${V.length} of them, newest first.`:'The family Bible lies open on the lectern. Between its pages there is room for the verses you meet on the road — on standing stones, shrine walls, in the mouths of friends.'}</p>`;
+    V.forEach(v=>{ h+=`<div style="margin:10px 0;padding:10px 12px;border-radius:8px;background:linear-gradient(135deg,rgba(239,224,184,.10),rgba(216,192,138,.06));border:1px solid rgba(232,199,102,.25)"><div style="font:italic 15px/1.5 Georgia,serif">“${E(v.t)}”</div><div class="ds" style="margin-top:4px">— ${E(v.r)}${v.w?' · '+E(v.w):''}${v.d?' · day '+v.d:''}</div></div>`; });
+    UI.sheet({title:'📜 Verses gathered on the road',html:h}); }
+
+  // ── the room ──
+  const M=c=>typeof mt==='function'?mt(c):new THREE.MeshLambertMaterial({color:c});
+  function frameTex(v){ const c=document.createElement('canvas'); c.width=320; c.height=224; const x=c.getContext('2d');
+    const g=x.createRadialGradient(160,112,20,160,112,200); g.addColorStop(0,'#f6ead0'); g.addColorStop(1,'#d8bf8c'); x.fillStyle=g; x.fillRect(0,0,320,224);
+    x.strokeStyle='rgba(120,80,30,.5)'; x.lineWidth=2; x.strokeRect(10,10,300,204);
+    x.fillStyle='#3a2410'; x.textAlign='center'; let size=v.t.length>140?15:v.t.length>80?17:20; x.font='italic '+size+'px Georgia, serif';
+    const words=('“'+v.t+'”').split(' '), lines=[]; let cur=''; words.forEach(w=>{ const t=cur?cur+' '+w:w; if(x.measureText(t).width>272){ lines.push(cur); cur=w; } else cur=t; }); if(cur) lines.push(cur);
+    const keep=lines.slice(0,Math.floor(150/(size*1.3))); if(keep.length<lines.length) keep[keep.length-1]+=' …';
+    const y0=112-(keep.length*size*1.3)/2-10; keep.forEach((l,i)=>x.fillText(l,160,y0+size*1.1+i*size*1.3));
+    x.font='bold 15px Georgia, serif'; x.fillStyle='#7a2a1a'; x.fillText(v.r,160,200);
+    const t=new THREE.CanvasTexture(c); t.anisotropy=4; return t; }
+  function room(lv,L){ try{ const an=lv.anim, K=typeof PROP_IN!=='undefined'?PROP_IN:0.68, oak=0x5a3a22, dk=0x3e2814;
+      const books=[0x7a2a2a,0x2a4a6a,0x3a5a2a,0x6a4a2a,0x5a2a4a,0x8a6a2a,0x2a3a4a,0x6a2a1a,0x4a3a2a];
+      // the bookcases along the south wall (tall, deep shelves full of books), the journal's case first
+      const bookcase=(x0,x1,journal)=>{ const w=x1-x0, cx=(x0+x1)/2, z=7.78, H=1.75, g=group(cx,0,z,L); B(w,H,0.04,0x2a1a0e,0,0,0.18,g); [-1,1].forEach(sd=>B(0.05,H,0.4,oak,sd*(w/2-0.025),0,0,g)); B(w,0.1,0.4,oak,0,0,0,g); B(w+0.06,0.08,0.44,dk,0,H,0,g); for(let px=-w/2+1.0;px<w/2-0.3;px+=1.0) B(0.04,H,0.38,oak,px,0,0,g);
+        const shelves=4; /* front is -z, toward the room */ let jn=journal?Math.min(24,Math.ceil(((S().journal||[]).length)/6)):0;
+        for(let s=0;s<shelves;s++){ const y=0.12+s*(H-0.2)/shelves; B(w-0.06,0.035,0.36,dk,0,y,0,g); let px=-w/2+0.08, k=0;
+          while(px<w/2-0.1){ const bw=0.05+((s*7+k*3)%5)*0.012, bh=0.3+((s*5+k*11)%7)*0.025; let col=books[(s*3+k)%books.length], lean=0;
+            if(journal&&s===shelves-1&&k<jn){ col=0x5a3418; } else if(journal&&s===shelves-1&&k>=jn){ px+=bw+0.004; k++; continue; }
+            if(((s+k)%9)===8){ lean=0.25; }
+            const bk=B(bw,bh,0.26,col,px+bw/2,y+0.035,0.02,g); if(lean){ bk.rotation.z=lean; bk.position.x+=0.04; }
+            if(journal&&s===shelves-1&&k<jn){ B(bw+0.004,0.025,0.265,0xc8a040,px+bw/2,y+0.035+bh*0.78,0.02,g); B(bw+0.004,0.025,0.265,0xc8a040,px+bw/2,y+0.035+bh*0.22,0.02,g); }
+            px+=bw+0.006; k++; } }
+        // a candle and a small cross on the top of each case
+        Cy(0.04,0.045,0.14,8,0xf0e8d0,-w/2+0.2,H+0.08,0,g); const fl=Co(0.025,0.07,5,glow(0xffd27a),-w/2+0.2,H+0.24,0,g); an.push(t=>{ fl.scale.y=1+Math.sin(t*12+x0)*0.2; });
+        return g; };
+      bookcase(2.05,5.95,true); bookcase(8.05,11.0,false);
+      lv.spots.push({x:3.5,z:6.9,r:1.0,label:'Read',who:'Your journal',action:()=>{ const n=(S().journal||[]).length; if(typeof JOURNAL!=='undefined'&&n) JOURNAL.open(); else ENGINE.speak('Your journal',['A shelf kept clear for your own journal. Nothing in it yet — the pages fill in the quiet moments on the road.']); }});
+      lv.spots.push({x:9.5,z:6.9,r:1.0,label:'Browse',who:'The family’s books',action:()=>{ const P=[
+          ['The Psalter your grandmother read from — its corners soft with thumbing. A pressed violet marks the Twenty-third.','“He maketh me to lie down in green pastures: he leadeth me beside the still waters.” — Psalm 23:2'],
+          ['A farrier’s almanac, eleven years out of date, its margins full of Father’s notes about the weather.'],
+          ['A book of the old tales of Luminar. Someone — you, long ago — drew a dragon on the flyleaf. It is not a good dragon.'],
+          ['“Come unto me, all ye that labour and are heavy laden, and I will give you rest.” — Matthew 11:28','On the flyleaf, in Mother’s hand: “For when you come home.”']];
+        ENGINE.speak('The family’s books',P[Math.floor(Math.random()*P.length)]); }});
+      // the latest verses, framed, over the bookcases
+      const V=verses().slice(-8), slots=[2.6,3.55,4.5,5.45,8.6,9.55,10.5,7.0];
+      V.forEach((v,i)=>{ const x=slots[i]; const zz=i===7?1.06:7.6, y=i===7?2.45:2.42, g=group(x,y,zz,L); if(i===7) g.rotation.y=0; else g.rotation.y=Math.PI;
+        B(0.84,0.62,0.04,0x6a4426,0,-0.31,0,g); const p=new THREE.Mesh(new THREE.PlaneGeometry(0.74,0.52),new THREE.MeshBasicMaterial({map:frameTex(v)})); p.position.set(0,0,0.025); g.add(p); });
+      if(V.length) lv.spots.push({x:7.0,z:6.6,r:1.4,label:'Look',who:'The framed verses',action:()=>ENGINE.speak('The framed verses',V.slice().reverse().slice(0,3).map(v=>'“'+v.t+'” — '+v.r).concat(['(The rest are copied into the book on the lectern.)']))});
+      // the house's own lectern (cities/luminar.js, the codex) opens the book of gathered verses
+      { let done=false; an.push(()=>{ if(done) return; const sp=lv.spots.find(q=>q.who==='The lectern'); if(!sp) return; done=true; sp.who='The family Bible'; sp.action=readVerses; }); }
+      // before the fire: the braided rug, a low table with the teapot and two cups, a footstool, a blanket, the cat, logs, candles
+      { const rug=new THREE.Mesh(new THREE.CylinderGeometry(1.45,1.45,0.02,40),M(0x8a4a3a)); rug.scale.z=0.62; rug.position.set(7.0,0.012,3.55); L.add(rug);
+        [1.2,0.92,0.62,0.32].forEach((r,i)=>{ const ring=new THREE.Mesh(new THREE.TorusGeometry(r,0.04,4,40),M([0xc8a060,0x5a6a8a,0xb85a3a,0xd8c090][i])); ring.rotation.x=Math.PI/2; ring.scale.y=0.62; ring.position.set(7.0,0.025,3.55); L.add(ring); });
+        const t=group(7.0,0,3.25,L); B(0.62,0.05,0.38,oak,0,0.34,0,t); [[-0.26,-0.15],[0.26,-0.15],[-0.26,0.15],[0.26,0.15]].forEach(([x,z])=>B(0.04,0.34,0.04,dk,x,0,z,t));
+        Sp(0.09,0x3a5a8a,-0.08,0.47,0,t,10,8).scale.y=0.85; Cy(0.012,0.02,0.1,5,0x3a5a8a,0.02,0.47,0,t).rotation.z=-1.0; Cy(0.03,0.03,0.015,8,0x3a5a8a,-0.08,0.545,0,t);
+        [[0.17,0.08],[0.19,-0.1]].forEach(([x,z])=>{ Cy(0.04,0.032,0.06,10,0xf0e8d8,x,0.39,z,t); Cy(0.034,0.034,0.004,10,0x7a4a2a,x,0.448,z,t); });
+        B(0.14,0.03,0.1,0xd8b878,-0.22,0.39,0.08,t);   // a slice of cake
+        const fs=group(6.2,0,3.95,L); Cy(0.2,0.18,0.22,12,0x7a2028,0,0.06,0,fs); [[-0.12,-0.12],[0.12,-0.12],[-0.12,0.12],[0.12,0.12]].forEach(([x,z])=>Cy(0.02,0.02,0.08,5,dk,x,0,z,fs));
+        const bl=group(8.5,0,2.6,L); bl.rotation.y=Math.atan2(7-8.5,2.2-2.6)+Math.PI; const blk=B(0.16,0.42,0.5,0x5a7a5a,0.39,0.36,0.0,bl); for(let i=0;i<4;i++) B(0.165,0.04,0.505,0xe8dcc0,0.39,0.42+i*0.1,0,bl);
+        const lb=group(9.25,0,1.95,L); Cy(0.24,0.2,0.3,10,0xb08a50,0,0,0,lb); for(let i=0;i<5;i++){ const l=Cy(0.05,0.05,0.42,7,0x6a4428,-0.12+i*0.06,0.32,0,lb); l.rotation.x=Math.PI/2; }
+        [6.45,7.55].forEach((x,i)=>{ Cy(0.035,0.035,0.18+i*0.05,8,0xf0e8d0,x,1.24,1.98,L); const f=Co(0.022,0.06,5,glow(0xffd27a),x,1.45+i*0.05,1.98,L); an.push(t=>{ f.scale.y=1+Math.sin(t*13+x)*0.25; }); }); }
+      // the glazed doors in the south wall, out onto the balcony
+      { const g=group(7.0,0,7.98,L); B(1.3,2.15,0.12,0x2e1e10,0,0,0,g); [-0.31,0.31].forEach(x=>{ const gl=B(0.54,1.9,0.02,glow(0x9ec4e8),x,0.1,-0.072,g); an.push(()=>{ const f=((S().dayFrac||0)%1+1)%1; gl.material=glow(f>0.8||f<0.26?0x1c2a48:f>0.74?0xe8a870:0x9ec4e8); }); B(0.04,1.9,0.04,0x4a2e18,x,0.1,-0.09,g); [0.55,1.05,1.55].forEach(y=>B(0.54,0.035,0.04,0x4a2e18,x,y,-0.09,g)); }); /* the glass catches the sky (glow: dim by day? no — basic) */
+        B(0.07,2.0,0.05,0x4a2e18,0,0.05,-0.09,g); [-0.15,0.15].forEach(x=>Sp(0.025,0xd8b04a,x,1.05,-0.12,g,6,5));
+        lv.spots.push({x:7.0,z:7.2,r:0.95,label:'Balcony',who:'Out onto the balcony',action:()=>out()}); }
+    }catch(e){ console.warn('[homelib room]',e); } }
+
+  // ═══ THE BALCONY, OUT IN THE WORLD ═══
+  let W=null, BAL=null;   // {x0,x1,z0,z1,y, b}
+  function geom(){ const D=typeof WORLD_DATA!=='undefined'?WORLD_DATA:null, b=D&&D.buildings.find(q=>q.id==='home_house'); if(!b) return null;
+    const w=b.w-0.4, d=b.h-0.3, back=0.95, cx=b.x+b.w/2, cz=b.y+b.h/2, zf=d/2-back, bz=d/2+0.02;
+    const base=W.ground(b.door.x+0.5,b.door.y+1.3);
+    return {x0:cx-w/2+0.3,x1:cx+w/2-0.3,z0:cz+zf+0.22,z1:cz+bz-0.16,y:base+1.6+0.19,cx,doorZ:cz+zf+0.25,b}; }
+  const inBal=(x,z,m)=>BAL&&x>BAL.x0-(m||0)&&x<BAL.x1+(m||0)&&z>BAL.z0-(m||0)&&z<BAL.z1+(m||0);
+  const on=()=>!!(S()&&S().onBalc)&&ENGINE.level===W;
+  function out(){ if(!W) return; BAL=BAL||geom(); if(!BAL) return; S().onBalc=1; ENGINE.go('world',{x:BAL.cx-0.6,z:(BAL.z0+BAL.z1)/2,face:0});
+    setTimeout(()=>{ const f=(S().dayFrac||0)%1; UI.toast(f>0.79||f<0.26?'🌙 The yard is dark below, the barn a black shape; over it all, the stars.':'🌄 The whole of the Homestead lies below you: the yard, the barn, the fields running down to the road.',3200); },900); }
+  function attachWorld(w){ W=w; BAL=geom(); if(!BAL) return;
+    const g0=W.ground; W.ground=(x,z)=>(on()&&inBal(x,z,0.45))?BAL.y:g0(x,z);
+    const cm=W.canMove; W.canMove=(fx,fz,tx,tz)=>{ if(on()) return inBal(tx,tz,0)||(!inBal(fx,fz,0)&&Math.hypot(tx-BAL.cx,tz-(BAL.z0+BAL.z1)/2)<Math.hypot(fx-BAL.cx,fz-(BAL.z0+BAL.z1)/2)); return cm(fx,fz,tx,tz); };
+    // the farmhouse's own door (below) is out of reach while you're up here
+    const fixDoor=()=>{ W.spots.forEach(s=>{ if(s._hlFix||s.who!=='The Family Farmhouse') return; s._hlFix=true; const h=s.hide; s.hide=()=>on()||(h?h():false); }); };
+    fixDoor(); setTimeout(fixDoor,3000);
+    W.spots.push({x:BAL.cx,z:BAL.doorZ,r:0.9,label:'Go in',who:'Your rooms',hide:()=>!on(),action:()=>{ S().onBalc=0; ENGINE.go('in:home_house:2',{x:7.0,z:7.1,face:Math.PI}); }});
+    W.spots.push({x:BAL.cx-1.55,z:BAL.doorZ+0.2,r:0.8,label:'Sit',who:'The little table',hide:()=>!on(),action:()=>{ if(ENGINE.holding) return; ENGINE.hold(5,'sit'); const f=(S().dayFrac||0)%1;
+        UI.toast(f>0.79||f<0.26?'You sit at the little table under the stars. Somewhere below, the mule shifts in its stall.':'You sit at the little table in the sun. A lark goes up over the fields. Nothing at all is needed of you.',2600); }});
+    // stepping off the deck by any other way (fast travel, a door) ends being up here
+    W.anim.push(()=>{ const s=S(); if(!s||!s.onBalc) return; if(ENGINE.level!==W) return; const P=ENGINE.P; if(!inBal(P.x,P.z,1.2)) s.onBalc=0; }); }
+  return {room,attachWorld,verses,gather,readVerses,get BAL(){ return BAL; }};
 })();
 
 // ── engine/vanquish.js ──
@@ -29726,7 +29850,7 @@ const NIGHTLIFE=(()=>{
   if(typeof SIDEQ!=='undefined') SIDEQ.world(world,{cleansed:q=>cleansed(q)});
   if(typeof WILDS!=='undefined') WILDS.attach(world,WD);   // V175: the heights, the rivers' crossings, the wayside shrines   /* V173: the villagers' errands and hints about the catacombs */   /* V147: Hearthvale's churchyard mausoleum and the catacombs under it */   /* V144: the sleeping demon camps */   /* V132: travellers, shepherds and wildlife on the roads between the towns */   /* V131: rain, snow, sand, ash and mist by the land */
   if(typeof LANDMARKS!=='undefined') LANDMARKS.attach(world);
-  if(typeof TREETOPS!=='undefined') TREETOPS.attach(world,WD); if(typeof WILDWAYS!=='undefined') WILDWAYS.attach(world,WD); if(typeof ROUTINE!=='undefined') ROUTINE.attach(world); if(typeof MARKET!=='undefined') MARKET.attach(world);   // V309: market day on the village greens   // V286: home at dusk, out at dawn; the watch changes   // V222: hidden islets — mossy logs, stepping stones, and what waits on them   // V202: Thornwood up in the trees — decks, rope bridges, ladders   // V127: watchtowers to climb, camps, the mill, the drowned chapel, a shrine, a spring   // V121: the Pilgrim's Pass — the mountain trek from Shadowmere to Hellgate   // V115: the high roads: the long journeys between distant towns   // V114: the Scholar's Way, the old road north to Mario's tower school
+  if(typeof TREETOPS!=='undefined') TREETOPS.attach(world,WD); if(typeof WILDWAYS!=='undefined') WILDWAYS.attach(world,WD); if(typeof ROUTINE!=='undefined') ROUTINE.attach(world); if(typeof MARKET!=='undefined') MARKET.attach(world); if(typeof HOMELIB!=='undefined') HOMELIB.attachWorld(world);   // V310: the farmhouse balcony, stood on   // V309: market day on the village greens   // V286: home at dusk, out at dawn; the watch changes   // V222: hidden islets — mossy logs, stepping stones, and what waits on them   // V202: Thornwood up in the trees — decks, rope bridges, ladders   // V127: watchtowers to climb, camps, the mill, the drowned chapel, a shrine, a spring   // V121: the Pilgrim's Pass — the mountain trek from Shadowmere to Hellgate   // V115: the high roads: the long journeys between distant towns   // V114: the Scholar's Way, the old road north to Mario's tower school
   if(typeof GREEK!=='undefined'){ const gx=SX(46.5), gz=SY(20.5); GREEK.place(world,world.scene,world.anim,gx,gz,'john14_6',{y:world.ground?world.ground(gx,gz):0}); }   // a scrap of John by Hearthvale's chapel door
   if(typeof PASTIME_DATA!=='undefined') pastimes(world,PASTIME_DATA);   // fishing, the farm stand, the fields, the surf, the regatta
   if(typeof PASTIME_DATA!=='undefined') world._sailing=sailing(world,PASTIME_DATA);    // your boat on the open sea, the southern isles, the realm's secrets
