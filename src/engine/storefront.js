@@ -64,7 +64,7 @@ const STOREFRONT=(()=>{
     const ph=b.x*0.7+b.y; (AN||lv.anim).push(t=>{ sg.rotation.x=Math.sin(t*1.3+ph)*0.06; });
     // a lantern on the other side of the door
     { const l=new THREE.Group(); l.position.set(-side*0.85,1.55,0.12); g.add(l); const a=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.03,0.18),iron); a.position.set(0,0.12,-0.04); l.add(a);
-      const gl=new THREE.Mesh(new THREE.BoxGeometry(0.11,0.15,0.11),new THREE.MeshBasicMaterial({color:0xffd27a})); gl.position.set(0,-0.02,0.05); l.add(gl); const cap=new THREE.Mesh(new THREE.ConeGeometry(0.09,0.07,4),iron); cap.position.set(0,0.09,0.05); cap.rotation.y=Math.PI/4; l.add(cap); }
+      l.userData.keep=true; const gl=new THREE.Mesh(new THREE.BoxGeometry(0.11,0.15,0.11),typeof glow==='function'?glow(0xffd27a):new THREE.MeshBasicMaterial({color:0xffd27a})); gl.position.set(0,-0.02,0.05); l.add(gl); if(typeof DAYNIGHT!=='undefined') DAYNIGHT.lamp(gl,1.1);   /* V306: lit at dusk, a halo by night */ const cap=new THREE.Mesh(new THREE.ConeGeometry(0.09,0.07,4),iron); cap.position.set(0,0.09,0.05); cap.rotation.y=Math.PI/4; l.add(cap); }
     if(kind==='inn'){ // a bench by the door and a barrel to lean on
       const be=new THREE.Group(); be.position.set(sx*1.6,0,0.42); be.scale.setScalar(WS); g.add(be); const top=new THREE.Mesh(new THREE.BoxGeometry(1.0,0.06,0.3),OAK()); top.position.y=0.36; be.add(top); [-0.4,0.4].forEach(a=>{ const lg=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.36,0.26),OAK()); lg.position.set(a,0.18,0); be.add(lg); });
       fin(g); return; }

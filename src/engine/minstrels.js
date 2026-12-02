@@ -31,7 +31,7 @@ const MINSTRELS=(()=>{
       ['G5',3],['G5',1.5],['F#5',.5],['E5',1],['D5',2],['B4',1],['G4',1.5],['A4',.5],['B4',1],['C5',2],['A4',1],['A4',1.5],['G#4',.5],['A4',1],['B4',2],['G#4',1],['E4',3],
       ['G5',3],['G5',1.5],['F#5',.5],['E5',1],['D5',2],['B4',1],['G4',1.5],['A4',.5],['B4',1],['C5',1.5],['B4',.5],['A4',1],['G#4',1.5],['F#4',.5],['G#4',1],['A4',3],['A4',2],[null,1]],
       chords:['Am','Am','G','G','F','E','E','E','Am','Am','G','G','Am','E','Am','Am','C','C','G','G','Am','E','E','E','C','C','G','G','Am','E','Am','Am'] } ];
-  let cur=null, songT=0, songB=0.6, A=null, out=null, wet=null, dry=null, playing=false, si=0, pass=0, tNext=0, evs=[], lvl=0, level=0;
+  let req=null, cur=null, songT=0, songB=0.6, A=null, out=null, wet=null, dry=null, playing=false, si=0, pass=0, tNext=0, evs=[], lvl=0, level=0;
   function setup(){ if(out) return true; A=typeof AUDIO2D!=='undefined'&&AUDIO2D.A?AUDIO2D.A():null; const bus=AUDIO2D&&AUDIO2D.audio&&AUDIO2D.audio.musicBus; if(!A||!bus) return false;
     out=A.createGain(); out.gain.value=0; out.connect(bus);
     dry=A.createGain(); dry.gain.value=0.8; dry.connect(out);
@@ -91,8 +91,9 @@ const MINSTRELS=(()=>{
     else if(k==='drum') drum(t,0.16*d); }
   let beatNow=0.6;
   function tick(){ if(!A) return; const now=A.currentTime;
-    if(playing&&evs.length===0&&now>tNext-0.5){ const S=SONGS[si]; cur=S.name; const t0=Math.max(now+0.1,tNext); const q=queue(S,t0,pass===1); songT=t0; songB=q.beat; evs=q.ev; beatNow=q.beat; tNext=Math.max(now+0.1,tNext)+q.len+(pass===1?3.2:0.6);
-      if(pass===1){ pass=0; si=(si+1)%SONGS.length; } else pass=1; }
+    if(req&&req.done&&now>req.end){ req=null; }   /* V307: a requested song, played twice through, then the band rests */
+    if(playing&&evs.length===0&&now>tNext-0.5&&!(req&&req.done)){ const S=SONGS[si]; cur=S.name; const t0=Math.max(now+0.1,tNext); const q=queue(S,t0,pass===1); songT=t0; songB=q.beat; evs=q.ev; beatNow=q.beat; tNext=Math.max(now+0.1,tNext)+q.len+(pass===1?3.2:0.6);
+      if(req){ req.passN=pass; req.t0=t0; } if(pass===1){ pass=0; si=(si+1)%SONGS.length; if(req){ req.done=true; req.end=tNext-3.0; } } else pass=1; }
     while(evs.length&&evs[0][0]<now+0.35){ const e=evs.shift(); if(e[0]>=now-0.02) fire(e,beatNow); } }
   function on(want,vol){ level=want?Math.max(0,Math.min(1,vol)):0;
     if(!want&&!playing) return; if(!setup()) return;
@@ -100,6 +101,9 @@ const MINSTRELS=(()=>{
     const now=A.currentTime, dt=Math.min(0.25,Math.max(0,now-(on.t||now))); on.t=now; lvl+=(level-lvl)*(1-Math.exp(-dt*2.2)); out.gain.value=lvl;   // a second or so to swell in or fade away
     if(!want&&lvl<0.004){ playing=false; evs=[]; out.gain.value=0; return; }
     if(playing) tick(); }
-  return {on,SONGS,beat:()=>playing&&A&&lvl>0.02?(A.currentTime-songT)/songB:null,now:()=>playing?cur:null,state:()=>({playing,song:cur,ctx:A&&A.state,t:A&&+A.currentTime.toFixed(1),gain:out&&+out.gain.value.toFixed(3)})};
+  // V307: an inn's bard asked for one song: it starts at once, is sung twice through, then stops (sound.js keeps the band on while it plays)
+  function request(i,lv){ if(!setup()) return false; si=Math.max(0,Math.min(SONGS.length-1,i|0)); pass=0; evs=[]; playing=true; tNext=A.currentTime+0.5; req={i:si,lv,passN:0,done:false,end:0}; return true; }
+  function cancel(){ if(req){ req.done=true; req.end=0; evs=[]; } }
+  return {request,cancel,get req(){ return req; },on,SONGS,beat:()=>playing&&A&&lvl>0.02?(A.currentTime-songT)/songB:null,now:()=>playing?cur:null,state:()=>({playing,song:cur,ctx:A&&A.state,t:A&&+A.currentTime.toFixed(1),gain:out&&+out.gain.value.toFixed(3)})};
 })();
 if(typeof window!=='undefined') window.__MINSTRELS=MINSTRELS;

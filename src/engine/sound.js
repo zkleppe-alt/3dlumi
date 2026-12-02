@@ -62,7 +62,7 @@ const SFX=(function(){
       else if(t.want){ t.fk=Math.max(0,t.fk-dt/1.1); if(t.fk<=0) AU.rtPause(t); }
       if(t.want){ AU.rtApplyVol(t); AU.rtTick(t); } }
     /* no recording (or the file's missing): the 2D game's chiptune for it (Luminar's theme falls back to the overworld tune) */
-    if(typeof MINSTRELS!=='undefined'){ const band=want==='band'&&au.musicOn, L=lv(), M=L&&L.band, P=ENGINE.P; let v=1; if(M&&P){ const d=Math.hypot(P.x-M.x,P.z-M.z); v=0.5+0.5*Math.max(0,Math.min(1,1-(d-2.5)/16)); } MINSTRELS.on(band,v); if(want==='band') want=null; }
+    if(typeof MINSTRELS!=='undefined'){ const L=lv(), RQ=MINSTRELS.req&&MINSTRELS.req.lv===L, band=(want==='band'||RQ)&&au.musicOn, M=L&&(L.band||RQ&&L.bardAt), P=ENGINE.P; if(RQ) want=null; let v=1; if(M&&P){ const d=Math.hypot(P.x-M.x,P.z-M.z); v=0.5+0.5*Math.max(0,Math.min(1,1-(d-2.5)/16)); } MINSTRELS.on(band,v); if(want==='band') want=null; }
     let seq=ok?null:(rk?({theme:'overworld',home:'overworld',dungeon:'dungeon',forest:'forest',inn:'town',chapel:'town'}[rk]||null):want);
     if(!au.musicOn) seq=null;
     if(seq!==au.trackId){ if(seq) AU.musicPlay(seq); else AU.musicStop(); }

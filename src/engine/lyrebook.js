@@ -126,11 +126,13 @@ const LYREBOOK=(function(){
     let h='<p class="gm-intro">'+(has?(rep.length?'“I know '+rep.length+' of yours now. Shall I play one — or have you another to teach me?”':'“You carry a lyre! Teach me one of your songs, and this room will hear it long after you have gone.”'):'“A hymn for the road, friend?”')+'</p>';
     if(gig&&gig.lv===lv) h+='<button class="gm-item" data-act="stop"><span>■ Enough for now</span></button>';
     h+='<button class="gm-item" data-act="hymn"><span>🎶 Sing a hymn</span></button>';
+    if(typeof INNLIFE!=='undefined'&&typeof MINSTRELS!=='undefined'&&/^in:/.test(id)){ h+='<div class="gm-sec">Ask for a song — the room sings along</div>'; MINSTRELS.SONGS.forEach((S,i)=>{ h+='<button class="gm-item" data-act="req:'+i+'"><span>🎶 '+esc(S.name)+'</span></button>'; }); }
     if(has){ if(rep.length){ h+='<div class="gm-sec">Ask to hear a song</div>'; rep.forEach(x=>{ const s=get(x); h+='<button class="gm-item" data-act="hear:'+x+'"><span>▶ '+esc(s.title)+' <span class="ds">'+LYRE.keyName(s.key)+' · '+MOODS[s.mood].name+'</span></span></button>'; }); }
       h+='<div class="gm-sec">Teach a song</div>'; if(!db.songs.length) h+='<p class="gm-hint">You have written no songs yet. Take out the lyre (🎵) and open 📖 Songs to write one.</p>'; else if(!mine.length) h+='<p class="gm-hint">He knows every song in your book.</p>';
       mine.forEach(s=>{ h+='<button class="gm-item" data-act="teach:'+s.id+'"><span>📜 '+esc(s.title)+'</span></button>'; });
       if(rep.length){ h+='<div class="gm-sec">Ask him to forget one</div>'; rep.forEach(x=>{ h+='<button class="gm-item" data-act="forget:'+x+'"><span>✕ '+esc(get(x).title)+'</span></button>'; }); } }
     UI.sheet({title:'🎵 The bard',html:h,act:a=>{ const [k,x]=a.split(':');
+      if(k==='req'){ gigStop(); UI.close(); INNLIFE.request(lv,+x); return; }
       if(k==='hymn'){ gigStop(); UI.close(); hymn&&hymn(); } else if(k==='stop'){ gigStop(); UI.close(); }
       else if(k==='hear'){ UI.close(); perform(lv,x); }
       else if(k==='teach'){ const r=db.bards[id]=db.bards[id]||[]; if(get(x)&&!r.includes(x)) r.push(x); save(); UI.toast('🎵 “'+get(x).title+'” — he has it by heart.',1800); bardMenu(lv,hymn); }

@@ -1560,6 +1560,7 @@ function buildWorld(WD,opt){
     if(F.dir==='E') return {x:b.x+b.w+0.2,z:F.ty+0.5,auto:[-1,0],sx:b.x+b.w+0.6,sz:F.ty+0.5,face:Math.PI/2};
     return {x:b.x-0.2,z:F.ty+0.5,auto:[1,0],sx:b.x-0.6,sz:F.ty+0.5,face:-Math.PI/2}; };
   lv.doorAt=doorAt;
+  if(typeof NIGHTLIFE!=='undefined'&&!opt.land) lv.anim.push(()=>NIGHTLIFE.tick());   // V306: windows lit where people are home
   WD.buildings.forEach(b=>{ const into=opt.enter&&opt.enter(b), DA=doorAt(b), x=DA.x, z=DA.z;
     const hide=b.deck!==undefined?()=>!(lv.treeUp&&lv.treeUp()):undefined;   /* V202: a treehouse's door is only at hand up on its deck */
     lv.spots.push(into ? {x,z,r:1.2,label:'Enter',who:b.name,action:into,auto:DA.auto,hinges:hingeOf[b.id]||[],hide} : {x,z,r:1.2,label:'Door',who:b.name,lines:['The door is barred.'],auto:DA.auto,hide}); });

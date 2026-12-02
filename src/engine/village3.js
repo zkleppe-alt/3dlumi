@@ -30,7 +30,7 @@ const VILLAGE3=(function(){
   function toon(srcMat,col){ const key=(srcMat.name||'')+'|'+col; if(MATS.has(key)) return MATS.get(key);
     const glass=/Glass/i.test(srcMat.name||''), m=new THREE.MeshToonMaterial({color:lin(glass?0x2a3448:col),gradientMap:RAMP,map:glass?null:grey(srcMat.map),side:srcMat.side});
     m.onBeforeCompile=sh=>{ sh.fragmentShader=sh.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\n { float r=pow(1.0-clamp(dot(normalize(vViewPosition),normalize(vNormal)),0.0,1.0),3.0); gl_FragColor.rgb+=vec3(1.0,0.94,0.8)*r*0.18; }'); };
-    m.customProgramCacheKey=()=>'v3toon'; MATS.set(key,m); return m; }
+    m.customProgramCacheKey=()=>'v3toon'; if(glass) m.userData.glass=true; MATS.set(key,m); return m; }
   // the town's colours for each of the kit's materials
   function palette(c){ c=c||{}; const wood=c.beam||0x6b4a2e;
     return {MI_Plaster:c.wall||0xeee4cc, MI_WoodTrim:wood, MI_WoodTrim_Wear:wood, MI_RoundTiles:c.roof||0xb4553a, MI_UnevenBrick:c.wallD||0xa49c8e, MI_RockTrim:c.wallD||0xa49c8e, MI_Brick:c.wallD||0x9a8f80, MI_MetalOrnaments:0x3a3a40, MI_WindowGlass:0x2a3448}; }
@@ -79,7 +79,7 @@ const VILLAGE3=(function(){
     const o=chapel?{w:bm.w-0.6,d:bm.h-0.3,c:pal,dark:!!c.dark}:{w:bm.w-0.4,d:bm.h-0.3,h:KINDS[b.style],c:pal,storeys:KINDS[b.style]>2.2?2:1,shop:b.style==='shop'};
     // the kit's building goes inside the merged one (mergeStatic keeps the house's own group), so whatever shows or hides it
     //  (a chapel's bound and cleansed forms) does the same to the new one
-    ready().then(()=>{ const H=chapel?gothic(o):assemble(o); try{ mergeByMat(H); freezeStill(H); }catch(e){}   /* V291: a house of ~40 kit pieces drawn in a handful of calls */ kids.forEach(k=>{ k.visible=false; }); M0.add(H); M0.userData.v3=b.id; }).catch(e=>{ if(window.DEBUG_V3) console.error('VILLAGE3',e&&e.message||e); }); }
+    ready().then(()=>{ const H=chapel?gothic(o):assemble(o); try{ mergeByMat(H); freezeStill(H); }catch(e){}   /* V291: a house of ~40 kit pieces drawn in a handful of calls */ kids.forEach(k=>{ k.visible=false; }); M0.add(H); M0.userData.v3=b.id; if(!chapel&&typeof NIGHTLIFE!=='undefined') NIGHTLIFE.windows(b,H); }).catch(e=>{ if(window.DEBUG_V3) console.error('VILLAGE3',e&&e.message||e); }); }
   // ── V195: THE CHAPELS, GOTHIC — a tall nave between lower aisles, flying buttresses with pinnacles leaning in to it,
   //  lancets of stained glass, the west front with a pointed portal and a rose window under a spired tower, a polygonal
   //  apse at the east end. Stone from the kit's rubble-stone texture, slate roofs; while the general is bound it stands

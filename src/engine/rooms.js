@@ -301,7 +301,7 @@ function objectRoom(spec){ if(typeof ROOMSTYLE_EXTRA!=='undefined') spec=ROOMSTY
       if(m==='chair'){ let best=null,bd=9; tables.forEach(t=>{ const d=Math.hypot(t.x-cx,t.z-cz); if(d<bd){bd=d;best=t;} }); face=best?faceTo(cx,cz,best.x,best.z):0; } if(m==='armchair') face=Math.PI;
       items.push({k:m,x:cx,z:cz,face,w,h}); });
     (R.wall||[]).forEach(([k,x,w])=>{ w=w||1; if(k==='window') for(let i=0;i<w;i++) items.push({k:'window',x:x+i+0.5,z:1.0}); else if(k==='hearth') items.push({k:'hearth',x:x+w/2,z:0.75}); else if(k==='clock') items.push({k:'clock',x:x+w/2,z:1.05}); else if(k==='goods') items.push({k:'goods',x:x+w/2,z:1.2}); });
-    try{ ROOMLIFE(lv,spec,items); }catch(e){ console.warn('roomlife',e); } if(V2) TAVERN.after(lv,spec); unbox(lv); if(typeof SLEEP!=='undefined'&&(spec.theme==='shop'||(spec.theme==='inn'&&!spec.floor))) SLEEP.room(lv,spec,items); }
+    try{ ROOMLIFE(lv,spec,items); }catch(e){ console.warn('roomlife',e); } if(V2) TAVERN.after(lv,spec); if(typeof INNLIFE!=='undefined') INNLIFE.attach(lv,spec); unbox(lv); if(typeof SLEEP!=='undefined'&&(spec.theme==='shop'||(spec.theme==='inn'&&!spec.floor))) SLEEP.room(lv,spec,items); }
   return lv; }
 const OBJECTS={
   counter:(p,o)=>PROP.counter(p,o.cx,o.cz,o.w,o.pal), bar:(p,o)=>PROP.counter(p,o.cx,o.cz,o.w,o.pal,0x6b4426),

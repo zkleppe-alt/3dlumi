@@ -1,5 +1,15 @@
 [
  {
+  "v": "V306",
+  "date": "2026-12-01",
+  "title": "Village nights",
+  "notes": [
+   "At dusk the villages light up. A house's windows glow warm once its people are home for the evening, go dark when they turn in (about 10:30), and light again before dawn while they're getting up. Empty houses stay dark, shops are lit until closing, and inns are lit all night.",
+   "Lamp-posts now stand along the lanes in every village (about one for every two houses), lit at dusk with a soft glow.",
+   "The lantern by each shop and inn door now lights up at night."
+  ]
+ },
+ {
   "v": "V305",
   "date": "2026-12-01",
   "title": "Mountain ground, kept on screen",
