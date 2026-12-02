@@ -26,7 +26,7 @@ const HOMEHOLD=(()=>{
   // where everyone is, by the hour: {fl, x, z, face, m:'sit'|'stand'|'lie', bed} (bed: which bed they lie in)
   const SEAT={'Sir Aldric':[5.05,3.5,Math.PI/2],'Lady Elara':[10.95,3.5,-Math.PI/2],'Tobias':[5.5,2.5,0],'Mara':[7.5,2.5,0],'Tobiah':[9.5,2.5,0],'Princess Madison':[6.5,4.5,Math.PI],guest:[9.5,4.5,Math.PI]};
   const AFTER={'Sir Aldric':{fl:0,x:2.5,z:4.5,face:Math.PI,m:'sit'},'Lady Elara':{fl:0,x:2.45,z:6.75,face:-2.2,m:'stand'},'Tobias':{fl:0,x:3.75,z:2.15,face:-2.4,m:'stand'},
-    'Mara':{fl:1,x:10.22,z:1.4,face:0,m:'sit'},'Tobiah':{fl:1,x:10.78,z:1.4,face:0,m:'sit'},'Princess Madison':{fl:2,x:6.5,z:9.75,face:0,m:'stand'},guest:{fl:0,x:4.35,z:1.95,face:-2.0,m:'stand'}};
+    'Mara':{fl:1,x:10.22,z:1.4,face:0,m:'sit'},'Tobiah':{fl:1,x:10.78,z:1.4,face:0,m:'sit'},'Princess Madison':{fl:2,x:8.5,z:2.6,face:Math.atan2(7-8.5,2.2-2.6)+Math.PI,m:'sit'},guest:{fl:0,x:4.35,z:1.95,face:-2.0,m:'stand'}};
   const BEDS={'Sir Aldric':{fl:0,bed:'p',side:-0.4},'Lady Elara':{fl:0,bed:'p',side:0.4},'Tobias':{fl:1,bed:[14.5,2.0]},'Mara':{fl:1,bed:[2.5,2.0]},'Tobiah':{fl:1,bed:[6.5,2.0]},
     'Princess Madison':{fl:2,bed:'g',side:-0.42},guest:{fl:1,bed:[16.5,2.0]}};
   // the Princess's day about the house
@@ -37,7 +37,7 @@ const HOMEHOLD=(()=>{
     aft:['Your mother says you were a terror at six. I want to hear everything.'],
     home:['Your mother has asked me four times whether the palace fed me properly. I have stopped saying yes; she does not believe it.','I like it here. There is a window in your top room that faces east — I have watched the sun come up from it eleven mornings running, and it has not once failed.','Sunfall is keeping its own watch now. The lamps are theirs again. The boy with the kite writes to me, if you can believe it.'],
     supper:['Sit by me. Your grandfather is about to say grace, and he is not a brief man.'],
-    after:['Come and look. The first stars over Luminar… once I thought I would never see the sky again.','“The heavens declare the glory of God; and the firmament sheweth his handywork.” — Psalm 19:1'],
+    after:['Sit with me a while, my knight. The tea is still warm, and the cat has forgiven you for being away.','Read to me? Anything — the Psalms, your journal, the farrier’s almanac. I only want to hear your voice by the fire.','“Come unto me, all ye that labour and are heavy laden, and I will give you rest.” Your mother wrote that in the front of the old Bible, you know. For when you came home.'],
     wake:['Mm… there you are. Come to bed, my knight — the realm can spare you till morning.']};
   const LINES={
     supper:{'Sir Aldric':['Sit, my child. We waited grace for you.'],'Lady Elara':['Eat — you\'re thin as a fence-rail. There\'s more stew in the pot.'],'Tobias':['Pass the bread, young one. And tell us where you\'ve been.'],

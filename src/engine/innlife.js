@@ -122,5 +122,5 @@ const INNLIFE=(()=>{
       if(here&&b!=null){ const S0=MINSTRELS.SONGS[R.i], W=WORDS[S0.name]; if(W){ const total=S0.notes.reduce((a,n)=>a+n[1],0), lines=W[R.passN?1:0], per=total/lines.length, k=Math.min(lines.length-1,Math.max(0,Math.floor(b/per))); caption(b>=0&&b<total+1?lines[k]:''); } }
       else if(cap&&cap.style.opacity!=='0') caption(''); });
   }catch(e){ console.warn('[innlife]',e); } }
-  return {attach,request,dice,draughts,won,WORDS};
+  return {attach,request,dice,draughts,won,WORDS,open,shut,btn};
 })();

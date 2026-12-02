@@ -21,7 +21,7 @@ function minimap(world,extras){
   cv.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); if(typeof MENU!=='undefined') MENU.show('Map'); });
   let t0=0;
   // every level with a map: the realm (SYS.MAP), and each portal world (MINIMAP.add, drawn from its own tiles)
-  const maps=new Map([[world,{img,W:M.W,H:M.H,pins:()=>(typeof STOREFRONT!=='undefined'?STOREFRONT.pins().map(p=>({x:p.x,y:p.y,img:p.icon,r:5.5})):[]).concat(M.towns.map(([n,x,y])=>{ const ti=SYS.TOWN_DATA.findIndex(t=>t.name===n); return {x:x+0.5,y:y+0.5,col:ti<0?'#ffe04a':ti<GAME.S.chapels?'#6fdf8a':'#ff6a7a'}; })).concat(extras?extras():[]),bg:'#1a3a5a'}]]);
+  const maps=new Map([[world,{img,W:M.W,H:M.H,pins:()=>(typeof STOREFRONT!=='undefined'?STOREFRONT.pins().map(p=>({x:p.x,y:p.y,img:p.icon,r:5.5})):[]).concat(typeof MARKET!=='undefined'?MARKET.pins().filter(p=>p.today).map(p=>({x:p.x,y:p.y,img:p.icon,r:7})):[]).concat(M.towns.map(([n,x,y])=>{ const ti=SYS.TOWN_DATA.findIndex(t=>t.name===n); return {x:x+0.5,y:y+0.5,col:ti<0?'#ffe04a':ti<GAME.S.chapels?'#6fdf8a':'#ff6a7a'}; })).concat(extras?extras():[]),bg:'#1a3a5a'}]]);
   MINIMAP.add=(lv,e)=>{ maps.set(lv,e); lv.anim.push(t=>{ if(t-t0<0.08&&ENGINE.level===lv) return; t0=t; draw(); }); };
   function draw(){ const P=ENGINE.P, e=maps.get(ENGINE.level), here=!!e&&!document.body.classList.contains('mg')&&!(UI.open);
     cv.style.display=here?'block':'none'; if(!here||(e.img.complete===false)) return;

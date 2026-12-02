@@ -158,7 +158,8 @@ const HOMESTEAD=(function(){
        5 10 12 12 12 12 12 12 12 12 12 12 12 5 12 12 12 5
        5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5`};
   const F={
-    2:{ set:[[1,1,44],[2,1,44],[4,1,44],[3,2,62],[6,1,62],[7,1,62],[5,2,62],[8,2,62],[9,1,62],[12,1,62],[10,1,62],[11,1,62],[10,2,62],[11,2,62],[10,3,62],[11,3,62],[1,4,56],[1,5,62],[1,6,62],[1,7,49],[12,4,62],[10,4,66],[11,4,62],[3,9,49],[10,9,49],[9,10,40],[8,10,41]] } };
+    2:{ set:[[1,1,44],[2,1,44],[4,1,44],[3,2,62],[6,1,62],[7,1,62],[5,2,62],[8,2,62],[9,1,62],[12,1,62],[10,1,62],[11,1,62],[10,2,62],[11,2,62],[10,3,62],[11,3,62],[1,4,56],[1,5,62],[1,6,62],[1,7,49],[12,4,62],[10,4,66],[11,4,62],
+      /* V310: the library — bookcases along the south wall, the lectern; the balcony is the farmhouse's own now, out in the world */ [2,7,62],[3,7,62],[4,7,62],[5,7,62],[8,7,62],[9,7,62],[10,7,62],[2,3,62],[6,8,5],[7,8,5]] } };
   // V289: the barn, walked into: three stalls along the back, a hayloft on posts at the east end (Hal's cot up there), bales, a door
   const BARN=`5 5 5 51 5 5 5 5 5 5 51 5 5
        5 12 12 12 12 12 12 12 62 12 12 12 5
@@ -174,7 +175,7 @@ const HOMESTEAD=(function(){
     if(GRID[n]){ const g=GRID[n].trim().split('\n').map(r=>r.trim().split(/\s+/).map(Number)); return Object.assign({},spec,{grid:g,ownHome:true,homeFloor:n}); }
     const D=F[n]; if(!D) return spec; const g=spec.grid.map(r=>r.slice());
     D.set.forEach(([x,y,t])=>{ if(g[y]&&g[y][x]!==undefined&&g[y][x]!==10&&g[y][x]!==11&&g[y][x]!==9) g[y][x]=t; });
-    if(n===2) for(let y=9;y<=10;y++) for(let x=3;x<=10;x++) if(g[y]&&g[y][x]===12) g[y][x]=53;   // the balcony's flags
+    if(n===2) for(let y=8;y<=10;y++) for(let x=0;x<g[y].length;x++) if(g[y]) g[y][x]=5;   // V310: no balcony indoors; the glazed doors go out to the real one
     return Object.assign({},spec,{grid:g,ownHome:true,homeFloor:n}); }
   function post(lv,spec){ const items=[]; if(spec.barn) return barnPost(lv,spec); if(spec.homeFloor===undefined) return items; const room=lv.room, pal=lv.pal, an=lv.anim, K=PROP_IN, f=spec.homeFloor, L=group(0,0,0,room); L.userData.keepScale=true;
     const S=(par,k)=>{ par.scale.setScalar(k||K); return par; };
@@ -242,6 +243,7 @@ const HOMESTEAD=(function(){
       // the wardrobe; the writing desk with its chair; the chest at the bed's foot is the tile's own
       { const g=S(group(1.45,0,6.5,L)); g.rotation.y=Math.PI/2; B(0.95,1.95,0.5,0x5a3a20,0,0,0,g); B(0.02,1.7,0.02,0x2a1a10,0,0.12,0.26,g); [-0.08,0.08].forEach(x=>B(0.03,0.1,0.03,0xd8b04a,x,1.0,0.27,g)); B(1.0,0.08,0.55,0x4a2e18,0,1.95,0,g); items.push({k:'wardrobe',x:1.5,z:6.5}); }
       { const g=S(group(12.5,0,4.5,L)); g.rotation.y=-Math.PI/2; B(1.0,0.06,0.55,0x6a4428,0,0.7,0,g); [[-0.45,-0.22],[0.45,-0.22],[-0.45,0.22],[0.45,0.22]].forEach(([x,z])=>B(0.05,0.7,0.05,0x4a2e18,x,0,z,g)); B(0.3,0.02,0.22,0xf4eee0,-0.1,0.73,0,g); Cy(0.03,0.03,0.12,6,0x2a2a30,0.25,0.73,0.05,g); B(0.01,0.18,0.01,0xe8e0d0,0.25,0.85,0.05,g); items.push({k:'desk',x:12.5,z:4.5}); }
+      if(typeof HOMELIB!=='undefined') HOMELIB.room(lv,L);   // V310: the library, the verses, the fireside, the doors to the balcony
     }
     return items; }
   function barnPost(lv,spec){ const items=[], R=lv.room, L=group(0,0,0,R); L.userData.keepScale=true; const oak=0x6a4a2a, dkO=0x4a3018, straw=0xd8b860;

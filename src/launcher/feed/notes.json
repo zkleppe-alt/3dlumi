@@ -1,5 +1,18 @@
 [
  {
+  "v": "V309",
+  "date": "2026-12-02",
+  "title": "Market day",
+  "notes": [
+   "Once a week each village holds a market, from seven in the morning till six in the evening. Each village has its own day, so somewhere nearby there's usually one on: Monday Hearthvale and Stormgate, Tuesday Ironhold, Wednesday Saltmere and Ashfield, Thursday Thornwood, Friday Dusthaven and Shadowmere, Saturday Crystalpeak. No markets on the Lord's Day.",
+   "The market fills open ground by the lane near the village's middle: striped stalls round a little square, bunting on poles, a juggler, townsfolk browsing and children running about.",
+   "Each village sells its own fare cheap that day: Hearthvale honey cakes, Ironhold smith's stew, Saltmere smoked herring, Thornwood wood berries, Dusthaven spiced tea, Crystalpeak mountain tea, Ashfield ember-baked bread, Shadowmere eel pie, and the capital's sugared almonds, plus tonics a little off.",
+   "A travelling pedlar's covered wagon brings rare goods you can't buy anywhere else: decorations for your Homestead (beehive, farm stand, market awning, brazier, cairn, woodpile, haystack, wayside cross, cider barrels, even a camel) and the rarer healing draughts. The stock changes every market day.",
+   "Fair games, free to play: Ring Toss, the Test of Strength and the Archery Butts. Your first win at each, in each village, earns a blue ribbon (and a little XP); later wins earn a treat from the village's stall. No wagers, ever.",
+   "The map marks every market, bright on its day, and your journal lists each village's day."
+  ]
+ },
+ {
   "v": "V308",
   "date": "2026-12-02",
   "title": "Lumenfire comes to the inns",
