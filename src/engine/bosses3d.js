@@ -169,11 +169,11 @@ const BOSS3D=(function(){
       mk(hd,X(0.2,0.025,0.02),new THREE.MeshBasicMaterial({color:gl}),0,0.0,0.16); }
     if(tor){ [-1,1].forEach(s=>{ for(let i=0;i<3;i++) mk(tor,K(0.04,0.2,4),0x2a2430,s*(0.2+i*0.04),0.42+i*0.02,-0.04+i*0.04,-0.2,0,-s*(0.8+i*0.2)); });
       const au=new THREE.Mesh(new THREE.SphereGeometry(0.55,14,10),new THREE.MeshBasicMaterial({color:0x6a2aaa,transparent:true,opacity:0.06,depthWrite:false,blending:THREE.AdditiveBlending})); au.position.y=0.1; tor.add(au); adorn.push(au); }
-    const KS=copy?1:1.6; const g=new THREE.Group(); g.add(kn); kn.scale.setScalar(KS); g.animate=(dt,mode)=>{ const f=g.userData.foe||{}; if(f.rideMode){ kn.ride=f.rideMode; mode='ride'; } kn.animate(dt,mode,1); kn.visible=!g.userData.hidden; if(g.userData.ring&&g.userData.ring.parent===g) g.userData.ring.visible=!g.userData.hidden; if(copy){ if(ENGINE.K&&ENGINE.K.scale) g.scale.copy(ENGINE.K.scale); if(typeof ARMOR!=='undefined'&&kn.userData.armorS) try{ ARMOR.tick(kn); }catch(e){} } };
+    const KS=copy?1:1.6; const g=new THREE.Group(); g.add(kn); kn.scale.setScalar(KS); g.animate=(dt,mode)=>{ const f=g.userData.foe||{}; if(f.rideMode){ kn.ride=f.rideMode; mode='ride'; } kn.animate(dt,mode,1); kn.visible=!g.userData.hidden; if(g.userData.ring&&g.userData.ring.parent===g) g.userData.ring.visible=!g.userData.hidden; if(copy){ if(ENGINE.K&&ENGINE.K.scale) g.scale.copy(ENGINE.K.scale); if(!g.userData.veiled&&(g.userData.dkT=(g.userData.dkT||0)-dt)<=0){ g.userData.dkT=0.8; darkPass(kn); } if(typeof ARMOR!=='undefined'&&kn.userData.armorS) try{ ARMOR.tick(kn); }catch(e){} } };
     if(copy){ g.userData.tall=(kn.height||1.5)*1.15; g.userData.copy=true; darkBody(kn); } g.userData.mats=mats; g.userData.mark=gl; ring(g,0x8a4ad8,1.2); motes(g,0xa070ff,0.6,1.8);
     // the hall of mirrors (guardians.js): when it puts on your shape it must look exactly like you — the horns, the spikes, the size, the glow all go;
     //  when the veil drops (setLivery to its dark colours) they come back
-    const evil=on=>{ swap.forEach(([m,o,d])=>m.material=on?d:o); adorn.forEach(m=>m.visible=on); kn.scale.setScalar(on?KS:1); g.children.forEach(c=>{ if(c!==kn) c.visible=on; }); };
+    const evil=on=>{ g.userData.veiled=!on; if(copy) kn.traverse(m=>{ if(m.isMesh&&m.userData.lm) m.material=on?m.userData.dm:m.userData.lm; }); swap.forEach(([m,o,d])=>m.material=on?d:o); adorn.forEach(m=>m.visible=on); kn.scale.setScalar(on?KS:1); g.children.forEach(c=>{ if(c!==kn) c.visible=on; }); };
     g.dress=st=>{ if(kn.dress) kn.dress(st); evil(false); }; g.setLivery=(l,c)=>{ kn.setLivery(l,c); evil(true); };
     return g; }
 
@@ -258,6 +258,10 @@ const BOSS3D=(function(){
     if(town===8){ g.dress=S=>{ if(typeof COMBAT==='undefined'||!COMBAT.knightModel) return; if(!g.userData.kn){ const k=COMBAT.knightModel(); g.add(k); g.userData.kn=k; } const k=g.userData.kn; if(k.dress) k.dress(S); k.visible=true; g.userData.disguised=true; if(g.userData.ring) g.userData.ring.visible=false; if(g.userData.motes) g.userData.motes.pts.visible=false; };
       g.setLivery=()=>{ if(g.userData.kn) g.userData.kn.visible=false; g.userData.disguised=false; if(g.userData.ring) g.userData.ring.visible=true; if(g.userData.motes) g.userData.motes.pts.visible=true; }; }
     return wrap(g,false); }
+  // everything he wears goes black and violet — each material his own copy, so yours keep their colours
+  const DKV=new THREE.Color(0x3a1a5a);
+  function darkPass(kn){ kn.traverse(m=>{ if(!m.isMesh||!m.material||Array.isArray(m.material)) return; const o=m.material; if(o.userData&&o.userData.dk) return; if(o.blending===THREE.AdditiveBlending) return;
+      const d=o.clone(); d.userData=Object.assign({},o.userData,{dk:true}); if(d.color){ const l=d.color.getHSL({}).l; d.color.setRGB(0.06,0.05,0.08).lerp(DKV,0.32).multiplyScalar(0.75+l*1.5); } if(d.emissive) d.emissive.setHex(0x0a0412); m.userData.lm=o; m.userData.dm=d; m.material=d; }); }
   // the knight's body and your armour, on the dark copy, once the body is in (BODY3 and ARMOR do the same for you)
   function darkBody(kn){ if(typeof BODY3==='undefined'||!BODY3.hero) return; let tries=0; const go=()=>{ if(++tries>60) return; if(!kn.sculpted){ setTimeout(go,500); return; }
       const pr=BODY3.hero(kn); if(!pr||!pr.then) return; pr.then(F=>{ if(!F) return; try{ (F.mats||[]).forEach(m=>m.color&&m.color.multiplyScalar(0.3)); }catch(e){}

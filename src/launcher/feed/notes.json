@@ -1,5 +1,18 @@
 [
  {
+  "v": "V321",
+  "date": "2026-12-03",
+  "title": "The Dark Paladin: your dark copy",
+  "notes": [
+   "The Dark Paladin of Shadowmere is now your own dark copy. He's the knight's size, with the knight's body, and wears whatever armour you wear, turned black and violet.",
+   "Footwork: he circles you like a swordsman, changing his feet. Sometimes a lunge is only a feint that he pulls back. Wait for the real one and parry it to break his guard. After a lunge he springs back out of reach.",
+   "Shadow steps (middle stage): he sinks into his own shadow, which slides around behind you and rises. Strike the shadow as it slides to drag him out, or parry him as he rises.",
+   "The dark steed (last stage): he calls a black horse and makes passes at you down a painted line. Stand your ground and parry as he passes, and he's thrown from the saddle.",
+   "Under his veil, when he wears your shape, he still keeps still. That part of his hall is unchanged.",
+   "Also: anchor roots, pyres and ice pillars no longer hurt you just for standing next to them."
+  ]
+ },
+ {
   "v": "V320",
   "date": "2026-12-03",
   "title": "The Thunder Lord leaps, rides the lightning, and calls the storm",

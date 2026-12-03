@@ -261,7 +261,7 @@ const GUARDIANS=(function(){
       state:()=>({hope,voids}),
       onEnter(){ hope=100; voidT=0; voids.splice(0).forEach(v=>X.room.remove(v.g)); show(); },
       onBossDead(){ voids.splice(0).forEach(v=>X.room.remove(v.g)); COMBAT.meter(null); },
-      cfg:{ onHit:d=>{ if(d.boss) hope=Math.min(100,hope+9); } },
+      cfg:{ onHit:d=>{ if(d.boss&&typeof BOSSMOVE!=='undefined'&&BOSSMOVE.ghost(d)) return false; if(d.boss) hope=Math.min(100,hope+9); } },   /* V322: between the rifts he isn't there to strike */
       tick(){ const t=now(), b=X.boss(); if(!b) return;
         for(let i=voids.length-1;i>=0;i--) if(t>=voids[i].until){ X.room.remove(voids[i].g); voids.splice(i,1); }
         if(++voidT>=430){ voidT=0; const a=Math.random()*6.28, d=3+Math.random()*2; const vx=Math.max(2,Math.min(X.W-3,Math.round(P().x-0.5+Math.cos(a)*d))), vy=Math.max(2,Math.min(X.H-3,Math.round(P().z-0.5+Math.sin(a)*d)));

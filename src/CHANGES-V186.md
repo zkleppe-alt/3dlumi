@@ -1597,3 +1597,12 @@ Zak: "fuse them". bossmove.js form 7 (`TL`): chance 0.42/0.52/0.62. Which move: 
   - A bolt taken shielded or parried → he falls → `stagger` 220. Otherwise ×1.1.
   - After 480/480/440 frames he comes down with a shockwave.
 - G[7] `onHit`: blows pass while he's a bolt (`ghost`).
+
+## V321 — the Dark Paladin: the knight's dark copy; footwork, shadow steps, the dark steed (dynamic boss movement, form 8)
+Zak: "fuse them, but he should be the size of the knight, with the same detail, like a dark copy".
+- bosses3d.js `make(8)` → `paladin(level, copy)` (`window.NO_DARKCOPY` for the old sculpt). His own `kn.M` is blackened at the root. The model is scaled to the player knight each frame (`g.scale = ENGINE.K.scale`, knight at 1×). `darkBody`: `BODY3.hero(kn)` (the knight's body; its plate materials ×0.3), then `ARMOR.wear(kn, slot, id)` for every slot you're wearing (`ARMOR.worn(ENGINE.K)`). `ARMOR.tick(kn)` each frame. `darkPass` every 0.8 s clones any material not yet darkened, to black-violet; yours keep theirs. Under the veil (`g.dress`) the light materials go back on; when it drops they're dark again. `g.userData.hidden` hides him; `foe.rideMode` → the knight's 'ride' pose.
+- bossmove.js form 8 (`PD`): chance 0.45/0.55/0.65; never while `cfg.quiet` (the veil).
+  - **Footwork** (`circle`/`feint`/`aimL`/`lunge`/`spring`): he circles at 2.7, changing his feet, for 100/85/70 frames. 65% of the time he first paints a feint (an amber line that stops at 60%) and pulls back, then the real lunge (amber, 30 frames, 3.0 long). Parried → `stagger` 190. Hit ×1.3 (×0.4 if blocking). Then a spring back 2.4. 2/2/3 lunges.
+  - **Shadow** (`melt`/`slide`/`rise`): he's hidden, a dark disc slides to 1.5 behind you, then a red circle (1.35, 34/30/26 frames) and he rises. A blow on the shadow within 2.2 (G[8] `onHit` → `down('strike')` → `pPin`) → `stagger` 200. Parried as he rises → `stagger` 190. Else ×1.3. 2/2/3 steps.
+  - **Steed** (`summon`/`mount`/`turn`/`pass`/`thrown`): a black horse (`horseModel`) at the knight's scale. Passes along a 1.4-wide amber line (52 frames) at 0.27. Parried as he passes → thrown → `stagger` 220. Else ×1.5 (×0.45 blocking) and knocked. 2/2/3 passes.
+- combat.js: adds marked `prop` (anchor roots, pyres, ice pillars) don't hurt you for standing next to them.
