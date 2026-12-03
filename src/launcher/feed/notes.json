@@ -1,5 +1,17 @@
 [
  {
+  "v": "V314",
+  "date": "2026-12-03",
+  "title": "The Iron Wraith haunts the armour",
+  "notes": [
+   "The Iron Wraith of Ironhold now moves around its sanctum. Every so often it sinks into the floor and vanishes. Watch for a dark ripple with a green glint gliding under the flagstones.",
+   "It slips into one of the armour stands near you. That stand starts to shake, with green fire behind its visor.",
+   "Strike the shaking stand with your sword, or shoot it, and the Wraith is driven out of the iron. It falls to the floor solid and open, so hit it while you can.",
+   "Leave it too long and a red ring fills around the stand, then the Wraith bursts out with an iron slam you can't block. Get clear of the ring.",
+   "Later in the fight other stands shake too as decoys. Only the real one has the green eyes."
+  ]
+ },
+ {
   "v": "V313",
   "date": "2026-12-02",
   "title": "The Shadow Imp takes wing",

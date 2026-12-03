@@ -9,6 +9,7 @@
 //  COMBAT.arena(level, cfg) gives a walking level a fight; the core calls frame() each frame.
 //  A foe with .ai(d,dx,dz,dist) runs its own rules (the finale); shots and adds may carry their own .dmg.
 // ════════════════════════════════════════════════════════════════
+const COMBAT_PET={on:false};   /* V314: set while a companion's bite lands (a bite can't drive the Iron Wraith out of the armour) */
 const COMBAT=(function(){
   const PX=1/16, STEP=1/60;
   const SWING={ light:{windup:3,dur:12,reach:1.5,half:Math.PI*0.48,mult:1.0,knock:4}, heavy:{windup:6,dur:18,reach:1.7,half:Math.PI*0.62,mult:1.7,knock:8} };
@@ -450,6 +451,7 @@ const COMBAT=(function(){
       for(let sub=0;sub<3&&!s.stuck;sub++){ const ox=s.x, oy=s.y, oz=s.z; s.x+=s.vx/3; s.z+=s.vz/3; s.y+=s.vy/3; s.d0+=Math.hypot(s.vx,s.vz)/3;
         let hit=false;
         for(const d of c.foes){ if(!d.alive) continue; const vx=d.x-s.x, vz=d.z-s.z, dist=Math.hypot(vx,vz); if(dist>0.56+(d.boss?0.3:0)) continue; const fb=gnd(d.x,d.z)+(d.alt||0); if(s.y<fb-0.2||s.y>fb+(d.boss?2.8:1.75)*ps) continue;
+          if(d.boss&&typeof BOSSMOVE!=='undefined'&&BOSSMOVE.ghost(d)){ if(BOSSMOVE.standHit(s.x,s.z,BFK)){ s.t=0; s.stuck={g:1,t:150,x:s.x,z:s.z}; hit=true; break; } continue; }   /* V314: the Wraith in the armour: a shot into its stand drives it out */
           if(d.boss&&typeof BOSSMOVE!=='undefined'&&BOSSMOVE.air(d)){ BOSSMOVE.down(d,BFK,'shot'); s.t=0; s.stuck={d,ox:s.x-d.x,oz:s.z-d.z,h:Math.max(0.35,(s.y-fb)/ps),t:300}; d.hurt=3; d.flash=4; hit=true; break; }   /* V313: up on the wall or in the air: the shot brings it down */
           let dmg=Math.max(1,Math.round(S().atk*(s.pow||1))+(Math.random()*5|0)-2); const crit=Math.random()<S().crit; if(crit) dmg=Math.round(dmg*1.8);
           dmg=bossHitGate(d,dmg); s.t=0; s.stuck=s.kind==='stone'?{g:1,t:150,x:s.x,z:s.z}:{d,ox:s.x-d.x,oz:s.z-d.z,h:Math.max(0.35,(s.y-fb)/ps),t:300}; hit=true; if(dmg<0){ d.hurt=3; break; } hitFoe(d,dmg,crit,vx,vz,dist,4); pl.comboT=48; break; }
@@ -555,7 +557,7 @@ const COMBAT=(function(){
     c.drops=c.drops.filter(o=>{ o.t++; const k=o.t/o.T, gy=lv.ground(o.tx,o.tz); o.m.position.set(o.x0+(o.tx-o.x0)*k,gy+o.y0*(1-k)+Math.sin(k*Math.PI)*0.8,o.z0+(o.tz-o.z0)*k); o.mk.position.set(o.tx,gy+0.05,o.tz); o.mk.scale.setScalar(1.2-k*0.5); o.mk.material.opacity=0.35+k*0.5;
       if(o.t>=o.T){ c.fx.remove(o.m); c.fx.remove(o.mk); dust(o.tx,o.tz); if(Math.hypot(p.x-o.tx,p.z-o.tz)<0.8) hurtFromBoss(o.dmg); return false; } return true; }); }
   // V177: what the remastered fights may do with the knight and the hall
-  const PFK={pl,pop:(x,y,z,t,c)=>pop(x,y,z,t,c),hit:(d,dmg,crit)=>{ const p=P(); hitFoe(d,dmg,crit,d.x-p.x,d.z-p.z,Math.hypot(d.x-p.x,d.z-p.z)||1,4); },hud:()=>hud(),shake:v=>{ shake=Math.max(shake,v); },parryBoss:d=>{ d.state='stunned'; d.timer=70; d.walking=false; d.ring=0; d.mark=false; }};
+  const PFK={pl,pop:(x,y,z,t,c)=>pop(x,y,z,t,c),hit:(d,dmg,crit)=>{ const p=P(); COMBAT_PET.on=true; try{ hitFoe(d,dmg,crit,d.x-p.x,d.z-p.z,Math.hypot(d.x-p.x,d.z-p.z)||1,4); } finally{ COMBAT_PET.on=false; } },hud:()=>hud(),shake:v=>{ shake=Math.max(shake,v); },parryBoss:d=>{ d.state='stunned'; d.timer=70; d.walking=false; d.ring=0; d.mark=false; }};
   const BFK={perk:()=>PK(),spirit:()=>spirit(),A:()=>A(),P:()=>P(),pl,PX,pop:(x,y,z,t,c)=>pop(x,y,z,t,c),hurt:dm=>hurtFromBoss(dm),parryNow:()=>parryNow(),parry:d=>parry(d,true),shake:v=>{ shake=Math.max(shake,v); },dust:(x,z)=>dust(x,z),walk:(x,z)=>walk(x,z),ringHit:(d,dm)=>ringHit(d,dm),airH:()=>airH(),face:()=>P().face,add:o=>add(o),
     knock:(vx,vz)=>{ const p=P(), L0=ENGINE.level; for(let i=0;i<6;i++){ const nx=p.x+vx*0.25, nz=p.z+vz*0.25; if(L0.canMove(p.x,p.z,nx,p.z)) p.x=nx; if(L0.canMove(p.x,p.z,p.x,nz)) p.z=nz; } }};
   function bossAir(d,dx,dz,dist,T,en,done){ const c=A(), p=P(), cfg=c.cfg, W=cfg.W||20, H=cfg.H||20, cl=(v,M)=>Math.max(1.5,Math.min(M-1.5,v));

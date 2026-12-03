@@ -1510,3 +1510,10 @@ Zak's choices: Advent to Epiphany on the real calendar; villages decorated; nati
 - Bringing it down (fall, then stagger `downT`, open): an arrow (combat.js projectile loop), a bolt parried in its last fifth flies back, a leap-strike when it's within jump reach (bossHitGate), or the page lamp's new `Raise` spot when it clings within 5.2 (guardians.js; the lamp flares).
 - A landing off the walkable floor is snapped toward the centre.
 - bosses3d.js: poses prowl, launch, fly, cling (alternating claws while crawling), spit, dive, fall; wings beat for the airborne ones.
+
+## V314 — the Iron Wraith haunts the armour (dynamic boss movement, form 1)
+Zak's choice: "haunts the armour".
+- bossmove.js: form 1 added (`WR`: chance by phase 0.45/0.55/0.65, hold 118/98/84, telegraph 46, decoys 0/1/2, burst radius 2.2 ×1.7 damage, unblockable, downT 190, cooldown 7 s). When idle runs out: sink (pose 'burrow', 32 frames) → glide under the floor to a stand about 3.4 from you (a dark disc with a green ring marks it) → lurk: the stand shakes, green eyes lit (`_wraithStands[i].eyes`); in phase 2+ one or two decoy stands shake without eyes; the red ring fills over the last 46 frames → burst: the slam hurts inside 2.2 (a roll dodges), the Wraith stands beside the stand in `recover` (solid). A blow while it lurks (your own, within 2.4 of the stand; not a companion's bite: `COMBAT_PET.on`) or a shot into the stand (`BOSSMOVE.standHit`) drives it out: thrown toward you, falls, `stagger` 190 with `_solidT` so the blade bites.
+- guardians.js G[1]: stands registered on `lv._wraithStands` with a pair of green eyes behind the visor; `onHit` routes blows on the hidden Wraith to `BOSSMOVE.down(d,null,'strike')`.
+- combat.js: shots pass through the hidden Wraith unless they strike its stand; `COMBAT_PET` flag around companion hits.
+- bossfight.js: the faster prowl and 'prowl' pose stay the Imp's only.

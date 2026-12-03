@@ -53,13 +53,17 @@ const GUARDIANS=(function(){
           if(t-s.at>=CHANNEL){ const pg=s.page; s.phase='wait'; s.at=t; s.page=null; snuffAt(pg); } } } }; };
 
   // ── 1 · Ironhold: solid only while it acts ──
-  G[1]=X=>{ (X.f.extra._stands||[]).forEach(s=>{ const g=group(s.x+0.5,0,s.y+0.5,X.room); Cy(0.05,0.05,1.2,6,0x4a3a2a,0,0,0,g); Cy(0.22,0.27,0.62,7,0xa8acb6,0,0.72,0,g); Cy(0.17,0.16,0.3,8,0xa8acb6,0,1.34,0,g); B(0.22,0.04,0.04,0x1a2030,0,1.46,0.15,g); Cy(0.28,0.28,0.06,8,0x4a3a2a,0,0,0,g); shade(g); });
+  G[1]=X=>{ const WS=X.lv._wraithStands=[]; (X.f.extra._stands||[]).forEach(s=>{ const g=group(s.x+0.5,0,s.y+0.5,X.room); Cy(0.05,0.05,1.2,6,0x4a3a2a,0,0,0,g); Cy(0.22,0.27,0.62,7,0xa8acb6,0,0.72,0,g); Cy(0.17,0.16,0.3,8,0xa8acb6,0,1.34,0,g); B(0.22,0.04,0.04,0x1a2030,0,1.46,0.15,g); Cy(0.28,0.28,0.06,8,0x4a3a2a,0,0,0,g); shade(g);
+      /* V314: green fire behind the visor when the Wraith is in this one (bossmove.js) */ const eyes=new THREE.Group(), em=new THREE.MeshBasicMaterial({color:0x7cffa0,transparent:true,opacity:0.95,depthWrite:false,blending:THREE.AdditiveBlending});
+      [-0.055,0.055].forEach(ex=>{ const e=new THREE.Mesh(new THREE.SphereGeometry(0.03,8,6),em); e.position.set(ex,1.46,0.175); eyes.add(e); const h=new THREE.Mesh(new THREE.SphereGeometry(0.07,8,6),new THREE.MeshBasicMaterial({color:0x40ff70,transparent:true,opacity:0.35,depthWrite:false,blending:THREE.AdditiveBlending})); h.position.copy(e.position); eyes.add(h); });
+      eyes.visible=false; g.add(eyes); WS.push({x:s.x+0.5,z:s.y+0.5,g,eyes}); });
     const solid=d=>!d||d.state==='telegraph'||d.state==='charge'||d.state==='slam'||d.state==='stunned'||d.bfActing||(d._solidT||0)>0;   /* V177: solid while it fights its combos, and while it reels */ let addT=0;
     return {
       onEnter(){ addT=0; },
       cfg:{ moveDone:d=>{ d._solidT=46; d._ironIdle=true; },
         bossIdle:d=>{ if(d._ironIdle){ d.timer=Math.max(d.timer,280); d._ironIdle=false; } if(d._patience>0){ d.timer+=d._patience; d._patience=0; } return 0.02; },
-        onHit:d=>{ if(d.boss&&!solid(d)){ d._patience=Math.min(240,(d._patience||0)+14); say('iron','🗡 Your blade passes through it. It only stands, and waits.',1600,2500); return false; } },
+        onHit:d=>{ if(d.boss&&typeof BOSSMOVE!=='undefined'&&BOSSMOVE.ghost(d)){ if(!(typeof COMBAT_PET!=='undefined'&&COMBAT_PET.on)) BOSSMOVE.down(d,null,'strike'); return false; }   /* V314: in the armour: a blow on its stand drives it out */
+          if(d.boss&&!solid(d)){ d._patience=Math.min(240,(d._patience||0)+14); say('iron','🗡 Your blade passes through it. It only stands, and waits.',1600,2500); return false; } },
         frozenAdds:()=>solid(X.boss()) },
       tick(){ const d=X.boss(); if(!d) return; if(d._solidT>0) d._solidT--; const so=solid(d);
         if(!d._fading) (d.g.userData.mats||[]).forEach(m=>{ m.transparent=true; m.opacity=so?1:0.32; });

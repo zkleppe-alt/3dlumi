@@ -399,7 +399,7 @@ const BOSSFIGHT=(function(){
       if(d._hold&&d.anchorx!=null){ const ax=d.anchorx-d.x, az=d.anchorz-d.z, r=Math.hypot(ax,az); if(r>0.15){ move(d,ax/r*F.speed*1.5,az/r*F.speed*1.5,K); d.walking=true; } d.face=Math.atan2(dx,dz); return true; }
       const want=F.range; let mx=0, mz=0; const ux=dx/(dist||1), uz=dz/(dist||1);
       if(dist>want+0.5){ mx=ux; mz=uz; } else if(dist<want-0.9){ mx=-ux*0.5; mz=-uz*0.5; } else { mx=-uz*bf.strafe*0.6; mz=ux*bf.strafe*0.6; if(Math.random()<0.006) bf.strafe*=-1; }
-      if(mx||mz){ move(d,mx*F.speed*(BM?1.35:1),mz*F.speed*(BM?1.35:1),K); d.walking=true; if(BM) d.pose='prowl'; }
+      if(mx||mz){ const imp=BM&&d.bossForm===0; move(d,mx*F.speed*(imp?1.35:1),mz*F.speed*(imp?1.35:1),K); d.walking=true; if(imp) d.pose='prowl'; }
       d.face=Math.atan2(dx,dz); if(!(cfg.quiet&&cfg.quiet())) bf.t--;
       if(bf.t<=0&&BM&&BM.takeoff(d,K,dist)) return true;
       if(bf.t<=0){ const mv=pick(d,dist); bf.move=mv; bf.perfect=false; bf.whiff=false; X.mv=mv;
