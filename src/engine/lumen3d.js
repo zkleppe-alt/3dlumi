@@ -181,6 +181,7 @@ const LUMEN3D=(()=>{
     return {scene,sun,candle,cf,nodes,castles,hl,board,tex}; }
 
   // ── a little tweening, for pieces lifted and set down ──
+  let SPD=(()=>{ try{ return localStorage.getItem('klk_lf_fast')==='1'?2.2:1; }catch(e){ return 1; } })();
   const TW=[]; function tween(dur,fn){ return new Promise(res=>TW.push({t:0,dur,fn,res})); }
   const wait=ms=>new Promise(r=>setTimeout(r,ms));
   const ease=t=>t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
@@ -201,10 +202,10 @@ const LUMEN3D=(()=>{
     S.raf=requestAnimationFrame(loop); sync(true); hud(); next(); }
 
   function loop(now){ if(!S||!S.alive) return; const dt=Math.min(0.05,((now-(S.tl||now))/1000)); S.tl=now;
-    for(let i=TW.length-1;i>=0;i--){ const w=TW[i]; w.t+=dt; const k=Math.min(1,w.t/w.dur); w.fn(k); if(k>=1){ TW.splice(i,1); w.res(); } }
+    for(let i=TW.length-1;i>=0;i--){ const w=TW[i]; w.t+=dt*SPD; const k=Math.min(1,w.t/w.dur); w.fn(k); if(k>=1){ TW.splice(i,1); w.res(); } }
     const t=now/1000; S.scene.traverse(o=>{ if(o.userData.flame){ const k=1+Math.sin(t*13+o.id)*0.07+Math.sin(t*7.3+o.id*2)*0.05; o.scale.y=(o.userData.s0||(o.userData.s0=o.scale.x))*k; } });
     S.candle.intensity=0.85+Math.sin(t*9)*0.05+Math.sin(t*23)*0.03;
-    S.hl.children.forEach(o=>{ if(o.userData.pulse) o.material.opacity=0.78+Math.sin(t*5)*0.2; });
+    S.hl.children.forEach(o=>{ if(o.userData.pulse) o.material.opacity=0.78+Math.sin(t*5)*0.2; if(o.userData.bob!==undefined){ o.position.y=0.2+Math.sin(t*3+o.userData.bob)*0.04; o.rotation.y=t*1.5; } });
     const R=ENGINE.renderer, c=S.cam, cp=Math.cos(S.pitch); c.position.set(Math.sin(S.yaw)*cp*S.dist,Math.sin(S.pitch)*S.dist,Math.cos(S.yaw)*cp*S.dist); c.lookAt(Math.sin(S.yaw)*0.7,-0.4,Math.cos(S.yaw)*0.7);
     const w=R.domElement.clientWidth||innerWidth, h=R.domElement.clientHeight||innerHeight; if(Math.abs(c.aspect-w/h)>0.001){ c.aspect=w/h; c.updateProjectionMatrix(); }
     try{ R.setRenderTarget(null); R.render(S.scene,c); }catch(e){ console.warn('[lumen3d]',e); }
@@ -212,7 +213,7 @@ const LUMEN3D=(()=>{
 
   // ── the pieces brought in line with the game (after any move, at once or with a short slide) ──
   function capturedSpot(owner){ const k=S.captured[owner]++, side=owner%2?1:-1, col=Math.floor(k/7), row=k%7;   // laid on the table beside the board: red and green to the left, blue and purple to the right
-    return {x:side*(5.65+col*0.5+(owner>=2?1.1:0)), z:-1.2+row*0.55, ry:Math.PI/2*side}; }
+    return {x:side*(5.35+col*0.45+(owner>=2?0.95:0)), z:0.4+row*0.52, ry:Math.PI/2*side}; }   // V311: on the far half of the table, where the seat can see them
   function setAside(f,owner,instant){ if(f.userData.aside) return Promise.resolve(); f.userData.aside=true; const sp=capturedSpot(owner), rb=f.userData.rb, x0=f.position.x, z0=f.position.z, y0=f.position.y, r0=f.rotation.y;
     if(instant){ f.position.set(sp.x,TABLE+rb*1.05,sp.z); f.rotation.set(0,sp.ry,Math.PI/2); return Promise.resolve(); }
     return tween(0.45,k=>{ f.rotation.z=ease(k)*Math.PI/2*0.95; f.position.y=y0+Math.sin(k*Math.PI)*0.05; }).then(()=>wait(250)).then(()=>tween(0.6,k=>{ const e=ease(k); f.position.x=x0+(sp.x-x0)*e; f.position.z=z0+(sp.z-z0)*e; f.position.y=y0+(TABLE+rb*1.05-y0)*e+Math.sin(k*Math.PI)*0.8; f.rotation.y=r0+(sp.ry-r0)*e; f.rotation.z=Math.PI/2*(0.95+0.05*e); })); }
@@ -279,11 +280,13 @@ const LUMEN3D=(()=>{
   function ui(){ if(!document.getElementById('lfCss')){ const st=document.createElement('style'); st.id='lfCss'; st.textContent=css; document.head.appendChild(st); }
     lay=document.createElement('div'); lay.id='lfLay';
     lay.innerHTML='<div class="pn" id="lfTop"><b></b><div></div></div><div class="pn" id="lfHouses"></div>'
-      +'<div class="pn" id="lfBtns"><button data-b="view" title="Turn the board back to your seat">⟲</button><button data-b="rules">📜 Rules</button><button data-b="leave" class="gh">✕ Leave</button></div>'
+      +'<div class="pn" id="lfBtns"><button data-b="view" title="Turn the board back to your seat">⟲</button><button data-b="fast" title="Quicker moves">⏩</button><button data-b="rules">📜 Rules</button><button data-b="leave" class="gh">✕ Leave</button></div>'
       +'<div class="pn" id="lfDice"></div><div class="pn" id="lfAct"><div class="inf"></div><div class="bt"></div></div><div class="pn" id="lfRules"></div><div class="pn" id="lfEnd"></div>';
     document.body.appendChild(lay);
+    if(SPD>1){ const fb=lay.querySelector('[data-b=fast]'); fb.classList.add('go'); fb.textContent='⏩ Fast'; }
     lay.querySelector('#lfBtns').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; const k=b.dataset.b;
       if(k==='view'){ const y0=S.yaw,p0=S.pitch,d0=S.dist, d1=S.n===4?12.6:10.6; let dy=Math.PI-y0; while(dy>Math.PI) dy-=2*Math.PI; while(dy<-Math.PI) dy+=2*Math.PI; tween(0.5,k2=>{ const e=ease(k2); S.yaw=y0+dy*e; S.pitch=p0+(0.9-p0)*e; S.dist=d0+(d1-d0)*e; }); }
+      else if(k==='fast'){ SPD=SPD>1?1:2.2; try{ localStorage.setItem('klk_lf_fast',SPD>1?'1':'0'); }catch(e){} b.classList.toggle('go',SPD>1); b.textContent=SPD>1?'⏩ Fast':'⏩'; }
       else if(k==='rules') rules(); else if(k==='leave') leave(); };
     lay.addEventListener('pointerdown',down); lay.addEventListener('pointermove',move); lay.addEventListener('pointerup',up); lay.addEventListener('pointercancel',up); lay.addEventListener('wheel',e=>{ e.preventDefault(); S.dist=Math.max(6.5,Math.min(18,S.dist*(1+Math.sign(e.deltaY)*0.08))); },{passive:false});
     keyH=e=>{ if(!S) return; e.stopPropagation(); if(e.type!=='keydown') return; if(e.key==='Escape'){ const r=lay.querySelector('#lfRules'); if(r.style.display==='block') r.style.display='none'; else if(S.pend!==null||S.sel!==null){ cancelSel(); } else leave(); } };
@@ -314,10 +317,10 @@ const LUMEN3D=(()=>{
     const face=(arr,fin)=>arr.map(v=>'<span class="d'+(fin&&v>=hit?' ok':'')+'">'+(fin?v:1+Math.floor(Math.random()*6))+'</span>').join('');
     const line=fin=>(u.owner===0?'Your ':esc(S.names[u.owner])+'’s ')+NAME[u.cls]+' '+face(o.a,fin)+' <span style="margin:0 6px">vs</span> '+(o.d.length?face(o.d,fin):'<i>no defense</i>')+(fin?' — <b>'+(o.res==='DEFEATED'?NAME[t.cls]+' falls!':'it holds')+'</b>':'');
     D.style.display='block'; if(typeof SFX!=='undefined') try{ SFX.play('dice'); }catch(e){}
-    return new Promise(res=>{ let k=0; const iv=setInterval(()=>{ k++; if(k<7){ D.innerHTML=line(false); return; } clearInterval(iv); D.innerHTML=line(true); setTimeout(res,u.owner===0||t.owner===0?900:650); },70); }); }
+    return new Promise(res=>{ let k=0; const iv=setInterval(()=>{ k++; if(k<7){ D.innerHTML=line(false); return; } clearInterval(iv); D.innerHTML=line(true); setTimeout(res,(u.owner===0||t.owner===0?900:650)/SPD); },70/SPD); }); }
 
   // ── the highlights for the piece in hand ──
-  function clearHL(){ while(S.hl.children.length){ const o=S.hl.children.pop(); if(o.material) o.material.dispose(); } }
+  function clearHL(){ while(S.hl.children.length){ const o=S.hl.children.pop(); if(o.material) o.material.dispose(); if(o.geometry&&!o.isSprite) o.geometry.dispose(); } }
   function ringAt(x,z,r0,r1,col,y,pulse){ const m=new THREE.Mesh(new THREE.RingGeometry(r0,r1,30),new THREE.MeshBasicMaterial({color:PKIT.lin(col),transparent:true,opacity:0.9,depthWrite:false})); m.rotation.x=-Math.PI/2; m.position.set(x,y||0.06,z); m.userData.pulse=!!pulse; S.hl.add(m); return m; }
   function show(){ clearHL(); const G=S.G, L=LF(), T=(G.cfg.spokes>16?9:11)/100;
     if(S.last!==null){ const p=W(G,S.last); ringAt(p.x,p.z,T*0.95,T*1.3,0x8a5a2a,0.05).material.opacity=0.55; }
@@ -325,7 +328,7 @@ const LUMEN3D=(()=>{
     if(S.sel===null||G.turn!==0) return; const u=G.units[S.sel], f=S.pieces.get(u.id);
     ringAt(f.position.x,f.position.z,T*1.6,T*2.15,0xe8a020,0.06,true);
     let mv=[],at=[],hl=[]; const o=u.node; if(S.pend!==null) u.node=S.pend; if(S.pend===null){ mv=L.moveTargets(G,u); hl=L.healTargets(G,u); } at=L.attackTargets(G,u); u.node=o;
-    mv.forEach(n=>{ const p=W(G,n); ringAt(p.x,p.z,T*0.75,T*1.3,0xe08a10,0.066,true); ringAt(p.x,p.z,0,T*0.45,0xffc02a,0.067); });
+    mv.forEach(n=>{ const p=W(G,n); ringAt(p.x,p.z,T*0.7,T*1.35,0xffb000,0.066,true); ringAt(p.x,p.z,0,T*0.5,0xfff0a0,0.067); const gem=new THREE.Mesh(new THREE.OctahedronGeometry(T*0.32),new THREE.MeshBasicMaterial({color:PKIT.lin(0xffd84a)})); gem.position.set(p.x,0.2,p.z); gem.userData.bob=n; S.hl.add(gem); });
     const p=(7-G.cfg.hitOn)/6;
     at.forEach(v=>{ const g=S.pieces.get(v.id); ringAt(g.position.x,g.position.z,T*1.6,T*2.3,0xd01808,0.065,true); const o2=u.node; if(S.pend!==null) u.node=S.pend; const [ad,dd]=L.dice(G,u,v); u.node=o2;
       const s=label(Math.round(100*AI().pkill(ad,dd,p))+'%','#c0281e'); s.position.set(g.position.x,0.95,g.position.z); S.hl.add(s); });
@@ -349,7 +352,7 @@ const LUMEN3D=(()=>{
   function next(){ if(!S||!S.alive) return; const G=S.G; hud();
     if(G.winner!==null){ end(); return; }
     if(G.turn!==0){ const me=G.players[0].out; setTimeout(()=>{ if(!S||!S.alive||S.busy||G!==S.G||G.turn===0||G.winner!==null) return; let a=null; try{ a=AI().choose(G,S.styles[G.turn]||'balanced'); }catch(e){ console.warn(e); }
-        if(!a){ const v=G.units.find(x=>LF().canActivate(G,x)); a=v?{type:'pass',unit:v.id}:{type:'endTurn'}; } act(a); },me?120:520); }
+        if(!a){ const v=G.units.find(x=>LF().canActivate(G,x)); a=v?{type:'pass',unit:v.id}:{type:'endTurn'}; } act(a); },(me?120:520)/SPD); }
     else show(); }
   function end(){ if(S.endShown) return; S.endShown=true; const G=S.G, E=lay.querySelector('#lfEnd'); const win=G.winner===0, last=G.log[G.log.length-1]||'';
     if(win&&!S.won){ S.won=true; try{ INNLIFE.won&&INNLIFE.won(S.lv,S.who,'lumenfire'); }catch(e){} if(typeof SFX!=='undefined') try{ SFX.play('levelUp'); }catch(e){} }

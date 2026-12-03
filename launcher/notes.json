@@ -1,5 +1,16 @@
 [
  {
+  "v": "V311",
+  "date": "2026-12-02",
+  "title": "Polish: Lumenfire and the markets",
+  "notes": [
+   "Lumenfire: the spaces a piece can move to are now bright gold gems that bob over the board, much easier to see.",
+   "Lumenfire: a ⏩ Fast button speeds up the pieces, the dice and the computer's turns (it remembers your choice).",
+   "Lumenfire: taken pieces are laid on the table where you can see them, on the far half beside the board.",
+   "Markets are bigger where the village has room: Hearthvale's is on the green by the fountain and the great oak, Thornwood's under the tree-decks, and Stormgate's, Ashfield's and Shadowmere's grew too. Markets now stay close to the village's middle and never wander out into a pasture."
+  ]
+ },
+ {
   "v": "V310",
   "date": "2026-12-02",
   "title": "A quiet room at home, and the balcony",

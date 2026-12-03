@@ -153,12 +153,12 @@ const MARKET=(()=>{
   // pasture or a paddock, nor in front of a door
   function findGround(W,tx,tz,doors){ const D=typeof WORLD_DATA!=='undefined'?WORLD_DATA:{decor:[]}, ROAD=new Set([2,6,9,10,12]);
     const things=(D.decor||[]).map(d=>({x:d.x+0.5,z:d.y+0.5})).concat(Object.keys(D.signs||{}).map(k=>{ const [x,y]=k.split(',').map(Number); return {x:x+0.5,z:y+0.5}; })), beasts=(D.decor||[]).filter(d=>/sheep|horse|mule|camel|coop|cow|goat|pig/i.test(d.kind||'')).map(d=>({x:d.x+0.5,z:d.y+0.5}));
-    const ok=(cx,cz,r)=>{ const g0=W.ground(cx,cz); for(let dz=-Math.ceil(r);dz<=Math.ceil(r);dz++) for(let dx=-Math.ceil(r);dx<=Math.ceil(r);dx++){ if(dx*dx+dz*dz>r*r+1) continue; const x=Math.floor(cx+dx), z=Math.floor(cz+dz); if(!W.walkTile(x,z)) return false; if(Math.abs(W.ground(x+0.5,z+0.5)-g0)>0.45) return false; }
-      if(doors.some(d=>Math.hypot(d.x-cx,d.z-cz)<r+2.2)) return false; if(W.folk.some(f=>f.sideq&&Math.hypot(f.x-cx,f.z-cz)<r+1.5)) return false; if(beasts.some(b=>Math.hypot(b.x-cx,b.z-cz)<r+5)) return false; if(things.some(b=>Math.hypot(b.x-cx,b.z-cz)<r+0.8)) return false;
+    const ok=(cx,cz,r)=>{ const g0=W.ground(cx,cz); for(let dz=-Math.ceil(r);dz<=Math.ceil(r);dz++) for(let dx=-Math.ceil(r);dx<=Math.ceil(r);dx++){ if(dx*dx+dz*dz>r*r+1) continue; const x=Math.floor(cx+dx), z=Math.floor(cz+dz); if(!W.walkTile(x,z)) return false; if(Math.abs(W.ground(x+0.5,z+0.5)-g0)>0.6) return false; }
+      if(doors.some(d=>Math.hypot(d.x-cx,d.z-cz)<r+1.3)) return false; if(W.folk.some(f=>f.sideq&&Math.hypot(f.x-cx,f.z-cz)<r+1.5)) return false; if(beasts.some(b=>Math.hypot(b.x-cx,b.z-cz)<r+5)) return false; if(things.some(b=>Math.hypot(b.x-cx,b.z-cz)<r+0.4)) return false;
       let road=false; for(let dz=-Math.ceil(r)-2;dz<=Math.ceil(r)+2&&!road;dz++) for(let dx=-Math.ceil(r)-2;dx<=Math.ceil(r)+2;dx++){ const t=W.tileAt?W.tileAt(Math.floor(cx+dx),Math.floor(cz+dz)):-1; if(ROAD.has(t)){ road=true; break; } } return road; };
     let best=null, bs=1e9;
-    for(let d=0;d<=30;d++){ if(best&&d-6>bs) break; const n=Math.max(1,Math.round(d*6.3)); for(let k=0;k<n;k++){ const a=k/n*Math.PI*2, cx=Math.floor(tx+Math.cos(a)*d)+0.5, cz=Math.floor(tz+Math.sin(a)*d)+0.5;
-        for(const r of [5,4,3.2,2.6]){ const sc=d+(5-r)*3.5; if(sc>=bs) break; if(ok(cx,cz,r)){ best={x:cx,z:cz,r}; bs=sc; break; } } } }
+    for(let d=0;d<=30;d++){ if(best&&d>bs) break; const n=Math.max(1,Math.round(d*6.3)); for(let k=0;k<n;k++){ const a=k/n*Math.PI*2, cx=Math.floor(tx+Math.cos(a)*d)+0.5, cz=Math.floor(tz+Math.sin(a)*d)+0.5;
+        for(const r of [5,4.4,3.8,3.2,2.6]){ const sc=d+(5-r)*7+Math.max(0,d-12)*3; if(sc>=bs) break; if(ok(cx,cz,r)){ best={x:cx,z:cz,r}; bs=sc; break; } } } }
     return best; }
   // the pieces: each built by the realm's own decoration-makers where there is one
   function piece(g,kind,x,z,face,s){ const p=new THREE.Group(); p.position.set(x,0,z); p.rotation.y=face; if(s) p.scale.setScalar(s); g.add(p); const q=new THREE.Group(); p.add(q);
