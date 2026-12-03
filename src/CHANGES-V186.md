@@ -1681,3 +1681,19 @@ Zak, on V324/V325: "it looks rad! can you build the next one". `tools/ih_dungeon
 - **The deep** (0), behind a locked door: the Warden's hall → gate 5 → the tomb stair.
 - catacomb.js: Tubal (caged and at the winch) and the brothers' monk stand at their tile's height (`hG`). `LAYOUTS={0:3,1:3}`. The goal's great-door key is `0:9,30`. The tomb lines point to the smelting gallery.
 - Trap check (the level's own `canMove`, walking and jumping, ladders both ways): 0 traps, cleansed and uncleansed.
+
+## V327 — Saltmere's sea-caves rebuilt as one explorable place (the dungeons, 3 of 10)
+Zak: "Let's do them! I'll check when I can" — the other eight, without waiting on each.
+- `tools/dg_common.py` (new): the shared grid, tiers, on-foot check and the splice into catacomb.js. LV[t][0] is replaced, the tomb kept as LV[t][1], its stair link re-pointed, `LAYOUTS[t]` set.
+- `tools/sm_dungeon.py` writes it: 74×64, `cata2:0`; Caleb's tomb is `cata2:1` (its stair comes up at [72,41]).
+  - **Sea-stair** (4.8): S; a stair (ramp 4.8 → 2.4) down into the hall.
+  - **Net-menders' hall** (2.4), the hub. Four foes; clearing it opens gate 1 → the first key. Ivy up the west wall to a gallery (4.8, a chest); a `^` jump to the nets-loft (chest, tablet).
+    - North: the great door (14,21) → the nave room; the ledger-vault (gate 2, five names) → the great key.
+    - North-west: the chasm of rings (the staff) → the nook with Ezra's name.
+  - **Flooded galleries**: a locked door east onto the west ledge (2.4). The water is x34–53, y10–46 (hi 2.15, starts high). Crates along y28 bridge the ledges at high water. Bell-posts on both ledges, four ladders to the floor, three names on it. The map on the west ledge, the second key on the east ledge.
+    - Under the floor (low water only): the grotto (the compass); cracked stone (the hammer) → Asher's name.
+    - Dark cave off the west ledge (lantern). The rope ledge (6.0) over the east ledge (rope).
+  - **Beyond the east ledge**: a locked door, a landing, a stair (ramp 2.4 → 0) into the Drowned Warden's hall → gate 5 → the tomb stair. Its lever → gate 4: the sea-tunnel (ramp 0 → 4.8) back into the sea-stair.
+- Goal great-door key `0:14,21`.
+- **combat.js / catacomb.js fix:** a foe on a raised floor could not move. The dungeon's `walk` refused every tile with height. Now `walk(x,y,o)` gets the one moving (`WF`, set per foe and add, and in `separate`). He may step onto a tile within 0.45 of his own height, so he keeps to his tier and can walk its stairs. Shots and `projSolid` pass no one, as before.
+- Trap check (scratch `gtrap.py`, generic now): it can really jump. `ENGINE.airH` is a getter, so the check patches it; before, jumps were never tried. Saltmere has 0 traps at high water (doors open), at low water (gates open), and cleansed. Hearthvale and Ironhold, re-checked with jumping: 0.

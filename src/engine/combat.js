@@ -152,7 +152,7 @@ const COMBAT=(function(){
     if(f.bar){ old.remove(f.bar); g.add(f.bar); } old.parent.add(g); old.parent.remove(old); f.g=g; f.nightForm=!!on; }
   const isNightNow=()=>{ const d=(GAME.S&&GAME.S.dayFrac)||0.4; return d>=0.875||d<0.25; };
   const fv=()=>({x:Math.sin(P().face), z:Math.cos(P().face)});
-  const walk=(x,z)=>A().cfg.walk(Math.floor(x),Math.floor(z));
+  let WF=null; const walk=(x,z)=>A().cfg.walk(Math.floor(x),Math.floor(z),WF);   /* V327: WF, the one moving — a level with tiers keeps him on his own floor */
   const los=(ax,az,bx,bz)=>{ const c=A(); if(!c.cfg.los) return true; const d=Math.hypot(bx-ax,bz-az), n=Math.max(1,Math.ceil(d/0.375));
     for(let i=1;i<n;i++){ const t=i/n; if(!c.cfg.los(Math.floor(ax+(bx-ax)*t),Math.floor(az+(bz-az)*t))) return false; } return true; };
 
@@ -226,7 +226,7 @@ const COMBAT=(function(){
   function projSolid(x,z,y){ const lv=ENGINE.level; if(!lv) return false; const gy=lv.ground?lv.ground(x,z):0;
     if(lv.trunkAt){ const tx=Math.floor(x), tz=Math.floor(z); for(let j=-1;j<=1;j++) for(let i=-1;i<=1;i++){ const tr=lv.trunkAt(tx+i,tz+j); if(tr&&Math.hypot(x-tr.x,z-tr.z)<tr.r+0.1&&y<gy+2.1*tr.s) return 'tree'; } }
     if(lv.camBlock){ if(!lv.camBlock(x,z,y)) return false; const t=lv.tileAt?lv.tileAt(Math.floor(x),Math.floor(z)):-1; return t===1?'tree':'wall'; }
-    return !walk(x,z)&&y<gy+2.6?'wall':false; }
+    const w0=WF; WF=null; const sol=!walk(x,z); WF=w0; return sol&&y<gy+2.6?'wall':false; }
   /* where the crosshair rests: along the camera's look, the first thing solid (or a foe), else far off */
   function aimPoint(){ const cam=ENGINE.cam, lv=ENGINE.level, c=A(); if(!cam) return null; cam.updateMatrixWorld(); const o=cam.position, d=cam.getWorldDirection(new THREE.Vector3()), ps=Math.max(0.6,VIEWMODE.ps(lv)), p=P();
     const pd=(p.x-o.x)*d.x+(p.y+1.3*ps-o.y)*d.y+(p.z-o.z)*d.z, s0=Math.max(0.5,pd+0.6);   // start past the knight himself
@@ -399,7 +399,7 @@ const COMBAT=(function(){
     if(pl.buf>0){ pl.buf--; if(pl.swing<=0&&pl.dashing<=0){ pl.buf=0; attack(); } }
     if(!c.tune) c.tune={dmgMult:0.70+Math.max(0,Math.min(9,cfg.tier|0))*0.05,iframes:26,novaRange:1.9,novaShots:8,novaSpeed:2.6*PX,novaLife:26,hotRadius:1.05,enrageDmg:1.4};
     const T=c.tune;
-    c.foes.forEach(d=>{ if(d.dying>0){ d.dying--; return; } if(!d.alive) return; d.t++; if(d.hurt>0) d.hurt--;
+    c.foes.forEach(d=>{ WF=d; if(d.dying>0){ d.dying--; return; } if(!d.alive) return; d.t++; if(d.hurt>0) d.hurt--;
       if(d.knock>0){ d.knock--; if(!d.boss){ const nx=d.x+d.kdx, nz=d.z+d.kdz; if(walk(nx,d.z)) d.x=nx; if(walk(d.x,nz)) d.z=nz; if(dun){ d.kdx*=0.72; d.kdz*=0.72; } return; } }
       if(d.stag>0){ d.stag--; return; } if(d.down>0){ d.down--; return; }   /* V146: reeling from a parry, or knocked off its feet */
       const dx=p.x-d.x, dz=p.z-d.z, dist=Math.hypot(dx,dz)||1e-3;
@@ -421,11 +421,11 @@ const COMBAT=(function(){
       const nx=d.x+mx, nz=d.z+mz; let okX=walk(nx,d.z), okZ=walk(d.x,nz);
       if(!chase&&Math.hypot(d.x-d.hx,d.z-d.hz)>d.patrol){ if(Math.abs(nx-d.hx)>Math.abs(d.x-d.hx)) okX=false; if(Math.abs(nz-d.hz)>Math.abs(d.z-d.hz)) okZ=false; }
       if(okX) d.x=nx; if(okZ) d.z=nz; d.face=Math.atan2(mx,mz);
-      if(!chase&&((!okX&&!okZ)||(d.pdx&&!okX)||(d.pdz&&!okZ))){ const tx=Math.floor(d.x), tz=Math.floor(d.z), o=[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b])=>cfg.walk(tx+a,tz+b)); if(o.length){ const [a,b]=o[Math.random()*o.length|0]; d.pdx=a; d.pdz=b; } }
+      if(!chase&&((!okX&&!okZ)||(d.pdx&&!okX)||(d.pdz&&!okZ))){ const tx=Math.floor(d.x), tz=Math.floor(d.z), o=[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b])=>cfg.walk(tx+a,tz+b,d)); if(o.length){ const [a,b]=o[Math.random()*o.length|0]; d.pdx=a; d.pdz=b; } }
       if(dist<0.75) hurtFromBoss(7+d.level*0.6); });
     separate();
     // shots, adds, the knight's arrows
-    c.shots.forEach(s=>{ s.x+=s.vx; s.z+=s.vz; s.life--; if(s.life>0&&!(cfg.fly?cfg.fly(Math.floor(s.x),Math.floor(s.z)):walk(s.x,s.z))){   /* V150: a level can let shots fly over what you can't walk (a chasm) */ s.life=0; if(cfg.shotWall) cfg.shotWall(Math.floor(s.x),Math.floor(s.z)); }
+    WF=null; c.shots.forEach(s=>{ s.x+=s.vx; s.z+=s.vz; s.life--; if(s.life>0&&!(cfg.fly?cfg.fly(Math.floor(s.x),Math.floor(s.z)):walk(s.x,s.z))){   /* V150: a level can let shots fly over what you can't walk (a chasm) */ s.life=0; if(cfg.shotWall) cfg.shotWall(Math.floor(s.x),Math.floor(s.z)); }
       /* V146: a parried shot flies back the way it came, and strikes whatever it meets */
       if(s.ref){ if(s.life>0) for(const d of c.foes){ if(!d.alive||(d.alt||0)>1.6) continue; const vx=d.x-s.x, vz=d.z-s.z, dd=Math.hypot(vx,vz); if(dd>(d.boss?1.0:0.6)) continue; s.life=0; let dmg=Math.max(2,Math.round(S().atk*1.4)); dmg=bossHitGate(d,dmg); if(dmg<0){ d.hurt=3; break; } hitFoe(d,dmg,true,vx,vz,dd||1,6); if(!d.boss&&d.alive){ d.stag=60; d.lunge=0; } break; } return; }
       if(s.life>0&&!s.nova&&Math.hypot(s.x-p.x,s.z-p.z)<0.62&&pl.iframes<=0&&parryNow()){ s.ref=true; s.vx*=-1.5; s.vz*=-1.5; s.life=120; if(s.m.material&&s.m.material.color) s.m.material.color.setHex(0xffe27a); parry(s.from&&s.from.alive?s.from:{x:s.x,z:s.z,level:1},false); if(s.from) s.from.stag=0; pop(p.x,ENGINE.level.ground(p.x,p.z)+2.4,p.z,'Sent back!','#ffe27a'); return; }
@@ -434,7 +434,7 @@ const COMBAT=(function(){
         if(!s.nova&&cfg.shotHit&&cfg.shotHit(s)) return;
         if(s.nova){ if(s.burst===c._novaHit) return; c._novaHit=s.burst; hurtFromBoss(12+tl*2.4,true); } else hurtFromBoss(4+tl*0.9); } });
     c.shots=c.shots.filter(s=>{ if(s.life>0) return true; c.fx.remove(s.m); return false; });
-    c.adds.forEach(a=>{ if(!a.alive) return;
+    c.adds.forEach(a=>{ WF=a; if(!a.alive) return;
       if(a.flock){ a.wander+=(Math.random()-0.5)*0.35; const nx=a.x+Math.cos(a.wander)*a.speed, nz=a.z+Math.sin(a.wander)*a.speed; if(walk(nx,nz)){ a.x=nx; a.z=nz; a.moving=a.speed>0; } else a.wander+=2.2; return; }
       if(a.husk&&cfg.frozenAdds&&cfg.frozenAdds()){ a.frozen=true; return; } a.frozen=false;
       if(a.mirror){ if(cfg.mirrorStep) cfg.mirrorStep(a); }
@@ -518,9 +518,9 @@ const COMBAT=(function(){
   const rad=d=>(d.boss?0.85:0.42)*Math.max(0.55,VIEWMODE.ps(ENGINE.level));
   function solid(tx,tz){ const c=A(), p=P(); if(!c||pl.dashing>0) return false; return c.foes.some(d=>{ if(!d.alive||d.ghost) return false; const r=rad(d)+0.2, dn=Math.hypot(d.x-tx,d.z-tz); return dn<r&&dn<Math.hypot(d.x-p.x,d.z-p.z)-1e-4; }); }
   function separate(){ const c=A(), p=P(); const near=c.foes.filter(d=>d.alive&&!d.ghost&&Math.abs(d.x-p.x)<10&&Math.abs(d.z-p.z)<10);
-    near.forEach(d=>{ const r=rad(d)+0.2, vx=d.x-p.x, vz=d.z-p.z, dn=Math.hypot(vx,vz)||1e-3; if(dn<r&&!d.boss){ const k=(r-dn), nx=d.x+vx/dn*k, nz=d.z+vz/dn*k; if(walk(nx,d.z)) d.x=nx; if(walk(d.x,nz)) d.z=nz; } });
+    near.forEach(d=>{ WF=d; const r=rad(d)+0.2, vx=d.x-p.x, vz=d.z-p.z, dn=Math.hypot(vx,vz)||1e-3; if(dn<r&&!d.boss){ const k=(r-dn), nx=d.x+vx/dn*k, nz=d.z+vz/dn*k; if(walk(nx,d.z)) d.x=nx; if(walk(d.x,nz)) d.z=nz; } });
     for(let i=0;i<near.length;i++) for(let j=i+1;j<near.length;j++){ const a=near[i], b=near[j]; if(a.boss||b.boss) continue; const vx=b.x-a.x, vz=b.z-a.z, dn=Math.hypot(vx,vz)||1e-3, r=rad(a)+rad(b)*0.8;
-      if(dn<r){ const k=(r-dn)/2, ux=vx/dn*k, uz=vz/dn*k; if(walk(a.x-ux,a.z-uz)){ a.x-=ux; a.z-=uz; } if(walk(b.x+ux,b.z+uz)){ b.x+=ux; b.z+=uz; } } } }
+      if(dn<r){ const k=(r-dn)/2, ux=vx/dn*k, uz=vz/dn*k; WF=a; if(walk(a.x-ux,a.z-uz)){ a.x-=ux; a.z-=uz; } WF=b; if(walk(b.x+ux,b.z+uz)){ b.x+=ux; b.z+=uz; } WF=null; } } }
   // ── lock-on: tap the look stick (or F) — the nearest foe in front; again to let go; it moves on when that one falls ──
   function pickLock(exclude){ const c=A(), p=P(); if(!c) return null; const fw={x:-Math.sin(ENGINE.yaw),z:-Math.cos(ENGINE.yaw)}; let best=null, bs=1e9;
     c.foes.forEach(d=>{ if(!d.alive||d===exclude||d.ghost) return; const vx=d.x-p.x, vz=d.z-p.z, dist=Math.hypot(vx,vz); if(dist>(bowOn()?BOWR.full:12)) return; const dot=(vx*fw.x+vz*fw.z)/(dist||1); const sc=dist*(2-dot)*(d.boss?0.6:1); if(sc<bs){ bs=sc; best=d; } });

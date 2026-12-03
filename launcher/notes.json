@@ -1,5 +1,19 @@
 [
  {
+  "v": "V327",
+  "date": "2026-12-03",
+  "title": "Saltmere's sea-caves, rebuilt",
+  "notes": [
+   "Saltmere's catacombs have been rebuilt as one big sea-cave you explore without loading screens. Only Caleb's tomb is still its own room.",
+   "Come down the sea-stair into the net-menders' hall, the hub. From it: the great door and the ledger-vault to the north, the chasm of rings to the north-west, and a locked door east onto the ledges of the flooded galleries.",
+   "At high water the roped crates float into a bridge between the ledges. Once you have the Tide Bell, ring it at a bell-post and the tide goes out: climb down the ladders and walk the drowned floor to read the names, and find the grotto under it.",
+   "Five names open the ledger-vault: one across the chasm (the Shepherd's Staff), three on the drowned floor, and one behind stone mortared over it (the Smith's Hammer).",
+   "Secrets: ivy up the hall's west wall to a gallery, and a jump across to the nets-loft; a dark cave for Deborah's Lantern; a high ledge for Lydia's Rope. A lever in the Drowned Warden's hall opens the old sea-tunnel back to the stair.",
+   "Fix: demons standing on raised floors (in the new Hearthvale and Ironhold catacombs too) can now move and chase you. Before, they were stuck in place.",
+   "If you were partway through Saltmere's catacombs, its rooms start fresh. The Tide Bell and anything else you carried out are kept."
+  ]
+ },
+ {
   "v": "V326",
   "date": "2026-12-03",
   "title": "Ironhold's workings, rebuilt",

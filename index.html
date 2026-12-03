@@ -6,7 +6,7 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* V229: an installable web app — play offline, in its own window (sw.js); only where it is served over the web.
    V282: installed (its own window), it keeps the version you have until you choose to update, like the desktop launcher. */
-window.KLK_VER='V326';
+window.KLK_VER='V327';
 try{ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search))) addEventListener('load',async()=>{
   try{ const reg=await navigator.serviceWorker.register('sw.js'); const app=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
     if(!app) return; await navigator.serviceWorker.ready; const sw=navigator.serviceWorker.controller||reg.active; if(!sw) return; sw.postMessage({pin:true});
@@ -12610,7 +12610,7 @@ const COMBAT=(function(){
     if(f.bar){ old.remove(f.bar); g.add(f.bar); } old.parent.add(g); old.parent.remove(old); f.g=g; f.nightForm=!!on; }
   const isNightNow=()=>{ const d=(GAME.S&&GAME.S.dayFrac)||0.4; return d>=0.875||d<0.25; };
   const fv=()=>({x:Math.sin(P().face), z:Math.cos(P().face)});
-  const walk=(x,z)=>A().cfg.walk(Math.floor(x),Math.floor(z));
+  let WF=null; const walk=(x,z)=>A().cfg.walk(Math.floor(x),Math.floor(z),WF);   /* V327: WF, the one moving — a level with tiers keeps him on his own floor */
   const los=(ax,az,bx,bz)=>{ const c=A(); if(!c.cfg.los) return true; const d=Math.hypot(bx-ax,bz-az), n=Math.max(1,Math.ceil(d/0.375));
     for(let i=1;i<n;i++){ const t=i/n; if(!c.cfg.los(Math.floor(ax+(bx-ax)*t),Math.floor(az+(bz-az)*t))) return false; } return true; };
 
@@ -12684,7 +12684,7 @@ const COMBAT=(function(){
   function projSolid(x,z,y){ const lv=ENGINE.level; if(!lv) return false; const gy=lv.ground?lv.ground(x,z):0;
     if(lv.trunkAt){ const tx=Math.floor(x), tz=Math.floor(z); for(let j=-1;j<=1;j++) for(let i=-1;i<=1;i++){ const tr=lv.trunkAt(tx+i,tz+j); if(tr&&Math.hypot(x-tr.x,z-tr.z)<tr.r+0.1&&y<gy+2.1*tr.s) return 'tree'; } }
     if(lv.camBlock){ if(!lv.camBlock(x,z,y)) return false; const t=lv.tileAt?lv.tileAt(Math.floor(x),Math.floor(z)):-1; return t===1?'tree':'wall'; }
-    return !walk(x,z)&&y<gy+2.6?'wall':false; }
+    const w0=WF; WF=null; const sol=!walk(x,z); WF=w0; return sol&&y<gy+2.6?'wall':false; }
   /* where the crosshair rests: along the camera's look, the first thing solid (or a foe), else far off */
   function aimPoint(){ const cam=ENGINE.cam, lv=ENGINE.level, c=A(); if(!cam) return null; cam.updateMatrixWorld(); const o=cam.position, d=cam.getWorldDirection(new THREE.Vector3()), ps=Math.max(0.6,VIEWMODE.ps(lv)), p=P();
     const pd=(p.x-o.x)*d.x+(p.y+1.3*ps-o.y)*d.y+(p.z-o.z)*d.z, s0=Math.max(0.5,pd+0.6);   // start past the knight himself
@@ -12857,7 +12857,7 @@ const COMBAT=(function(){
     if(pl.buf>0){ pl.buf--; if(pl.swing<=0&&pl.dashing<=0){ pl.buf=0; attack(); } }
     if(!c.tune) c.tune={dmgMult:0.70+Math.max(0,Math.min(9,cfg.tier|0))*0.05,iframes:26,novaRange:1.9,novaShots:8,novaSpeed:2.6*PX,novaLife:26,hotRadius:1.05,enrageDmg:1.4};
     const T=c.tune;
-    c.foes.forEach(d=>{ if(d.dying>0){ d.dying--; return; } if(!d.alive) return; d.t++; if(d.hurt>0) d.hurt--;
+    c.foes.forEach(d=>{ WF=d; if(d.dying>0){ d.dying--; return; } if(!d.alive) return; d.t++; if(d.hurt>0) d.hurt--;
       if(d.knock>0){ d.knock--; if(!d.boss){ const nx=d.x+d.kdx, nz=d.z+d.kdz; if(walk(nx,d.z)) d.x=nx; if(walk(d.x,nz)) d.z=nz; if(dun){ d.kdx*=0.72; d.kdz*=0.72; } return; } }
       if(d.stag>0){ d.stag--; return; } if(d.down>0){ d.down--; return; }   /* V146: reeling from a parry, or knocked off its feet */
       const dx=p.x-d.x, dz=p.z-d.z, dist=Math.hypot(dx,dz)||1e-3;
@@ -12879,11 +12879,11 @@ const COMBAT=(function(){
       const nx=d.x+mx, nz=d.z+mz; let okX=walk(nx,d.z), okZ=walk(d.x,nz);
       if(!chase&&Math.hypot(d.x-d.hx,d.z-d.hz)>d.patrol){ if(Math.abs(nx-d.hx)>Math.abs(d.x-d.hx)) okX=false; if(Math.abs(nz-d.hz)>Math.abs(d.z-d.hz)) okZ=false; }
       if(okX) d.x=nx; if(okZ) d.z=nz; d.face=Math.atan2(mx,mz);
-      if(!chase&&((!okX&&!okZ)||(d.pdx&&!okX)||(d.pdz&&!okZ))){ const tx=Math.floor(d.x), tz=Math.floor(d.z), o=[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b])=>cfg.walk(tx+a,tz+b)); if(o.length){ const [a,b]=o[Math.random()*o.length|0]; d.pdx=a; d.pdz=b; } }
+      if(!chase&&((!okX&&!okZ)||(d.pdx&&!okX)||(d.pdz&&!okZ))){ const tx=Math.floor(d.x), tz=Math.floor(d.z), o=[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b])=>cfg.walk(tx+a,tz+b,d)); if(o.length){ const [a,b]=o[Math.random()*o.length|0]; d.pdx=a; d.pdz=b; } }
       if(dist<0.75) hurtFromBoss(7+d.level*0.6); });
     separate();
     // shots, adds, the knight's arrows
-    c.shots.forEach(s=>{ s.x+=s.vx; s.z+=s.vz; s.life--; if(s.life>0&&!(cfg.fly?cfg.fly(Math.floor(s.x),Math.floor(s.z)):walk(s.x,s.z))){   /* V150: a level can let shots fly over what you can't walk (a chasm) */ s.life=0; if(cfg.shotWall) cfg.shotWall(Math.floor(s.x),Math.floor(s.z)); }
+    WF=null; c.shots.forEach(s=>{ s.x+=s.vx; s.z+=s.vz; s.life--; if(s.life>0&&!(cfg.fly?cfg.fly(Math.floor(s.x),Math.floor(s.z)):walk(s.x,s.z))){   /* V150: a level can let shots fly over what you can't walk (a chasm) */ s.life=0; if(cfg.shotWall) cfg.shotWall(Math.floor(s.x),Math.floor(s.z)); }
       /* V146: a parried shot flies back the way it came, and strikes whatever it meets */
       if(s.ref){ if(s.life>0) for(const d of c.foes){ if(!d.alive||(d.alt||0)>1.6) continue; const vx=d.x-s.x, vz=d.z-s.z, dd=Math.hypot(vx,vz); if(dd>(d.boss?1.0:0.6)) continue; s.life=0; let dmg=Math.max(2,Math.round(S().atk*1.4)); dmg=bossHitGate(d,dmg); if(dmg<0){ d.hurt=3; break; } hitFoe(d,dmg,true,vx,vz,dd||1,6); if(!d.boss&&d.alive){ d.stag=60; d.lunge=0; } break; } return; }
       if(s.life>0&&!s.nova&&Math.hypot(s.x-p.x,s.z-p.z)<0.62&&pl.iframes<=0&&parryNow()){ s.ref=true; s.vx*=-1.5; s.vz*=-1.5; s.life=120; if(s.m.material&&s.m.material.color) s.m.material.color.setHex(0xffe27a); parry(s.from&&s.from.alive?s.from:{x:s.x,z:s.z,level:1},false); if(s.from) s.from.stag=0; pop(p.x,ENGINE.level.ground(p.x,p.z)+2.4,p.z,'Sent back!','#ffe27a'); return; }
@@ -12892,7 +12892,7 @@ const COMBAT=(function(){
         if(!s.nova&&cfg.shotHit&&cfg.shotHit(s)) return;
         if(s.nova){ if(s.burst===c._novaHit) return; c._novaHit=s.burst; hurtFromBoss(12+tl*2.4,true); } else hurtFromBoss(4+tl*0.9); } });
     c.shots=c.shots.filter(s=>{ if(s.life>0) return true; c.fx.remove(s.m); return false; });
-    c.adds.forEach(a=>{ if(!a.alive) return;
+    c.adds.forEach(a=>{ WF=a; if(!a.alive) return;
       if(a.flock){ a.wander+=(Math.random()-0.5)*0.35; const nx=a.x+Math.cos(a.wander)*a.speed, nz=a.z+Math.sin(a.wander)*a.speed; if(walk(nx,nz)){ a.x=nx; a.z=nz; a.moving=a.speed>0; } else a.wander+=2.2; return; }
       if(a.husk&&cfg.frozenAdds&&cfg.frozenAdds()){ a.frozen=true; return; } a.frozen=false;
       if(a.mirror){ if(cfg.mirrorStep) cfg.mirrorStep(a); }
@@ -12976,9 +12976,9 @@ const COMBAT=(function(){
   const rad=d=>(d.boss?0.85:0.42)*Math.max(0.55,VIEWMODE.ps(ENGINE.level));
   function solid(tx,tz){ const c=A(), p=P(); if(!c||pl.dashing>0) return false; return c.foes.some(d=>{ if(!d.alive||d.ghost) return false; const r=rad(d)+0.2, dn=Math.hypot(d.x-tx,d.z-tz); return dn<r&&dn<Math.hypot(d.x-p.x,d.z-p.z)-1e-4; }); }
   function separate(){ const c=A(), p=P(); const near=c.foes.filter(d=>d.alive&&!d.ghost&&Math.abs(d.x-p.x)<10&&Math.abs(d.z-p.z)<10);
-    near.forEach(d=>{ const r=rad(d)+0.2, vx=d.x-p.x, vz=d.z-p.z, dn=Math.hypot(vx,vz)||1e-3; if(dn<r&&!d.boss){ const k=(r-dn), nx=d.x+vx/dn*k, nz=d.z+vz/dn*k; if(walk(nx,d.z)) d.x=nx; if(walk(d.x,nz)) d.z=nz; } });
+    near.forEach(d=>{ WF=d; const r=rad(d)+0.2, vx=d.x-p.x, vz=d.z-p.z, dn=Math.hypot(vx,vz)||1e-3; if(dn<r&&!d.boss){ const k=(r-dn), nx=d.x+vx/dn*k, nz=d.z+vz/dn*k; if(walk(nx,d.z)) d.x=nx; if(walk(d.x,nz)) d.z=nz; } });
     for(let i=0;i<near.length;i++) for(let j=i+1;j<near.length;j++){ const a=near[i], b=near[j]; if(a.boss||b.boss) continue; const vx=b.x-a.x, vz=b.z-a.z, dn=Math.hypot(vx,vz)||1e-3, r=rad(a)+rad(b)*0.8;
-      if(dn<r){ const k=(r-dn)/2, ux=vx/dn*k, uz=vz/dn*k; if(walk(a.x-ux,a.z-uz)){ a.x-=ux; a.z-=uz; } if(walk(b.x+ux,b.z+uz)){ b.x+=ux; b.z+=uz; } } } }
+      if(dn<r){ const k=(r-dn)/2, ux=vx/dn*k, uz=vz/dn*k; WF=a; if(walk(a.x-ux,a.z-uz)){ a.x-=ux; a.z-=uz; } WF=b; if(walk(b.x+ux,b.z+uz)){ b.x+=ux; b.z+=uz; } WF=null; } } }
   // ── lock-on: tap the look stick (or F) — the nearest foe in front; again to let go; it moves on when that one falls ──
   function pickLock(exclude){ const c=A(), p=P(); if(!c) return null; const fw={x:-Math.sin(ENGINE.yaw),z:-Math.cos(ENGINE.yaw)}; let best=null, bs=1e9;
     c.foes.forEach(d=>{ if(!d.alive||d===exclude||d.ghost) return; const vx=d.x-p.x, vz=d.z-p.z, dist=Math.hypot(vx,vz); if(dist>(bowOn()?BOWR.full:12)) return; const dot=(vx*fw.x+vz*fw.z)/(dist||1); const sc=dist*(2-dot)*(d.boss?0.6:1); if(sc<bs){ bs=sc; best=d; } });
@@ -15042,102 +15042,86 @@ const CATACOMB=(function(){
     gates:{}, rings:{}, books:{ '15,15':1 },
     tablets:{ '29,15':['The brothers’ last entry, cut deep','Fifteen years ago the shadow came, and the General fell with Ironhold. She would not let us help her hold the gate. We laid her here, in the armour she forged.','Within the month her tomb stood open and empty. Her hammer lay where they had thrown it down. The thing would not touch it.'] } } ],
   2:[
-  { name:'The Net-menders’ Crypt', rows:[
-'##############################################',
-'##############################################',
-'####...........###############...........#####',
-'####..k..N.....###############.....Q.....#####',
-'####...........###############...........#####',
-'####...........###############...........#####',
-'####...........###############...........#####',
-'####...........###############...........#####',
-'####...........###############...........#####',
-'#########GG#######################222#########',
-'########.................................#####',
-'########......T........T........T..t.....#####',
-'#...XXXX.................................#####',
-'#...XXXX...O......O.........O.......O....#####',
-'#..RXXXX.................................#..##',
-'#...XXXX................c................1.C##',
-'#n..XXXX.......p.........................#..##',
-'#...XXXXR................................#####',
-'#...XXXX...O......O.........O.......O....#####',
-'#...XXXX.............s.........p.........#####',
-'########.................................#####',
-'########.................................#####',
-'####################,,,,######################',
-'################............##################',
-'################.t........T.#............#####',
-'################............#..T.....p...#####',
-'################............L............#####',
-'################............L............#####',
-'################............#............#####',
-'################............#......T...v.#####',
-'################.T........T.#............#####',
-'################.....S......##################',
-'##############################################',
-'##############################################'],
-    tall:[{r:[8,10,40,21],h:5.4}],
-    links:{ '21,31':{to:'world'}, '9,3':{to:'nave'}, '39,29':{to:1,at:[7,10],face:Math.PI} },
-    chests:{ '43,15':{key:1}, '35,3':{bosskey:true} },
-    gates:{ '1':{when:'clear',rect:[8,10,40,21],msg:'⛓ The hall falls quiet — the bars over the alcove in the east wall grind up.'},
-            '2':{when:'names',need:5,msg:'⛓ Five names, every one remembered — and the gate of the ledger-vault grinds up into the ceiling.'} },
-    rings:{ '3,14':{land:[2,14]}, '8,17':{land:[9,17]} }, books:{ '6,3':0 },
-    names:{ '1,16':['A name, scratched into the rock of the nook','Ezra, son of Hanan, a net-mender’s boy. Twelve years old.','Caleb’s ledger had him down as: “one hand, light duty — written off.”','“Fear not: for I have redeemed thee, I have called thee by thy name; thou art mine.” — Isaiah 43:1'] },
-    tablets:{ '17,24':['A tablet over the sea-stair','Here lie the fisherfolk of Saltmere, who mended the nets and kept the faith.','“Follow me, and I will make you fishers of men.” — Matthew 4:19','(The chapel above is bound. The way to it is down, through the sea-caves under the quay.)'],
-              '35,11':['Cut into the lintel of the ledger-vault','This gate was set by the General to keep the town’s accounts. It opens to no key.','The brothers have cut under it: “He calleth his own sheep by name.” — John 10:3','(Every name the ledgers lost is somewhere in these caves.)'] } },
-  { name:'The Flooded Galleries', rows:[
-'########################################################',
-'########################################################',
-'########################################################',
-'########################################################',
-'########################################################',
-'########################################################',
-'########################################################',
-'########################################################',
-'####........................................############',
-'####..u................................t....############',
-'####........................................############',
-'####.............O......O......O.........I..############',
-'####.I......................................############',
-'####........................................############',
-'####.........DDDDDDDDDDDDDDDDDDDDDD..................###',
-'####.................................................###',
-'####...........................................s.....###',
-'####.................................................###',
-'####..........................n......................###',
-'####.................................................###',
-'####..............n.........................H....m...###',
-'####.................................................###',
-'####.............O......O......O.....................###',
-'####.................................................###',
-'####.........H....................H..................###',
-'####...............................................p.#.#',
-'####.................................................1v#',
-'####......................n..........................#.#',
-'####......k...........C.....................############',
-'####........................................############',
-'####........................................############',
-'########################W###############################',
-'#######################...##############################',
-'#######################C..##############################',
-'#######################.n.##############################',
-'########################################################',
-'########################################################',
-'########################################################',
-'########################################################',
-'########################################################'],
-    tall:[{r:[4,8,52,30],h:6.4}], raised:[{r:[4,8,12,30],h:2.4},{r:[35,8,43,30],h:2.4}],
-    water:[{r:[13,8,34,30],hi:2.15,start:'hi'}],
-    links:{ '6,9':{to:0,at:[38,29],face:-Math.PI/2}, '54,26':{to:2,at:[22,4],face:0} }, spawn:[7,10],
-    chests:{ '22,28':{compass:true}, '23,33':{gold:70,pot:['potion',2]} },
-    gates:{ '1':{when:'clear',rect:[44,14,52,27],msg:'⛓ The Drowned Warden falls. In the east wall a gate grinds up over a stair going down — to the tomb.'} },
-    rings:{}, books:{ '10,28':2 },
-    names:{ '18,20':['A name, cut into a mooring-post on the drowned floor','Abigail, who gutted fish on the quay and sang while she did it. Everyone knew her voice.','The ledger: “one, female, wharf. Replaceable.”','“But even the very hairs of your head are all numbered.” — Luke 12:7'],
-            '26,27':['Two names, cut together on one stone','Tamsin and Pell, sister and brother, lost in the autumn gale with their father’s boat.','The ledger: “two. Acceptable losses for the season.”','“Are not two sparrows sold for a farthing? and one of them shall not fall on the ground without your Father.” — Matthew 10:29'],
-            '30,18':['A name on a weed-grown plaque','A stranger off a foreign ship, washed up on the shingle. No one in Saltmere asked his name.','The brothers buried him anyway, and cut this: “His name is known to God.”','“The Lord knoweth them that are his.” — 2 Timothy 2:19'],
-            '24,34':['A name, behind the stone that was mortared over it','Asher, the General’s own clerk, who kept the ledgers for him. He was the first to stop being counted. Caleb did not notice he was gone until the column would not balance.','“I have graven thee upon the palms of my hands.” — Isaiah 49:16'] },
-    tablets:{ '39,9':['Scratched on the ledge wall','The tide comes in under the town twice a day, and the crates the brothers roped together ride up on it — a bridge, at high water, between the ledges.','At low water you can walk the floor of the galleries. They say the General hung a bell here once, to call the tide. The bracket is empty now.'] } },
+  { name:'The Sea-caves of the Net-menders', fog:[7,34], noNook:true, rows:[
+'##########################################################################',
+'##########################################################################',
+'##########################################################################',
+'###########################........#######################################',
+'###########################.C......#######################################',
+'###########################........#######################################',
+'#....t..C##################........#######################################',
+'#n.......##################.......t#######################################',
+'#........##################........#######################################',
+'#........######################..#########################################',
+'#...R....#####################T...................................########',
+'#XXXXXXXX#####################..................................C.########',
+'#XXXXXXXX#....N.....##T.....T#.t..................................########',
+'#XXXXXXXX#..........##...Q...#............................q.......########',
+'#.....R..#..........##.......#....................................########',
+'#........#..........##.......#...................................t########',
+'#........#..........##.......#........O..........O...H............########',
+'#........#..........##.......#.............................###############',
+'#........#..........##.......#....H........................###############',
+'#........#..........##.....t.#.............................###############',
+'#####..###t.........##.......#..........n..................###############',
+'#####..#######GG########222###.............................###############',
+'####.......................t.#.............O............c..#..t###########',
+'####C.......k................#.............................#...###########',
+'####.........................#..I..........................L...###########',
+'####.........................#.............................#...###########',
+'####....|....................#.............................#...###########',
+'####......O.....O.....O......#.............................#...###########',
+'####.........................#....DDDDDDDDDDDDDDDDDDDD.....#...###########',
+'####.........................#.............................#...###########',
+'####................c........L.............................#...###########',
+'#####^##.....................L.............................#...###########',
+'####..t#.....................#.........................I...#...###########',
+'####C..#.....p...............#...........n.................#...........###',
+'####.........................#k.............O..............#........p..###',
+'####.........................#.............................#...........###',
+'#..1.........................#.................n...........#...O....O..###',
+'#C.1....................s....#.............................#...........###',
+'#..1.........................#.p.....................H.....#...........###',
+'####.........................#.............................#...........5.#',
+'####......O.....O.....O......#....H...O..........O.........#.....m.....5v#',
+'####.........................#.............................#...........5.#',
+'####.........................#.............................#...........###',
+'####..............b..........#.............................#...O....O..###',
+'####.............t...........#.............................#...........###',
+'####.T.....................T.#.C.........................C.#...........###',
+'#########...##################............................T#.........Y.###',
+'#########...##########################W########..################..#######',
+'#########...########################C....###.........############..#######',
+'#########...########################..n..###.........############..#######',
+'#########...########################.....###.........############..#######',
+'#########...################################....b....############..#######',
+'######T.......T#############################.........############..#######',
+'######.........#############################.........############..#######',
+'######.........#############################.......C.############..#######',
+'######.........#############################.t.......############..#######',
+'######.........##################################################..#######',
+'######.........##################################################..#######',
+'######.........##################################################..#######',
+'######.........##################################################..#######',
+'######.t.......4........................................T..........#######',
+'######.........4........................t..........................#######',
+'##########S###############################################################',
+'##########################################################################'],
+    raised:[{"r": [4, 31, 6, 33], "h": 4.8}, {"r": [4, 23, 7, 30], "h": 4.8}, {"r": [6, 52, 14, 62], "h": 4.8}, {"r": [4, 22, 28, 45], "h": 2.4}, {"r": [1, 36, 3, 38], "h": 2.4}, {"r": [10, 12, 19, 21], "h": 2.4}, {"r": [22, 12, 28, 21], "h": 2.4}, {"r": [1, 6, 8, 21], "h": 2.4}, {"r": [29, 30, 29, 31], "h": 2.4}, {"r": [30, 10, 33, 46], "h": 2.4}, {"r": [54, 10, 58, 46], "h": 2.4}, {"r": [27, 3, 34, 9], "h": 2.4}, {"r": [59, 10, 65, 16], "h": 6.0}, {"r": [59, 24, 59, 24], "h": 2.4}, {"r": [60, 22, 62, 26], "h": 2.4}, {"r": [15, 60, 15, 61], "h": 4.8}],
+    ramps:[{"r": [9, 46, 11, 51], "axis": "y", "h0": 2.4, "h1": 4.8}, {"r": [60, 27, 62, 32], "axis": "y", "h0": 2.4, "h1": 0.0}, {"r": [16, 60, 27, 61], "axis": "x", "h0": 4.8, "h1": 0.0}],
+    tall:[{"r": [1, 3, 29, 47], "h": 9.0}, {"r": [5, 48, 15, 63], "h": 9.6}, {"r": [30, 3, 59, 47], "h": 10.0}, {"r": [59, 9, 66, 17], "h": 10.0}, {"r": [59, 18, 73, 47], "h": 7.0}, {"r": [35, 47, 53, 56], "h": 5.2}, {"r": [15, 59, 28, 62], "h": 8.6}, {"r": [28, 47, 67, 62], "h": 4.6}],
+    water:[{"r": [34, 10, 53, 46], "hi": 2.15, "start": "hi"}],
+    dark:[27, 3, 34, 8],
+    links:{ '10,62':{to:'world'}, '14,12':{to:'nave'}, '72,40':{to:1,at:[22,5],face:0} },
+    chests:{"1,37": {"key": 1}, "57,45": {"key": 1}, "25,13": {"bosskey": true}, "31,45": {"map": true}, "51,54": {"compass": true}, "4,23": {"gold": 40, "pot": ["potion", 1]}, "4,33": {"gold": 60}, "8,6": {"gold": 50, "pot": ["potion", 1]}, "28,4": {"gold": 90, "pot": ["elixir", 1]}, "64,11": {"gold": 150, "pot": ["potion", 2]}, "36,48": {"gold": 70, "pot": ["potion", 2]}},
+    gates:{ '1':{when:'clear',rect:[4,22,28,45],msg:'⛓ The hall falls quiet — the bars over the alcove in the west wall grind up.'},
+            '2':{when:'names',need:5,msg:'⛓ Five names, every one remembered — and the gate of the ledger-vault grinds up into the ceiling.'},
+            '4':{when:'lever',msg:'⛓ The lever drops — far off along the sea-tunnel, the bar over the gate into the sea-stair rattles up. A short way back.'},
+            '5':{when:'clear',rect:[60,33,70,46],msg:'⛓ The Drowned Warden falls. In the east wall a gate grinds up over a stair going down — to the tomb.'} },
+    rings:{"4,10": {"land": [4, 9]}, "6,14": {"land": [6, 15]}},
+    books:{"12,23": 0, "30,34": 2},
+    names:{"1,7": ["A name, scratched into the rock of the nook", "Ezra, son of Hanan, a net-mender’s boy. Twelve years old.", "Caleb’s ledger had him down as: “one hand, light duty — written off.”", "“Fear not: for I have redeemed thee, I have called thee by thy name; thou art mine.” — Isaiah 43:1"], "40,20": ["A name, cut into a mooring-post on the drowned floor", "Abigail, who gutted fish on the quay and sang while she did it. Everyone knew her voice.", "The ledger: “one, female, wharf. Replaceable.”", "“But even the very hairs of your head are all numbered.” — Luke 12:7"], "47,36": ["Two names, cut together on one stone", "Tamsin and Pell, sister and brother, lost in the autumn gale with their father’s boat.", "The ledger: “two. Acceptable losses for the season.”", "“Are not two sparrows sold for a farthing? and one of them shall not fall on the ground without your Father.” — Matthew 10:29"], "41,33": ["A name on a weed-grown plaque", "A stranger off a foreign ship, washed up on the shingle. No one in Saltmere asked his name.", "The brothers buried him anyway, and cut this: “His name is known to God.”", "“The Lord knoweth them that are his.” — 2 Timothy 2:19"], "38,49": ["A name, behind the stone that was mortared over it", "Asher, the General’s own clerk, who kept the ledgers for him. He was the first to stop being counted. Caleb did not notice he was gone until the column would not balance.", "“I have graven thee upon the palms of my hands.” — Isaiah 49:16"]},
+    tablets:{"7,60": ["A tablet over the sea-stair", "Here lie the fisherfolk of Saltmere, who mended the nets and kept the faith.", "“Follow me, and I will make you fishers of men.” — Matthew 4:19", "(The chapel above is bound. The way to it is down, through the sea-caves under the quay.)"], "27,19": ["Cut into the lintel of the ledger-vault", "This gate was set by the General to keep the town’s accounts. It opens to no key.", "The brothers have cut under it: “He calleth his own sheep by name.” — John 10:3", "(Every name the ledgers lost is somewhere in these caves.)"], "27,22": ["Over the ledger-vault gate, on the hall side", "Five names the ledgers lost. Read them, every one, and the vault will open."], "31,12": ["Scratched on the ledge wall", "The tide comes in under the town twice a day, and the crates the brothers roped together ride up on it — a bridge, at high water, between the ledges.", "At low water you can walk the floor of the galleries. They say the General hung a bell here once, to call the tide. The bracket is empty now."], "17,44": ["Painted on a net-mender’s board", "Mend the net while the boat is in. A hole you leave is a fish you lose — and a fish you lose is a supper someone goes without."], "10,20": ["Over the stair to the nave", "The brothers’ resting-room is above, and above that the nave — where the shadow hangs the General in chains, his ledger at his feet."], "6,32": ["Carved into a beam in the nets-loft", "The boys jumped the gap to sleep up here in the herring season, out of the reach of the cook. — the brothers"], "5,6": ["Scratched by the nook, across the chasm", "They cut the chasm to keep the thieves out of the lofts. The old men crossed it on a crook and a ring."], "34,7": ["Low on the wall of the dark cave", "No lamp has burned here since the shadow came in on the tide. The brothers hid what they could where no thief would carry a light."], "65,15": ["High on the rope-ledge", "From here the harbour-watch could see the tide turn under the whole town. Climb up when you can; it is worth the rope."], "45,55": ["In the grotto, under the drowned floor", "At the lowest tide of the year the brothers come down here and read the names aloud, one by one, with the water at their feet."], "62,22": ["Over the stair down", "The Warden waits below. Beyond him, the General’s tomb."], "40,61": ["Along the sea-tunnel", "The smugglers’ old way, under the quay and up into the sea-stair. The brothers barred it; the lever in the Warden’s hall still lifts the bar."]} },
   { name:'Caleb’s Tomb', rows:[
 '############################################',
 '############################################',
@@ -15176,7 +15160,7 @@ const CATACOMB=(function(){
 '############################################',
 '############################################'],
     dome:{c:[22,20],r:9,h:5.0},
-    links:{ '22,3':{to:1,at:[52,26],face:-Math.PI/2} }, spawn:[22,5],
+    links:{ '22,3':{to:0,at:[72,41],face:-Math.PI/2} }, spawn:[22,5],
     chests:{}, gates:{}, rings:{}, books:{ '15,15':1 },
     tablets:{ '29,15':['The brothers’ last entry, salt-stained','Fifteen years ago the shadow came in on the tide, and the General fell with Saltmere, still at his ledgers. We laid him here, his bell beside him.','Within the month his tomb stood open and empty. The bell lay in the wet, where it had been flung. The thing would not touch it.'] } } ],
   3:[
@@ -16245,7 +16229,7 @@ const CATACOMB=(function(){
       folk:{name:'Sister Abigail',first:'The tide is ours again — we ring the bell twice a day, and the brothers read the names on the posts aloud, all of them, every time.',rest:'The General comes down at low water and walks the floor with us. He stops at every name. Every one.'},
       raiseWhy:['I was dead, knight. Truly dead. I counted my people until I could not see them — and the shadow took me in the middle of a sum, and hung me here with my ledger, to show the town what I had made of them.','And He has called me out of it, as He called Lazarus out of the tomb — by name. He did not count me. He called me. I am born again, and I will learn every name in Saltmere.'],
       goal:(c,inC,td)=>{ const nm=Object.keys(c.names||{}).length; return !c.seen?`${td.name}’s chapel is barred — go down the sea-stair in its churchyard.`:!c.trial?(inC?`Find ${td.general}’s tomb, deep in the sea-caves.`:`Back down into ${td.name}’s sea-caves — ${td.general}’s tomb lies deepest.`)
-        :nm<5?`Ring the Tide Bell in the flooded galleries, and find the uncounted — ${nm} of 5 names read.`:!(c.doors&&c.doors['0:9,9'])&&!c.bosskey?'The ledger-vault is open — the great key is inside.':!(c.doors&&c.doors['0:9,9'])?'The great door at the head of the net-menders’ hall.':`Up the stair to the nave — ${td.boss} waits.`; } },
+        :nm<5?`Ring the Tide Bell in the flooded galleries, and find the uncounted — ${nm} of 5 names read.`:!(c.doors&&c.doors['0:14,21'])&&!c.bosskey?'The ledger-vault is open — the great key is inside.':!(c.doors&&c.doors['0:14,21'])?'The great door at the head of the net-menders’ hall.':`Up the stair to the nave — ${td.boss} waits.`; } },
     3:{ entrance:'circle', wayIn:'out in the deep wood west of the village the Old Stones stand in their ring round a sunken stone well, and a stair goes down it into the root-crypts.', motif:'root',
       intro:['Damp earth and old leaves, and roots — roots everywhere, through the walls, through the tombs, thick as a man. The woodsmen of Thornwood are buried here.','The chapel overhead is bound by the dark. The way to it is down, among the roots.','Doors stay open once opened; halls stay cleared. Look for keys, and the map. And mind the dark below — it is darker than it ought to be.'],
       warden:{name:'The Rootbound Warden',tip:'👹 The Rootbound Warden — a brute grown through with roots: its blows come after a long heave. Roll clear, or parry, and strike while it reels.'},
@@ -16375,7 +16359,7 @@ const CATACOMB=(function(){
 
 
   const SOLID=new Set(['#','T','O','C','Q','l','t','k','R','X','v','B','A','Y','N','F','E','Z','J','w','W','I','n','r','j','U','M','e','i','o','a','y','f','x']);
-  const LAYOUT=2, LAYOUTS={0:3,1:3}; const st=t=>{ const S=GAME.S; S.cata=S.cata||{}; const LV0=LAYOUTS[t]||LAYOUT; if(S.cata[t]&&S.cata[t].v!==LV0){ const o=S.cata[t], keep={}; ['staff','hammer','bell','lantern','mirror','rope','horn','shield','oil','trumpet','seen','trial','gift','spar','doc','relic','bosskey','map','compass'].forEach(k=>{ if(o[k]!==undefined&&typeof o[k]!=='object') keep[k]=o[k]; }); S.cata[t]=keep; } const c=S.cata[t]||(S.cata[t]={}); c.v=LV0; ['doors','chests','gates','cleared','blocks','map','levers','smashed','tide','names','burnt','idols','mirrors','roped','blown','vanes','rods'].forEach(k=>{ if(!c[k]||typeof c[k]!=='object') c[k]={}; }); c.keys=c.keys||0; return c; };
+  const LAYOUT=2, LAYOUTS={0:3,1:3,2:3}; const st=t=>{ const S=GAME.S; S.cata=S.cata||{}; const LV0=LAYOUTS[t]||LAYOUT; if(S.cata[t]&&S.cata[t].v!==LV0){ const o=S.cata[t], keep={}; ['staff','hammer','bell','lantern','mirror','rope','horn','shield','oil','trumpet','seen','trial','gift','spar','doc','relic','bosskey','map','compass'].forEach(k=>{ if(o[k]!==undefined&&typeof o[k]!=='object') keep[k]=o[k]; }); S.cata[t]=keep; } const c=S.cata[t]||(S.cata[t]={}); c.v=LV0; ['doors','chests','gates','cleared','blocks','map','levers','smashed','tide','names','burnt','idols','mirrors','roped','blown','vanes','rods'].forEach(k=>{ if(!c[k]||typeof c[k]!=='object') c[k]={}; }); c.keys=c.keys||0; return c; };
   const MOUTH={}, OPTS={};
   const cleansed=t=>{ const o=OPTS[t]||OPTS[0]||{}; return !!(o.cleansed&&o.cleansed(t)); };
   function leaveTo(t){ const m=MOUTH[t]; if(m) ENGINE.go('world',{x:m.x,z:m.z,face:m.face,yaw:m.face}); else ENGINE.go('world'); }
@@ -17062,7 +17046,7 @@ const CATACOMB=(function(){
       ENGINE.speak('A vision of '+td.general,CF.tomb.give.map(l=>l.replace('{tool}',t===0?`${rw.emoji} ${rw.name}`:`${CF.tool.emoji} ${CF.tool.name}`)),null,()=>UI.toast(CF.tomb.toast,2600)); }
     // ── the fight ──
     const STY={p:0,c:1,b:2,s:3,m:2};
-    COMBAT.arena(lv,{mode:'dungeon',tier:t,townLvl:td.lvl,W,H,walk:(x,y)=>ok(x,y)&&!hAt(x,y)&&at(x,y)!=='V'&&!inWater(x,y),los:(x,y)=>!wallC(x,y),fly:(x,y)=>!wallC(x,y),
+    COMBAT.arena(lv,{mode:'dungeon',tier:t,townLvl:td.lvl,W,H,walk:(x,y,o)=>ok(x,y)&&at(x,y)!=='V'&&!inWater(x,y)&&(o&&o.x!==undefined?Math.abs(hAt(x,y)-hAt(Math.floor(o.x),Math.floor(o.z)))<=0.45:!hAt(x,y)),   /* V327: a foe keeps to his own tier (and walks its stairs) */los:(x,y)=>!wallC(x,y),fly:(x,y)=>!wallC(x,y),
       onKill:d=>{ if(d.spar) return; s().cleared[n+':'+d.post]=true; GAME.save(); checkClear(); if(d.warden) UI.toast('⚔ '+CF.warden.name+' falls.',2000); },
       onDeath:()=>{ spar=null; ENGINE.go(id,()=>lv.spawn); setTimeout(()=>{ GAME.S.hp=GAME.S.maxHp; ENGINE.hud(); UI.toast('💫 You fall… and wake at the foot of the stair, mended.',2400); },450); } });
     let wardenSaid=false;
