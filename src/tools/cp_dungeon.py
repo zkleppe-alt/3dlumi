@@ -22,7 +22,7 @@ f(29,1,38,8); p(33,1,'N'); f(33,9,34,9,'G'); p(29,8,'t'); G.rise(29,1,38,9,T2)  
 # the bone-crypt off the east wall, where no lamp burns (Deborah's Lantern)
 f(51,30,51,31); f(52,27,58,34); G.rise(51,27,58,34,T2); p(58,27,'C'); p(52,34,'t'); p(56,31,'p')
 # the walled-up tomb in the south wall (the Smith's Hammer)
-p(28,41,'W'); f(26,42,30,44); p(26,44,'C'); p(30,43,'t'); G.rise(26,42,30,44,T2)
+p(28,41,'W'); f(26,42,30,44); p(26,44,'C'); p(30,43,'t'); G.rise(26,41,30,44,T2)
 # ── the penance-walk (2.5): the old ice-crypt, as it was ──
 stamp(G,F0,4,24,15,32,0,9); f(16,37,17,37); G.rise(4,33,17,41,T2)
 # ── the sun-court (0), down a short stair from the hall's north-west: a shaft of noon, a bracket, a disc ──
@@ -50,7 +50,7 @@ TB={'5,27':['Cut into the wall at the foot of the crypt stair','Here lie the pil
  '9,1':['Behind the gate of light','“Then spake Jesus again unto them, saying, I am the light of the world.” — John 8:12'],
  '36,66':['Scratched deep in the ice by the falls','Every night she came down here and climbed. Every night she fell back. In the morning there was blood on the ice and she went up to the cathedral and preached as if nothing had happened.','There is a pulley over the high ledge. The brothers hung it there for the rope. She would never use it. She said a rope was for people who had not earned the top.'],
  '51,71':['A tablet over the tomb-stair','Below lies the General, who was forgiven, and would not believe it, and paid and paid.']}
-meta={'name':'The Crypts of the Pilgrims',
+meta={'name':'The Frost-crypts of the Mountain',
  'dark':[52,27,58,34],
  'links':"{ '7,29':{to:'world'}, '33,1':{to:'nave'}, '54,76':{to:1,at:[22,5],face:0} }",
  'chests':{'12,33':{'key':1},'53,21':{'map':True},'66,50':{'compass':True},'73,49':{'bosskey':True},

@@ -13,6 +13,8 @@ f(12,15,17,17); G.ramp(12,15,17,17,'x',T3,T2)
 # ── the barrow hall of the fallen knights (2.5): the hub ──
 HUB=(18,10,50,34); f(*HUB)
 for x,y in ((26,16),(34,16),(42,16),(26,23),(34,23)): p(x,y,'O')
+# the sunken barrow (0.9) in the hall's floor: drop in anywhere, a stair out on its south side
+G.raised.insert(0,(24,15,36,24,0.9)); G.ramp(29,25,31,28,'y',0.9,T2); p(30,15,'t'); p(25,15,'C')
 G.raised.insert(0,(18,10,23,13,7.0)); p(24,12,'q'); p(18,10,'C'); p(23,10,'t')               # the banner-loft (Lydia's Rope)
 f(40,26,50,28,'X'); f(39,29,39,34,'#'); p(45,29,'R'); p(43,25,'R'); p(49,34,'C'); p(40,34,'t')   # the sunken grave, and the corner past it (the staff)
 G.rise(*HUB,T2)
@@ -38,6 +40,7 @@ G.tall+=[{'r':[3,11,18,22],'h':9.6},{'r':[17,9,51,35],'h':11.0},{'r':[28,0,39,9]
 sh=lambda k:'%d,%d'%tuple(a+b for a,b in zip(map(int,k.split(',')),(DX,DY)))
 TB={'5,19':O0['tablets']['17,25'],'9,24':O0['tablets']['9,24'],'36,10':O0['tablets']['32,25'],'31,20':O0['tablets']['37,21'],
  '29,8':['Over the stair to the nave','The brothers’ resting-room is above, and above that the nave — where the shadow hangs the General among the knights he lost.'],
+ '30,15':['In the sunken barrow','The knights who fell at the ford lie here together, under the floor of the hall, so that the living walk over them every day and do not forget.'],
  '23,10':['High in the banner-loft','The banners of the fallen hung here, one for every knight. The brothers took them down when they would not stop moving.'],
  '40,34':['Past the sunken grave','The floor gave way over a knight’s grave. The brothers crossed on a ring and a crook, and left his sword where it lay.']}
 for k in ('17,13','6,30','21,39'): TB[sh(k)]=O1['tablets'][k]
@@ -46,7 +49,7 @@ meta={'name':'The Barrow of the Fallen Knights',
  'water':[{'r':[O1['water'][0]['r'][0]+DX,O1['water'][0]['r'][1]+DY,O1['water'][0]['r'][2]+DX,O1['water'][0]['r'][3]+DY],'hi':2.15,'start':'hi'}],
  'links':"{ '7,21':{to:'world'}, '33,1':{to:'nave'}, '%s':{to:1,at:[22,5],face:0} }"%sh('24,45'),
  'chests':{'8,34':{'key':1},'53,15':{'map':True},sh('43,26'):{'compass':True},sh('47,13'):{'bosskey':True},
-           '45,5':{'gold':180,'pot':['potion',2]},'18,10':{'gold':120,'pot':['potion',2]},'49,34':{'gold':90,'pot':['elixir',1]}},
+           '45,5':{'gold':180,'pot':['potion',2]},'25,15':{'gold':90,'pot':['potion',1]},'18,10':{'gold':120,'pot':['potion',2]},'49,34':{'gold':90,'pot':['elixir',1]}},
  'gates':"{ '1':{when:'plates',cells:['9,28'],msg:'⛓ The ossuary settles on the plate — and under the floor a chain runs, and the bars over the little alcove in the south wall grind up.'},\n            '2':{when:'clear',rect:[18,10,50,34],msg:'⛓ The barrow hall falls quiet — the bars over the alcove in the east wall grind up.'},\n            '4':{when:'relic',msg:'🫒 You touch the oil to the seal — the knights’ seal, a sword and a crown. It drinks it, and goes dark, and the vault gate grinds up into the roof.'},\n            '5':{when:'clear',rect:[%d,%d,%d,%d],msg:'⛓ The Drowned Warden falls. In the south wall a gate grinds up on the chamber of the light-shaft.'},\n            '6':{when:'sun',disc:'%s',msg:'☀ The light strikes the sun-disc full on — and the gate over the stair going down grinds up. To the tomb.'} }"%(4+DX,25+DY,44+DX,32+DY,sh('32,39')),
  'roots':{'14,28':{}}, 'pull':{'1,28':True},
  'storms':{'42,8':'e'},

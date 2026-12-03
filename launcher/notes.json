@@ -1,5 +1,22 @@
 [
  {
+  "v": "V328",
+  "date": "2026-12-03",
+  "title": "The last seven catacombs, rebuilt",
+  "notes": [
+   "Every remaining catacomb is now one big place you explore without loading screens: Thornwood, Dusthaven, Crystalpeak, Ashfield, Stormgate, Shadowmere and Hellgate. Only each General's tomb is still its own room.",
+   "Each one has a big hall in the middle with several ways on. There's the great door to the nave, an alcove that opens when the hall is cleared, and ladders, ivy and stairs between floors at different heights.",
+   "The tool puzzles are kept as they were: the ice walk, the sun mirrors, the breathing ember floors, the storm-heads and copper rods, the tide, and the sealed vaults.",
+   "Stormgate's hall has a raised kings' dais, Shadowmere's a sunken barrow in its floor, and Hellgate's a high terrace up a stair or the ivy.",
+   "Thornwood's dark galleries are now a maze under the whole crypt, with glowing fungus marking the old path and the roots' heart walled up in the middle.",
+   "Dusthaven: the mirror court leads down to the Hall of the Teacher, with a crumbling ledge over the long passage between them.",
+   "Every catacomb has new secrets for tools from other towns: the Shepherd's Staff, the Smith's Hammer, the Tide Bell, Deborah's Lantern, the Sun Mirror and Lydia's Rope.",
+   "Fix: the stone ossuaries you push onto pressure plates were hidden under raised floors, so Hearthvale's plate hall looked empty. They now stand on their own floor, and they can't be shoved off a ledge. The same fix covers the plate crypts in Stormgate, Shadowmere and Hellgate.",
+   "The side-quest graves, lost people and hidden things in every catacomb, Hearthvale's and Ironhold's too, have moved to places in the new layouts.",
+   "If you were partway through any of these catacombs, its rooms start fresh. Tools and anything you carried out are kept."
+  ]
+ },
+ {
   "v": "V327",
   "date": "2026-12-03",
   "title": "Saltmere's sea-caves, rebuilt",

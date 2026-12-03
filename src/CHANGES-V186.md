@@ -1697,3 +1697,81 @@ Zak: "Let's do them! I'll check when I can" — the other eight, without waiting
 - Goal great-door key `0:14,21`.
 - **combat.js / catacomb.js fix:** a foe on a raised floor could not move. The dungeon's `walk` refused every tile with height. Now `walk(x,y,o)` gets the one moving (`WF`, set per foe and add, and in `separate`). He may step onto a tile within 0.45 of his own height, so he keeps to his tier and can walk its stairs. Shots and `projSolid` pass no one, as before.
 - Trap check (scratch `gtrap.py`, generic now): it can really jump. `ENGINE.airH` is a getter, so the check patches it; before, jumps were never tried. Saltmere has 0 traps at high water (doors open), at low water (gates open), and cleansed. Hearthvale and Ironhold, re-checked with jumping: 0.
+
+## V328 — the last seven catacombs rebuilt as one explorable place each (the dungeons, 4–10 of 10)
+Zak: "Let's do them! I'll check when I can." One generator per dungeon (all use `tools/dg_common.py`). Each writes LV[t][0] and keeps the tomb as LV[t][1], with its stair re-pointed and `LAYOUTS[t]=3`.
+- **New in dg_common.py:** `old(t,n)` reads the V326 floors (`tools/lv_old.json`). `stamp()` copies a block of an old floor in, shifted, so each tool puzzle stays exactly as it was. In the meta, strings starting with `{` are written raw; other strings are quoted.
+
+**Thornwood** (`th_dungeon.py`, 78×84)
+- **Well-stair** (5.0) and the **woodsmen's hall** (2.5), the hub:
+  - Clearing it opens gate 1, the first key.
+  - The ivy-gallery leads through to the woodsmen's loft.
+  - The north wall has the great door (30,23) and the vault sealed by roots (42,23; they wither with the heart).
+- **West wing:**
+  - The root-chasm and its rings (the staff) lead to the second key.
+  - A walled-up tomb (the hammer).
+  - The old cistern, a water region with a bell-post (the Tide Bell) and a chest on its floor.
+- **East:** a locked door to the root-cellar (the compass, book 2), and the rope-ledge over it.
+- **South:** a locked door and a long stair down to the **dark galleries** (0):
+  - A seeded maze of root-walls.
+  - Glowing fungus along the shortest path to the Warden.
+  - The heart walled up in the middle behind a root (38,78).
+  - A root-choked side crypt.
+- The lit **Warden's hall** has gate 5 to the tomb. Its lever opens gate 4, back up into the cellar.
+
+**Dusthaven** (`dh_dungeon.py`, 76×70)
+- **Great cistern** (2.5), the hub:
+  - Clearing it opens gate 2, the map.
+  - The walkway is reached by ladder.
+  - The caravan-master's perch (the rope).
+  - The dark store (the lantern).
+  - The great door is at (22,27).
+- **Mirror court** (0, stair down): the V326 puzzle on new coordinates. The sun is at (12,18); stands at (12,8)=0 and (6,8)=1 (both must be turned); the disc is at (6,16), and gate 1 holds the key. Also a walled niche (the hammer).
+- **East:** a locked door onto the gallery (2.5) over the long passage (0). Its crumbling `%` stretch drops onto the passage, with ladders back up. The compass is at the gallery's end.
+- **Hall of the Teacher** (0):
+  - Ten images, the sun at (45,56) facing north, the bracket at (45,52) and the stand at (45,44).
+  - Gate 4 (images) opens the vault; gate 5 (the Warden cleared) opens the tomb stair.
+
+**Crystalpeak** (`cp_dungeon.py`, 80×80; the level is renamed "The Frost-crypts of the Mountain")
+- **Frost hall** (2.5), the hub: the ivy gallery, the bell-ringers' perch (rope), a bone-crypt (lantern), a walled tomb (hammer), the great door (33,9), and an alcove (gate 2, the map).
+- **Penance-walk:** the old ice crypt, stamped as it was; the key.
+- **Sun-court** (0): the sun at (6,12) facing north, a bracket at (6,6) (the Sun Mirror), and the disc at (11,6). Gate 3 opens a niche.
+- **Frozen falls:** stamped as they were at +30, +36, with their raised ledges, rope, compass and great key. Down a locked door and a long stair.
+
+**Ashfield, Stormgate, Shadowmere, Hellgate** (`af_`, `st_`, `sh_`, `hg_dungeon.py`)
+- The same frame for all four:
+  - A west entry stair (5.0) into a 33×25 hub (2.5).
+  - The great door at (33,9) or (30,9).
+  - An east alcove (gate 2, the map).
+  - The old first floor's puzzle crypt stamped at the west.
+  - The old second floor stamped at +26, +32, below a locked door and a long stair.
+- The galleries' gate numbers are renamed where they clash: Stormgate 1→3; Shadowmere 1/2→5/6; Hellgate 1/2/3→5/6/7. Ember rows, storms, suns, mirrors, brackets, water, roots and the rest are shifted with them.
+- **Ashfield:**
+  - The ember-walk sits on its own rows (embers 26/28/30 and 52/56/60).
+  - A bellows-loft (rope).
+  - A sunken fall walled off at x39 (rings).
+  - A drifted chest-room (the horn).
+  - A coal-store (lantern).
+- **Stormgate:** the herald's gallery (rope), a chantry (lantern), a walled king (hammer), and the storm treasury (shield).
+- **Shadowmere:** a banner-loft (rope), the sunken grave (rings), the storm treasury, and the dark ossuary crypt (lantern, hammer, staff pull). The seal is gate `0:4`.
+- **Hellgate:** a bell-loft (rope), a walled pilgrim (hammer), the dark treasury behind roots, and the chasm crypt (horn drift, rings, plate). The trumpet seal is gate `0:4`.
+- Goal text keys: Thornwood `0:30,23`, Dusthaven `0:22,27`, Crystalpeak/Ashfield/Shadowmere/Hellgate `0:33,9`, Stormgate `0:30,9`. Shadowmere and Hellgate seals `0:4`.
+
+**Side quests** (`tools/sq_remap.py`)
+- All 30 errands' graves, lost folk and hidden things had pointed into the old floors. Hearthvale's and Ironhold's had been wrong since V324/V326; a "lost" person on level 1 would have stood in the tomb.
+- Each now has a spot on level 0 of the new layouts, checked as plain floor.
+- Written to both `data/built/head.js` and `head.orig.js`, so `biomes.py` keeps them.
+
+**Hub variety**
+- Stormgate: the kings' dais (4.0, x30–38, y19–25), up a stair at either end, with a chest.
+- Shadowmere: a sunken barrow (0.9, x24–36, y15–24). You can drop in anywhere; the way out is a stair on its south side.
+- Hellgate: an east terrace (4.5, x40–50, y10–24), reached by a stair or ivy. The map alcove and the dark treasury beside it are at 4.5 too.
+
+**Fixes**
+- **The plate puzzles' ossuaries were invisible** (Zak: "there aren't any boxes to push onto the pressure plates", Hearthvale).
+  - catacomb.js placed and slid every pushable block (`dyn.blocks`) at y 0, so on a raised floor (Hearthvale's plate hall, 2.4) they were under it.
+  - They now stand at `hAt` of their tile, and ease between heights as they're pushed.
+  - `tryPush` refuses a tile more than 0.3 off the block's own height.
+- **Cracked walls in a raised wall row stood at 0**, so a smashed one was a pit you couldn't climb out of (Crystalpeak, Stormgate, Hellgate). Their cells' raised rect now includes the wall row.
+- **Trap check:** `gtrap.py` copes with a level that has no ladders.
+- **Trap check results**, each run in four states (as you enter; doors open; doors, gates, smashed walls, low tide and the heart open; cleansed): 0 traps for Thornwood, Dusthaven, Crystalpeak, Ashfield, Stormgate, Shadowmere and Hellgate.

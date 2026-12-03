@@ -11,15 +11,19 @@ f(4,12,11,20); p(7,21,'S'); p(4,12,'T'); p(11,12,'T'); p(5,19,'t'); G.rise(4,12,
 f(12,15,17,17); G.ramp(12,15,17,17,'x',T3,T2)
 # ── the crypt hall of the kings (2.5): the hub ──
 HUB=(18,10,50,34); f(*HUB)
-for x,y in ((26,16),(34,16),(42,16),(26,23),(34,23),(42,23),(26,29),(42,29)): p(x,y,'O')
+for x,y in ((26,16),(42,16),(26,23),(42,23),(26,29),(42,29)): p(x,y,'O')
+# the kings' dais (4.0) in the middle of the hall, a stair up either end
+G.raised.insert(0,(30,19,38,25,4.0)); G.ramp(33,15,35,18,'y',T2,4.0); G.ramp(33,26,35,29,'y',4.0,T2)
+for x,y in ((30,19),(38,19),(30,25),(38,25)): p(x,y,'T')
+p(34,22,'C'); p(32,19,'t')
 G.raised.insert(0,(45,28,50,34,7.0)); p(44,31,'q'); p(50,34,'C'); p(45,28,'t')                # the herald's gallery (Lydia's Rope)
 G.rise(*HUB,T2)
-p(30,20,'p'); p(38,13,'c'); p(30,30,'s'); p(22,25,'c'); p(19,33,'k'); p(31,10,'t'); p(18,34,'T'); p(50,10,'T')
+p(31,21,'p'); p(38,13,'c'); p(30,30,'s'); p(22,25,'c'); p(19,33,'k'); p(31,10,'t'); p(18,34,'T'); p(50,10,'T')
 f(52,14,53,16); p(53,15,'C'); f(51,14,51,16,'2'); G.rise(51,14,53,16,T2)                      # the alcove the hall's quiet opens: the map
 f(26,1,35,8); p(30,1,'N'); f(30,9,31,9,'G'); p(26,8,'t'); G.rise(26,1,35,9,T2)                 # the great door and the nave room
 stamp(G,F0,36,5,40,9,6,0); G.rise(42,5,46,9,T2)                                               # the treasury, the storm across its door (Ruth's Shield)
 f(51,22,51,23); f(52,20,58,27); G.rise(51,20,58,27,T2); p(58,20,'C'); p(52,27,'t'); p(56,23,'b')   # the chantry where no lamp burns (Deborah's Lantern)
-p(24,35,'W'); f(22,36,26,38); p(22,38,'C'); p(26,37,'t'); G.rise(22,36,26,38,T2)                   # the walled-up king (the Smith's Hammer)
+p(24,35,'W'); f(22,36,26,38); p(22,38,'C'); p(26,37,'t'); G.rise(22,35,26,38,T2)                   # the walled-up king (the Smith's Hammer)
 # ── the ossuary crypt (2.5), as it was: the ossuary onto the plate, the key ──
 stamp(G,F0,0,24,15,32,0,0); f(16,28,17,28); G.rise(0,24,17,32,T2)
 # ── the storm galleries (0): a locked door, a long stair, then the galleries as they were ──
@@ -35,6 +39,7 @@ TB={'5,19':O0['tablets']['17,25'],'11,31':O0['tablets']['11,31'],'31,10':O0['tab
  '26,8':['Over the stair to the nave','The brothers’ resting-room is above, and above that the nave — where the shadow hangs the General in chains that crackle.'],
  '45,28':['High in the herald’s gallery','From here the heralds cried the names of the kings as they were carried down. The brothers say you can still hear it when the storm is up.'],
  '52,27':['Low in the chantry','No lamp has burned in the chantry since the storm came down. The brothers hid the altar-plate here, in the dark.'],
+ '32,19':['On the kings’ dais','Here the kings of Stormgate lay in state, one after another, before they were carried down. The brothers say the dais remembers every one of them.'],
  '26,37':['Inside the walled-up tomb','A king the town would rather forget. The brothers walled him up — and then, ashamed, cut over the door: “Judge not.”'],
  '%d,%d'%(6+DX,22+DY):O1['tablets']['6,22'],'%d,%d'%(21+DX,35+DY):O1['tablets']['21,35']}
 storms={'42,8':'e'}
@@ -45,7 +50,7 @@ meta={'name':'The Crypt of the Kings',
  'links':"{ '7,21':{to:'world'}, '30,1':{to:'nave'}, '%d,%d':{to:1,at:[22,5],face:0} }"%(24+DX,40+DY),
  'chests':{'1,28':{'key':1},'53,15':{'map':True},'%d,%d'%(44+DX,12+DY):{'compass':True},'%d,%d'%(47+DX,24+DY):{'bosskey':True},
            '45,5':{'gold':150,'pot':['potion',2]},'%d,%d'%(2+DX,17+DY):{'gold':120,'pot':['potion',2]},
-           '50,34':{'gold':120,'pot':['potion',2]},'58,20':{'gold':90,'pot':['elixir',1]},'22,38':{'gold':80,'pot':['potion',1]}},
+           '50,34':{'gold':120,'pot':['potion',2]},'58,20':{'gold':90,'pot':['elixir',1]},'22,38':{'gold':80,'pot':['potion',1]},'34,22':{'gold':100,'pot':['potion',1]}},
  'gates':"{ '1':{when:'plates',cells:['8,26'],msg:'⛓ The plate sinks under the ossuary — and the bars over the little alcove grind up.'},\n            '2':{when:'clear',rect:[18,10,50,34],msg:'⛓ The crypt hall falls quiet — the bars over the alcove in the east wall grind up.'},\n            '3':{when:'clear',rect:[%d,%d,%d,%d],msg:'⛓ The Stormbound Warden falls. In the south wall a gate grinds up over a stair going down — to the tomb.'},\n            '4':{when:'rods',msg:'⚡ The third rod takes the charge — and all three ring out together, and in the east wall the vault gate grinds up.'} }"%(4+DX,12+DY,44+DX,32+DY),
  'storms':storms,
  'rings':{}, 'books':{'19,33':0,'%d,%d'%(17+DX,13+DY):2},
