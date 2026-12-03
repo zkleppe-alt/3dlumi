@@ -59,6 +59,14 @@
 //   · past a third, the WHITEOUT: the hall goes white, and only its eyes and its footprints in the frost show it circling
 //     in. Get to a fire: if it's close when you're by the flames, they burn the white away and it stands caught, open
 //
+//  THE CHAR DEMON (form 6, V319) — Zak: "fuse them" (the bull's charge, the leaps from pyre to pyre, the burning wings)
+//   · the CHARGE: it lowers its horns (a red line through you to the wall) and rampages down it, a trail of fire behind —
+//     sidestep at the last moment and it crashes into the wall, stunned and open; gored, you're thrown, and it goes again
+//   · past two-thirds, the PYRES: three pyres rise in the hall and it leaps onto one, raining fire where you stand, and on
+//     to the next; strike the pyre it stands on until it topples, and it comes down with it, open
+//   · past a third, the WINGS: it rises over the middle and sweeps a beam of fire round the hall (roll it, or jump it);
+//     three arrows into its wings and it falls, open
+//
 //  BOSSMOVE.has(form) · BOSSMOVE.takeoff(d,K,dist) → true if it went up (bossfight.js, when it would pick a move)
 //  BOSSMOVE.tick(d,dx,dz,dist,K,F) (bossfight.js, mode 'air') → true when the sortie is over
 //  BOSSMOVE.air(d) → it's out of reach up there · BOSSMOVE.down(d,K,how) → bring it down (combat.js: shots; guardians.js: lamps)
@@ -67,7 +75,8 @@ const BOSSMOVE=(function(){
   const PI=Math.PI, now=()=>performance.now();
   const lerp=(a,b,k)=>a+(b-a)*k, ease=k=>k<0.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
   const IMP={ perchAlt:2.9, flyApex:4.4, sorties:[0.34,0.5,0.62], bolts:[3,4,5], boltSpeed:0.17, boltDmg:0.75, downT:170 };
-  const has=f=>f>=0&&f<=5;
+  const has=f=>f>=0&&f<=6;
+  const CD={ chance:[0.42,0.52,0.62], tel:46, chargeW:1.7, chargeSpd:0.26, chargeDmg:1.5, charges:[2,2,3], crashT:190, perchAlt:1.75, pyreHp:16, leaps:[2,2,3], perchT:[170,150,130], rainEvery:[70,60,50], toppleT:210, flyAlt:3.4, sweepW:1.1, sweepR:9, sweepSpd:[0.018,0.022,0.026], sweepT:[420,420,380], sweepDmg:0.9, wingHits:3, wingT:220, cool:7000 };
   const FR={ chance:[0.42,0.52,0.62], tel:44, laneW:1.5, skateSpd:0.24, skateDmg:1.35, mirrors:[1,2,2], poiseT:150, parryT:170, pillars:[3,3,4], hold:[110,110,95], burstR:2.0, burstDmg:1.5, outT:200, fireR:2.6, pounceDmg:1.6, revealT:210, cool:7000 };
   const EH={ chance:[0.42,0.52,0.62], circleAlt:4.3, circleT:[110,90,76], runs:[1,2,3], tel:48, runAlt:1.5, runSpd:0.2, runW:1.8, runDmg:1.3, flameLife:150, flameDmg:0.25, heatT:[200,190,180], cool:7000 };
   const RF={ chance:[0.4,0.5,0.6], walk:0.05, wallAlt:2.1, roofAlt:3.0, hang:[620,560,500], anchors:[2,3,3], every:[150,130,112], acorns:[3,4,5], dropR:1.5, under:26, snare:3200, snareK:0.45, downT:210, missT:130, cool:7000 };
@@ -107,13 +116,13 @@ const BOSSMOVE=(function(){
 
   // ── a sortie: up, to a wall, cling and spit, on or down ──
   let lastK=null;
-  function takeoff(d,K,dist){ lastK=K; if(!has(d.bossForm)||d._hold) return false; if(d.bossForm===1) return wSink(d,K); if(d.bossForm===2) return tSink(d,K); if(d.bossForm===3) return rClimb(d,K); if(d.bossForm===4) return eUp(d,K); if(d.bossForm===5) return fUp(d,K); const bm=d.bm||(d.bm={}); const ph=d.bf.ph;
+  function takeoff(d,K,dist){ lastK=K; if(!has(d.bossForm)||d._hold) return false; if(d.bossForm===1) return wSink(d,K); if(d.bossForm===2) return tSink(d,K); if(d.bossForm===3) return rClimb(d,K); if(d.bossForm===4) return eUp(d,K); if(d.bossForm===5) return fUp(d,K); if(d.bossForm===6) return cUp(d,K); const bm=d.bm||(d.bm={}); const ph=d.bf.ph;
     if((bm.cool||0)>now()) return false; if(Math.random()>IMP.sorties[ph]) return false;
     bm.air=true; bm.st='launch'; bm.t=0; bm.perches=ph>=2?3:ph>=1?2:1+(Math.random()<0.4?1:0); bm.circled=false; d.bf.mode='air'; d.pose='launch'; d.poseK=0; SFX.play('bossTelegraph');
     if(!bm.tip){ bm.tip=true; setTimeout(()=>UI.toast('🦇 It takes to the walls! Your blade can’t reach it up there — shoot it down, parry a bolt back at it, or raise a lamp beside it.',3400),300); }
     return true; }
   function startFlight(d,K,to,alt){ const bm=d.bm; bm.st='fly'; bm.t=0; bm.x0=d.x; bm.z0=d.z; bm.a0=d.alt||0; bm.to=to; bm.aTo=alt; const L=Math.hypot(to.x-d.x,to.z-d.z); bm.T=Math.round(36+L*4); bm.apex=Math.max(alt,bm.a0)+1.2+L*0.08; d.pose='fly'; SFX.play('wingbeat'); }
-  function tick(d,dx,dz,dist,K,F){ if(d.bossForm===1) return wTick(d,K,F); if(d.bossForm===2) return tTick(d,K,F); if(d.bossForm===3) return rTick(d,K,F); if(d.bossForm===4) return eTick(d,K,F); if(d.bossForm===5) return fTick(d,K,F); const bm=d.bm, p=K.P(), lv=ENGINE.level, ph=d.bf.ph; bm.t++; lastK=K; d.walking=false;
+  function tick(d,dx,dz,dist,K,F){ if(d.bossForm===1) return wTick(d,K,F); if(d.bossForm===2) return tTick(d,K,F); if(d.bossForm===3) return rTick(d,K,F); if(d.bossForm===4) return eTick(d,K,F); if(d.bossForm===5) return fTick(d,K,F); if(d.bossForm===6) return cTick(d,K,F); const bm=d.bm, p=K.P(), lv=ENGINE.level, ph=d.bf.ph; bm.t++; lastK=K; d.walking=false;
     d.bfOpen=false; d.bfActing=true; d.guardUntil=0;
     if(bm.st==='launch'){ d.poseK=Math.min(1,bm.t/14); if(bm.t===14) K.dust(d.x,d.z); if(bm.t>=16){ if(ph>=2&&!bm.circled&&Math.random()<0.6){ bm.circled=true; startCircle(d,K); } else startFlight(d,K,choosePerch(d,K),IMP.perchAlt); } return false; }
     if(bm.st==='fly'){ const k=Math.min(1,bm.t/bm.T), e=ease(k); d.x=lerp(bm.x0,bm.to.x,e); d.z=lerp(bm.z0,bm.to.z,e);
@@ -369,14 +378,17 @@ const BOSSMOVE=(function(){
   let lane=null, mirrors=[], prints=[], eyesM=null, white=null;
   function fClear(d){ if(lane&&lane.parent) lane.parent.remove(lane); lane=null; mirrors.forEach(m=>{ if(m.a&&m.a.alive){ m.a.alive=false; m.a.hp=0; } if(m.a&&m.a.g&&m.a.g.parent) m.a.g.parent.remove(m.a.g); if(m.eyes&&m.eyes.parent) m.eyes.parent.remove(m.eyes); }); mirrors=[];
     prints.forEach(p=>p.m.parent&&p.m.parent.remove(p.m)); prints=[]; if(eyesM&&eyesM.parent) eyesM.parent.remove(eyesM); eyesM=null; whiteout(0); if(d&&d.g) d.g.userData.hidden=false; }
-  function whiteout(k){ if(!white){ if(!k) return; white=document.createElement('div'); white.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:6;background:radial-gradient(circle at 50% 55%,rgba(235,245,255,0) 12%,rgba(225,240,255,0.88) 62%,rgba(240,248,255,0.97) 100%);opacity:0;transition:opacity .4s'; document.body.appendChild(white); }
-    white.style.opacity=String(k); if(!k){ white.remove(); white=null; } }
+  let fog0=null;
+  function whiteout(k){ const sc=fog0?fog0.sc:ENGINE.level&&ENGINE.level.scene, f=sc&&sc.fog; if(!f) return;
+    if(!fog0){ if(!k) return; fog0={sc,c:f.color.clone(),n:f.near,f:f.far,bg:sc.background&&sc.background.isColor?sc.background.clone():null}; }
+    const W=new THREE.Color(0xe6f2ff); f.color.copy(fog0.c).lerp(W,k); f.near=fog0.n+(0.6-fog0.n)*k; f.far=fog0.f+(7.5-fog0.f)*k; if(fog0.bg) sc.background.copy(fog0.bg).lerp(W,k);
+    if(!k){ f.color.copy(fog0.c); f.near=fog0.n; f.far=fog0.f; if(fog0.bg) sc.background.copy(fog0.bg); fog0=null; } }
   const fires=()=>(ENGINE.level&&ENGINE.level._frostFires)||[];
   const byFire=(x,z,r)=>fires().some(f=>Math.hypot(f.x-x,f.z-z)<=r);
-  function iceMat(op){ return new THREE.MeshPhongMaterial({color:0xbfeaff,emissive:0x2a5a7a,transparent:true,opacity:op,shininess:120,specular:0xffffff,depthWrite:false}); }
-  function ghostCopy(d){ const c=d.g.clone(true), m=iceMat(0.5); c.traverse(o=>{ if(o.isMesh||o.isPoints||o.isSprite){ if(o.isMesh) o.material=m; else o.visible=false; } }); c.userData={mats:[m]}; c.animate=null; return c; }
+  function iceMat(op){ return new THREE.MeshPhongMaterial({color:0x9fd8f0,emissive:0x0a2a3a,transparent:true,opacity:op,shininess:120,specular:0xffffff,depthWrite:false}); }
+  function ghostCopy(d){ const c=d.g.clone(true), m=iceMat(0.42); c.traverse(o=>{ if(o.isMesh||o.isPoints||o.isSprite){ if(o.isMesh) o.material=m; else o.visible=false; } }); c.userData={mats:[m]}; c.animate=null; return c; }
   function pillar(){ const g=new THREE.Group(), m=iceMat(0.62); const p=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.62,2.6,6),m); p.position.y=1.3; g.add(p); for(let i=0;i<4;i++){ const s=new THREE.Mesh(new THREE.ConeGeometry(0.16,0.9,5),m); const a=i*1.7; s.position.set(Math.sin(a)*0.5,0.4,Math.cos(a)*0.5); s.rotation.set(Math.cos(a)*0.5,0,-Math.sin(a)*0.5); g.add(s); } g.userData.mats=[m]; return g; }
-  function eyePair(col){ const g=new THREE.Group(); [-0.09,0.09].forEach(x=>{ const e=new THREE.Mesh(new THREE.SphereGeometry(0.05,8,6),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.95,depthWrite:false,blending:THREE.AdditiveBlending})); e.position.x=x; g.add(e); const h=new THREE.Mesh(new THREE.SphereGeometry(0.13,8,6),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.3,depthWrite:false,blending:THREE.AdditiveBlending})); h.position.x=x; g.add(h); }); return g; }
+  function eyePair(col){ const g=new THREE.Group(); [-0.09,0.09].forEach(x=>{ const e=new THREE.Mesh(new THREE.SphereGeometry(0.05,8,6),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.95,depthWrite:false,blending:THREE.AdditiveBlending,fog:false})); e.position.x=x; g.add(e); const h=new THREE.Mesh(new THREE.SphereGeometry(0.13,8,6),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.3,depthWrite:false,blending:THREE.AdditiveBlending,fog:false})); h.position.x=x; g.add(h); }); return g; }
   function fUp(d,K){ const bm=d.bm||(d.bm={}), ph=d.bf.ph; if((bm.cool||0)>now()||Math.random()>FR.chance[ph]) return false;
     const r=Math.random(); bm.plan=FR.force||(ph>=2?(r<0.4?'blizzard':r<0.7?'mirror':'skate'):ph>=1?(r<0.5?'mirror':'skate'):'skate');
     bm.air=true; bm.hide=false; bm.st=bm.plan==='skate'?'freeze':bm.plan==='mirror'?'raise':'white'; bm.t=0; d.bf.mode='air'; d.pose='cast'; d.poseK=0; SFX.play('bossTelegraph');
@@ -438,7 +450,7 @@ const BOSSMOVE=(function(){
     if(bm.st==='stalkW'){ const H=(d.g.userData.tall||3.2)*d.g.scale.y; bm.ang+=0.012; bm.r=Math.max(1.3,bm.r-0.018); const tx=p.x+Math.sin(bm.ang)*bm.r, tz=p.z+Math.cos(bm.ang)*bm.r, dx=tx-d.x, dz=tz-d.z, L=Math.hypot(dx,dz);
       if(L>0.01){ const v=Math.min(L,0.09), nx=d.x+dx/L*v, nz=d.z+dz/L*v; if(K.walk(nx,nz)){ d.x=nx; d.z=nz; } else bm.ang+=0.1; d.face=Math.atan2(p.x-d.x,p.z-d.z); }
       eyesM.position.set(d.x,lv.ground(d.x,d.z)+H*0.82,d.z); eyesM.lookAt(p.x,eyesM.position.y,p.z);
-      if(bm.t%18===0){ const fp=new THREE.Mesh(new THREE.CircleGeometry(0.16,10),new THREE.MeshBasicMaterial({color:0x2a4a6a,transparent:true,opacity:0.6,depthWrite:false})); fp.rotation.x=-PI/2; fp.scale.y=1.6; const s=(bm.t/18)%2?1:-1; fp.position.set(d.x+Math.cos(d.face)*0.2*s,lv.ground(d.x,d.z)+0.03,d.z-Math.sin(d.face)*0.2*s); K.A().fx.add(fp); prints.push({m:fp,t:200}); SFX.play('step'); }
+      if(bm.t%18===0){ const fp=new THREE.Mesh(new THREE.CircleGeometry(0.16,10),new THREE.MeshBasicMaterial({color:0x2a4a6a,transparent:true,opacity:0.6,depthWrite:false,fog:false})); fp.rotation.x=-PI/2; fp.scale.y=1.6; const s=(bm.t/18)%2?1:-1; fp.position.set(d.x+Math.cos(d.face)*0.2*s,lv.ground(d.x,d.z)+0.03,d.z-Math.sin(d.face)*0.2*s); K.A().fx.add(fp); prints.push({m:fp,t:200}); SFX.play('step'); }
       // a fire near you burns the white away while it's close
       const near=Math.hypot(p.x-d.x,p.z-d.z); if(byFire(p.x,p.z,FR.fireR)&&near<3.2){ fReveal(d,K,F); return false; }
       if(bm.r<=1.35&&near<1.8){ bm.st='pounce'; bm.t=0; bm.P=BOSSFIGHT._paint(K,'slam',{reach:1.6,un:true}); BOSSFIGHT._place(bm.P,p.x,p.z,0); bm.px=p.x; bm.pz=p.z; SFX.play('bossTelegraph'); }
@@ -451,7 +463,66 @@ const BOSSMOVE=(function(){
   function fReveal(d,K,F,quiet){ const lv=ENGINE.level; if(eyesM&&eyesM.parent) eyesM.parent.remove(eyesM); eyesM=null; if(d.bm.P){ BOSSFIGHT._fade(d.bm.P); d.bm.P=null; }
     if(quiet){ fEnd(d,F,false); return; } K.pop(d.x,lv.ground(d.x,d.z)+2.6,d.z,'The fire burns the white away!','#ffd090'); SFX.play('bossRoar'); fLand(d,K,FR.revealT,'Caught in the firelight — strike!'); if(!d.bm.tipDown){ d.bm.tipDown=true; UI.toast('⬇ Seen! It can’t guard. Strike!',2000); } }
   function clearMirrorsLater(){ mirrors.forEach(m=>{ if(m.a&&m.a.alive){ m.a.alive=false; m.a.hp=0; } if(m.a&&m.a.g&&m.a.g.parent) m.a.g.parent.remove(m.a.g); }); mirrors=[]; }
+  // ── THE CHAR DEMON: the charge, the pyres, the burning wings ──
+  let pyres=[], sweepM=null;
+  function pyreModel(){ const g=new THREE.Group(), st=new THREE.MeshPhongMaterial({color:0x5a5048,flatShading:true}), ir=new THREE.MeshPhongMaterial({color:0x2a2420,flatShading:true});
+    const c=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.55,1.5,8),st); c.position.y=0.75; g.add(c); const bowl=new THREE.Mesh(new THREE.CylinderGeometry(0.62,0.4,0.25,10),ir); bowl.position.y=1.6; g.add(bowl);
+    const f1=new THREE.Mesh(new THREE.ConeGeometry(0.45,0.9,7),new THREE.MeshBasicMaterial({color:0xff6a10,transparent:true,opacity:0.85,depthWrite:false,blending:THREE.AdditiveBlending})); f1.position.y=2.1; g.add(f1); g.userData.fire=f1; g.userData.mats=[st,ir]; return g; }
+  function cClear(){ pyres.forEach(p=>{ if(p.a&&p.a.alive){ p.a.alive=false; p.a.hp=0; } if(p.a&&p.a.g&&p.a.g.parent) p.a.g.parent.remove(p.a.g); }); pyres=[]; if(sweepM){ BOSSFIGHT._fade(sweepM); sweepM=null; } }
+  function cUp(d,K){ const bm=d.bm||(d.bm={}), ph=d.bf.ph; if((bm.cool||0)>now()||Math.random()>CD.chance[ph]) return false;
+    const r=Math.random(); bm.plan=CD.force||(ph>=2?(r<0.4?'fly':r<0.7?'pyre':'charge'):ph>=1?(r<0.55?'pyre':'charge'):'charge');
+    bm.air=true; bm.st=bm.plan==='charge'?'lower':bm.plan==='pyre'?'raise':'rise'; bm.t=0; bm.charges=CD.charges[ph]; bm.wing=0; d.bf.mode='air'; lastD=d; SFX.play('bossTelegraph');
+    const tips={charge:'🐂 It lowers its horns! Sidestep at the last moment — let it hit the wall.',pyre:'🔥 It leaps onto a pyre! Topple the pyre it stands on and it falls.',fly:'🔥 It takes wing! Shoot its burning wings — three arrows bring it down.'};
+    bm.tips=bm.tips||{}; if(!bm.tips[bm.plan]){ bm.tips[bm.plan]=1; setTimeout(()=>UI.toast(tips[bm.plan],3200),300); }
+    return true; }
+  function cEnd(d,F,open){ const bm=d.bm; bm.air=false; bm.st=null; bm.cool=now()+CD.cool; d.alt=0; if(bm.P){ BOSSFIGHT._fade(bm.P); bm.P=null; } cClear();
+    if(open){ d.bf.mode='recover'; d.bf.t=F.recover; d.bfOpen=true; d.pose='recover'; } else { d.bf.mode='stalk'; d.bf.t=F.idle[d.bf.ph]; d.pose=null; } }
+  function cLand(d,K,T,msg){ cClear(); land(d,K,T,msg); d.bm.cool=now()+CD.cool; }
+  function cTick(d,K,F){ const bm=d.bm, p=K.P(), lv=ENGINE.level, ph=d.bf.ph, C=centre(K); bm.t++; lastK=K; lastD=d; d.walking=false; d.guardUntil=0; d.bfOpen=false; d.bfActing=true;
+    // ── the charge ──
+    if(bm.st==='lower'){ const tel=Math.round(CD.tel*(ph>=2?0.85:1)), k=Math.min(1,bm.t/tel); d.pose='wind'; d.poseK=k; if(k<0.75){ bm.tx=p.x; bm.tz=p.z; } const a=Math.atan2(bm.tx-d.x,bm.tz-d.z); d.face=a; const w=wallPoint(K,d.x,d.z,a), L=Math.max(1,Math.hypot(w.x-d.x,w.z-d.z));
+      if(!bm.P){ bm.P=BOSSFIGHT._paint(K,'thrust',{w:CD.chargeW,reach:L,un:true}); bm.P.len0=L; } bm.P.g.scale.set(1,1,L/bm.P.len0); BOSSFIGHT._place(bm.P,d.x,d.z,a); BOSSFIGHT._fill(bm.P,k); if(bm.t%10===0) K.dust(d.x-Math.sin(a)*0.5,d.z-Math.cos(a)*0.5);
+      if(bm.t>=tel){ BOSSFIGHT._fire(bm.P); bm.P=null; bm.st='charge'; bm.t=0; bm.dx=Math.sin(a); bm.dz=Math.cos(a); bm.hitDone=false; bm.gored=false; SFX.play('bossRoar'); } return false; }
+    if(bm.st==='charge'){ d.pose='dive'; d.poseK=0.5; d.walking=true; const nx=d.x+bm.dx*CD.chargeSpd, nz=d.z+bm.dz*CD.chargeSpd, wall=!K.walk(nx+bm.dx*0.4,nz+bm.dz*0.4)||bm.t>160; if(!wall){ d.x=nx; d.z=nz; }
+      if(bm.t%4===0){ K.dust(d.x,d.z); SFX.play('step'); } if(bm.t%5===0) flameAt(K,d.x-bm.dx*0.4,d.z-bm.dz*0.4);
+      const rx=p.x-d.x, rz=p.z-d.z, along=rx*bm.dx+rz*bm.dz, side=Math.abs(rx*bm.dz-rz*bm.dx);
+      if(!bm.hitDone&&along<0.5&&along>-0.4&&side<CD.chargeW*0.55){ bm.hitDone=true; const pl=K.pl; if(pl.dashing>0) K.pop(p.x,lv.ground(p.x,p.z)+2,p.z,'Dodged','#8affd8'); else if(pl.iframes<=0){ K.hurt((6+(d.level||5)*0.9)*CD.chargeDmg); K.knock(bm.dx*0.35,bm.dz*0.35); K.pop(p.x,lv.ground(p.x,p.z)+2,p.z,'Gored!','#ff9a6a'); bm.gored=true; } }
+      if(wall){ K.shake(0.65); K.dust(d.x+bm.dx*0.5,d.z+bm.dz*0.5); SFX.play('hit'); bm.charges--;
+        if(!bm.gored){ cLand(d,K,CD.crashT,'Into the wall — strike!'); if(!bm.tipDown){ bm.tipDown=true; UI.toast('⬇ Stunned against the stone — strike!',2000); } }
+        else if(bm.charges>0){ bm.st='lower'; bm.t=0; } else cEnd(d,F,false); } return false; }
+    // ── the pyres ──
+    if(bm.st==='raise'){ const k=Math.min(1,bm.t/30); d.pose='cast'; d.poseK=k;
+      if(bm.t===1){ pyres=[]; const lvl=Math.max(1,(d.level||6)-2); for(let i=0;i<3;i++){ let a=i/3*PI*2+Math.random()*0.6, x=0, z=0, ok=false; for(let tr=0;tr<14&&!ok;tr++){ const r=4+Math.random()*2.5; x=C.x+Math.sin(a)*r; z=C.z+Math.cos(a)*r; ok=K.walk(x,z)&&pyres.every(q=>Math.hypot(q.x-x,q.z-z)>3)&&Math.hypot(x-p.x,z-p.z)>2.2; if(!ok) a+=0.4; } if(!ok) continue;
+          const a2=COMBAT.add({x,z,hp:CD.pyreHp+lvl,level:lvl,speed:0,pyre:true,model:pyreModel()}); if(a2){ a2.g.position.set(x,lv.ground(x,z),z); pyres.push({a:a2,x,z}); K.dust(x,z); } } SFX.play('bossStrike'); }
+      pyres.forEach(q=>{ if(q.a.g) q.a.g.scale.set(1,Math.max(0.05,k),1); });
+      if(k>=1){ if(!pyres.length){ cEnd(d,F,false); return false; } bm.st='leap'; bm.t=0; bm.to=pyres[Math.random()*pyres.length|0]; bm.x0=d.x; bm.z0=d.z; bm.a0=d.alt||0; bm.leaps=CD.leaps[ph]; } return false; }
+    if(bm.st==='leap'){ const T=36, k=Math.min(1,bm.t/T), e=ease(k); d.x=lerp(bm.x0,bm.to.x,e); d.z=lerp(bm.z0,bm.to.z,e); d.alt=lerp(bm.a0,CD.perchAlt,k)+Math.sin(k*PI)*2.2; d.pose=k<0.3?'launch':'fly'; d.poseK=k; d.face=Math.atan2(bm.to.x-bm.x0,bm.to.z-bm.z0);
+      if(k>=1){ d.alt=CD.perchAlt; bm.st='perch'; bm.t=0; K.dust(d.x,d.z); K.shake(0.3); SFX.play('hit'); bm.rain=0; } return false; }
+    if(bm.st==='perch'){ d.alt=CD.perchAlt; d.pose=null; d.face=Math.atan2(p.x-d.x,p.z-d.z);
+      if(!bm.to.a.alive||bm.to.a.hp<=0){ K.pop(d.x,lv.ground(d.x,d.z)+3.2,d.z,'The pyre topples!','#ffd090'); SFX.play('bossRoar'); if(bm.to.a.g&&bm.to.a.g.parent) bm.to.a.g.parent.remove(bm.to.a.g); bm.st='tumble'; bm.t=0; bm.v=0; if(bm.P){ BOSSFIGHT._fade(bm.P); bm.P=null; } return false; }
+      pyres.forEach(q=>{ if(q.a.g&&q.a.g.userData.fire) q.a.g.userData.fire.scale.set(1,1+Math.sin(bm.t*0.3+q.x)*0.25,1); });
+      // fire rains where you stand
+      if(!bm.P&&++bm.rain>=CD.rainEvery[ph]){ bm.rain=0; bm.P=BOSSFIGHT._paint(K,'slam',{reach:1.15,un:true}); bm.rx=p.x; bm.rz=p.z; bm.rt=0; SFX.play('bossTelegraph'); }
+      if(bm.P){ bm.rt++; const k=Math.min(1,bm.rt/34); if(k<0.65){ bm.rx=p.x; bm.rz=p.z; } BOSSFIGHT._place(bm.P,bm.rx,bm.rz,0); BOSSFIGHT._fill(bm.P,k);
+        if(k>=1){ BOSSFIGHT._fire(bm.P); bm.P=null; SFX.play('bossStrike'); for(let i=0;i<4;i++) flameAt(K,bm.rx+(Math.random()-0.5)*1.2,bm.rz+(Math.random()-0.5)*1.2); const pl=K.pl; if(Math.hypot(p.x-bm.rx,p.z-bm.rz)<1.15){ if(pl.dashing>0) K.pop(p.x,lv.ground(p.x,p.z)+2,p.z,'Dodged','#8affd8'); else if(pl.iframes<=0) K.hurt((6+(d.level||5)*0.9)*0.9); } } }
+      if(bm.t>=CD.perchT[ph]&&!bm.P){ const live=pyres.filter(q=>q!==bm.to&&q.a.alive&&q.a.hp>0); bm.leaps--; if(live.length&&bm.leaps>0){ bm.x0=d.x; bm.z0=d.z; bm.a0=d.alt; bm.to=live[Math.random()*live.length|0]; bm.st='leap'; bm.t=0; } else { bm.st='hop'; bm.t=0; bm.a0=d.alt; const a=Math.atan2(p.x-d.x,p.z-d.z); bm.hx=d.x+Math.sin(a)*1.6; bm.hz=d.z+Math.cos(a)*1.6; } } return false; }
+    if(bm.st==='tumble'){ bm.v=(bm.v||0)+0.025; d.alt=Math.max(0,d.alt-bm.v); d.pose='fall'; d.poseK=bm.t; if(d.alt<=0){ K.dust(d.x,d.z); K.shake(0.55); SFX.play('hit'); cLand(d,K,CD.toppleT,'Thrown down — strike!'); if(!bm.tipDown){ bm.tipDown=true; UI.toast('⬇ Down off the pyre — strike!',2000); } } return false; }
+    if(bm.st==='hop'){ const k=Math.min(1,bm.t/24); d.x=lerp(d.x,bm.hx,0.1); d.z=lerp(d.z,bm.hz,0.1); d.alt=bm.a0*(1-k)+Math.sin(k*PI)*0.8; d.pose='fall'; if(k>=1){ if(!K.walk(d.x,d.z)){ d.x+=(C.x-d.x)*0.3; d.z+=(C.z-d.z)*0.3; } K.dust(d.x,d.z); cEnd(d,F,false); } return false; }
+    // ── the burning wings ──
+    if(bm.st==='rise'){ const k=Math.min(1,bm.t/36); d.alt=CD.flyAlt*ease(k); d.pose=k<0.5?'launch':'fly'; d.poseK=k; if(bm.t%14===0) SFX.play('wingbeat'); const dx=C.x-d.x, dz=C.z-d.z; d.x+=dx*0.03; d.z+=dz*0.03;
+      if(k>=1){ bm.st='sweep'; bm.t=0; bm.sa=Math.atan2(p.x-d.x,p.z-d.z)+PI*0.6; bm.sd=Math.random()<0.5?1:-1; sweepM=BOSSFIGHT._paint(K,'thrust',{w:CD.sweepW,reach:CD.sweepR,un:true}); sweepM.len0=CD.sweepR; bm.hitT=0; } return false; }
+    if(bm.st==='sweep'){ d.alt=CD.flyAlt+Math.sin(bm.t*0.07)*0.2; d.pose='fly'; d.poseK=bm.t; if(bm.t%14===0) SFX.play('wingbeat'); const warm=Math.min(1,bm.t/40);
+      bm.sa+=bm.sd*CD.sweepSpd[ph]*warm; d.face=bm.sa; BOSSFIGHT._place(sweepM,d.x,d.z,bm.sa); BOSSFIGHT._fill(sweepM,warm<1?warm:0.85+Math.sin(bm.t*0.4)*0.1);
+      if(warm>=1&&bm.t%4===0) flameAt(K,d.x+Math.sin(bm.sa)*(1.5+Math.random()*(CD.sweepR-1.5)),d.z+Math.cos(bm.sa)*(1.5+Math.random()*(CD.sweepR-1.5)));
+      if(warm>=1){ const rx=p.x-d.x, rz=p.z-d.z, along=rx*Math.sin(bm.sa)+rz*Math.cos(bm.sa), side=Math.abs(rx*Math.cos(bm.sa)-rz*Math.sin(bm.sa)); if(bm.hitT>0) bm.hitT--;
+        else if(along>0&&along<CD.sweepR&&side<CD.sweepW*0.5){ const pl=K.pl; if(pl.dashing>0||(K.airH&&K.airH()>0.25)){ bm.hitT=30; K.pop(p.x,lv.ground(p.x,p.z)+2,p.z,pl.dashing>0?'Dodged':'Over it!','#8affd8'); } else if(pl.iframes<=0){ bm.hitT=40; K.hurt((6+(d.level||5)*0.9)*CD.sweepDmg); K.pop(p.x,lv.ground(p.x,p.z)+2,p.z,'Scorched!','#ffb060'); } } }
+      if(bm.wing>=CD.wingHits){ if(sweepM){ BOSSFIGHT._fade(sweepM); sweepM=null; } bm.st='wingfall'; bm.t=0; bm.v=0; K.pop(d.x,lv.ground(d.x,d.z)+d.alt+2.4,d.z,'Its wings fail!','#ffd090'); SFX.play('bossRoar'); return false; }
+      if(bm.t>=CD.sweepT[ph]){ if(sweepM){ BOSSFIGHT._fade(sweepM); sweepM=null; } bm.st='hop'; bm.t=0; bm.a0=d.alt; bm.hx=d.x; bm.hz=d.z; } return false; }
+    if(bm.st==='wingfall'){ bm.v=(bm.v||0)+0.022; d.alt=Math.max(0,d.alt-bm.v); d.pose='fall'; d.poseK=bm.t; if(d.alt<=0){ K.dust(d.x,d.z); K.shake(0.6); SFX.play('hit'); cLand(d,K,CD.wingT,'Grounded — strike!'); if(!bm.tipDown){ bm.tipDown=true; UI.toast('⬇ Down on the floor — strike!',2000); } } return false; }
+    return true; }
+  // an arrow into the burning wings
+  function shotAt(d,K){ if(!d||!d.boss||d.bossForm!==6||!air(d)||d.bm.st!=='sweep') return false; d.bm.wing++; const lv=ENGINE.level; K.pop(d.x,lv.ground(d.x,d.z)+d.alt+2.2,d.z,'Wing hit! ('+Math.min(d.bm.wing,CD.wingHits)+'/'+CD.wingHits+')','#ffd090'); SFX.play('hit'); return true; }
   // the fight left, or won: the bolts taken up
-  function reset(d){ clearBolts(); wClear(); tClear(); rClear(d); eClear(); fClear(d); if(d&&d.bm){ if(d.bm.P) BOSSFIGHT._fade(d.bm.P); d.bm={}; } }
-  return {bolts:K=>{ lastK=K; tickBolts(K); if(flames.length) tickFlames(K); tickSteam(); },has,air,ghost,standHit,down,settle,takeoff,WR,TD,RF,EH,FR,snared,_n:()=>bolts.length,tick,reset,near:(d,x,z,r)=>air(d)&&Math.hypot(d.x-x,d.z-z)<(r||4.5),IMP};
+  function reset(d){ clearBolts(); wClear(); tClear(); rClear(d); eClear(); fClear(d); cClear(); if(d&&d.bm){ if(d.bm.P) BOSSFIGHT._fade(d.bm.P); d.bm={}; } }
+  return {bolts:K=>{ lastK=K; tickBolts(K); if(flames.length) tickFlames(K); tickSteam(); },has,air,ghost,standHit,shotAt,down,settle,takeoff,WR,TD,RF,EH,FR,CD,snared,_n:()=>bolts.length,tick,reset,near:(d,x,z,r)=>air(d)&&Math.hypot(d.x-x,d.z-z)<(r||4.5),IMP};
 })();

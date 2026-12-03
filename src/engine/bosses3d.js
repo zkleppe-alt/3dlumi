@@ -174,7 +174,7 @@ const BOSS3D=(function(){
 
   // the ground under every guardian: a ring of its colour, slowly turning; and motes rising off it
   function ring(g,col,r){ const m=new THREE.Mesh(new THREE.RingGeometry(r*0.82,r,40),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.45,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending})); m.rotation.x=-Math.PI/2; m.position.y=0.04; g.add(m);
-    const d=new THREE.Mesh(new THREE.CircleGeometry(r*0.8,32),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.35,depthWrite:false})); d.rotation.x=-Math.PI/2; d.position.y=0.03; g.add(d); g.userData.ring=m; }
+    const d=new THREE.Mesh(new THREE.CircleGeometry(r*0.8,32),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.35,depthWrite:false})); d.rotation.x=-Math.PI/2; d.position.y=0.03; g.add(d); g.userData.ring=m; g.userData.ringD=d; }
   let MT=null; function motes(g,col,rad,h){ if(!MT){ const c=document.createElement('canvas'); c.width=c.height=32; const x=c.getContext('2d'), gr=x.createRadialGradient(16,16,0,16,16,16); gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=gr; x.fillRect(0,0,32,32); MT=new THREE.CanvasTexture(c); }
     const N=36, pos=new Float32Array(N*3), seed=[]; for(let i=0;i<N;i++){ seed.push([Math.random()*6.28,Math.random()*rad,Math.random()*h,0.3+Math.random()*0.7]); }
     const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); const p=new THREE.Points(geo,new THREE.PointsMaterial({size:0.12,map:MT,color:col,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})); p.frustumCulled=false; g.add(p);
@@ -246,7 +246,7 @@ const BOSS3D=(function(){
       if(B.hd){ B.hd.rotation.set(base.hd.r.x+cur.hx,base.hd.r.y+cur.hy,base.hd.r.z); }
       if(B.aL){ B.aL.rotation.set(base.aL.r.x+cur.lx,base.aL.r.y,base.aL.r.z+cur.lz); }
       if(B.aR){ B.aR.rotation.set(base.aR.r.x+cur.rx,base.aR.r.y,base.aR.r.z+cur.rz); }
-      art.visible=cur.sink<0.96&&!g.userData.disguised&&!g.userData.hidden; if(g.userData.hidden!==g.userData._hid){ g.userData._hid=g.userData.hidden; if(g.userData.ring) g.userData.ring.visible=!g.userData.hidden; if(g.userData.motes) g.userData.motes.pts.visible=!g.userData.hidden; }   /* V318: hidden (bossmove.js: in the ice, in the whiteout) */ if(g.userData.disguised&&g.userData.kn&&g.userData.kn.animate) g.userData.kn.animate(dt,walk?'walk':'idle');
+      art.visible=cur.sink<0.96&&!g.userData.disguised&&!g.userData.hidden; if(g.userData.hidden!==g.userData._hid){ g.userData._hid=g.userData.hidden; if(g.userData.ring) g.userData.ring.visible=!g.userData.hidden; if(g.userData.ringD) g.userData.ringD.visible=!g.userData.hidden; if(g.userData.motes) g.userData.motes.pts.visible=!g.userData.hidden; }   /* V318: hidden (bossmove.js: in the ice, in the whiteout) */ if(g.userData.disguised&&g.userData.kn&&g.userData.kn.animate) g.userData.kn.animate(dt,walk?'walk':'idle');
       if(g.userData.ring){ g.userData.ring.rotation.z=t*0.5; g.userData.ring.material.opacity=P==='wind'?0.5+0.4*k:P==='recover'||P==='stagger'?0.15:0.4+Math.sin(t*2)*0.08; }
       tickMotes(g,dt); art.userData.tickArt(dt); if(g.userData.rootLegs) g.userData.rootLegs.tick(dt,P,cur.sink); };
     // Shadowmere: under the veil it puts on your shape (guardians.js calls g.dress(S)), and takes it off again (g.setLivery)

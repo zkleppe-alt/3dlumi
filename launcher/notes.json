@@ -1,5 +1,16 @@
 [
  {
+  "v": "V318",
+  "date": "2026-12-03",
+  "title": "The Frost Revenant: ice lanes, ice mirrors, whiteout",
+  "notes": [
+   "The Frost Revenant of Crystalpeak now has three ways of moving, fused together as the fight goes on.",
+   "The ice lane: it freezes a lane across the floor through you and skates down it, blade out. Roll out of the line, or parry it to leave it off balance. It skids to a stop with mirror copies of itself in ice beside it, and they may swap places. Strike the real one while it stands open. A mirror shatters and bites you with cold.",
+   "The ice mirrors (middle stage): pillars of ice rise around you and it walks into one. Watch for the pillar with blue eyes burning in it. Shatter that one, with your blade or an arrow, and it's thrown out open. Wait too long and it bursts out of the pillar nearest you.",
+   "The whiteout (last stage): the hall goes white, and only its eyes and its footprints in the frost show it circling in. Get to one of the fires. If it comes close while you're by the flames, the fire burns the white away and it stands caught, open."
+  ]
+ },
+ {
   "v": "V317",
   "date": "2026-12-03",
   "title": "The Ember Hollow takes wing",

@@ -1548,3 +1548,20 @@ Zak's choice: "flies and firebombs".
   - `run`: down to alt 1.5 at 0.2 a frame. It drops a flame every 3 frames (they last 150 frames and burn ×0.25 if you stand in one) and lights grain it passes (`lv._emberIgnite`, G[4]). Caught by it: ×1.3 (a roll dodges).
   - Runs: 1/2/3, climbing back between them. The last run ends 2.6 past you → `land` → `stagger` 200/190/180 ("Overheated"), with steam rising from it.
 - Fix: the Root Fiend's code had dropped the marker the next guardian's code went in at; the Ember Hollow's code is now in place.
+
+## V318 — the Frost Revenant: ice lanes, ice mirrors, the whiteout (dynamic boss movement, form 5)
+Zak: "fuse all three". bossmove.js form 5 (`FR`): chance 0.42/0.52/0.62.
+- Which move: phase 1 always the lane; phase 2 lane or mirrors; phase 3 lane, mirrors or whiteout (`FR.force` for tests).
+- Lane (`freeze`/`skate`/`poised`):
+  - A 1.5-wide red line (44 frames). It skates it at 0.24, and a pale ice-lane plane stays on the floor about 7 s.
+  - Caught: ×1.35. A roll dodges. A parry → `stagger` 170.
+  - Then 1/2/2 translucent ice copies (`mirror` adds, hp 1; 60% chance it swaps places with one). It stands open 150 frames. A shattered copy hurts ×0.5 within 2.
+- Mirrors (`raise`/`walkIn`/`inside`/`emerge`):
+  - 3/3/4 ice pillars (`mirror` adds, hp 1) about 3.4–5 from you. It walks into the nearest; blue eyes burn in that one, and it's hidden (`g.userData.hidden`, which also hides its floor ring).
+  - Breaking that pillar (blade on the pillar within 2.2, or an arrow via `standHit`, or killing the add) → `stagger` 200.
+  - Otherwise, after 110/110/95 frames it bursts from the pillar nearest you (red circle 2.0, ×1.5) and recovers.
+- Whiteout (`white`/`stalkW`/`pounce`):
+  - The scene's fog closes in white (near 0.6, far 7.5; restored after). It's hidden. Its eyes and footprints (unfogged) spiral in to about 1.3.
+  - If you're within 2.6 of a fire (`lv._frostFires`, G[5]) while it's within 3.2 → revealed, `stagger` 210.
+  - Otherwise it pounces (red circle 1.6, ×1.6).
+- G[5] `onHit`: blows on it while hidden go to `BOSSMOVE.down(…,'strike')`. bosses3d.js: `g.userData.hidden` hides the art, ring and motes.
