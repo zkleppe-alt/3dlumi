@@ -1,5 +1,16 @@
 [
  {
+  "v": "V322",
+  "date": "2026-12-03",
+  "title": "The Void Champion: rifts, shards, the gravity well",
+  "notes": [
+   "The Void Champion of Hellgate now has three ways of moving, fused together as the fight goes on.",
+   "Rifts: he tears rifts in the air around you, steps into one and comes out of another with a slash down a red line. The rift he's coming through glows. Strike it before he's out and it snaps shut on him, leaving him caught half-out and open.",
+   "The shard flight (middle stage): he hovers high, circling, and looses the shards of his dark halo at you. Parry them back into him. Three, and he falls.",
+   "The gravity well (last stage): he hangs over the middle of the hall and drags everything in, with debris wheeling around him. Break the three gold anchor shards on the floor and the well collapses, and him with it."
+  ]
+ },
+ {
   "v": "V321",
   "date": "2026-12-03",
   "title": "The Dark Paladin: your dark copy",

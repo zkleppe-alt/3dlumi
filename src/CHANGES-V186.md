@@ -1606,3 +1606,17 @@ Zak: "fuse them, but he should be the size of the knight, with the same detail, 
   - **Shadow** (`melt`/`slide`/`rise`): he's hidden, a dark disc slides to 1.5 behind you, then a red circle (1.35, 34/30/26 frames) and he rises. A blow on the shadow within 2.2 (G[8] `onHit` → `down('strike')` → `pPin`) → `stagger` 200. Parried as he rises → `stagger` 190. Else ×1.3. 2/2/3 steps.
   - **Steed** (`summon`/`mount`/`turn`/`pass`/`thrown`): a black horse (`horseModel`) at the knight's scale. Passes along a 1.4-wide amber line (52 frames) at 0.27. Parried as he passes → thrown → `stagger` 220. Else ×1.5 (×0.45 blocking) and knocked. 2/2/3 passes.
 - combat.js: adds marked `prop` (anchor roots, pyres, ice pillars) don't hurt you for standing next to them.
+
+## V322 — the Void Champion: rifts, the shard flight, the gravity well (dynamic boss movement, form 9)
+Zak: "fuse them". bossmove.js form 9 (`VC`): chance 0.45/0.55/0.65. Which move: phase 1 the rifts; phase 2 the rifts or the flight; phase 3 any of the three.
+- **Rifts** (`tear`/`step`/`between`/`through`/`slash`):
+  - 3/3/4 rifts (`rift` adds: `mirror`, `prop`, hp 1; a dark ellipse with a violet rim that turns to face you) at about 3.2–4.7 from you.
+  - He walks into the nearest, is gone 40/34/28 frames, then comes through another, which glows, with a red slash line (40/36/32 frames). Strike that rift first → `stagger` 200.
+  - The slash: ×1.4; parried → `stagger` 180. 2/3/3 hops.
+- **Flight** (`rise`/`hover`/`vfall`):
+  - Alt 3.9, circling. Volleys of 3/4/5 gold shards (`bolt(…,'shard')`) every 110/95/80 frames.
+  - A parried shard flies back and counts. Three → he falls → `stagger` 210. 560/520/480 frames, then down.
+- **Well** (`gather`/`well`):
+  - Over the middle at alt 1.6: turning rings, 14 wheeling stones, a pull of 0.012/0.014/0.016. ×0.8 every 45 frames within 1.4 of him.
+  - Three gold anchor shards (`prop` adds, hp 14+level) at about 4 from the middle: all broken → he falls → `stagger` 210.
+- G[9] `onHit`: blows pass while he's between the rifts.
