@@ -18,166 +18,92 @@
 // ════════════════════════════════════════════════════════════════
 const CATACOMB=(function(){
   const LV={ 0:[
-  { name:'The Ossuary of the Shepherds', rows:[
-'#########################################################',
-'#########################################################',
-'#########################################################',
-'##T...........T#######T...........T######################',
-'##......N......#######......v......######################',
-'##.............#######.............######################',
-'##.............#######..O.......O..######################',
-'##...O.....Ok..#######.............######################',
-'##.............#######.............######################',
-'##.............#######......b......######################',
-'##.............#######.............######################',
-'##.............#######.............######################',
-'##...O.....O...#######..O.......O..######################',
-'##.............#######.............######################',
-'##.............#######.............######################',
-'##.............#######T...........T###C##################',
-'###GG#####################22222#######1##################',
-'##....XXXX.....#.........................#............T##',
-'##....XXXX..t..#.........................#.............##',
-'##C...XXXX.....#.........................#..O.....P.O..##',
-'##....XXXX.....#...O...O...O...O...O.....#.............##',
-'##....XXXX.....#.........................#.............##',
-'##....XXXX.....,.F..p...............p..F.#.............##',
-'##....XXXX.....,.........................#.............##',
-'##.R..XXXX.....,.....T...T.....T.p.T.....#...B.........##',
-'##....XXXX.....,.........................#.............##',
-'##....XXXX.....,.F.c........c..........F.#.............##',
-'##....XXXX.....#.........................#.............##',
-'##....XXXX.....#...O...O...O...O...O.....#.............##',
-'##....XXXX..R..#.........................#..O.......C..##',
-'##....XXXX.....#.T.....................T.#.............##',
-'##....XXXX.....#.........................#.............##',
-'##########################,,,,,#############333##########',
-'######################.............#............T########',
-'######################T..t........T#.............########',
-'######################..O.......O..#...l.....l...########',
-'######################.............L.............########',
-'######################T............L......p......########',
-'######################.............#.............########',
-'######################..O.......O..#.............########',
-'######################.............#......l......########',
-'######################......S......#T...........T########',
-'#########################################################'],
-    tall:[{r:[16,17,40,31],h:6.6,gallery:3.2},{r:[22,33,34,41],h:4.4}],
-    links:{ '28,41':{to:'world'}, '28,4':{to:1,at:[28,39],face:Math.PI}, '8,4':{to:'nave'} },
-    chests:{ '38,15':{key:1}, '52,29':{map:true}, '2,19':{gold:60,pot:['potion',2]} },
-    gates:{ '1':{when:'clear',rect:[16,17,40,31],msg:'⛓ The last demon falls — the bars over the alcove in the north wall grind up into the vault.'},
-            '2':{when:'plates',cells:['50,19'],msg:'⛓ Somewhere behind you, in the great ossuary, a gate rumbles up into the ceiling.'},
-            '3':{when:'lamps',msg:'🕯 All three burn together — the gate lifts.'} },
-    rings:{ '3,24':{land:[4,24]}, '12,29':{land:[11,29]} },
-    books:{ '12,7':0 },
-    tablets:{ '25,34':['A stone, cut deep and worn soft by hands','Here sleep the shepherds of Hearthvale, who kept the flock and kept the faith.','“I am the good shepherd: the good shepherd giveth his life for the sheep.” — John 10:11','(The chapel above is bound. Its doors will not open from outside — the way to it is through here, and down before it is up.)'],
-              '12,18':['A tablet by the chasm','Our General was laid to rest far below us, with his crook beside him. He kept this flock to the end.','Beyond the chasm is the great door, and the stair up to the brothers’ fire and the nave. Only the one who bears his crook will cross.'] } },
-  { name:'The Lamp-lit Crypts', rows:[
-'#########################################################',
-'#########################################################',
-'#########################################################',
-'######################T...........T######################',
-'######################.............######################',
-'######################.............######################',
-'######################...KKKKKKK...######################',
-'######################...KKKKKKK...######################',
-'######################...KKKKKKK...######################',
-'######################...KKKKKKK...######################',
-'######################...KKKKKKK...######################',
-'######################.............######################',
-'######################.............######################',
-'######################.t...........######################',
-'######################.............######################',
-'######################T...........T######################',
-'###########################LLL###########################',
-'################T........................#.........#.C.##',
-'################............s............#.........#111##',
-'################.........................#.............##',
-'################.F.O...O...O...O...O...F.#.............##',
-'################.........................#....p........##',
-'################........c.......c........,.............##',
-'################.k.......................,.............##',
-'################.........................,.............##',
-'################.........................,......c......##',
-'################......p..................,.............##',
-'################.........................#........p....##',
-'################.F.O...O...O...O...O...F.#.............##',
-'################.........................#.............##',
-'################.........................#.T...........##',
-'##############C#........................T#.............##',
-'##############2###########,,,,,####################Q#####',
-'########............T#.............#######....XXX.#5#..##',
-'########.............#...t.........#######.Y..XXX......##',
-'########..B..........#..O.......O..#######....XXX.....###',
-'########.............,................4.......XXX..P..B##',
-'########.............,................4.......XXX.....###',
-'########.....P...B...,.............#######.R..XXX......##',
-'########..P..........#..O.......O..#######....XXX......##',
-'########.............#.............#######....XXX.R....##',
-'########T............#......u......#######T...XXX.....v##',
-'#########################################################'],
-    tall:[{r:[16,17,40,31],h:5.6,gallery:2.9}],
-    links:{ '28,41':{to:0,at:[28,6],face:0}, '54,41':{to:2,at:[52,39],face:Math.PI} },
-    fall:{ to:2, at:[28,8] },
-    chests:{ '53,17':{key:1}, '14,31':{compass:true}, '51,32':{bosskey:true} },
-    gates:{ '1':{when:'clear',rect:[42,17,54,31],msg:'⛓ The room falls quiet — the bars over the alcove lift.'},
-            '2':{when:'plates',cells:['10,39','13,38'],msg:'⛓ Both plates sink home — the bars before the alcove grind up.'},
-            '4':{when:'lever',msg:'⛓ The lever drops — far off, the gate to the landing rattles up. A short way back.'},
-            '5':{when:'plates',cells:['51,36'],msg:'⛓ The ossuary settles on the plate, and the little gate above it lifts.'} },
-    rings:{ '43,38':{land:[44,38]}, '50,40':{land:[49,40]} },
-    pull:{ '54,36':true },
-    books:{ '17,23':2 },
-    tablets:{ '25,34':['A tablet at the foot of the stair','The brothers lit these crypts every night for four hundred years.','Then the shadow came, and put the lamps out one by one.'],
-              '23,13':['Cut into the wall','The floor of this hall is thin, and the dead lie close beneath it. Walk softly — or do not.'] } },
-  { name:'The Bridge of the Deep', rows:[
-'#########################################################',
-'#########################################################',
-'#########################################################',
-'######################T...........T######################',
-'######################.............######################',
-'######################.............######################',
-'######################..Op......O..######################',
-'######################.............######################',
-'######################.............######################',
-'######################.............######################',
-'######################.............######################',
-'######################.........c...######################',
-'######################..O.......O..######################',
-'######################....p........######################',
-'######################...F.....F...######################',
-'######################.............######################',
-'###########################,,,###########################',
-'######XXXXXXXXXXXXXXXXXXXXX===XXXXXXXXXXXXXXXXXXXXX######',
-'######XXXXXXXXXXXXXXXXXXXXX===XXXXXXXXXXXXXXXXXXXXX######',
-'######XXXXXXXXXXXXXXXXXXXXX===XXXXXXXXXXXXXXXXXXXXX######',
-'######XXXXXXXXXXXXXXXXXXXXX===XXXXXXXXXXXXXXXXXXXXX######',
-'######XXXXXXXXXXXXXXXX...XX===XX...XXXXXXXXXXXXXXXX######',
-'######XXXXXXXXXXXXXXXX.s.XX===XX.s.XXXXXXXXXXXXXXXX######',
-'######XXXXXXXXXXXXXXXX...XX===XX...XXXXXXXXXXXXXXXX######',
-'######XXXXXXXXXXXXXXXXXXXXX===XXXXXXXXXXXXXXXXXXXXX######',
-'######XXXXXXXXXXXXXXXXXXXXX===XXXXXXXXXXXXXXXXXXXXX######',
-'######XXXXXXXXXXXXXXXXXXXXX===XXXXXXXXXXXXXXXXXXXXX######',
-'######XXXXXXXXXXXXXXXXXXXXX===XXXXXXXXXXXXXXXXXXXXX######',
-'######XXXXXXXXXXXXXXXXXXXXX===XXXXXXXXXXXXXXXXXXXXX######',
-'######XXXXXXXXXXXXXXXXXXXXX===XXXXXXXXXXXXXXXXXXXXX######',
-'###########################,,,###########################',
-'##################T...................T#########.......T#',
-'##################.......F.....F.......#########.v......#',
-'##################...O.............O...#########........#',
-'##################.....................#########........#',
-'##################.....................1.......#........#',
-'##################..........m..........1......v#........#',
-'##################.....................1.......#........#',
-'##################.....................#########........#',
-'##################...O.............O...#########........#',
-'##################.....................#########......u.#',
-'##################T...................T#########........#',
-'#########################################################'],
-    tall:[{r:[6,16,50,30],h:8.5,deep:true},{r:[18,31,38,41],h:5.2}],
-    links:{ '46,36':{to:3,at:[28,5],face:0}, '49,32':{to:3,at:[52,35],face:Math.PI}, '54,40':{to:1,at:[53,40],face:Math.PI} }, spawn:[28,8],
-    chests:{},
-    gates:{ '1':{when:'clear',rect:[18,31,38,41],msg:'⛓ The Warden falls. Beyond it, a gate grinds up on a stair going down — to the tomb.'} },
-    rings:{}, tablets:{} },
+  /* V324: Hearthvale's catacombs as ONE explorable place (tools/hv_dungeon.py): a great hall of the shepherds with galleries and a sunken
+     bone-court, wings off it to be done in any order, ledges and ivy and ladders between the tiers, a long stair down into the deep;
+     only the General's tomb is its own room. Earlier tools open more later: cracked stone (the Smith's Hammer), a dark corner
+     (Deborah's Lantern), a high ledge (Lydia's Rope). */
+  { name:'The Ossuary of the Shepherds', fog:[7,34], noNook:true, rows:[
+'########################################################################',
+'####################################.C.t.###############################',
+'####################################.....###############################',
+'####################################.....###############################',
+'####################################..q.....XXXXX.......T###############',
+'####################################........XXXXX........###############',
+'################T.............T#####........XXXXX....Q...###############',
+'################.......N.......#####..t.....XXXXX........###############',
+'################...............#####........XXXXXR.......###############',
+'################..O.........O..#####........XXXXX........###############',
+'################...............#####........XXXXX........###############',
+'################...............#####........XXXXX........###############',
+'################...............#####.......RXXXXX........###############',
+'################...............#####........XXXXX.....Y..###############',
+'################..O.........O..#####........XXXXX........###############',
+'################.........t.....#####........XXXXX........###############',
+'################...............#####........XXXXX.......T###############',
+'######################GG################LL############55################',
+'############...............................................#############',
+'############..............................................C#############',
+'#####...........T..........................................#############',
+'#####.C..t........O.....O.....O.....O.....O.....O.....O....#############',
+'#####.....................s................................#############',
+'#####......................................................#############',
+'#####.............................................c....|...#############',
+'#####T.....................................................#############',
+'############..........T......O.....H.....O.................##.........T#',
+'############...............................................##..........#',
+'############...............................................##......P...#',
+'############..................................C............##..B.......#',
+'##T.......T#........p..........t...C.......................,,..........#',
+'##.........#................................t..............,,..........#',
+'##..l......#...|...........................................,,..........#',
+'##.........#...............................................##.....c....#',
+'##.....b...#.................O...........O.................##..........#',
+'##.........#..........T.........................T..........##..........#',
+'##.........,...............................................##..........#',
+'##.........,...............................................##..B....P..#',
+'##.......l.,..................................p............##..........#',
+'##.........#......O.....O.....O.....O.....O.....O.....O....##..........#',
+'##.........#....T.....................................T....##.........T#',
+'##.........#...............................................#####222#####',
+'##.........#.......................H.......................##.........##',
+'##..l......###################...........#########LLLL#######.........##',
+'##........T###################...........#########....#######....C....##',
+'#####333######################...........#########....##################',
+'##.........###############T.................T#####....###########..v..##',
+'##....C....###############...................#####....###########.....##',
+'######W###################...O...........O...#####....###########.....##',
+'###.......################...................#####....############111###',
+'###.C...t.################...................##T.........TXXXXX.......T#',
+'###.......################...................##.v.........XXXXX........#',
+'###...T...################...................##........p..XXXXX........#',
+'##########################...O...........O...##...........=====........#',
+'##########################...................##...........=====...m....#',
+'##########################.....t.......k.....#####,##.....=====........#',
+'##########################T.................T###..........XXXXX........#',
+'###################################S############.C..t.....XXXXX........#',
+'################################################..........XXXXX.......T#',
+'########################################################################'],
+    raised:[{"r": [36, 1, 40, 3], "h": 6.4}, {"r": [26, 43, 44, 57], "h": 4.8}, {"r": [12, 19, 14, 41], "h": 4.8}, {"r": [5, 20, 11, 25], "h": 4.8}, {"r": [56, 19, 58, 27], "h": 4.8}, {"r": [44, 28, 47, 31], "h": 3.3}, {"r": [29, 26, 41, 34], "h": 0.0}, {"r": [12, 18, 58, 42], "h": 2.4}, {"r": [2, 30, 11, 52], "h": 2.4}, {"r": [59, 26, 70, 44], "h": 2.4}, {"r": [16, 6, 30, 17], "h": 2.4}, {"r": [36, 4, 56, 17], "h": 2.4}, {"r": [50, 43, 53, 43], "h": 2.4}],
+    ramps:[{"r": [50, 44, 53, 49], "axis": "y", "h0": 2.4, "h1": 0.0}],
+    tall:[{"r": [26, 43, 44, 57], "h": 9.2}, {"r": [2, 17, 70, 45], "h": 9.6, "gallery": 7.0}, {"r": [16, 4, 30, 17], "h": 7.0}, {"r": [36, 0, 56, 17], "h": 10.2}, {"r": [50, 44, 53, 49], "h": 7.4}, {"r": [47, 49, 70, 58], "h": 8.5, "deep": true}], dark:[48,56,52,58],
+    links:{ '35,57':{to:'world'}, '23,7':{to:'nave'}, '67,46':{to:1,at:[28,5],face:0}, '48,51':{to:1,at:[52,35],face:Math.PI} },
+    chests:{ '35,30':{compass:true}, '58,19':{map:true}, '6,47':{key:1}, '65,44':{key:1}, '53,6':{bosskey:true},
+             '46,29':{gold:40,pot:['potion',1]}, '6,21':{gold:60}, '4,50':{gold:120,pot:['greaterPotion',1]}, '37,1':{gold:150,pot:['potion',2]}, '49,57':{gold:90,pot:['elixir',1]} },
+    gates:{ '1':{when:'clear',rect:[63,50,70,58],msg:'⛓ The Warden falls. Behind you, a gate grinds up on a stair going down — to the tomb.'},
+            '2':{when:'plates',cells:['67,28','68,37'],msg:'⛓ Both ossuaries sit home — the bars at the end of the plate-hall grind up.'},
+            '3':{when:'lamps',msg:'🕯 All three burn together — the gate at the end of the lamp-crypt lifts.'},
+            '5':{when:'lever',msg:'⛓ The lever drops — the bars in the south wall of the island lift: a short way back into the great hall.'} },
+    rings:{ '49,8':{land:[50,8]}, '43,12':{land:[42,12]} },
+    books:{ '39,55':0, '19,15':2 },
+    tablets:{ '31,55':['A stone, cut deep and worn soft by hands','Here sleep the shepherds of Hearthvale, who kept the flock and kept the faith.','“I am the good shepherd: the good shepherd giveth his life for the sheep.” — John 10:11'],
+              '31,30':['Cut into the floor of the bone-court','Here the brothers laid the bones when the shelves were full, and sang over them, and went up again into the light.','“Can these bones live? O Lord God, thou knowest.” — Ezekiel 37:3'],
+              '44,31':['On the shepherds’ dais, worn by knees','Here the shepherds knelt at lambing-time, and asked for one more year.','“He shall feed his flock like a shepherd: he shall gather the lambs with his arm.” — Isaiah 40:11'],
+              '9,21':['Scratched in the alcove wall, low, as if by someone sitting','I came up the ivy to hide from the dark. It found everyone else. It never thought to look up.','“I will lift up mine eyes unto the hills, from whence cometh my help.” — Psalm 121:1'],
+              '38,7':['A tablet by the chasm','Our General was laid to rest far below us, with his crook beside him. He kept this flock to the end.','The great key is kept across this gap. Only a shepherd’s crook will take you over.'],
+              '25,15':['Over the stair to the nave','The brothers’ resting-room is above, and above that the nave — where the shadow hangs him in chains.'],
+              '8,50':['In the walled-up vault','We bricked this up when the shadow came, with the last of the lamp-oil and the brothers’ savings. Whoever breaks in: use it well.','“Lay up for yourselves treasures in heaven.” — Matthew 6:20'],
+              '39,1':['High on the rope-ledge, where the bell-ringer sat','From up here you could see the whole flock of the dead at once, and count them, and none were missing.'],
+              '52,57':['In the dark corner, where the lamps never reached','We kept a little store down here for the brother who would not come up again. He did not need it, in the end.'] } },
   { name:'The General’s Tomb', rows:[
 '#########################################################',
 '#########################################################',
@@ -223,7 +149,7 @@ const CATACOMB=(function(){
 '#########################################################',
 '#########################################################'],
     tall:[{r:[20,11,36,19],h:4.8}], dome:{c:[28,29],r:9,h:5.0},
-    links:{ '28,3':{to:2,at:[45,36],face:-Math.PI/2}, '53,36':{to:2,at:[52,39],face:Math.PI} }, spawn:[28,5],
+    links:{ '28,3':{to:0,at:[67,47],face:0}, '53,36':{to:0,at:[48,52],face:0} }, spawn:[28,5],
     chests:{},
     gates:{},
     rings:{ '49,25':{land:[48,25]}, '42,33':{land:[43,33]} },
@@ -1533,14 +1459,14 @@ const CATACOMB=(function(){
         open:['The tomb lies open, the lid dragged aside — and it is empty. Only his crook lies in the dust where he was laid.','You kneel. And the dome fills with a light that does not come from the oculus.'],
         vision:['Do not be afraid. I am not a ghost, knight — I am dead, and my body is not here.','I fell fifteen years ago, when the shadow took Hearthvale. Within the month it took my body from this tomb and carried it up into the nave, and hung it there in chains, to mock the One I served. But the dead are not lost to God. He lets you see me now, as He sees me.','I knew every word of His book by heart, and never once trusted the One who spoke it. That is how the shadow took me.','Before you go up to break those chains, let me see you stand. A shepherd must turn the wolf aside before he can strike it. In this light my blows cannot kill you — but they will teach you.','Guard as my blow lands — not before, not after — and you will turn it whole. Turn two of them, or drive me back.'],
         sparWin:['…Well stood. You can turn a blow.','But a sword was never what the wolf wanted from me. It asked a question, the same one it asked in the garden — yea, hath God said? — and I reached for the page and found I had only ever had the memory of it.','So I will ask you what I could not answer.'],
-        give:['Then take my crook — the shadow would not touch it. It kept my sheep; let it keep you.','{tool} — and Ⓐ Hook with it: catch the iron rings across a chasm and it swings you over; pull a lever out of reach; draw a stone ossuary out of its slot toward you.','The way on is east, across the chasm, and up. The great key lies in the crypts above. Then the great door on the first level, the brothers’ fire — and the nave, where my body hangs in its chains.','“Thy rod and thy staff they comfort me.” — Psalm 23:4'],
+        give:['Then take my crook — the shadow would not touch it. It kept my sheep; let it keep you.','{tool} — and Ⓐ Hook with it: catch the iron rings across a chasm and it swings you over; pull a lever out of reach; draw a stone ossuary out of its slot toward you.','The great key lies across the chasm of rings, north-east of the great hall — the crook will take you over. Then the great door at the head of the hall, the brothers’ fire — and the nave, where my body hangs in its chains.','“Thy rod and thy staff they comfort me.” — Psalm 23:4'],
         toast:'🪝 The Shepherd’s Staff is yours — and his teaching is in your journal.',
         journal:'Down in the catacombs under Hearthvale\'s chapel I found {general}\'s tomb empty — the shadow has his body chained in the nave. The Lord gave me a vision of him: he sparred with me and asked me what Scripture is. {head}: {doc} He gave me his crook — the Shepherd\'s Staff.',
         codex:['2 Timothy 3:16','All scripture is given by inspiration of God, and is profitable for doctrine, for reproof, for correction, for instruction in righteousness.'] },
       folk:{name:'Brother Hollis',first:'We came back down the day the chapel was cleansed. Four hundred years of lamps — we will not let them go out again.',rest:'Every name on every shelf, read aloud once a year. It takes the whole of Lent.'},
       raiseWhy:null,
       goal:(c,inC,td)=>!c.seen?`${td.name}’s chapel is barred — go down through the mausoleum in its churchyard.`:!c.trial?(inC?`Find ${td.general}’s tomb, deep in the catacombs.`:`Back down into ${td.name}’s catacombs — ${td.general}’s tomb lies deepest.`)
-        :!c.bosskey&&!(c.doors&&c.doors['0:3,16'])?'Climb with the crook: the great key lies in the crypts above the tomb.':!(c.doors&&c.doors['0:3,16'])?'The great door on the first level — across the chasm.':`Up the stair to the nave — ${td.boss} waits.` },
+        :!c.bosskey&&!(c.doors&&c.doors['0:22,17'])?'With the crook, swing across the chasm of rings north-east of the great hall — the great key is on the far side.':!(c.doors&&c.doors['0:22,17'])?'The great door at the head of the great hall.':`Up the stair to the nave — ${td.boss} waits.` },
     1:{ entrance:'adit', wayIn:'in the churchyard the old mine adit stands open, its rails running down into the workings under the forge.', motif:'hammer',
       intro:['Warm, still air, and the smell of iron and old coal-smoke. The smiths of Ironhold are buried here, in the galleries their fathers dug.','The chapel overhead is bound by the dark. The way to it is down, through the old workings.','Furnaces gone cold, anvils left where they stood. Doors stay open once opened; halls stay cleared. Look for keys, and the map.'],
       warden:{name:'The Iron Warden',tip:'👹 The Iron Warden — a brute in slag and iron: its blows come down after a long heave. Roll clear, or parry, and strike while it reels.'},
@@ -1706,7 +1632,7 @@ const CATACOMB=(function(){
 
 
   const SOLID=new Set(['#','T','O','C','Q','l','t','k','R','X','v','B','A','Y','N','F','E','Z','J','w','W','I','n','r','j','U','M','e','i','o','a','y','f','x']);
-  const LAYOUT=2; const st=t=>{ const S=GAME.S; S.cata=S.cata||{}; if(S.cata[t]&&S.cata[t].v!==LAYOUT) S.cata[t]={}; const c=S.cata[t]||(S.cata[t]={}); c.v=LAYOUT; ['doors','chests','gates','cleared','blocks','map','levers','smashed','tide','names','burnt','idols','mirrors','roped','blown','vanes','rods'].forEach(k=>{ if(!c[k]||typeof c[k]!=='object') c[k]={}; }); c.keys=c.keys||0; return c; };
+  const LAYOUT=2, LAYOUTS={0:3}; const st=t=>{ const S=GAME.S; S.cata=S.cata||{}; const LV0=LAYOUTS[t]||LAYOUT; if(S.cata[t]&&S.cata[t].v!==LV0){ const o=S.cata[t], keep={}; ['staff','hammer','bell','lantern','mirror','rope','horn','shield','oil','trumpet','seen','trial','gift','spar','doc','relic','bosskey','map','compass'].forEach(k=>{ if(o[k]!==undefined&&typeof o[k]!=='object') keep[k]=o[k]; }); S.cata[t]=keep; } const c=S.cata[t]||(S.cata[t]={}); c.v=LV0; ['doors','chests','gates','cleared','blocks','map','levers','smashed','tide','names','burnt','idols','mirrors','roped','blown','vanes','rods'].forEach(k=>{ if(!c[k]||typeof c[k]!=='object') c[k]={}; }); c.keys=c.keys||0; return c; };
   const MOUTH={}, OPTS={};
   const cleansed=t=>{ const o=OPTS[t]||OPTS[0]||{}; return !!(o.cleansed&&o.cleansed(t)); };
   function leaveTo(t){ const m=MOUTH[t]; if(m) ENGINE.go('world',{x:m.x,z:m.z,face:m.face,yaw:m.face}); else ENGINE.go('world'); }
@@ -1742,7 +1668,7 @@ const CATACOMB=(function(){
     const HC=(x,y)=>{ if(inDome(x,y)) return DM.h; const q=regionAt(x,y); return q?q.h:CW; };
     const WH=(x,y)=>{ let h=CW; for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){ const c=rows[y+dy]&&rows[y+dy][x+dx]; if(c!==undefined&&c!=='#') h=Math.max(h,HC(x+dx,y+dy)+(inDome(x+dx,y+dy)?DM.r*0.55:0)); } return h; };
     const pal={wall:dk(T.wall,0.72),top:dk(T.top,0.6),fA:dk(T.fA,0.86),fB:dk(T.fB,0.86),trim:T.trim,stone:0x8a8070,lid:0x9a9080,iron:0x2a2a30,wood:0x5a3a22,linen:0xd8ccb0};
-    const scene=new THREE.Scene(), bg=new THREE.Color(0x0a0709); scene.background=bg; scene.fog=new THREE.Fog(bg,5,21);
+    const scene=new THREE.Scene(), bg=new THREE.Color(0x0a0709); scene.background=bg; scene.fog=new THREE.Fog(bg,D.fog?D.fog[0]:5,D.fog?D.fog[1]:21);
     const lv={id,name:td.name+' Catacombs',scene,folk:[],spots:[],anim:[],cam:{pitch:0.22,dist:2.9,min:1.5,max:4.6,lookH:0.15},speed:4.4,interior:true,actorS:0.78,dmapShow:true};
     const MF=(CFG[t]||CFG[0]).motif, hemi=new THREE.HemisphereLight(MF==='net'?0xb8d8e0:MF==='root'?0xc8d8a8:MF==='sun'?0xf4dcb0:MF==='ice'?0xd0e4f8:MF==='ash'?0xe0c0a0:MF==='storm'?0xc8d4e8:0xe8d0b8,MF==='net'?0x14262a:MF==='root'?0x1a2212:MF==='sun'?0x2e2214:MF==='ice'?0x182434:MF==='ash'?0x2a140c:MF==='storm'?0x141a26:0x2a1e1a,MF==='ice'?0.62:0.5); scene.add(hemi); const lamp=new THREE.PointLight(0xffd8a0,0.9,8,1.5); scene.add(lamp);
     const room=group(0,0,0,scene), an=lv.anim, dyn={doors:{},chests:{},lamps:[],blocks:[],plates:[],levers:{},crack:null};
@@ -1750,7 +1676,9 @@ const CATACOMB=(function(){
     const WI=wallInset((x,y)=>wallC(x,y),(x,y)=>floorC(x,y)||at(x,y)==='X',0.06);
     /* V156: LEDGES — raised floors (galleries, the high side of a cavern): you climb up by a ladder and step off the edge to drop */
     const crum=new Set();   /* V166: the crumbling stretch of a ledge ('%'): gone (this visit) once it has dropped */
-    const RZ=D.raised||[], hAt=(x,y)=>{ const q=RZ.find(r=>inR(r.r,x,y)); if(q&&at(x,y)==='%'&&crum.has(x+','+y)) return 0; return q&&floorC(x,y)?q.h:0; };
+    /* V324: tiers at any height, and RAMPS — a stair cut between two tiers, stepping evenly from h0 (at the low end of its axis) to h1 */
+    const RZ=(D.ramps||[]).map(q=>Object.assign({ramp:true},q)).concat(D.raised||[]), rzH=(q,x,y)=>{ if(!q.ramp) return q.h; const ax=q.axis==='x', L=ax?q.r[2]-q.r[0]+1:q.r[3]-q.r[1]+1, i=ax?x-q.r[0]:y-q.r[1]; return q.h0+(q.h1-q.h0)*((i+0.5)/L); };
+    const hAt=(x,y)=>{ const q=RZ.find(r=>inR(r.r,x,y)); if(q&&at(x,y)==='%'&&crum.has(x+','+y)) return 0; return q&&floorC(x,y)?rzH(q,x,y):0; };
     let climb=null;
     /* V158: THE TIDE — a flooded gallery: at high water its floor is deep and the roped crates float at the ledges' height (a bridge);
        at low water you walk its floor. The Tide Bell, rung at a bell-post, turns it */
@@ -1765,7 +1693,7 @@ const CATACOMB=(function(){
     inst(wl,UNIT,null,([x,y],m,cc)=>{ const q=WI.box(x,y); m.makeScale(q.sx+0.05,0.28,q.sz+0.05); m.setPosition(q.cx,0,q.cz); cc.setHex(dk(pal.wall,0.62)); },room);   // the plinth course
     // the ledges: solid rock under the raised floor, a stone kerb and a timber beam along each edge
     { const rc=[]; for(let y=0;y<H;y++) for(let x=0;x<W;x++) if(at(x,y)!=='%'&&(hAt(x,y)>0||(at(x,y)==='V'&&RZ.some(r=>inR(r.r,x,y))))) rc.push([x,y]);
-      if(rc.length){ const RH=(x,y)=>(RZ.find(r=>inR(r.r,x,y))||{h:0}).h;
+      if(rc.length){ const RH=(x,y)=>{ const q=RZ.find(r=>inR(r.r,x,y)); return q?rzH(q,x,y):0; };
         inst(rc.filter(([x,y])=>at(x,y)!=='V'),UNIT,bmat(0xffffff,'brick'),([x,y],m,cc)=>{ m.makeScale(1,RH(x,y)-0.1,1); m.setPosition(x+0.5,0,y+0.5); cc.setHex(dk(pal.wall,0.85)).offsetHSL(0,0,(hsh(x,y)-0.5)*0.06); },room);
         rc.forEach(([x,y])=>[[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{ const nc=at(x+a,y+b); if(nc===undefined||nc==='#'||hAt(x+a,y+b)>=RH(x,y)-0.1) return; const h=RH(x,y);
           B(a?0.12:1.02,0.12,a?1.02:0.12,dk(pal.stone,0.8),x+0.5+a*0.46,h,y+0.5+b*0.46,room); B(a?0.16:1.04,0.2,a?1.04:0.16,0x4a3220,x+0.5+a*0.5,h-0.34,y+0.5+b*0.5,room); })); } }
@@ -1932,8 +1860,11 @@ const CATACOMB=(function(){
         const lk=group(-0.5,1.0,0,g); B(0.08,0.26,0.22,0x3a3a46,0,0,0,lk); const gl=new THREE.Mesh(new THREE.BoxGeometry(0.09,0.12,0.06),new THREE.MeshBasicMaterial({color:0x8a3ad8})); gl.position.set(-0.03,0.02,0); lk.add(gl); shade(g); RECT.push({x:cx,z:cz,hx:0.5,hz:0.5}); dyn.cage={g,bars,lk,x:cx,z:cz}; }   /* the cage, and its shadow-forged lock */
       else if(c==='w'){ const g=group(cx,0,cz,room); [-0.36,0.36].forEach(o=>B(0.14,1.1,0.14,pal.wood,o,0,0,g)); const drum=group(0,0.95,0,g); const dm=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.62,10),mt(0x5a3a22)); dm.rotation.z=Math.PI/2; drum.add(dm); for(let i=0;i<5;i++){ const cr=new THREE.Mesh(new THREE.TorusGeometry(0.21,0.025,4,10),mt(pal.iron)); cr.rotation.y=Math.PI/2; cr.position.x=-0.24+i*0.12; drum.add(cr); }
         const crank=group(0.42,0,0,drum); B(0.05,0.36,0.05,pal.iron,0,0,0,crank); B(0.05,0.05,0.2,pal.iron,0,0.33,0.08,crank); shade(g); RECT.push({x:cx,z:cz,hx:0.45,hz:0.25}); (dyn.winch=dyn.winch||{})[k]={drum}; }   /* a portcullis winch */
-      else if(c==='H'){ const dirs=[[1,0],[-1,0],[0,1],[0,-1]], d0=dirs.find(([a,b])=>hAt(x+a,y+b)>0)||[0,-1], h=hAt(x+d0[0],y+d0[1])||2.4, g=group(cx+d0[0]*0.42,0,cz+d0[1]*0.42,room); g.rotation.y=Math.atan2(d0[0],d0[1]);
-        [-0.26,0.26].forEach(o=>B(0.07,h+0.9,0.07,0x6a4a2a,o,0,0,g)); for(let i=0;i<Math.floor((h+0.8)/0.3);i++) B(0.5,0.05,0.06,0x7a5a32,0,0.25+i*0.3,0,g); shade(g); (dyn.ladders=dyn.ladders||[]).push({x,y,a:d0[0],b:d0[1],h}); }   /* a ladder up the face of the ledge */
+      else if(c==='H'||c==='|'){ const dirs=[[1,0],[-1,0],[0,1],[0,-1]], h0=hAt(x,y), d0=dirs.slice().sort((p,q)=>hAt(x+q[0],y+q[1])-hAt(x+p[0],y+p[1]))[0]||[0,-1], h=Math.max(0.6,(hAt(x+d0[0],y+d0[1])-h0)||2.4), g=group(cx+d0[0]*0.42,0,cz+d0[1]*0.42,room); g.rotation.y=Math.atan2(d0[0],d0[1]);
+        if(c==='H'){ [-0.26,0.26].forEach(o=>B(0.07,h+0.9,0.07,0x6a4a2a,o,0,0,g)); for(let i=0;i<Math.floor((h+0.8)/0.3);i++) B(0.5,0.05,0.06,0x7a5a32,0,0.25+i*0.3,0,g); }
+        else { /* V324: ivy — a curtain of old vine down the rock face, thick enough to climb */ const vm=new THREE.MeshLambertMaterial({color:0x3a5a26,side:THREE.DoubleSide}), lm=new THREE.MeshLambertMaterial({color:0x5a7a32,side:THREE.DoubleSide});
+          const back=new THREE.Mesh(new THREE.PlaneGeometry(1.05,h+0.15),new THREE.MeshLambertMaterial({color:0x22361a,side:THREE.DoubleSide})); back.position.set(0,(h+0.15)/2,0.04); g.add(back); for(let i=0;i<4;i++){ const st=B(0.06,h+0.3,0.06,0x4a3a22,-0.36+i*0.24,0,0.07,g); st.rotation.z=(hsh(i,x)-0.5)*0.16; } for(let i=0;i<Math.floor(h*26);i++){ const lf=new THREE.Mesh(new THREE.CircleGeometry(0.11+hsh(i,y)*0.1,5),hsh(i,x+y)<0.5?vm:lm); lf.position.set((hsh(i,x)-0.5)*1.05,0.08+hsh(y,i)*(h+0.25),0.08+hsh(i,i+x)*0.08); lf.rotation.set((hsh(x,i)-0.5)*0.8,(hsh(i,y)-0.5)*0.8,hsh(i,2)*3); g.add(lf); } }
+        shade(g); (dyn.ladders=dyn.ladders||[]).push({x,y,a:d0[0],b:d0[1],h,base:h0,ivy:c==='|'}); }   /* a ladder (or ivy) up the face of the ledge — from whatever tier it stands on */
       else if(c==='V'&&CF.motif==='sun'){ const g=group(cx,0,cz,room); B(0.96,0.02,0.96,0x0a0806,0,0.004,0,g);   /* V166: a sand-chute — a funnel of sand pouring away through a hole in the floor */
         const fn=new THREE.Mesh(new THREE.CylinderGeometry(0.62,0.18,0.5,14,1,true),new THREE.MeshLambertMaterial({color:0xc8a066,side:THREE.DoubleSide})); fn.position.y=-0.24; g.add(fn);
         [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{ const dr=Sp(0.42,0xd0aa70,a*0.5,0.02,b*0.5,g,10,6); dr.scale.set(a?0.5:1.2,0.18,a?1.2:0.5); });
@@ -2117,19 +2048,19 @@ const CATACOMB=(function(){
           setTimeout(()=>openGate(d.ch,g.msg),900); }};
         lv.spots.push(sp); an.push(()=>{ sp.label=tool()?(CF.tool.verb||'Open'):'Look'; }); }); }
     // ── V156: ladders — Ⓐ Climb at the foot, Ⓐ Climb down at the top; the knight goes up rung over rung ──
-    (dyn.ladders||[]).forEach(L=>{ const bx=L.x+0.5+L.a*0.2, bz=L.y+0.5+L.b*0.2, tx=L.x+0.5+L.a*1.0, tz=L.y+0.5+L.b*1.0, face=Math.atan2(L.a,L.b), dur=L.rope?1.1+L.h*0.42:0.45+L.h*0.32;
-      const go=(up)=>{ if(climb||ENGINE.holding) return; const P=ENGINE.P; if(ENGINE.K.sheathe) ENGINE.K.sheathe(); P.x=bx; P.z=bz; P.face=face; climb={y:up?0:L.h,y0:up?0:L.h,y1:up?L.h:0,u:0,dur,up,tx,tz,bx:L.x+0.5-L.a*0.3,bz:L.y+0.5-L.b*0.3}; ENGINE.hold(dur+0.05,'climb'); if(typeof SFX!=='undefined') SFX.play('stairStep'); };
+    (dyn.ladders||[]).forEach(L=>{ const bx=L.x+0.5+L.a*0.2, bz=L.y+0.5+L.b*0.2, tx=L.x+0.5+L.a*1.0, tz=L.y+0.5+L.b*1.0, face=Math.atan2(L.a,L.b), dur=L.rope?1.1+L.h*0.42:L.ivy?0.6+L.h*0.45:0.45+L.h*0.32;
+      const B0=L.base||0; const go=(up)=>{ if(climb||ENGINE.holding) return; const P=ENGINE.P; if(ENGINE.K.sheathe) ENGINE.K.sheathe(); P.x=bx; P.z=bz; P.face=face; climb={y:up?B0:B0+L.h,y0:up?B0:B0+L.h,y1:up?B0+L.h:B0,u:0,dur,up,tx,tz,bx:L.x+0.5-L.a*0.3,bz:L.y+0.5-L.b*0.3}; ENGINE.hold(dur+0.05,'climb'); if(typeof SFX!=='undefined') SFX.play('stairStep'); };
       if(L.rope){   /* V167: the rope let down — cast it over the pulley, and it lifts you; your hands do nothing */
         const has=()=>tool()||hasRope(), roped=()=>clean()||!!s().roped[n+':'+L.k];
-        const sp={x:L.x+0.5,z:L.y+0.5,r:1.15,label:'Look',who:'A pulley high over the ice',hide:()=>ENGINE.P.y>0.6||!!climb,action:()=>{
+        const sp={x:L.x+0.5,z:L.y+0.5,r:1.15,label:'Look',who:'A pulley high over the ice',hide:()=>ENGINE.P.y>B0+0.6||!!climb,action:()=>{
           if(!has()){ ENGINE.speak('A pulley high over the ice',['An iron pulley on a bracket, far up over the lip of the ledge. The face below it is sheer ice — there is no climbing it.','The ice is scored with marks, low down: fingernails, and the toes of boots. Someone tried, over and over.','(A rope cast over that pulley might lift you — if you had one.)']); return; }
           const first=!roped(); s().roped[n+':'+L.k]=true; GAME.save(); L.rg.visible=true; if(first&&typeof SFX!=='undefined') SFX.play('swing','light');
           if(first&&!s().ropeTip){ s().ropeTip=true; ENGINE.speak('Lydia’s Rope',['You cast the end up — it flies true, over the pulley, and drops back to your hand. You tie it round you.','You cannot climb this. The ice is too slick and too high. You set your feet, and wait —','— and the rope draws taut, and lifts you, hand over hand, by no strength of yours.'],null,()=>go(true)); return; }
           go(true); }};
         lv.spots.push(sp); an.push(()=>{ sp.label=has()?(roped()?'Rope up':'Cast rope'):'Look'; L.rg.visible=roped(); });
-        lv.spots.push({x:tx,z:tz,r:0.95,label:'Rope down',who:'The rope',action:()=>go(false),hide:()=>ENGINE.P.y<L.h-0.6||!!climb||!roped()}); return; }
-      lv.spots.push({x:L.x+0.5,z:L.y+0.5,r:1.0,label:'Climb',who:'A ladder',action:()=>go(true),hide:()=>ENGINE.P.y>0.6||!!climb});
-      lv.spots.push({x:tx,z:tz,r:0.95,label:'Climb down',who:'The ladder',action:()=>{ if(inWater(L.x,L.y)&&deep()){ UI.toast('🌊 The water is deep below the ladder — the tide is in.',1600); return; } go(false); },hide:()=>ENGINE.P.y<L.h-0.6||!!climb}); });
+        lv.spots.push({x:tx,z:tz,r:0.95,label:'Rope down',who:'The rope',action:()=>go(false),hide:()=>ENGINE.P.y<B0+L.h-0.6||!!climb||!roped()}); return; }
+      lv.spots.push({x:L.x+0.5,z:L.y+0.5,r:1.0,label:'Climb',who:L.ivy?'The ivy':'A ladder',action:()=>go(true),hide:()=>ENGINE.P.y>B0+0.6||!!climb});
+      lv.spots.push({x:tx,z:tz,r:0.95,label:'Climb down',who:L.ivy?'The ivy':'The ladder',action:()=>{ if(inWater(L.x,L.y)&&deep()){ UI.toast('🌊 The water is deep below the ladder — the tide is in.',1600); return; } go(false); },hide:()=>ENGINE.P.y<B0+L.h-0.6||!!climb}); });
     an.push((t2,dt)=>{ if(!climb) return; dt=dt||0.016; climb.u=Math.min(1,climb.u+dt/climb.dur); const e=climb.u; climb.y=climb.y0+(climb.y1-climb.y0)*e; const P=ENGINE.P;
       if(climb.u>=1){ const c0=climb; climb=null; if(c0.up){ P.x=c0.tx; P.z=c0.tz; } else { P.x=c0.bx; P.z=c0.bz; } P.y=c0.y1; } });
     // ── V172: THE STORM — a storm-column throws lightning straight across until something stops it. Step into it and it throws you
@@ -2303,7 +2234,7 @@ const CATACOMB=(function(){
       lv.spots.push({x:x+0.5,z:y+0.5,r:1.15,label:'Read',who:'A name',action:()=>{ markRead(k); const S0=s(), first=!S0.names[n+':'+k]; S0.names[n+':'+k]=true; GAME.save();
         ENGINE.speak(NM[0],NM.slice(1),null,()=>{ if(first){ const total=Object.values(LV[t]).reduce((a,L2)=>a+Object.keys(L2.names||{}).length,0), got=namesRead(); UI.toast(got>=total?`📜 Remembered by name — all ${total}. Somewhere above, a gate is moving.`:`📜 Remembered by name — ${got} of ${total}.`,2400); namesGate(); } }); }}); }
     // ── V161: the dark galleries, and the lantern that carries its own light into them ──
-    const lanternOn=()=>t===3?!!s().lantern:(t>=8&&hasLantern());
+    const lanternOn=()=>t===3?!!s().lantern:hasLantern();   /* V324: anywhere, once you carry it (Hearthvale's dark corner too) */
     const lampL=new THREE.PointLight(0xffc878,0,7.5,1.5); scene.add(lampL); const lampM=group(0,0,0,scene); B(0.12,0.16,0.12,0x2a2a30,0,0,0,lampM); const lampF=new THREE.Sprite(glowMat()); lampF.scale.set(0.45,0.45,1); lampF.position.y=0.08; lampM.add(lampF); lampM.visible=false;
     const F0={near:scene.fog.near,far:scene.fog.far};
     an.push((t2,dt)=>{ dt=dt||0.016; const P=ENGINE.P, on=lanternOn(), dk2=!!D.dark&&inR(D.dark,Math.floor(P.x),Math.floor(P.z))&&!clean();
@@ -2460,7 +2391,7 @@ const CATACOMB=(function(){
         D.rows=R.map(r=>r.join('')); D._nook={start:P(1,0),pillars:[P(5,0),P(7,0)],verse:P(13,0),seat:P(11,-2),chest:P(11,2)}; return true; } }
     D._nook=false; return false; }
   function attach(world,o){ o=o||{}; const t=o.town, td=o.td; if(!LV[t]) return null; OPTS[t]=o; const b=o.door; if(!b) return null; const CF=CFG[t]||CFG[0];
-    if(LV[t][0]&&!LV[t][0]._nook) carveNook(LV[t][0],t);   /* V223 */
+    if(LV[t][0]&&!LV[t][0]._nook&&!LV[t][0].noNook) carveNook(LV[t][0],t);   /* (V324: a rebuilt dungeon keeps its own secrets instead) */   /* V223 */
     LV[t].forEach((D,n)=>ENGINE.add({id:'cata'+t+':'+n,lazy:()=>build(t,n,D,td)}));
     const ds=world.doorStep(b.id); let fx=Math.sin(ds.face), fz=Math.cos(ds.face);   // the way the chapel faces
     const bx=b.x+b.w/2, by=b.y+b.h/2, open=(x,y)=>{ for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){ const xx=x+dx, yy=y+dy; if(!world.walkTile(xx,yy)) return false; if(xx>=b.x-1&&xx<=b.x+b.w&&yy>=b.y-1&&yy<=b.y+b.h) return false; } return true; };

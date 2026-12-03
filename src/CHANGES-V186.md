@@ -1635,3 +1635,27 @@ Both already fight through bossfight.js (`foeD.bossForm` 'ab'/'pk', abaddon.js),
   - 3/4/4 gilt mirrors (`mirror`/`prop` adds, hp 1), each with his ghost reflection showing while he's inside. Only his own reflection moves.
   - Break his → `stagger` 200. A wrong one → ×0.5 within 2.
   - After 90/80/70 frames: a lunge from the mirror nearest you (amber line 38/34/30 frames, ×1.3; parried → `stagger` 180). That mirror is spent. 2/2/3 times.
+
+## V324 — Hearthvale's catacombs rebuilt as one explorable place (the dungeons, 1 of 10)
+Zak: more explorative, fitting the free roam, bigger, still keys, doors and tool obstacles; one first for approval. His choices: a hub with many ways on, secrets and side rooms, earlier tools matter, climbing and jumping off ledges, and the floors joined with no loading (except the rest room and the boss); bigger, varied, open caverns; the tool uses kept.
+- **The layout** (`tools/hv_dungeon.py` writes the rows, tiers, ramp and ceilings, and checks every chest, door, lamp and stair can be reached on foot; the island, rope ledge and hammer vault are expected not to be). It's 72×60, one level (`cata0:0`); the tomb is `cata0:1`.
+  - **Entry crypt** (tier 4.8): S stair; a balcony over the great hall (drop, or the ladder back).
+  - **Great hall of the shepherds** (2.4): the hub.
+    - The sunken bone-court (0): the compass, a ladder out.
+    - The shepherds' dais (3.1): jump up; gold.
+    - West gallery (4.8): ivy up; beyond it a hidden alcove with a chest and tablet.
+    - East gallery (4.8): ivy up; the map.
+  - **West wing**, the lamp crypts: three lamps → gate 3 → key. Cracked stone (hammer) → a vault.
+  - **East wing**, the plate hall: two ossuaries onto two plates → gate 2 → key.
+  - **North-east**: locked door → the chasm of rings (staff) → the great chest. Lever → gate 5, the short way back into the hall. A rope ledge above (Lydia's Rope) with a chest.
+  - **North**: the great door → the nave stair.
+  - **South-east**: locked door → a long stair (ramp 2.4 → 0) into the deep cavern of the bridge. The dark corner (lantern), the Warden's hall → gate 1 → the tomb stair. The tomb's second way up comes out by the ramp.
+  - Fog 7–34.
+- **catacomb.js engine**, for every dungeon:
+  - Tiers at any height. `D.ramps` ({r, axis, h0, h1}): stepped stairs between tiers.
+  - Ladders work from any tier (`base`).
+  - New tile `|`: ivy, climbed like a ladder, a little slower, drawn as a curtain of vine.
+  - `D.fog`. `D.noNook` (no V223 crossing carved in).
+  - Deborah's Lantern lights a dark corner in any dungeon once you have it.
+  - Per-dungeon layout versions (`LAYOUTS={0:3}`): a rebuilt dungeon's rooms start afresh, keeping the tools and flags carried out of it.
+- The General's give line and the goal text point to the new places. Great door key `0:22,17`.

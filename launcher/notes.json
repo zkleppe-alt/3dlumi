@@ -1,5 +1,18 @@
 [
  {
+  "v": "V324",
+  "date": "2026-12-03",
+  "title": "Hearthvale's catacombs, rebuilt",
+  "notes": [
+   "Hearthvale's catacombs (the Ossuary of the Shepherds) have been rebuilt as one big place you explore without loading screens. Only the General's tomb is still its own room.",
+   "Down the stair from the churchyard, a balcony looks out over the great hall of the shepherds. Drop off its edge, or take the ladder.",
+   "From the great hall you choose your way. To the west are the lamp-lit crypts. To the east is the plate hall with its ossuaries. In the middle is a sunken bone-court. Behind locked doors are the long stair down into the deep and the chasm of rings to the north-east. There are two keys and two locked doors, and you can do them in either order.",
+   "There's climbing and jumping now: ivy up the walls to high galleries, ladders between levels, ledges to drop from, and a dais you have to jump up onto.",
+   "There are secrets: a hidden alcove beyond the west gallery, and places you can only reach later with tools from other dungeons. Cracked stone needs the Smith's Hammer (Ironhold), a dark corner needs Deborah's Lantern (Thornwood), and a high rope-ledge needs Lydia's Rope (Crystalpeak).",
+   "If you were partway through Hearthvale's catacombs, its rooms start fresh. Whatever you'd already carried out of them, like the Shepherd's Staff, you keep."
+  ]
+ },
+ {
   "v": "V323",
   "date": "2026-12-03",
   "title": "Abaddon and the Pretender King move",
