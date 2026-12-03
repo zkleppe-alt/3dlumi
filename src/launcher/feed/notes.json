@@ -1,5 +1,14 @@
 [
  {
+  "v": "V325",
+  "date": "2026-12-03",
+  "title": "Fix: stuck in Hearthvale's lamp crypt",
+  "notes": [
+   "Hearthvale's catacombs: the archway into the west lamp-crypt opened onto the high west gallery, so once you dropped in there was no way back out. The gallery now ends before the archway, and the crypt opens onto the great hall's floor.",
+   "Every spot in the rebuilt catacombs has been checked: wherever you can walk, drop or climb to, you can get back out, whether the dungeon is cleansed or not."
+  ]
+ },
+ {
   "v": "V324",
   "date": "2026-12-03",
   "title": "Hearthvale's catacombs, rebuilt",

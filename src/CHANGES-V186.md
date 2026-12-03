@@ -1659,3 +1659,7 @@ Zak: more explorative, fitting the free roam, bigger, still keys, doors and tool
   - Deborah's Lantern lights a dark corner in any dungeon once you have it.
   - Per-dungeon layout versions (`LAYOUTS={0:3}`): a rebuilt dungeon's rooms start afresh, keeping the tools and flags carried out of it.
 - The General's give line and the goal text point to the new places. Great door key `0:22,17`.
+
+## V325 — hotfix: the lamp crypt trap
+- Zak's photo: stuck in the west lamp crypt. Its arch (x 11, y 36–38) opened onto the west gallery (tier 4.8) rather than the hall floor (2.4), a one-way drop. The west gallery now runs y 19–33 only (`tools/hv_dungeon.py`).
+- New check (scratch `hvtrap.py`): every tile-to-tile move judged by the level's own `canMove` (walking and jumping), plus every ladder and ivy both ways. From the entrance, every reachable tile can get back to it: 0 traps, cleansed and uncleansed.
