@@ -1579,3 +1579,21 @@ Zak: "fuse them". bossmove.js form 6 (`CD`): chance 0.42/0.52/0.62. Which move: 
 - **Wings** (`rise`/`sweep`/`wingfall`):
   - Over the middle at alt 3.4, a 9-long beam of fire turns round it (0.018/0.022/0.026 rad a frame, 420/420/380 frames). Caught: ×0.9 every 40 frames. A roll or a jump (`airH>0.25`) clears it.
   - Three arrows in its wings (`BOSSMOVE.shotAt`, from combat.js's projectile loop) → it falls → `stagger` 220.
+
+## V320 — the Thunder Lord: the hammer leap, riding the lightning, the storm overhead (dynamic boss movement, form 7)
+Zak: "fuse them". bossmove.js form 7 (`TL`): chance 0.42/0.52/0.62. Which move: phase 1 the leap; phase 2 the leap or the lightning; phase 3 any of the three.
+- **When it can start.** Only in the hall's second part: phase 1, King Karl, holds the Lord (`held`). It never starts while `cfg.quiet` (the storm call on Ruth's people). G[7] now passes `quiet` on, so bossfight.js also lets go of a combo then, as V187 meant. A storm call mid-sortie lands him at once.
+- **Leap** (`crouch`/`jump`):
+  - A slam ring (2.0) tracks you until 60% of the leap (54/50/46 frames, apex 4.2).
+  - Landing: an expanding shockwave ring to 7 (×0.6; jump it, or roll).
+  - You inside the ring: ×1.6, and he leaps again (2/2/3 leaps).
+  - Outside: the hammer sticks → `stagger` 180.
+- **Lightning** (`charge`/`mark`):
+  - A bolt flash and he's hidden. A mark (1.6) near you for 44 frames, then he strikes down there.
+  - Shield up or parrying inside → `stagger` 200 ("Turned"). Otherwise ×1.4 inside.
+  - 2/3/3 strikes.
+- **Storm** (`ascend`/`storm`/`fall`):
+  - Alt 4.4 over the middle. A bolt circle (1.1) on you every 60/56/50 frames (40-frame warning).
+  - A bolt taken shielded or parried → he falls → `stagger` 220. Otherwise ×1.1.
+  - After 480/480/440 frames he comes down with a shockwave.
+- G[7] `onHit`: blows pass while he's a bolt (`ghost`).

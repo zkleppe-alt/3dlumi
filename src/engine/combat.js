@@ -439,7 +439,7 @@ const COMBAT=(function(){
       if(a.husk&&cfg.frozenAdds&&cfg.frozenAdds()){ a.frozen=true; return; } a.frozen=false;
       if(a.mirror){ if(cfg.mirrorStep) cfg.mirrorStep(a); }
       else { const dx=p.x-a.x, dz=p.z-a.z, m=Math.hypot(dx,dz)||1; a.x+=dx/m*a.speed; a.z+=dz/m*a.speed; } if(a.hurt>0) a.hurt--;
-      if(Math.hypot(p.x-a.x,p.z-a.z)<0.7) hurtFromBoss(a.dmg!==undefined?a.dmg:4+a.level*0.7); });
+      if(!a.prop&&Math.hypot(p.x-a.x,p.z-a.z)<0.7) hurtFromBoss(a.dmg!==undefined?a.dmg:4+a.level*0.7); });   /* V321: a.prop — a thing, not a creature (anchor roots, pyres, ice pillars): no harm to brush it */
     c.adds=c.adds.filter(a=>{ if(a.alive) return true; if(a.g&&a.g.parent) a.g.parent.remove(a.g); return false; });
     /* V237: shafts fly in three dimensions — up or down where they were aimed, a little drop, homing only for a tap-fire at a marked foe —
        and lodge where they strike: a foe, the ground, a wall, a tree's trunk */

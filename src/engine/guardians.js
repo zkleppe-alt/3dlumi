@@ -241,7 +241,8 @@ const GUARDIANS=(function(){
       onEnter(){ veil=null; veilT=0; last=null; },
       onBossDead(){ end(false); const R=X.R(); if(!R.mirrors&&!S().fallenPlate){ S().fallenPlate=true; setTimeout(()=>UI.toast('🖤 The Fallen Plate — you never once struck your own reflection.',4200),2600); } },
       cfg:{ quiet:()=>!!veil,   /* V177: while it wears your shape, it keeps its blade still */
-        onHit:d=>{ if(d.boss&&veil){ end(true); d.state='idle'; d.timer=70; } },
+        onHit:d=>{ if(d.boss&&typeof BOSSMOVE!=='undefined'&&BOSSMOVE.ghost(d)){ if(!(typeof COMBAT_PET!=='undefined'&&COMBAT_PET.on)) BOSSMOVE.down(d,null,'strike'); return false; }   /* V321: a blow on his sliding shadow pins him */
+          if(d.boss&&veil){ end(true); d.state='idle'; d.timer=70; } },
         onMirror:()=>{ X.R().mirrors++; COMBAT.mirrorBurst(X.tl); UI.toast('💥 It was only you. The shape was familiar — that is the whole trick.',2000); },
         mirrorStep:a=>{ const nx=a.x+(a.dx||0), nz=a.z+(a.dz||0); if(X.ok(Math.floor(nx),Math.floor(nz))){ a.x=nx; a.z=nz; } a.moving=Math.hypot(a.dx||0,a.dz||0)>0.002; } },
       tick(){ const p=P(), dx=last?p.x-last.x:0, dz=last?p.z-last.z:0; X.lv.combat.adds.forEach(a=>{ if(a.mirror){ a.dx=dx; a.dz=dz; } }); last={x:p.x,z:p.z};

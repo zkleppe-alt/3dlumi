@@ -1,5 +1,16 @@
 [
  {
+  "v": "V320",
+  "date": "2026-12-03",
+  "title": "The Thunder Lord leaps, rides the lightning, and calls the storm",
+  "notes": [
+   "Once King Karl is free of him, the Thunder Lord of Stormgate moves in three ways, fused together as the fight goes on. He never does these while he's stilling his hammer to call the storm on Ruth's people.",
+   "The hammer leap: he crouches and leaps, with a ring marking where he'll land under you. He slams down and a shockwave rolls out; jump it. Be out of the ring when he lands and his hammer sticks in the floor, leaving him open.",
+   "Riding the lightning (middle stage): he goes up as a bolt and the ground is marked where he'll strike down. Raise your shield or parry inside the mark as he lands, and the charge turns back into him: stunned and open.",
+   "The storm overhead (last stage): he rises into the vault and calls bolts down on you. Take one on your shield and it runs back up into him. He falls, open."
+  ]
+ },
+ {
   "v": "V319",
   "date": "2026-12-03",
   "title": "The Char Demon: charge, pyres, wings",

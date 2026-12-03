@@ -154,7 +154,11 @@ const BOSS3D=(function(){
     add('aR',X(0.08,0.3,0.4),au,0.05,-1.2,0.3); add('aR',X(0.14,2.0,0.05),0x1a121e,0.05,-1.2,1.35,Math.PI/2,0,0); lit('aR',X(0.03,2.0,0.06),gl,0.05,-1.2,1.35,Math.PI/2,0,0);
     k.extra=t=>{ k.halo.rotation.z=t*0.6; }; return 0xe050ff; };
   // 8 the Dark Paladin: the knight's own body (its swing, its stride) in black, made monstrous
-  function paladin(level){ const kn=buildKnight(); kn.setLivery('knight',{TUNIC:'#1a1222',TUNIC_RIM:'#5a2a8a',LEG:'#120c18',PLUME:'#4a1a7a',HELM:'#24202c'});
+  function paladin(level,copy){ const kn=buildKnight(); kn.setLivery('knight',{TUNIC:'#1a1222',TUNIC_RIM:'#5a2a8a',LEG:'#120c18',PLUME:'#4a1a7a',HELM:'#24202c'});
+    /* V321: the Dark Paladin is the knight's own dark copy (Zak: "the size of the knight, with the same detail, like a dark copy"): his own
+       materials blackened at the root (so the body and the armour built from them come out dark), the knight's new body under him, and
+       whatever armour you wear, worn by him too */
+    const DK=new THREE.Color(0x3a1a5a); if(copy&&kn.M) Object.keys(kn.M).forEach(k=>{ const m=kn.M[k]; if(m&&m.color){ const l=m.color.getHSL({}).l; m.color.setRGB(0.07,0.06,0.09).lerp(DK,0.3).multiplyScalar(0.7+l*1.3); } if(m&&m.emissive) m.emissive.setHex(0x0a0412); });
     // its own darkened copies of the knight's materials (the player's knight keeps his): black plate, a violet sheen
     const mats=[], swap=[], VIO=new THREE.Color(0x3a1a5a); kn.traverse(m=>{ if(!m.isMesh||!m.material||Array.isArray(m.material)) return; m.castShadow=true; const o=m.material, d=o.clone();
       if(d.color){ const l=d.color.getHSL({}).l; d.color.setRGB(0.09,0.07,0.11).lerp(VIO,0.35).multiplyScalar(0.6+l*1.4); } if(d.map&&d.color) d.color.multiplyScalar(0.55); if(d.emissive) d.emissive.setHex(0x0c0414); if('shininess' in d) d.shininess=40;
@@ -165,10 +169,11 @@ const BOSS3D=(function(){
       mk(hd,X(0.2,0.025,0.02),new THREE.MeshBasicMaterial({color:gl}),0,0.0,0.16); }
     if(tor){ [-1,1].forEach(s=>{ for(let i=0;i<3;i++) mk(tor,K(0.04,0.2,4),0x2a2430,s*(0.2+i*0.04),0.42+i*0.02,-0.04+i*0.04,-0.2,0,-s*(0.8+i*0.2)); });
       const au=new THREE.Mesh(new THREE.SphereGeometry(0.55,14,10),new THREE.MeshBasicMaterial({color:0x6a2aaa,transparent:true,opacity:0.06,depthWrite:false,blending:THREE.AdditiveBlending})); au.position.y=0.1; tor.add(au); adorn.push(au); }
-    const g=new THREE.Group(); g.add(kn); kn.scale.setScalar(1.6); g.animate=(dt,mode)=>kn.animate(dt,mode,1); g.userData.mats=mats; g.userData.mark=gl; ring(g,0x8a4ad8,1.2); motes(g,0xa070ff,0.6,1.8);
+    const KS=copy?1:1.6; const g=new THREE.Group(); g.add(kn); kn.scale.setScalar(KS); g.animate=(dt,mode)=>{ const f=g.userData.foe||{}; if(f.rideMode){ kn.ride=f.rideMode; mode='ride'; } kn.animate(dt,mode,1); kn.visible=!g.userData.hidden; if(g.userData.ring&&g.userData.ring.parent===g) g.userData.ring.visible=!g.userData.hidden; if(copy){ if(ENGINE.K&&ENGINE.K.scale) g.scale.copy(ENGINE.K.scale); if(typeof ARMOR!=='undefined'&&kn.userData.armorS) try{ ARMOR.tick(kn); }catch(e){} } };
+    if(copy){ g.userData.tall=(kn.height||1.5)*1.15; g.userData.copy=true; darkBody(kn); } g.userData.mats=mats; g.userData.mark=gl; ring(g,0x8a4ad8,1.2); motes(g,0xa070ff,0.6,1.8);
     // the hall of mirrors (guardians.js): when it puts on your shape it must look exactly like you — the horns, the spikes, the size, the glow all go;
     //  when the veil drops (setLivery to its dark colours) they come back
-    const evil=on=>{ swap.forEach(([m,o,d])=>m.material=on?d:o); adorn.forEach(m=>m.visible=on); kn.scale.setScalar(on?1.6:1); g.children.forEach(c=>{ if(c!==kn) c.visible=on; }); };
+    const evil=on=>{ swap.forEach(([m,o,d])=>m.material=on?d:o); adorn.forEach(m=>m.visible=on); kn.scale.setScalar(on?KS:1); g.children.forEach(c=>{ if(c!==kn) c.visible=on; }); };
     g.dress=st=>{ if(kn.dress) kn.dress(st); evil(false); }; g.setLivery=(l,c)=>{ kn.setLivery(l,c); evil(true); };
     return g; }
 
@@ -253,7 +258,12 @@ const BOSS3D=(function(){
     if(town===8){ g.dress=S=>{ if(typeof COMBAT==='undefined'||!COMBAT.knightModel) return; if(!g.userData.kn){ const k=COMBAT.knightModel(); g.add(k); g.userData.kn=k; } const k=g.userData.kn; if(k.dress) k.dress(S); k.visible=true; g.userData.disguised=true; if(g.userData.ring) g.userData.ring.visible=false; if(g.userData.motes) g.userData.motes.pts.visible=false; };
       g.setLivery=()=>{ if(g.userData.kn) g.userData.kn.visible=false; g.userData.disguised=false; if(g.userData.ring) g.userData.ring.visible=true; if(g.userData.motes) g.userData.motes.pts.visible=true; }; }
     return wrap(g,false); }
-  function make(town,level){ town=((town|0)%10+10)%10; const sc=sculpted(town); if(sc) return sc; if(town===8) return wrap(paladin(level),true);
+  // the knight's body and your armour, on the dark copy, once the body is in (BODY3 and ARMOR do the same for you)
+  function darkBody(kn){ if(typeof BODY3==='undefined'||!BODY3.hero) return; let tries=0; const go=()=>{ if(++tries>60) return; if(!kn.sculpted){ setTimeout(go,500); return; }
+      const pr=BODY3.hero(kn); if(!pr||!pr.then) return; pr.then(F=>{ if(!F) return; try{ (F.mats||[]).forEach(m=>m.color&&m.color.multiplyScalar(0.3)); }catch(e){}
+        if(typeof ARMOR==='undefined'||!ENGINE.K) return; const w=ARMOR.worn(ENGINE.K); ARMOR.SLOTS.forEach(s=>{ const id=w[s]; if(!id) return; try{ ARMOR.wear(kn,s,id); }catch(e){} });
+        kn.traverse(m=>{ if(m.isMesh) m.castShadow=true; }); }).catch(()=>{}); }; setTimeout(go,200); }
+  function make(town,level){ town=((town|0)%10+10)%10; if(town===8&&!window.NO_DARKCOPY&&typeof buildKnight!=='undefined') return wrap(paladin(level,true),true); const sc=sculpted(town); if(sc) return sc; if(town===8) return wrap(paladin(level),true);
     const k=kit(), col=M[town](k), g=k.finish(); g.userData.mark=col;
     const float=town<=2; g.userData.float=float; ring(g,col,1.3); motes(g,col,0.9,2.4);
     // the wings, where it has them, are the fight's to flap
