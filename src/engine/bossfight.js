@@ -369,7 +369,8 @@ const BOSSFIGHT=(function(){
 
   // ── one tick of a guardian ──
   function step(d,dx,dz,dist,T,K){ if(!has(d.bossForm)) return false; const c=K.A(), cfg=c.cfg, p=K.P(), F=FIGHTS[d.bossForm]; d.bfForm=d.bossForm;
-    const bf=d.bf||(d.bf={ph:0,mode:'stalk',t:50,last:-1,strafe:Math.random()<0.5?1:-1,dir:1}); tickFx();
+    const bf=d.bf||(d.bf={ph:0,mode:'stalk',t:50,last:-1,strafe:Math.random()<0.5?1:-1,dir:1}); tickFx(); if(!(d.alt>=0)) d.alt=0;
+    const BM=typeof BOSSMOVE!=='undefined'&&BOSSMOVE.has(d.bossForm)?BOSSMOVE:null; if(BM){ BM.bolts(K); if(bf.mode!=='air') BM.settle(d); }   /* V313: the guardians that fly and climb (bossmove.js) */
     const en=d.enraged?T.enrageDmg:1, X={F,dmg:(6+(d.level||5)*0.9)*en*(F.dmgK||1),mv:bf.move||{}}; const W=cfg.W||20, H=cfg.H||20, cl=(v,M)=>Math.max(1.4,Math.min(M-1.4,v));
     const done=()=>{ if(cfg.moveDone) cfg.moveDone(d); };
     hazards(d,K,X);
@@ -392,13 +393,15 @@ const BOSSFIGHT=(function(){
       if(bf.t<=0){ bf.mode='stalk'; bf.t=24; d.pose=null; } ringTick(d,K,X); return true; }
     ringTick(d,K,X);
     if(bf.mode==='stagger'||bf.mode==='recover'){ bf.t--; d.pose=bf.mode==='stagger'?'stagger':'recover'; if(d.alt>0) d.alt=Math.max(0,d.alt-0.08); if(bf.t<=0){ bf.mode='stalk'; bf.t=F.idle[bf.ph]; d.pose=null; } return true; }
-    if(bf.mode==='stalk'){ d.pose=null; const flo=d.bossForm===0?0.35:0; if(d.alt!==flo) d.alt+=(flo-d.alt)*0.08;
+    if(bf.mode==='air'){ BM.tick(d,dx,dz,dist,K,F); return true; }
+    if(bf.mode==='stalk'){ d.pose=null; const flo=BM?0:d.bossForm===0?0.35:0; if(d.alt!==flo) d.alt+=(flo-d.alt)*0.08;
       // a lamp to put out, or some other errand the hall has for it, comes first
       if(d._hold&&d.anchorx!=null){ const ax=d.anchorx-d.x, az=d.anchorz-d.z, r=Math.hypot(ax,az); if(r>0.15){ move(d,ax/r*F.speed*1.5,az/r*F.speed*1.5,K); d.walking=true; } d.face=Math.atan2(dx,dz); return true; }
       const want=F.range; let mx=0, mz=0; const ux=dx/(dist||1), uz=dz/(dist||1);
       if(dist>want+0.5){ mx=ux; mz=uz; } else if(dist<want-0.9){ mx=-ux*0.5; mz=-uz*0.5; } else { mx=-uz*bf.strafe*0.6; mz=ux*bf.strafe*0.6; if(Math.random()<0.006) bf.strafe*=-1; }
-      if(mx||mz){ move(d,mx*F.speed,mz*F.speed,K); d.walking=true; }
+      if(mx||mz){ move(d,mx*F.speed*(BM?1.35:1),mz*F.speed*(BM?1.35:1),K); d.walking=true; if(BM) d.pose='prowl'; }
       d.face=Math.atan2(dx,dz); if(!(cfg.quiet&&cfg.quiet())) bf.t--;
+      if(bf.t<=0&&BM&&BM.takeoff(d,K,dist)) return true;
       if(bf.t<=0){ const mv=pick(d,dist); bf.move=mv; bf.perfect=false; bf.whiff=false; X.mv=mv;
         if(mv.c==='old'){ const o=mv.mv; d.move=o; d.kind=o.kind; d.state='telegraph'; d.telegraph=Math.round(o.telegraph*TELK[bf.ph]); d.telMax=d.telegraph; SFX.play('bossTelegraph'); bf.mode='old'; return false; }
         if(mv.c==='sig'){ bf.mode='sig'; SIG[mv.sig].start(d,K,X); return true; }
@@ -440,8 +443,8 @@ const BOSSFIGHT=(function(){
     if(!d.bf.tipArm&&(d.bf.armN=(d.bf.armN||0)+1)>=3){ d.bf.tipArm=true; UI.toast('🛡 Its guard is up — your blows barely scratch it. Dodge its attacks and punish it when it opens.',2600); }
     return 0.2; }
   // the fight over (or the hall left): its chains, its water, its roots and its paint taken up
-  function end(d){ const bf=d&&d.bf; if(!bf) return; const rm=m=>{ if(m&&m.parent) m.parent.remove(m); }, H=bf.hz||{};
+  function end(d){ if(typeof BOSSMOVE!=='undefined') BOSSMOVE.reset(d); const bf=d&&d.bf; if(!bf) return; const rm=m=>{ if(m&&m.parent) m.parent.remove(m); }, H=bf.hz||{};
     (H.beams||[]).forEach(b=>rm(b.g)); (H.walls||[]).forEach(w=>rm(w.m)); (H.lines||[]).forEach(L=>{ rm(L.g); rm(L.P&&L.P.g); }); (H.drops||[]).forEach(D=>{ rm(D.m); rm(D.P&&D.P.g); }); bf.hz={}; if(bf.s){ rm(bf.s.m); rm(bf.s.trail); } reset(); }
   function reset(){ fxList.slice().forEach(P=>{ if(P.g.parent) P.g.parent.remove(P.g); }); fxList.length=0; }
-  return {has,step,gate,reset,end,cap:d=>((FIGHTS[d.bfForm]||{}).cap||0.035),open:d=>!!(d&&(d.bfOpen||d.state==='stunned')),FIGHTS};
+  return {_paint:paint,_place:place,_fill:fill,_fire:fire,_fade:fadeOut,has,step,gate,reset,end,cap:d=>((FIGHTS[d.bfForm]||{}).cap||0.035),open:d=>!!(d&&(d.bfOpen||d.state==='stunned')),FIGHTS};
 })();

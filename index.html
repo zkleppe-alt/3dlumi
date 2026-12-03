@@ -6,7 +6,7 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* V229: an installable web app — play offline, in its own window (sw.js); only where it is served over the web.
    V282: installed (its own window), it keeps the version you have until you choose to update, like the desktop launcher. */
-window.KLK_VER='V312';
+window.KLK_VER='V313';
 try{ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search))) addEventListener('load',async()=>{
   try{ const reg=await navigator.serviceWorker.register('sw.js'); const app=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
     if(!app) return; await navigator.serviceWorker.ready; const sw=navigator.serviceWorker.controller||reg.active; if(!sw) return; sw.postMessage({pin:true});
@@ -11043,7 +11043,16 @@ const BOSS3D=(function(){
       else if(P==='burrow'){ rate=5; T.sink=k; T.lx=T.rx=-2.8; T.bx=L; }
       else if(P==='charge'){ rate=8; T.bx=L*2.0; T.lx=T.rx=0.8; T.lz=0.4; T.rz=-0.4; T.hx=-0.2; }
       else if(P==='air'){ T.bx=st==='dive'?L*2.4:-L*0.5; T.lx=T.rx=st==='dive'?-2.6:-0.6; T.lz=0.6; T.rz=-0.6; }
+      // V313 (bossmove.js): the poses of a guardian that flies, climbs and prowls
+      else if(P==='prowl'){ rate=9; const w=Math.sin(t*10); T.bx=0.85; T.by=-0.32+Math.abs(w)*0.06; T.hx=-0.65; T.lx=-1.25+w*0.75; T.rx=-1.25-w*0.75; T.lz=0.25; T.rz=-0.25; T.bz=w*0.05; }
+      else if(P==='launch'){ rate=10; T.by=-0.35*k; T.bx=0.5*k; T.lx=T.rx=0.7*k; T.lz=0.5; T.rz=-0.5; T.hx=-0.4; }
+      else if(P==='fly'){ rate=6; T.bx=0.7; T.lx=T.rx=0.95; T.lz=0.35; T.rz=-0.35; T.hx=-0.55; T.by=Math.sin(t*15)*0.06; T.bz=Math.sin(t*2.1)*0.12; }
+      else if(P==='cling'){ rate=7; const c=f.crawling?Math.sin(t*9):0; T.bx=-0.32; T.lx=-2.6+c*0.35; T.rx=-2.6-c*0.35; T.lz=0.85; T.rz=-0.85; T.hx=0.38; T.hy=Math.sin(t*0.8)*0.25; T.bz=c*0.08; }
+      else if(P==='spit'){ rate=10; T.bx=0.25; T.hx=-0.15; T.lx=T.rx=-1.1; T.lz=1.15; T.rz=-1.15; T.bz=Math.sin(t*30)*0.02; }
+      else if(P==='dive'){ rate=12; T.bx=1.15; T.lx=T.rx=-2.9; T.lz=0.25; T.rz=-0.25; T.hx=-0.85; }
+      else if(P==='fall'){ rate=14; T.bx=Math.sin(t*9)*1.1; T.bz=Math.cos(t*7)*0.7; T.lx=Math.sin(t*13)*1.6; T.rx=Math.cos(t*11)*1.6; T.lz=1.0; T.rz=-1.0; T.hx=0.5; }
       const e=Math.min(1,dt*rate); Object.keys(T).forEach(n=>{ cur[n]+=(T[n]-cur[n])*e; });
+      if(g.w1&&g['w-1']&&(P==='fly'||P==='launch'||P==='cling'||P==='spit'||P==='dive'||P==='fall'||P==='prowl')){ const wa=P==='fly'?Math.sin(t*15)*0.95:P==='launch'?Math.sin(t*20)*1.1*k:P==='dive'?-0.5:P==='fall'?Math.sin(t*25)*0.7:P==='prowl'?-0.35+Math.sin(t*3)*0.08:0.55+Math.sin(t*1.5)*0.1; g.w1.rotation.y=wa; g['w-1'].rotation.y=-wa; }
       if(T.spin) spinA+=dt*16; else spinA*=Math.max(0,1-dt*10);
       body.rotation.set(base.body.r.x+cur.bx,base.body.r.y+cur.ty+spinA,base.body.r.z+cur.bz); body.position.y=base.body.p.y+cur.by-cur.sink*TL/s*1.05;
       if(B.hd){ B.hd.rotation.set(base.hd.r.x+cur.hx,base.hd.r.y+cur.hy,base.hd.r.z); }
@@ -11448,7 +11457,8 @@ const BOSSFIGHT=(function(){
 
   // ── one tick of a guardian ──
   function step(d,dx,dz,dist,T,K){ if(!has(d.bossForm)) return false; const c=K.A(), cfg=c.cfg, p=K.P(), F=FIGHTS[d.bossForm]; d.bfForm=d.bossForm;
-    const bf=d.bf||(d.bf={ph:0,mode:'stalk',t:50,last:-1,strafe:Math.random()<0.5?1:-1,dir:1}); tickFx();
+    const bf=d.bf||(d.bf={ph:0,mode:'stalk',t:50,last:-1,strafe:Math.random()<0.5?1:-1,dir:1}); tickFx(); if(!(d.alt>=0)) d.alt=0;
+    const BM=typeof BOSSMOVE!=='undefined'&&BOSSMOVE.has(d.bossForm)?BOSSMOVE:null; if(BM){ BM.bolts(K); if(bf.mode!=='air') BM.settle(d); }   /* V313: the guardians that fly and climb (bossmove.js) */
     const en=d.enraged?T.enrageDmg:1, X={F,dmg:(6+(d.level||5)*0.9)*en*(F.dmgK||1),mv:bf.move||{}}; const W=cfg.W||20, H=cfg.H||20, cl=(v,M)=>Math.max(1.4,Math.min(M-1.4,v));
     const done=()=>{ if(cfg.moveDone) cfg.moveDone(d); };
     hazards(d,K,X);
@@ -11471,13 +11481,15 @@ const BOSSFIGHT=(function(){
       if(bf.t<=0){ bf.mode='stalk'; bf.t=24; d.pose=null; } ringTick(d,K,X); return true; }
     ringTick(d,K,X);
     if(bf.mode==='stagger'||bf.mode==='recover'){ bf.t--; d.pose=bf.mode==='stagger'?'stagger':'recover'; if(d.alt>0) d.alt=Math.max(0,d.alt-0.08); if(bf.t<=0){ bf.mode='stalk'; bf.t=F.idle[bf.ph]; d.pose=null; } return true; }
-    if(bf.mode==='stalk'){ d.pose=null; const flo=d.bossForm===0?0.35:0; if(d.alt!==flo) d.alt+=(flo-d.alt)*0.08;
+    if(bf.mode==='air'){ BM.tick(d,dx,dz,dist,K,F); return true; }
+    if(bf.mode==='stalk'){ d.pose=null; const flo=BM?0:d.bossForm===0?0.35:0; if(d.alt!==flo) d.alt+=(flo-d.alt)*0.08;
       // a lamp to put out, or some other errand the hall has for it, comes first
       if(d._hold&&d.anchorx!=null){ const ax=d.anchorx-d.x, az=d.anchorz-d.z, r=Math.hypot(ax,az); if(r>0.15){ move(d,ax/r*F.speed*1.5,az/r*F.speed*1.5,K); d.walking=true; } d.face=Math.atan2(dx,dz); return true; }
       const want=F.range; let mx=0, mz=0; const ux=dx/(dist||1), uz=dz/(dist||1);
       if(dist>want+0.5){ mx=ux; mz=uz; } else if(dist<want-0.9){ mx=-ux*0.5; mz=-uz*0.5; } else { mx=-uz*bf.strafe*0.6; mz=ux*bf.strafe*0.6; if(Math.random()<0.006) bf.strafe*=-1; }
-      if(mx||mz){ move(d,mx*F.speed,mz*F.speed,K); d.walking=true; }
+      if(mx||mz){ move(d,mx*F.speed*(BM?1.35:1),mz*F.speed*(BM?1.35:1),K); d.walking=true; if(BM) d.pose='prowl'; }
       d.face=Math.atan2(dx,dz); if(!(cfg.quiet&&cfg.quiet())) bf.t--;
+      if(bf.t<=0&&BM&&BM.takeoff(d,K,dist)) return true;
       if(bf.t<=0){ const mv=pick(d,dist); bf.move=mv; bf.perfect=false; bf.whiff=false; X.mv=mv;
         if(mv.c==='old'){ const o=mv.mv; d.move=o; d.kind=o.kind; d.state='telegraph'; d.telegraph=Math.round(o.telegraph*TELK[bf.ph]); d.telMax=d.telegraph; SFX.play('bossTelegraph'); bf.mode='old'; return false; }
         if(mv.c==='sig'){ bf.mode='sig'; SIG[mv.sig].start(d,K,X); return true; }
@@ -11519,10 +11531,119 @@ const BOSSFIGHT=(function(){
     if(!d.bf.tipArm&&(d.bf.armN=(d.bf.armN||0)+1)>=3){ d.bf.tipArm=true; UI.toast('🛡 Its guard is up — your blows barely scratch it. Dodge its attacks and punish it when it opens.',2600); }
     return 0.2; }
   // the fight over (or the hall left): its chains, its water, its roots and its paint taken up
-  function end(d){ const bf=d&&d.bf; if(!bf) return; const rm=m=>{ if(m&&m.parent) m.parent.remove(m); }, H=bf.hz||{};
+  function end(d){ if(typeof BOSSMOVE!=='undefined') BOSSMOVE.reset(d); const bf=d&&d.bf; if(!bf) return; const rm=m=>{ if(m&&m.parent) m.parent.remove(m); }, H=bf.hz||{};
     (H.beams||[]).forEach(b=>rm(b.g)); (H.walls||[]).forEach(w=>rm(w.m)); (H.lines||[]).forEach(L=>{ rm(L.g); rm(L.P&&L.P.g); }); (H.drops||[]).forEach(D=>{ rm(D.m); rm(D.P&&D.P.g); }); bf.hz={}; if(bf.s){ rm(bf.s.m); rm(bf.s.trail); } reset(); }
   function reset(){ fxList.slice().forEach(P=>{ if(P.g.parent) P.g.parent.remove(P.g); }); fxList.length=0; }
-  return {has,step,gate,reset,end,cap:d=>((FIGHTS[d.bfForm]||{}).cap||0.035),open:d=>!!(d&&(d.bfOpen||d.state==='stunned')),FIGHTS};
+  return {_paint:paint,_place:place,_fill:fill,_fire:fire,_fade:fadeOut,has,step,gate,reset,end,cap:d=>((FIGHTS[d.bfForm]||{}).cap||0.035),open:d=>!!(d&&(d.bfOpen||d.state==='stunned')),FIGHTS};
+})();
+
+// ── engine/bossmove.js ──
+// ════════════════════════════════════════════════════════════════
+//  BOSSMOVE (V313) — the guardians move like monsters, not like fencers: they take to the air, cling to the walls and scuttle
+//  along them, prowl low on all fours, dive at you from on high, and come down hard when you bring them down. Zak: "more
+//  dynamic in their movements, much like bosses in Zelda… actually moving or flying or crawling around the map"; reaching
+//  one up high: bring it down (an arrow, a parried bolt, the arena's own light), or wait for its dive to bring it to you.
+//  One guardian at a time; the first is the Shadow Imp of Hearthvale.
+//
+//  THE SHADOW IMP (form 0)
+//   · on the ground it prowls on all fours, quick and low (bossfight.js still runs its claws, pounce and tail)
+//   · every so often it beats its wings and is gone: up in an arc to a wall of the sanctum, where it clings, head turned to
+//     you, and scuttles along the stone; from there it spits bolts of shadow at you (three, then four, then five) — roll them,
+//     or PARRY one straight back up at it — and flies on to another wall, or DIVES: a red line on the floor fills, and it
+//     comes down it claws first and lands right by you, spent and open
+//   · up there your sword can't reach it ("Too high"), but: an ARROW (or any shot) that finds it, a parried bolt, or a lit
+//     LAMP raised when it hangs near one ("Raise the lamp": the page-lamps of the sanctum flare) — brings it down: it tumbles,
+//     hits the floor, and lies there reeling, open to your blade, for a long breath
+//   · past two-thirds it takes off more often; past a third it also circles the vault, raining shadow
+//
+//  BOSSMOVE.has(form) · BOSSMOVE.takeoff(d,K,dist) → true if it went up (bossfight.js, when it would pick a move)
+//  BOSSMOVE.tick(d,dx,dz,dist,K,F) (bossfight.js, mode 'air') → true when the sortie is over
+//  BOSSMOVE.air(d) → it's out of reach up there · BOSSMOVE.down(d,K,how) → bring it down (combat.js: shots; guardians.js: lamps)
+// ════════════════════════════════════════════════════════════════
+const BOSSMOVE=(function(){
+  const PI=Math.PI, now=()=>performance.now();
+  const lerp=(a,b,k)=>a+(b-a)*k, ease=k=>k<0.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+  const IMP={ perchAlt:2.9, flyApex:4.4, sorties:[0.34,0.5,0.62], bolts:[3,4,5], boltSpeed:0.17, boltDmg:0.75, downT:170 };
+  const has=f=>f===0;
+  const air=d=>!!(d&&d.bm&&d.bm.air);
+  // ── the walls: where it can cling (the last floor before the stone, along a ray out from the middle) ──
+  function wallPoint(K,cx,cz,ang){ const c=K.A().cfg, W=c.W||20, H=c.H||20; let x=cx, z=cz, lx=cx, lz=cz; for(let r=0;r<Math.max(W,H);r+=0.25){ x=cx+Math.sin(ang)*r; z=cz+Math.cos(ang)*r; if(x<1||z<1||x>W-1||z>H-1||!K.walk(x,z)) break; lx=x; lz=z; }
+    const back=0.35; return {x:lx-Math.sin(ang)*back,z:lz-Math.cos(ang)*back,face:ang+PI}; }
+  function centre(K){ const c=K.A().cfg; return {x:(c.W||20)/2,z:(c.H||20)/2}; }
+  // a perch: a wall away from where it is, not right behind you, often by a lamp
+  function choosePerch(d,K){ const C=centre(K), p=K.P(), cands=[]; for(let i=0;i<16;i++){ const a=i/16*PI*2+Math.random()*0.2, w=wallPoint(K,C.x,C.z,a); const dMe=Math.hypot(w.x-d.x,w.z-d.z), dYou=Math.hypot(w.x-p.x,w.z-p.z);
+      if(dMe<4||dYou<3.5) continue; let sc=Math.random()*3+Math.min(dYou,9)*0.3; (d.bm.lamps||[]).forEach(L=>{ if(L.lit&&Math.hypot(L.x-w.x,L.z-w.z)<4.5) sc+=1.2; }); cands.push({w,sc}); }
+    cands.sort((a,b)=>b.sc-a.sc); return cands.length?cands[0].w:wallPoint(K,C.x,C.z,Math.random()*PI*2); }
+
+  // ── bolts of shadow, spat from on high; roll them, or parry one back up at it ──
+  const bolts=[]; let boltGeo=null, boltMat=null, haloMat=null;
+  function bolt(d,K,tx,tz,delay){ const c=K.A(); if(!boltGeo){ boltGeo=new THREE.SphereGeometry(0.2,10,8); boltMat=new THREE.MeshBasicMaterial({color:0x2a1040}); haloMat=new THREE.MeshBasicMaterial({color:0xa070ff,transparent:true,opacity:0.45,depthWrite:false,blending:THREE.AdditiveBlending}); }
+    const g=new THREE.Group(); g.add(new THREE.Mesh(boltGeo,boltMat)); const h=new THREE.Mesh(boltGeo,haloMat); h.scale.setScalar(1.9); g.add(h); g.visible=false; c.fx.add(g);
+    const y0=ENGINE.level.ground(d.x,d.z)+(d.alt||0)+1.9; bolts.push({d,g,x:d.x,z:d.z,y:y0,tx,tz,ty:ENGINE.level.ground(tx,tz)+0.9,delay:delay||0,k:0,T:0,back:false}); }
+  function tickBolts(K){ const p=K.P(), pl=K.pl, lv=ENGINE.level;
+    for(let i=bolts.length-1;i>=0;i--){ const b=bolts[i]; if(b.delay>0){ b.delay--; if(b.delay===0){ b.x=b.d.x; b.z=b.d.z; b.y=lv.ground(b.d.x,b.d.z)+(b.d.alt||0)+1.9; b.tx=p.x; b.tz=p.z; b.ty=lv.ground(p.x,p.z)+0.9; b.g.visible=true; SFX.play('bossStrike'); b.T=Math.max(16,Math.hypot(b.tx-b.x,b.tz-b.z,b.ty-b.y)/IMP.boltSpeed); } continue; }
+      b.k++; const k=b.k/b.T; b.g.children[1].scale.setScalar(1.9+Math.sin(b.k*0.6)*0.3);
+      if(!b.back){ const X=lerp(b.x,b.tx,k), Z=lerp(b.z,b.tz,k), Y=lerp(b.y,b.ty,k); b.g.position.set(X,Y,Z);
+        if(k>=0.78&&!b.judged&&Math.hypot(p.x-X,p.z-Z)<1.1){ b.judged=true;
+          if(K.parryNow()){ b.back=true; b.k=0; b.x=X; b.z=Z; b.y=Y; b.T=Math.max(14,Math.hypot(b.d.x-X,b.d.z-Z)/0.22); K.pop(p.x,lv.ground(p.x,p.z)+2.1,p.z,'Parried — back at it!','#c8a0ff'); K.spirit&&K.spirit(); SFX.play('parry'); continue; }
+          if(pl.dashing>0||pl.iframes>0){ if(pl.dashing>0) K.pop(p.x,lv.ground(p.x,p.z)+2,p.z,'Dodged','#8affd8'); }
+          else { K.hurt(b.dmg||8); K.pop(p.x,lv.ground(p.x,p.z)+2,p.z,'Shadow!','#c0a0ff'); } }
+        if(k>=1){ K.dust(X,Z); b.g.parent&&b.g.parent.remove(b.g); bolts.splice(i,1); } }
+      else { const d=b.d, Y1=lv.ground(d.x,d.z)+(d.alt||0)+1.6, X=lerp(b.x,d.x,k), Z=lerp(b.z,d.z,k), Y=lerp(b.y,Y1,k); b.g.position.set(X,Y,Z);
+        if(k>=1){ b.g.parent&&b.g.parent.remove(b.g); bolts.splice(i,1); if(d.alive&&air(d)) down(d,K,'bolt'); } } } }
+  function clearBolts(){ bolts.forEach(b=>{ b.g.parent&&b.g.parent.remove(b.g); }); bolts.length=0; }
+
+  // ── a sortie: up, to a wall, cling and spit, on or down ──
+  let lastK=null;
+  function takeoff(d,K,dist){ lastK=K; if(!has(d.bossForm)||d._hold) return false; const bm=d.bm||(d.bm={}); const ph=d.bf.ph;
+    if((bm.cool||0)>now()) return false; if(Math.random()>IMP.sorties[ph]) return false;
+    bm.air=true; bm.st='launch'; bm.t=0; bm.perches=ph>=2?3:ph>=1?2:1+(Math.random()<0.4?1:0); bm.circled=false; d.bf.mode='air'; d.pose='launch'; d.poseK=0; SFX.play('bossTelegraph');
+    if(!bm.tip){ bm.tip=true; setTimeout(()=>UI.toast('🦇 It takes to the walls! Your blade can’t reach it up there — shoot it down, parry a bolt back at it, or raise a lamp beside it.',3400),300); }
+    return true; }
+  function startFlight(d,K,to,alt){ const bm=d.bm; bm.st='fly'; bm.t=0; bm.x0=d.x; bm.z0=d.z; bm.a0=d.alt||0; bm.to=to; bm.aTo=alt; const L=Math.hypot(to.x-d.x,to.z-d.z); bm.T=Math.round(36+L*4); bm.apex=Math.max(alt,bm.a0)+1.2+L*0.08; d.pose='fly'; SFX.play('wingbeat'); }
+  function tick(d,dx,dz,dist,K,F){ const bm=d.bm, p=K.P(), lv=ENGINE.level, ph=d.bf.ph; bm.t++; lastK=K; d.walking=false;
+    d.bfOpen=false; d.bfActing=true; d.guardUntil=0;
+    if(bm.st==='launch'){ d.poseK=Math.min(1,bm.t/14); if(bm.t===14) K.dust(d.x,d.z); if(bm.t>=16){ if(ph>=2&&!bm.circled&&Math.random()<0.6){ bm.circled=true; startCircle(d,K); } else startFlight(d,K,choosePerch(d,K),IMP.perchAlt); } return false; }
+    if(bm.st==='fly'){ const k=Math.min(1,bm.t/bm.T), e=ease(k); d.x=lerp(bm.x0,bm.to.x,e); d.z=lerp(bm.z0,bm.to.z,e);
+      const base=lerp(bm.a0,bm.aTo,e); d.alt=base+Math.sin(k*PI)*(bm.apex-Math.max(bm.a0,bm.aTo))*1.0; d.face=Math.atan2(bm.to.x-bm.x0,bm.to.z-bm.z0); d.pose='fly'; d.poseK=k;
+      if(bm.t%18===0) SFX.play('wingbeat');
+      if(k>=1){ bm.st='cling'; bm.t=0; bm.face=bm.to.face; bm.crawl=(Math.random()<0.5?1:-1); bm.spat=0; bm.hold=Math.round((ph>=2?70:ph>=1?90:110)+Math.random()*40); d.pose='cling'; K.dust(d.x,d.z); } return false; }
+    if(bm.st==='cling'){ d.alt=IMP.perchAlt+Math.sin(bm.t*0.08)*0.05; d.face=Math.atan2(p.x-d.x,p.z-d.z); d.pose='cling'; d.poseK=bm.t;
+      // it scuttles along the wall, sideways, a little at a time
+      const tang=bm.face+PI/2, sx=Math.sin(tang)*bm.crawl*0.03, sz=Math.cos(tang)*bm.crawl*0.03; if(bm.t%60<34){ const nx=d.x+sx, nz=d.z+sz, C=centre(K), w=wallPoint(K,C.x,C.z,Math.atan2(nx-C.x,nz-C.z)); if(Math.hypot(w.x-nx,w.z-nz)<0.9){ d.x=w.x; d.z=w.z; bm.face=w.face; d.crawling=true; } else bm.crawl*=-1; } else d.crawling=false;
+      if(bm.t===Math.round(bm.hold*0.35)&&bm.spat<1){ bm.spat++; d.pose='spit'; const n=IMP.bolts[ph]; for(let i=0;i<n;i++) bolt(d,K,p.x,p.z,8+i*14); bolts.forEach(b=>{ if(b.d===d) b.dmg=(6+(d.level||5)*0.9)*IMP.boltDmg; }); SFX.play('bossTelegraph'); }
+      if(bm.t>=bm.hold){ bm.perches--; if(bm.perches>0){ startFlight(d,K,choosePerch(d,K),IMP.perchAlt); } else startDive(d,K); } return false; }
+    if(bm.st==='circle'){ const C=centre(K), k=bm.t/bm.T, a=bm.a+k*PI*2*1.3; d.x=C.x+Math.sin(a)*bm.r; d.z=C.z+Math.cos(a)*bm.r; d.alt=4.2+Math.sin(k*PI*4)*0.3; d.face=a+PI/2; d.pose='fly'; d.poseK=k;
+      if(bm.t%22===0&&bm.t<bm.T-20){ const r=Math.random()*1.6; const a2=Math.random()*PI*2; bolt(d,K,p.x+Math.sin(a2)*r,p.z+Math.cos(a2)*r,1); bolts[bolts.length-1].dmg=(6+(d.level||5)*0.9)*IMP.boltDmg; }
+      if(bm.t%18===0) SFX.play('wingbeat');
+      if(bm.t>=bm.T){ startFlight(d,K,choosePerch(d,K),IMP.perchAlt); } return false; }
+    if(bm.st==='aim'){ const tel=Math.round(40*(ph>=2?0.85:1)), k=Math.min(1,bm.t/tel); d.pose='cling'; d.alt=IMP.perchAlt+0.2*k;
+      if(k<0.75){ bm.tx=p.x; bm.tz=p.z; } d.face=Math.atan2(bm.tx-d.x,bm.tz-d.z); const L=Math.hypot(bm.tx-d.x,bm.tz-d.z)+0.6; bm.P.g.scale.set(1,1,L/bm.P.len0); BOSSFIGHT._place(bm.P,d.x,d.z,d.face); BOSSFIGHT._fill(bm.P,k);
+      if(bm.t>=tel){ BOSSFIGHT._fire(bm.P); bm.st='dive'; bm.t=0; bm.x0=d.x; bm.z0=d.z; bm.a0=d.alt; bm.hit=false; d.pose='dive'; SFX.play('bossStrike'); } return false; }
+    if(bm.st==='dive'){ const N=20, k=Math.min(1,bm.t/N); d.x=lerp(bm.x0,bm.tx,k); d.z=lerp(bm.z0,bm.tz,k); d.alt=bm.a0*(1-k*k); d.pose='dive';
+      if(!bm.hit&&k>0.55&&Math.hypot(p.x-d.x,p.z-d.z)<1.2){ bm.hit=true; const pl=K.pl;
+        if(pl.dashing>0){ K.pop(p.x,lv.ground(p.x,p.z)+2.1,p.z,'Perfect dodge!','#8affd8'); bm.perfect=true; }
+        else if(pl.iframes<=0){ if(K.parryNow()){ K.pop(p.x,lv.ground(p.x,p.z)+2.1,p.z,'Parried!','#ffe27a'); K.spirit&&K.spirit(); SFX.play('parry'); K.shake(0.3); bm.perfect=true; } else { K.hurt((6+(d.level||5)*0.9)*1.5); } } }
+      if(k>=1){ K.dust(d.x,d.z); K.shake(0.45); d.alt=0; land(d,K,bm.perfect?150:118,bm.perfect?'Off balance — strike!':'It’s down — strike!'); } return false; }
+    if(bm.st==='fall'){ bm.v=(bm.v||0)+0.022; d.alt=Math.max(0,(d.alt||0)-bm.v); d.pose='fall'; d.poseK=bm.t;
+      if(d.alt<=0){ K.dust(d.x,d.z); K.shake(0.55); SFX.play('hit'); land(d,K,IMP.downT,'Brought down — strike!'); } return false; }
+    return true; }
+  function startCircle(d,K){ const bm=d.bm, C=centre(K), c=K.A().cfg; bm.st='circle'; bm.t=0; bm.T=200; bm.r=Math.min((c.W||20),(c.H||20))*0.3; bm.a=Math.atan2(d.x-C.x,d.z-C.z); d.pose='fly'; UI.toast('🌑 It circles the vault, raining shadow!',1600); }
+  function startDive(d,K){ const bm=d.bm, p=K.P(); bm.st='aim'; bm.t=0; bm.tx=p.x; bm.tz=p.z; bm.perfect=false; const L=Math.hypot(p.x-d.x,p.z-d.z)+0.6; bm.P=BOSSFIGHT._paint(K,'thrust',{w:1.5,reach:L,un:true}); bm.P.len0=L; SFX.play('bossTelegraph'); }
+  // back on the floor: it reels, open, then takes up the fight on foot
+  function land(d,K,T,msg){ const bm=d.bm;
+    if(!K.walk(d.x,d.z)){ const C=centre(K); for(let i=1;i<=20;i++){ const k=i/20, x=d.x+(C.x-d.x)*k, z=d.z+(C.z-d.z)*k; if(K.walk(x,z)){ d.x=x+(C.x-x)*0.08; d.z=z+(C.z-z)*0.08; break; } } d.g.position.x=d.x; d.g.position.z=d.z; }
+    bm.air=false; bm.st=null; bm.cool=now()+6500; d.alt=0; d.pose=null; d.crawling=false; if(bm.P){ BOSSFIGHT._fade(bm.P); bm.P=null; }
+    d.bf.mode='stagger'; d.bf.t=T; d.bfOpen=true; K.pop(d.x,ENGINE.level.ground(d.x,d.z)+(d.g.userData.tall||3.2)*0.8,d.z,msg,'#ffd84a'); }
+  // knocked out of its flight by anything else: it simply lands
+  function settle(d){ const bm=d.bm; if(!bm||!bm.air) return; bm.air=false; bm.st=null; bm.cool=now()+5000; d.alt=0; d.crawling=false; if(bm.P){ BOSSFIGHT._fade(bm.P); bm.P=null; } }
+  // brought down: an arrow, a parried bolt, a lamp
+  function down(d,K,how){ K=K||lastK; if(!K) return false; const bm=d.bm; if(!air(d)||bm.st==='fall'||bm.st==='dive'||bm.st==='launch') return false; bm.st='fall'; bm.t=0; bm.v=0; if(bm.P){ BOSSFIGHT._fade(bm.P); bm.P=null; }
+    const lv=ENGINE.level; K.pop(d.x,lv.ground(d.x,d.z)+(d.alt||0)+2.6,d.z,how==='lamp'?'The light burns it!':how==='bolt'?'Its own shadow strikes it!':how==='leap'?'Struck out of the air!':'Shot down!','#ffe08a'); SFX.play('bossRoar');
+    if(!bm.tipDown){ bm.tipDown=true; UI.toast('⬇ Down it comes — it can’t guard on the floor. Strike!',2000); } return true; }
+  // the fight left, or won: the bolts taken up
+  function reset(d){ clearBolts(); if(d&&d.bm){ if(d.bm.P) BOSSFIGHT._fade(d.bm.P); d.bm={}; } }
+  return {bolts:K=>{ lastK=K; tickBolts(K); },has,air,down,settle,takeoff,_n:()=>bolts.length,tick,reset,near:(d,x,z,r)=>air(d)&&Math.hypot(d.x-x,d.z-z)<(r||4.5),IMP};
 })();
 
 // ── engine/combat.js ──
@@ -11685,6 +11806,7 @@ const COMBAT=(function(){
 
   // ── the knight's blows ──
   function bossHitGate(d,dmg){ if(!d.boss) return dmg; const t=now(); const sh=swingH();
+    if(typeof BOSSMOVE!=='undefined'&&BOSSMOVE.air(d)&&sh>0.22&&(d.alt||0)<=1.9+sh*2.3&&BOSSMOVE.down(d,BFK,'leap')) return -1;   /* V313: a leaping blow that reaches it up there brings it down */
     if((d.alt||0)>1.9+sh*2.3){ if(!d.highPop||t-d.highPop>900){ d.highPop=t; pop(d.x,ENGINE.level.ground(d.x,d.z)+(d.alt||0)+1.2,d.z,sh>0.2?'Too high!':'Too high — jump!','#8ae0ff'); } return -1; }   // V113: up in the air, out of reach — jump to meet it
     let bonus=1; if(d.state==='stunned') bonus*=1.5; if((d.state==='stunned'||d.bfOpen)&&PK().openDmg) bonus*=1+PK().openDmg; if(sh>0.22){ bonus*=1.3; if(!d.airPop||t-d.airPop>600){ d.airPop=t; pop(d.x,ENGINE.level.ground(d.x,d.z)+(d.alt||0)+2.4,d.z,'Aerial!','#ffe08a'); } } dmg=Math.round(dmg*bonus);
     if(d.guardUntil&&t<d.guardUntil) return -1; const braced=d.state==='telegraph'&&!d.bf, arm=d.bf&&typeof BOSSFIGHT!=='undefined'?BOSSFIGHT.gate(d,BFK):1;
@@ -11977,6 +12099,7 @@ const COMBAT=(function(){
       for(let sub=0;sub<3&&!s.stuck;sub++){ const ox=s.x, oy=s.y, oz=s.z; s.x+=s.vx/3; s.z+=s.vz/3; s.y+=s.vy/3; s.d0+=Math.hypot(s.vx,s.vz)/3;
         let hit=false;
         for(const d of c.foes){ if(!d.alive) continue; const vx=d.x-s.x, vz=d.z-s.z, dist=Math.hypot(vx,vz); if(dist>0.56+(d.boss?0.3:0)) continue; const fb=gnd(d.x,d.z)+(d.alt||0); if(s.y<fb-0.2||s.y>fb+(d.boss?2.8:1.75)*ps) continue;
+          if(d.boss&&typeof BOSSMOVE!=='undefined'&&BOSSMOVE.air(d)){ BOSSMOVE.down(d,BFK,'shot'); s.t=0; s.stuck={d,ox:s.x-d.x,oz:s.z-d.z,h:Math.max(0.35,(s.y-fb)/ps),t:300}; d.hurt=3; d.flash=4; hit=true; break; }   /* V313: up on the wall or in the air: the shot brings it down */
           let dmg=Math.max(1,Math.round(S().atk*(s.pow||1))+(Math.random()*5|0)-2); const crit=Math.random()<S().crit; if(crit) dmg=Math.round(dmg*1.8);
           dmg=bossHitGate(d,dmg); s.t=0; s.stuck=s.kind==='stone'?{g:1,t:150,x:s.x,z:s.z}:{d,ox:s.x-d.x,oz:s.z-d.z,h:Math.max(0.35,(s.y-fb)/ps),t:300}; hit=true; if(dmg<0){ d.hurt=3; break; } hitFoe(d,dmg,crit,vx,vz,dist,4); pl.comboT=48; break; }
         if(hit) break;
@@ -17961,10 +18084,13 @@ const GUARDIANS=(function(){
     const pages=(X.f.extra._pages||[]).map(p=>{ const g=group(p.x+0.5,0,p.y+0.5,X.room); Cy(0.12,0.16,0.9,6,0x5a3a22,0,0,0,g); const b=B(0.5,0.04,0.36,0xf4eee0,0,0.92,0,g); b.rotation.x=0.4;
       const fl=flame(0.22,0.98,0,g,X.an,1.4), L=new THREE.PointLight(0xffc870,1.6,7.5,1.3); L.position.set(0,1.5,0); g.add(L); const pg=new THREE.Mesh(new THREE.PlaneGeometry(0.44,0.3),glow(0xfff2c8)); pg.rotation.x=-Math.PI/2+0.4; pg.position.y=0.95; g.add(pg); return {x:p.x,y:p.y,lit:true,threat:false,L,fl}; });
     let snuff=null, bright=false;
+    // V313: a lit lamp raised high when the Imp hangs near it on the wall burns it down (bossmove.js)
+    if(X.lv&&X.lv.spots) pages.forEach(p=>X.lv.spots.push({x:p.x+0.5,z:p.y+0.5,r:1.7,label:'Raise',who:'The lamp',hide:()=>!(p.lit&&typeof BOSSMOVE!=='undefined'&&BOSSMOVE.near(X.boss(),p.x+0.5,p.y+0.5,5.2)),
+      action:()=>{ p.flare=now(); SFX.play('bossStrike'); if(typeof BOSSMOVE!=='undefined') BOSSMOVE.down(X.boss(),null,'lamp'); }}));
     const dark=on=>{ X.hemi.intensity=on?0.2:0.78; X.scene.fog.near=on?6:12; X.scene.fog.far=on?15:26; X.lamp.distance=on?4:11; X.lamp.intensity=on?0.9:1.2; };
     function snuffAt(p){ if(!p||!p.lit) return; p.lit=false; p.threat=false; X.setT(p.x,p.y,50); const left=pages.filter(q=>q.lit).length;
       UI.toast(left<=MIN?'🕯 The last lamps gutter. Only what is open can still be read.':'🕯 A page goes dark.',1500); }
-    X.an.push(t=>pages.forEach(p=>{ p.fl.visible=p.lit; p.L.intensity=!p.lit?0:p.threat?0.8+0.8*Math.abs(Math.sin(t*17)):1.6+Math.sin(t*4.7+p.x)*0.08; }));
+    X.an.push(t=>pages.forEach(p=>{ p.fl.visible=p.lit; const fk=p.flare?Math.max(0,1-(now()-p.flare)/700):0; p.L.intensity=!p.lit?0:fk>0?1.6+fk*9:p.threat?0.8+0.8*Math.abs(Math.sin(t*17)):1.6+Math.sin(t*4.7+p.x)*0.08; p.fl.scale.setScalar(1+fk*2.5); }));
     return {
       onEnter(){ pages.forEach(p=>{ p.lit=true; p.threat=false; }); snuff=null; dark(true); },
       onBossDead(){ pages.forEach(p=>{ p.lit=true; p.threat=false; X.setT(p.x,p.y,49); }); dark(false); UI.toast('🕯 Every page takes light again. The hall is bright.',2400); },

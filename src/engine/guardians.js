@@ -26,10 +26,13 @@ const GUARDIANS=(function(){
     const pages=(X.f.extra._pages||[]).map(p=>{ const g=group(p.x+0.5,0,p.y+0.5,X.room); Cy(0.12,0.16,0.9,6,0x5a3a22,0,0,0,g); const b=B(0.5,0.04,0.36,0xf4eee0,0,0.92,0,g); b.rotation.x=0.4;
       const fl=flame(0.22,0.98,0,g,X.an,1.4), L=new THREE.PointLight(0xffc870,1.6,7.5,1.3); L.position.set(0,1.5,0); g.add(L); const pg=new THREE.Mesh(new THREE.PlaneGeometry(0.44,0.3),glow(0xfff2c8)); pg.rotation.x=-Math.PI/2+0.4; pg.position.y=0.95; g.add(pg); return {x:p.x,y:p.y,lit:true,threat:false,L,fl}; });
     let snuff=null, bright=false;
+    // V313: a lit lamp raised high when the Imp hangs near it on the wall burns it down (bossmove.js)
+    if(X.lv&&X.lv.spots) pages.forEach(p=>X.lv.spots.push({x:p.x+0.5,z:p.y+0.5,r:1.7,label:'Raise',who:'The lamp',hide:()=>!(p.lit&&typeof BOSSMOVE!=='undefined'&&BOSSMOVE.near(X.boss(),p.x+0.5,p.y+0.5,5.2)),
+      action:()=>{ p.flare=now(); SFX.play('bossStrike'); if(typeof BOSSMOVE!=='undefined') BOSSMOVE.down(X.boss(),null,'lamp'); }}));
     const dark=on=>{ X.hemi.intensity=on?0.2:0.78; X.scene.fog.near=on?6:12; X.scene.fog.far=on?15:26; X.lamp.distance=on?4:11; X.lamp.intensity=on?0.9:1.2; };
     function snuffAt(p){ if(!p||!p.lit) return; p.lit=false; p.threat=false; X.setT(p.x,p.y,50); const left=pages.filter(q=>q.lit).length;
       UI.toast(left<=MIN?'🕯 The last lamps gutter. Only what is open can still be read.':'🕯 A page goes dark.',1500); }
-    X.an.push(t=>pages.forEach(p=>{ p.fl.visible=p.lit; p.L.intensity=!p.lit?0:p.threat?0.8+0.8*Math.abs(Math.sin(t*17)):1.6+Math.sin(t*4.7+p.x)*0.08; }));
+    X.an.push(t=>pages.forEach(p=>{ p.fl.visible=p.lit; const fk=p.flare?Math.max(0,1-(now()-p.flare)/700):0; p.L.intensity=!p.lit?0:fk>0?1.6+fk*9:p.threat?0.8+0.8*Math.abs(Math.sin(t*17)):1.6+Math.sin(t*4.7+p.x)*0.08; p.fl.scale.setScalar(1+fk*2.5); }));
     return {
       onEnter(){ pages.forEach(p=>{ p.lit=true; p.threat=false; }); snuff=null; dark(true); },
       onBossDead(){ pages.forEach(p=>{ p.lit=true; p.threat=false; X.setT(p.x,p.y,49); }); dark(false); UI.toast('🕯 Every page takes light again. The hall is bright.',2400); },

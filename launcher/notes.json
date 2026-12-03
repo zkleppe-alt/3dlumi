@@ -1,5 +1,19 @@
 [
  {
+  "v": "V313",
+  "date": "2026-12-02",
+  "title": "The Shadow Imp takes wing",
+  "notes": [
+   "The Shadow Imp of Hearthvale no longer just stands and swings. It prowls the sanctum floor on all fours, then takes to the air, flies to the walls and clings there, scuttling sideways along the stone.",
+   "From the wall it spits bolts of shadow at you. Roll through them, or parry one at the last moment and it flies straight back up at the Imp.",
+   "You can't reach it up there with your sword. Bring it down: shoot it with your bow, parry a bolt back at it, jump and strike it when it hangs low, or raise a page lamp when it clings close by — the light burns it.",
+   "Brought down, it crashes to the floor and can't guard for a few moments. That's your chance.",
+   "When it's done on the walls it marks a red line on the floor and dives at you along it. Roll aside or parry it and it lands off balance.",
+   "In its last stage it also circles the vault, raining shadow down around you.",
+   "This is the first boss to fight this way. The others follow in story order."
+  ]
+ },
+ {
   "v": "V312",
   "date": "2026-12-02",
   "title": "Christmas in Luminar",

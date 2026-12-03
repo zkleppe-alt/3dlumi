@@ -230,7 +230,16 @@ const BOSS3D=(function(){
       else if(P==='burrow'){ rate=5; T.sink=k; T.lx=T.rx=-2.8; T.bx=L; }
       else if(P==='charge'){ rate=8; T.bx=L*2.0; T.lx=T.rx=0.8; T.lz=0.4; T.rz=-0.4; T.hx=-0.2; }
       else if(P==='air'){ T.bx=st==='dive'?L*2.4:-L*0.5; T.lx=T.rx=st==='dive'?-2.6:-0.6; T.lz=0.6; T.rz=-0.6; }
+      // V313 (bossmove.js): the poses of a guardian that flies, climbs and prowls
+      else if(P==='prowl'){ rate=9; const w=Math.sin(t*10); T.bx=0.85; T.by=-0.32+Math.abs(w)*0.06; T.hx=-0.65; T.lx=-1.25+w*0.75; T.rx=-1.25-w*0.75; T.lz=0.25; T.rz=-0.25; T.bz=w*0.05; }
+      else if(P==='launch'){ rate=10; T.by=-0.35*k; T.bx=0.5*k; T.lx=T.rx=0.7*k; T.lz=0.5; T.rz=-0.5; T.hx=-0.4; }
+      else if(P==='fly'){ rate=6; T.bx=0.7; T.lx=T.rx=0.95; T.lz=0.35; T.rz=-0.35; T.hx=-0.55; T.by=Math.sin(t*15)*0.06; T.bz=Math.sin(t*2.1)*0.12; }
+      else if(P==='cling'){ rate=7; const c=f.crawling?Math.sin(t*9):0; T.bx=-0.32; T.lx=-2.6+c*0.35; T.rx=-2.6-c*0.35; T.lz=0.85; T.rz=-0.85; T.hx=0.38; T.hy=Math.sin(t*0.8)*0.25; T.bz=c*0.08; }
+      else if(P==='spit'){ rate=10; T.bx=0.25; T.hx=-0.15; T.lx=T.rx=-1.1; T.lz=1.15; T.rz=-1.15; T.bz=Math.sin(t*30)*0.02; }
+      else if(P==='dive'){ rate=12; T.bx=1.15; T.lx=T.rx=-2.9; T.lz=0.25; T.rz=-0.25; T.hx=-0.85; }
+      else if(P==='fall'){ rate=14; T.bx=Math.sin(t*9)*1.1; T.bz=Math.cos(t*7)*0.7; T.lx=Math.sin(t*13)*1.6; T.rx=Math.cos(t*11)*1.6; T.lz=1.0; T.rz=-1.0; T.hx=0.5; }
       const e=Math.min(1,dt*rate); Object.keys(T).forEach(n=>{ cur[n]+=(T[n]-cur[n])*e; });
+      if(g.w1&&g['w-1']&&(P==='fly'||P==='launch'||P==='cling'||P==='spit'||P==='dive'||P==='fall'||P==='prowl')){ const wa=P==='fly'?Math.sin(t*15)*0.95:P==='launch'?Math.sin(t*20)*1.1*k:P==='dive'?-0.5:P==='fall'?Math.sin(t*25)*0.7:P==='prowl'?-0.35+Math.sin(t*3)*0.08:0.55+Math.sin(t*1.5)*0.1; g.w1.rotation.y=wa; g['w-1'].rotation.y=-wa; }
       if(T.spin) spinA+=dt*16; else spinA*=Math.max(0,1-dt*10);
       body.rotation.set(base.body.r.x+cur.bx,base.body.r.y+cur.ty+spinA,base.body.r.z+cur.bz); body.position.y=base.body.p.y+cur.by-cur.sink*TL/s*1.05;
       if(B.hd){ B.hd.rotation.set(base.hd.r.x+cur.hx,base.hd.r.y+cur.hy,base.hd.r.z); }
