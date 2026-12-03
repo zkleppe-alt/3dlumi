@@ -67,6 +67,15 @@
 //   · past a third, the WINGS: it rises over the middle and sweeps a beam of fire round the hall (roll it, or jump it);
 //     three arrows into its wings and it falls, open
 //
+//  THE THUNDER LORD (form 7, V320) — Zak: "fuse them" (the hammer leap, riding the lightning, the storm overhead). Only once
+//  King Karl is free of him (phase 2 of the hall); never while he stills his hammer to call the storm on Ruth's people.
+//   · the HAMMER LEAP: he crouches and leaps, a ring marking where he'll land under you; he slams down and a shockwave rolls
+//     out (jump it). Be out of the ring when he lands and his hammer sticks in the floor: open
+//   · past two-thirds, RIDING THE LIGHTNING: he goes up as a bolt and the ground is marked where he'll strike down; raise
+//     your shield (or parry) inside the mark as he lands and the charge turns back into him: stunned, open
+//   · past a third, the STORM OVERHEAD: he rises into the vault and calls bolts down on you; take one on your shield and it
+//     runs back up into him — he falls, open
+//
 //  BOSSMOVE.has(form) · BOSSMOVE.takeoff(d,K,dist) → true if it went up (bossfight.js, when it would pick a move)
 //  BOSSMOVE.tick(d,dx,dz,dist,K,F) (bossfight.js, mode 'air') → true when the sortie is over
 //  BOSSMOVE.air(d) → it's out of reach up there · BOSSMOVE.down(d,K,how) → bring it down (combat.js: shots; guardians.js: lamps)
@@ -75,7 +84,8 @@ const BOSSMOVE=(function(){
   const PI=Math.PI, now=()=>performance.now();
   const lerp=(a,b,k)=>a+(b-a)*k, ease=k=>k<0.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
   const IMP={ perchAlt:2.9, flyApex:4.4, sorties:[0.34,0.5,0.62], bolts:[3,4,5], boltSpeed:0.17, boltDmg:0.75, downT:170 };
-  const has=f=>f>=0&&f<=6;
+  const has=f=>f>=0&&f<=7;
+  const TL={ chance:[0.42,0.52,0.62], leaps:[2,2,3], jumpT:[54,50,46], jumpH:4.2, slamR:2.0, slamDmg:1.6, waveSpd:0.12, waveMax:7, waveDmg:0.6, stuckT:180, rides:[2,3,3], rideTel:44, rideR:1.6, rideDmg:1.4, turnT:200, stormAlt:4.4, callEvery:[60,56,50], callDmg:1.1, stormT:[480,480,440], groundT:220, cool:7000 };
   const CD={ chance:[0.42,0.52,0.62], tel:46, chargeW:1.7, chargeSpd:0.26, chargeDmg:1.5, charges:[2,2,3], crashT:190, perchAlt:1.75, pyreHp:16, leaps:[2,2,3], perchT:[170,150,130], rainEvery:[70,60,50], toppleT:210, flyAlt:3.4, sweepW:1.1, sweepR:9, sweepSpd:[0.018,0.022,0.026], sweepT:[420,420,380], sweepDmg:0.9, wingHits:3, wingT:220, cool:7000 };
   const FR={ chance:[0.42,0.52,0.62], tel:44, laneW:1.5, skateSpd:0.24, skateDmg:1.35, mirrors:[1,2,2], poiseT:150, parryT:170, pillars:[3,3,4], hold:[110,110,95], burstR:2.0, burstDmg:1.5, outT:200, fireR:2.6, pounceDmg:1.6, revealT:210, cool:7000 };
   const EH={ chance:[0.42,0.52,0.62], circleAlt:4.3, circleT:[110,90,76], runs:[1,2,3], tel:48, runAlt:1.5, runSpd:0.2, runW:1.8, runDmg:1.3, flameLife:150, flameDmg:0.25, heatT:[200,190,180], cool:7000 };
@@ -116,13 +126,13 @@ const BOSSMOVE=(function(){
 
   // ── a sortie: up, to a wall, cling and spit, on or down ──
   let lastK=null;
-  function takeoff(d,K,dist){ lastK=K; if(!has(d.bossForm)||d._hold) return false; if(d.bossForm===1) return wSink(d,K); if(d.bossForm===2) return tSink(d,K); if(d.bossForm===3) return rClimb(d,K); if(d.bossForm===4) return eUp(d,K); if(d.bossForm===5) return fUp(d,K); if(d.bossForm===6) return cUp(d,K); const bm=d.bm||(d.bm={}); const ph=d.bf.ph;
+  function takeoff(d,K,dist){ lastK=K; if(!has(d.bossForm)||d._hold) return false; if(d.bossForm===1) return wSink(d,K); if(d.bossForm===2) return tSink(d,K); if(d.bossForm===3) return rClimb(d,K); if(d.bossForm===4) return eUp(d,K); if(d.bossForm===5) return fUp(d,K); if(d.bossForm===6) return cUp(d,K); if(d.bossForm===7) return lUp(d,K); const bm=d.bm||(d.bm={}); const ph=d.bf.ph;
     if((bm.cool||0)>now()) return false; if(Math.random()>IMP.sorties[ph]) return false;
     bm.air=true; bm.st='launch'; bm.t=0; bm.perches=ph>=2?3:ph>=1?2:1+(Math.random()<0.4?1:0); bm.circled=false; d.bf.mode='air'; d.pose='launch'; d.poseK=0; SFX.play('bossTelegraph');
     if(!bm.tip){ bm.tip=true; setTimeout(()=>UI.toast('🦇 It takes to the walls! Your blade can’t reach it up there — shoot it down, parry a bolt back at it, or raise a lamp beside it.',3400),300); }
     return true; }
   function startFlight(d,K,to,alt){ const bm=d.bm; bm.st='fly'; bm.t=0; bm.x0=d.x; bm.z0=d.z; bm.a0=d.alt||0; bm.to=to; bm.aTo=alt; const L=Math.hypot(to.x-d.x,to.z-d.z); bm.T=Math.round(36+L*4); bm.apex=Math.max(alt,bm.a0)+1.2+L*0.08; d.pose='fly'; SFX.play('wingbeat'); }
-  function tick(d,dx,dz,dist,K,F){ if(d.bossForm===1) return wTick(d,K,F); if(d.bossForm===2) return tTick(d,K,F); if(d.bossForm===3) return rTick(d,K,F); if(d.bossForm===4) return eTick(d,K,F); if(d.bossForm===5) return fTick(d,K,F); if(d.bossForm===6) return cTick(d,K,F); const bm=d.bm, p=K.P(), lv=ENGINE.level, ph=d.bf.ph; bm.t++; lastK=K; d.walking=false;
+  function tick(d,dx,dz,dist,K,F){ if(d.bossForm===1) return wTick(d,K,F); if(d.bossForm===2) return tTick(d,K,F); if(d.bossForm===3) return rTick(d,K,F); if(d.bossForm===4) return eTick(d,K,F); if(d.bossForm===5) return fTick(d,K,F); if(d.bossForm===6) return cTick(d,K,F); if(d.bossForm===7) return lTick(d,K,F); const bm=d.bm, p=K.P(), lv=ENGINE.level, ph=d.bf.ph; bm.t++; lastK=K; d.walking=false;
     d.bfOpen=false; d.bfActing=true; d.guardUntil=0;
     if(bm.st==='launch'){ d.poseK=Math.min(1,bm.t/14); if(bm.t===14) K.dust(d.x,d.z); if(bm.t>=16){ if(ph>=2&&!bm.circled&&Math.random()<0.6){ bm.circled=true; startCircle(d,K); } else startFlight(d,K,choosePerch(d,K),IMP.perchAlt); } return false; }
     if(bm.st==='fly'){ const k=Math.min(1,bm.t/bm.T), e=ease(k); d.x=lerp(bm.x0,bm.to.x,e); d.z=lerp(bm.z0,bm.to.z,e);
@@ -204,7 +214,7 @@ const BOSSMOVE=(function(){
     if(!bm.tipDown){ bm.tipDown=true; UI.toast('⬇ Out of the armour it falls — solid, and open. Strike!',2000); } return true; }
   // a shot or a blow that lands on the haunted stand
   function standHit(x,z,K){ const L=ENGINE.level, c=L&&L.combat, d=c&&c.foes.find(f=>f.boss&&f.alive); if(d&&d.bossForm===5&&air(d)&&d.bm.st==='inside'&&d.bm.true&&Math.hypot(x-d.bm.true.x,z-d.bm.true.z)<0.8) return fOut(d,K||lastK,'shot'); if(!d||d.bossForm!==1||!air(d)||d.bm.st!=='lurk') return false; const s0=d.bm.to; if(Math.hypot(x-s0.x,z-s0.z)>0.75) return false; return wExpel(d,K||lastK); }
-  const ghost=d=>air(d)&&(d.bossForm===1||((d.bossForm===2||d.bossForm===5)&&!!d.bm.hide));
+  const ghost=d=>air(d)&&(d.bossForm===1||((d.bossForm===2||d.bossForm===5||d.bossForm===7)&&!!d.bm.hide));
   // ── THE TIDE SPECTER: under the flood, on the wave, over the pool ──
   const onStone=(x,z)=>{ const f=ENGINE.level&&ENGINE.level._tideStone; return f?f(x,z):false; };
   let fin=null, wave=null, pool=null;
@@ -522,7 +532,58 @@ const BOSSMOVE=(function(){
     return true; }
   // an arrow into the burning wings
   function shotAt(d,K){ if(!d||!d.boss||d.bossForm!==6||!air(d)||d.bm.st!=='sweep') return false; d.bm.wing++; const lv=ENGINE.level; K.pop(d.x,lv.ground(d.x,d.z)+d.alt+2.2,d.z,'Wing hit! ('+Math.min(d.bm.wing,CD.wingHits)+'/'+CD.wingHits+')','#ffd090'); SFX.play('hit'); return true; }
+  // ── THE THUNDER LORD: the hammer leap, riding the lightning, the storm overhead ──
+  let waves=[], flashes=[];
+  function boltFlash(K,x,z,h){ const lv=ENGINE.level, g=new THREE.Group(); const m=new THREE.MeshBasicMaterial({color:0xbfe6ff,transparent:true,opacity:0.95,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});
+    const c=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.28,h||9,6,1,true),m); c.position.y=(h||9)/2; g.add(c); const c2=new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.6,h||9,8,1,true),new THREE.MeshBasicMaterial({color:0x6ab8ff,transparent:true,opacity:0.4,depthWrite:false,blending:THREE.AdditiveBlending,fog:false})); c2.position.y=(h||9)/2; g.add(c2);
+    g.position.set(x,lv.ground(x,z),z); K.A().fx.add(g); flashes.push({g,t:14}); K.shake(0.35); SFX.play('bossStrike'); }
+  function shockwave(K,x,z,d){ const lv=ENGINE.level, m=new THREE.Mesh(new THREE.RingGeometry(0.9,1,48),new THREE.MeshBasicMaterial({color:0x8ad0ff,transparent:true,opacity:0.8,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending})); m.rotation.x=-PI/2; m.position.set(x,lv.ground(x,z)+0.06,z); K.A().fx.add(m); waves.push({m,x,z,r:0.5,hit:false,d}); }
+  function tickWaves(K){ const p=K.P(), pl=K.pl, lv=ENGINE.level;
+    for(let i=waves.length-1;i>=0;i--){ const w=waves[i]; w.r+=TL.waveSpd; w.m.scale.setScalar(w.r); w.m.material.opacity=0.8*Math.max(0,1-w.r/TL.waveMax);
+      const dp=Math.hypot(p.x-w.x,p.z-w.z); if(!w.hit&&Math.abs(dp-w.r)<0.35){ w.hit=true; if(pl.dashing>0||(K.airH&&K.airH()>0.18)) K.pop(p.x,lv.ground(p.x,p.z)+2,p.z,'Over it!','#8affd8'); else if(pl.iframes<=0&&w.d){ K.hurt((6+(w.d.level||5)*0.9)*TL.waveDmg); K.pop(p.x,lv.ground(p.x,p.z)+2,p.z,'Shockwave!','#8ad0ff'); } }
+      if(w.r>=TL.waveMax){ w.m.parent&&w.m.parent.remove(w.m); waves.splice(i,1); } }
+    for(let i=flashes.length-1;i>=0;i--){ const f=flashes[i]; f.t--; f.g.children.forEach(c=>c.material.opacity*=0.82); f.g.scale.x=f.g.scale.z=1+Math.random()*0.3; if(f.t<=0){ f.g.parent&&f.g.parent.remove(f.g); flashes.splice(i,1); } } }
+  function lClear(){ waves.forEach(w=>w.m.parent&&w.m.parent.remove(w.m)); waves=[]; flashes.forEach(f=>f.g.parent&&f.g.parent.remove(f.g)); flashes=[]; }
+  function lUp(d,K){ const bm=d.bm||(d.bm={}), ph=d.bf.ph, cf=K.A().cfg; if(cf.quiet&&cf.quiet()) return false; if((bm.cool||0)>now()||Math.random()>TL.chance[ph]) return false;
+    const r=Math.random(); bm.plan=TL.force||(ph>=2?(r<0.4?'storm':r<0.7?'ride':'leap'):ph>=1?(r<0.55?'ride':'leap'):'leap');
+    bm.air=true; bm.hide=false; bm.st=bm.plan==='leap'?'crouch':bm.plan==='ride'?'charge':'ascend'; bm.t=0; bm.n=bm.plan==='leap'?TL.leaps[ph]:TL.rides[ph]; d.bf.mode='air'; SFX.play('bossTelegraph');
+    const tips={leap:'🔨 He leaps! Get out of the ring before the hammer lands — and jump the shockwave. A missed slam leaves his hammer stuck.',ride:'⚡ He rides the lightning! Where the ground is marked, raise your shield as he lands — the charge turns back on him.',storm:'⛈ He rises into the storm! When a bolt comes down on you, raise your shield — turn it up into him.'};
+    bm.tips=bm.tips||{}; if(!bm.tips[bm.plan]){ bm.tips[bm.plan]=1; setTimeout(()=>UI.toast(tips[bm.plan],3400),300); }
+    return true; }
+  function lEnd(d,F,open){ const bm=d.bm; bm.air=false; bm.hide=false; bm.st=null; bm.cool=now()+TL.cool; d.alt=0; d.g.userData.hidden=false; if(bm.P){ BOSSFIGHT._fade(bm.P); bm.P=null; }
+    if(open){ d.bf.mode='recover'; d.bf.t=F.recover; d.bfOpen=true; d.pose='recover'; } else { d.bf.mode='stalk'; d.bf.t=F.idle[d.bf.ph]; d.pose=null; } }
+  function lLand(d,K,T,msg){ d.bm.hide=false; d.g.userData.hidden=false; land(d,K,T,msg); d.bm.cool=now()+TL.cool; }
+  const shielded=K=>K.parryNow()||(K.pl.blocking&&!(K.pl.guardBreak>0));
+  function lTick(d,K,F){ const bm=d.bm, p=K.P(), lv=ENGINE.level, ph=d.bf.ph, C=centre(K), cf=K.A().cfg; bm.t++; lastK=K; d.walking=false; d.guardUntil=0; d.bfOpen=false; d.bfActing=true;
+    if(cf.quiet&&cf.quiet()&&bm.st!=='fall'){ if(!K.walk(d.x,d.z)){ d.x+=(C.x-d.x)*0.3; d.z+=(C.z-d.z)*0.3; } lEnd(d,F,false); return false; }   // the storm on Ruth's people comes first
+    // ── the hammer leap ──
+    if(bm.st==='crouch'){ const k=Math.min(1,bm.t/18); d.pose='wind'; d.shape='slam'; d.poseK=k; if(k>=1){ bm.st='jump'; bm.t=0; bm.x0=d.x; bm.z0=d.z; bm.tx=p.x; bm.tz=p.z; bm.P=BOSSFIGHT._paint(K,'slam',{reach:TL.slamR,un:true}); K.dust(d.x,d.z); SFX.play('bossRoar'); } return false; }
+    if(bm.st==='jump'){ const T=TL.jumpT[ph], k=Math.min(1,bm.t/T); if(k<0.6){ bm.tx=p.x; bm.tz=p.z; } const e=ease(k); d.x=lerp(bm.x0,bm.tx,e); d.z=lerp(bm.z0,bm.tz,e); d.alt=Math.sin(k*PI)*TL.jumpH; d.pose=k<0.8?'launch':'dive'; d.poseK=k; d.face=Math.atan2(bm.tx-bm.x0,bm.tz-bm.z0);
+      BOSSFIGHT._place(bm.P,bm.tx,bm.tz,0); BOSSFIGHT._fill(bm.P,k);
+      if(k>=1){ BOSSFIGHT._fire(bm.P); bm.P=null; d.alt=0; d.x=bm.tx; d.z=bm.tz; K.dust(d.x,d.z); K.shake(0.7); SFX.play('bossStrike'); shockwave(K,d.x,d.z,d); const pl=K.pl, dp=Math.hypot(p.x-d.x,p.z-d.z); bm.n--;
+        if(dp<TL.slamR){ if(pl.dashing>0) K.pop(p.x,lv.ground(p.x,p.z)+2,p.z,'Dodged','#8affd8'); else if(pl.iframes<=0) K.hurt((6+(d.level||5)*0.9)*TL.slamDmg); if(bm.n>0){ bm.st='crouch'; bm.t=0; } else lEnd(d,F,true); }
+        else { lLand(d,K,TL.stuckT,'His hammer is stuck — strike!'); if(!bm.tipDown){ bm.tipDown=true; UI.toast('⬇ The hammer is buried in the floor — strike!',2000); } } } return false; }
+    // ── riding the lightning ──
+    if(bm.st==='charge'){ const k=Math.min(1,bm.t/24); d.pose='cast'; d.poseK=k; if(bm.t%6===0) K.dust(d.x+(Math.random()-0.5),d.z+(Math.random()-0.5)); if(k>=1){ boltFlash(K,d.x,d.z); bm.hide=true; d.g.userData.hidden=true; bm.st='mark'; bm.t=0; bm.P=BOSSFIGHT._paint(K,'slam',{reach:TL.rideR,un:true}); bm.tx=p.x; bm.tz=p.z; } return false; }
+    if(bm.st==='mark'){ const tel=Math.round(TL.rideTel*(ph>=2?0.85:1)), k=Math.min(1,bm.t/tel); if(k<0.6){ const a=Math.random()*PI*2; bm.tx=p.x+Math.sin(a)*0.4; bm.tz=p.z+Math.cos(a)*0.4; } BOSSFIGHT._place(bm.P,bm.tx,bm.tz,0); BOSSFIGHT._fill(bm.P,k);
+      if(bm.t>=tel){ BOSSFIGHT._fire(bm.P); bm.P=null; d.x=bm.tx; d.z=bm.tz; d.g.position.x=d.x; d.g.position.z=d.z; boltFlash(K,d.x,d.z); bm.hide=false; d.g.userData.hidden=false; d.face=Math.atan2(p.x-d.x,p.z-d.z); bm.n--;
+        const pl=K.pl, dp=Math.hypot(p.x-d.x,p.z-d.z);
+        if(dp<TL.rideR+0.3&&shielded(K)){ K.pop(p.x,lv.ground(p.x,p.z)+2.2,p.z,'Turned — the charge goes back into him!','#bfe6ff'); SFX.play('parry'); K.spirit&&K.spirit(); boltFlash(K,d.x,d.z,4); lLand(d,K,TL.turnT,'Stunned by his own storm — strike!'); return false; }
+        if(dp<TL.rideR){ if(pl.dashing>0) K.pop(p.x,lv.ground(p.x,p.z)+2,p.z,'Dodged','#8affd8'); else if(pl.iframes<=0){ K.hurt((6+(d.level||5)*0.9)*TL.rideDmg); K.pop(p.x,lv.ground(p.x,p.z)+2,p.z,'Struck!','#bfe6ff'); } }
+        if(bm.n>0){ bm.st='charge'; bm.t=6; } else lEnd(d,F,true); } return false; }
+    // ── the storm overhead ──
+    if(bm.st==='ascend'){ const k=Math.min(1,bm.t/40); d.alt=TL.stormAlt*ease(k); d.pose='cast'; d.poseK=k; d.x+=(C.x-d.x)*0.03; d.z+=(C.z-d.z)*0.03; if(k>=1){ bm.st='storm'; bm.t=0; bm.calls=0; } return false; }
+    if(bm.st==='storm'){ d.alt=TL.stormAlt+Math.sin(bm.t*0.05)*0.15; d.pose='cast'; d.poseK=1; d.face=Math.atan2(p.x-d.x,p.z-d.z); if(bm.t%9===0) K.dust(d.x+(Math.random()-0.5)*3,d.z+(Math.random()-0.5)*3);
+      if(!bm.P&&bm.t%TL.callEvery[ph]===0){ bm.P=BOSSFIGHT._paint(K,'slam',{reach:1.1,un:true}); bm.bx=p.x; bm.bz=p.z; bm.bt=0; SFX.play('bossTelegraph'); }
+      if(bm.P){ bm.bt++; const k=Math.min(1,bm.bt/40); if(k<0.6){ bm.bx=p.x; bm.bz=p.z; } BOSSFIGHT._place(bm.P,bm.bx,bm.bz,0); BOSSFIGHT._fill(bm.P,k);
+        if(k>=1){ BOSSFIGHT._fire(bm.P); bm.P=null; boltFlash(K,bm.bx,bm.bz); const pl=K.pl, dp=Math.hypot(p.x-bm.bx,p.z-bm.bz);
+          if(dp<1.1&&shielded(K)){ K.pop(p.x,lv.ground(p.x,p.z)+2.2,p.z,'Turned up into him!','#bfe6ff'); SFX.play('parry'); K.spirit&&K.spirit(); bm.st='fall'; bm.t=0; bm.v=0; boltFlash(K,d.x,d.z,lv.ground(d.x,d.z)+d.alt+2); return false; }
+          if(dp<1.1){ if(pl.dashing>0) K.pop(p.x,lv.ground(p.x,p.z)+2,p.z,'Dodged','#8affd8'); else if(pl.iframes<=0) K.hurt((6+(d.level||5)*0.9)*TL.callDmg); } } }
+      if(bm.t>=TL.stormT[ph]&&!bm.P){ bm.st='descend'; bm.t=0; bm.a0=d.alt; } return false; }
+    if(bm.st==='descend'){ const k=Math.min(1,bm.t/30); d.alt=bm.a0*(1-k); d.pose='fall'; if(k>=1){ K.dust(d.x,d.z); shockwave(K,d.x,d.z,d); lEnd(d,F,false); } return false; }
+    if(bm.st==='fall'){ bm.v=(bm.v||0)+0.024; d.alt=Math.max(0,d.alt-bm.v); d.pose='fall'; d.poseK=bm.t; if(d.alt<=0){ K.dust(d.x,d.z); K.shake(0.65); SFX.play('hit'); lLand(d,K,TL.groundT,'Grounded by his own storm — strike!'); if(!bm.tipDown){ bm.tipDown=true; UI.toast('⬇ Down out of the storm — strike!',2000); } } return false; }
+    return true; }
   // the fight left, or won: the bolts taken up
-  function reset(d){ clearBolts(); wClear(); tClear(); rClear(d); eClear(); fClear(d); cClear(); if(d&&d.bm){ if(d.bm.P) BOSSFIGHT._fade(d.bm.P); d.bm={}; } }
-  return {bolts:K=>{ lastK=K; tickBolts(K); if(flames.length) tickFlames(K); tickSteam(); },has,air,ghost,standHit,shotAt,down,settle,takeoff,WR,TD,RF,EH,FR,CD,snared,_n:()=>bolts.length,tick,reset,near:(d,x,z,r)=>air(d)&&Math.hypot(d.x-x,d.z-z)<(r||4.5),IMP};
+  function reset(d){ clearBolts(); wClear(); tClear(); rClear(d); eClear(); fClear(d); cClear(); lClear(); if(d&&d.bm){ if(d.bm.P) BOSSFIGHT._fade(d.bm.P); d.bm={}; } }
+  return {bolts:K=>{ lastK=K; tickBolts(K); if(flames.length) tickFlames(K); tickSteam(); if(waves.length||flashes.length) tickWaves(K); },has,air,ghost,standHit,shotAt,down,settle,takeoff,WR,TD,RF,EH,FR,CD,TL,snared,_n:()=>bolts.length,tick,reset,near:(d,x,z,r)=>air(d)&&Math.hypot(d.x-x,d.z-z)<(r||4.5),IMP};
 })();

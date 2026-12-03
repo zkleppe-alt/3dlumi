@@ -1565,3 +1565,17 @@ Zak: "fuse all three". bossmove.js form 5 (`FR`): chance 0.42/0.52/0.62.
   - If you're within 2.6 of a fire (`lv._frostFires`, G[5]) while it's within 3.2 → revealed, `stagger` 210.
   - Otherwise it pounces (red circle 1.6, ×1.6).
 - G[5] `onHit`: blows on it while hidden go to `BOSSMOVE.down(…,'strike')`. bosses3d.js: `g.userData.hidden` hides the art, ring and motes.
+
+## V319 — the Char Demon: the charge, the pyres, the burning wings (dynamic boss movement, form 6)
+Zak: "fuse them". bossmove.js form 6 (`CD`): chance 0.42/0.52/0.62. Which move: phase 1 the charge; phase 2 the charge or the pyres; phase 3 the charge, the pyres or the wings (`CD.force` for tests).
+- **Charge** (`lower`/`charge`):
+  - A 1.7-wide red line to the wall (46 frames, locked at 75%). It runs it at 0.26 with a flame every 5 frames.
+  - Gored: ×1.5, knocked along, and it charges again (2/2/3 charges).
+  - If it reaches the wall without goring you → `stagger` 190.
+- **Pyres** (`raise`/`leap`/`perch`/`tumble`):
+  - Three pyres (`pyre` adds, hp 16+level, speed 0) at 4–6.5 from the middle.
+  - It leaps onto one (an arc to alt 1.75) and rains a fire circle (1.15) under you every 70/60/50 frames, leaving flames. It leaps on 2/2/3 times, 170/150/130 frames each.
+  - Break the pyre it stands on → it tumbles → `stagger` 210.
+- **Wings** (`rise`/`sweep`/`wingfall`):
+  - Over the middle at alt 3.4, a 9-long beam of fire turns round it (0.018/0.022/0.026 rad a frame, 420/420/380 frames). Caught: ×0.9 every 40 frames. A roll or a jump (`airH>0.25`) clears it.
+  - Three arrows in its wings (`BOSSMOVE.shotAt`, from combat.js's projectile loop) → it falls → `stagger` 220.

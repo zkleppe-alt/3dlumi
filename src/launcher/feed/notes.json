@@ -1,5 +1,16 @@
 [
  {
+  "v": "V319",
+  "date": "2026-12-03",
+  "title": "The Char Demon: charge, pyres, wings",
+  "notes": [
+   "The Char Demon of Ashfield now has three ways of moving, fused together as the fight goes on.",
+   "The charge: it lowers its horns and a red line runs through you to the wall. It rampages down it, leaving fire behind. Sidestep at the last moment and it crashes into the wall, stunned and open. If it gores you, you're thrown, and it goes again.",
+   "The pyres (middle stage): three pyres rise in the hall and it leaps onto one, raining fire where you stand, then on to the next. Strike the pyre it's standing on until it topples, and the demon comes down with it.",
+   "The burning wings (last stage): it rises over the middle of the hall and sweeps a beam of fire around the room. Roll through it or jump over it. Three arrows into its wings bring it crashing down."
+  ]
+ },
+ {
   "v": "V318",
   "date": "2026-12-03",
   "title": "The Frost Revenant: ice lanes, ice mirrors, whiteout",

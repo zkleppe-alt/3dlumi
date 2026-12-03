@@ -224,7 +224,8 @@ const GUARDIANS=(function(){
       onBossDead(d){ if(base.onBossDead) base.onBossDead(d); COMBAT.meter(null); S().karlFreed=true;
         setTimeout(()=>UI.toast('👑 King Karl, on his knees: “It was in me… all these years. And Ruth — I struck down Ruth with this hand.”',5200),1600); },
       cfg:{ onHit:d=>{ if(d.king){ struck++; if(struck%2===1&&need<7) need++; meter(); COMBAT.pop(d.x,1.9,d.z,'— the king cries out —','#ff9a9a'); UI.toast('⚠ Your blade bites the man, not the storm. He cries out in his own voice. Turn his blows instead.',2200); return false; }
-        if(phase===1&&d.boss) return false; return base.cfg&&base.cfg.onHit?base.cfg.onHit(d):undefined; }, pierce:()=>base.cfg.pierce() },
+        if(phase===1&&d.boss) return false; if(d.boss&&typeof BOSSMOVE!=='undefined'&&BOSSMOVE.ghost(d)) return false; return base.cfg&&base.cfg.onHit?base.cfg.onHit(d):undefined; }, pierce:()=>base.cfg.pierce(),
+        quiet:()=>phase===2&&!!(base.cfg&&base.cfg.quiet&&base.cfg.quiet()) },   /* V320: the storm call stills him (bossmove.js won't take him up then) */
       tick(){ if(phase===2){ if(base.tick) base.tick(); return; } if(!king||!king.alive) return;
         const t=performance.now()/1000; (king.g.userData.storm||[]).forEach((m,i)=>{ const a=t*3+i*0.9; m.position.set(Math.cos(a)*0.45,0.6+((t*1.7+i*0.37)%1)*1.4,Math.sin(a)*0.45); m.material.opacity=0.3+Math.random()*0.5; }); if(king.g.userData.sL) king.g.userData.sL.intensity=0.6+Math.random()*0.8*(1-parries/need);
         if(king.stag>0&&!wasStag){ parries++; meter(); if(typeof SFX!=='undefined') SFX.play('parry'); UI.toast(parries>=need?'⚡ Turned — and the storm in him breaks!':`🛡 Turned! The storm in him shudders. (${parries} of ${need})`,1500); if(parries>=need) setTimeout(toPhase2,500); }
