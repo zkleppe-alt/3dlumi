@@ -77,11 +77,12 @@ const GUARDIANS=(function(){
     X.an.push(t=>{ water.position.y=0.06+Math.sin(t*1.3)*0.015; });
     const L=(X.f.extra._ledgers||[]).map(s=>{ const g=group(0,0,0,X.room); s.cells.forEach(([x,y])=>{ const b=B(0.96,0.22,0.96,0x9a958a,x+0.5,0,y+0.5,g); b.receiveShadow=true; }); return {cells:s.cells,sunk:false,g}; });
     let t0=null; const onStone=()=>{ const [x,y]=ptile(); return X.at(x,y)===47; }, wading=()=>{ const [x,y]=ptile(); return X.at(x,y)===48; };
+    X.lv._tideStone=(x,z)=>X.at(Math.floor(x),Math.floor(z))===47;   /* V315: the Tide Specter's lunge and wave break on a stone (bossmove.js) */
     return {
       state:()=>({stones:L.filter(s=>!s.sunk).map(s=>s.cells)}),
       onEnter(){ t0=null; L.forEach(s=>{ s.sunk=false; s.g.position.y=0; s.cells.forEach(([x,y])=>X.setT(x,y,47)); }); },
       speedMult:()=>wading()?0.62:1,
-      cfg:{ chargeMult:d=>{ const t=X.at(Math.floor(d.x),Math.floor(d.z)); return t===48?1.35:t===47?0.7:1; }, ringSafe:onStone, dodgeMult:()=>wading()?0.55:1 },
+      cfg:{ chargeMult:d=>{ const t=X.at(Math.floor(d.x),Math.floor(d.z)); return t===48?1.35:t===47?0.7:1; }, ringSafe:onStone, onHit:d=>{ if(d.boss&&typeof BOSSMOVE!=='undefined'&&BOSSMOVE.ghost(d)){ say('tide','🌊 Your blade cuts only water.',1400,2400); return false; } }, dodgeMult:()=>wading()?0.55:1 },
       tick(){ const b=X.boss(); if(!b) return; if(t0===null) t0=now(); const sinkable=L.length-1, byHp=Math.floor((1-Math.max(0,b.hp)/b.maxHp)*sinkable), el=now()-t0, byTime=el<=45000?0:Math.floor((el-45000)/12000), want=Math.min(sinkable,Math.max(byHp,byTime));
         for(let i=0;i<want;i++){ const s=L[i]; if(s.sunk) continue; s.sunk=true; s.cells.forEach(([x,y])=>X.setT(x,y,48)); let k=0; const go=()=>{ k=Math.min(1,k+0.04); s.g.position.y=-0.26*k; if(k<1) requestAnimationFrame(go); }; go(); UI.toast('🌊 The water takes another stone.',1400); } } }; };
 

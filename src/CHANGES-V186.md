@@ -1517,3 +1517,12 @@ Zak's choice: "haunts the armour".
 - guardians.js G[1]: stands registered on `lv._wraithStands` with a pair of green eyes behind the visor; `onHit` routes blows on the hidden Wraith to `BOSSMOVE.down(d,null,'strike')`.
 - combat.js: shots pass through the hidden Wraith unless they strike its stand; `COMBAT_PET` flag around companion hits.
 - bossfight.js: the faster prowl and 'prowl' pose stay the Imp's only.
+
+## V315 — the Tide Specter: dive and lunge, the wave, the whirlpool (dynamic boss movement, form 2)
+Zak: "elements of each".
+- bossmove.js form 2 (`TD`): chance 0.42/0.52/0.62; lunges 2/2/3; whirlpool chance by phase 0/0/0.45, wave 0/0.45/0.4.
+  - Dive (`sink` → `swim`): it circles you at ~3.4 as a fin and wake, then `mark` (a red circle under you, tracking until 70%) → `lunge`: on a stone (`lv._tideStone`) it strikes the rock → `stagger` 200, open; wading inside 1.3 → hurt (×1.3; a roll dodges).
+  - Wave (`swimTo` the wall beyond the middle → `rise`: wave mesh and a 2.8-wide thrust line → `ride` at 0.16): on a stone where it reaches you → beached, `stagger` 220; else hurt ×1.2 and knocked along; at the far wall → `recover`.
+  - Whirlpool (`swimTo` the centre → `pool`): rings at alt 1.1, three `tent` adds (speed 0) round it at ~3.1, a pull toward the pool inside 7, a slam circle under you every 76 frames; all three cut → `poolfall` → `stagger` 240; 720 frames → back on its feet.
+  - `bm.hide` while under the water, riding or over the pool: `ghost(d)` → blows pass (G[2] `onHit`), shots pass (combat.js).
+- guardians.js G[2]: `lv._tideStone(x,z)`; `onHit`. sound.js: `splash`, `wingbeat`, `step` (they were silent).

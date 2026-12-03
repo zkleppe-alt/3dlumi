@@ -32,6 +32,10 @@ const SFX=(function(){
   X.knock=()=>{ if(!au.sfxOn||!AU.A()) return; const tn=o=>AU.tone(null,o), nz=o=>AU.noise(null,o);
     nz({dur:0.12,fc:1800,fc1:700,q:0.8,gain:0.12,decay:2}); nz({dur:0.25,fc:900,fc1:260,q:0.7,gain:0.3,decay:2.4,delay:0.6}); tn({type:'sine',f0:140,f1:55,dur:0.22,gain:0.22,delay:0.6});
     [1900,2500,3300].forEach((f,i)=>tn({type:'triangle',f0:f,f1:f*0.97,dur:0.35,gain:0.05,delay:0.62+i*0.03})); tn({type:'sawtooth',f0:180,f1:120,dur:0.18,gain:0.04,filter:'lowpass',fc:700,delay:0.58}); };
+  /* V315: the guardians that move (bossmove.js) — water, wings, the scrape of iron under the floor */
+  X.splash=()=>{ if(!au.sfxOn||!AU.A()) return; const nz=o=>AU.noise(null,o); nz({dur:0.35,fc:1400,fc1:420,q:0.6,gain:0.2,decay:2.2}); nz({dur:0.5,fc:3200,fc1:1500,q:0.5,gain:0.06,decay:1.6,delay:0.05}); };
+  X.wingbeat=()=>{ if(!au.sfxOn||!AU.A()) return; const nz=o=>AU.noise(null,o); nz({dur:0.18,fc:520,fc1:240,q:0.9,gain:0.16,decay:2.6}); };
+  X.step=()=>{ if(!au.sfxOn||!AU.A()) return; const nz=o=>AU.noise(null,o); nz({dur:0.12,fc:900,fc1:500,q:1.2,gain:0.07,decay:2.4}); };
   function play(n,...a){ try{ const f=X[n]; if(f) f(...a); }catch(e){} }
   // ── where am I: the music for this place ──
   function bossNear(){ const L=lv(), c=L&&L.combat; if(!c||!c.foes) return false; const P=ENGINE.P;

@@ -199,6 +199,7 @@ const BOSS3D=(function(){
     const mark=o.mark;
     g.userData.mark=mark; g.userData.mats=art.userData.mats; g.userData.bones=B; g.userData.sculpt=true; g.userData.tall=TL;
     const float=town!=null&&FLOATS.includes(town); g.userData.float=float; ring(g,mark,o.ring); motes(g,mark,1.0,TL*0.7);
+    if(town===3&&typeof ROOTLEGS!=='undefined') ROOTLEGS.fit(g,art,B,s,TL);   /* V316: the Root Fiend walks on a tangle of roots (rootlegs.js) */
     const base={}; Object.keys(B).forEach(n=>{ base[n]={p:B[n].position.clone(),r:B[n].rotation.clone()}; });
     const cur={}; ['bx','by','bz','ty','hx','hy','lx','lz','rx','rz','sink','spin'].forEach(k=>cur[k]=0);
     let t=Math.random()*10, spinA=0;
@@ -247,7 +248,7 @@ const BOSS3D=(function(){
       if(B.aR){ B.aR.rotation.set(base.aR.r.x+cur.rx,base.aR.r.y,base.aR.r.z+cur.rz); }
       art.visible=cur.sink<0.96&&!g.userData.disguised; if(g.userData.disguised&&g.userData.kn&&g.userData.kn.animate) g.userData.kn.animate(dt,walk?'walk':'idle');
       if(g.userData.ring){ g.userData.ring.rotation.z=t*0.5; g.userData.ring.material.opacity=P==='wind'?0.5+0.4*k:P==='recover'||P==='stagger'?0.15:0.4+Math.sin(t*2)*0.08; }
-      tickMotes(g,dt); art.userData.tickArt(dt); };
+      tickMotes(g,dt); art.userData.tickArt(dt); if(g.userData.rootLegs) g.userData.rootLegs.tick(dt,P,cur.sink); };
     // Shadowmere: under the veil it puts on your shape (guardians.js calls g.dress(S)), and takes it off again (g.setLivery)
     if(town===8){ g.dress=S=>{ if(typeof COMBAT==='undefined'||!COMBAT.knightModel) return; if(!g.userData.kn){ const k=COMBAT.knightModel(); g.add(k); g.userData.kn=k; } const k=g.userData.kn; if(k.dress) k.dress(S); k.visible=true; g.userData.disguised=true; if(g.userData.ring) g.userData.ring.visible=false; if(g.userData.motes) g.userData.motes.pts.visible=false; };
       g.setLivery=()=>{ if(g.userData.kn) g.userData.kn.visible=false; g.userData.disguised=false; if(g.userData.ring) g.userData.ring.visible=true; if(g.userData.motes) g.userData.motes.pts.visible=true; }; }

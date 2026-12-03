@@ -1,5 +1,17 @@
 [
  {
+  "v": "V315",
+  "date": "2026-12-03",
+  "title": "The Tide Specter swims, surfs and spins",
+  "notes": [
+   "The Tide Specter of Saltmere now moves through its flooded sanctum. It sinks into the water and circles you as a fin and a wake.",
+   "When the water bulges under you, it's about to lunge up out of it. Be standing on a counting-stone and it slams into the rock, stunned and open. Caught wading, you take the hit, so roll.",
+   "In its middle stage it can rise at a wall and ride a great wave across the hall at you. Get up on a stone and the wave breaks on it, leaving the Specter beached at your feet. In the water, the wave bowls you over.",
+   "In its last stage it can draw the flood into a whirlpool and hang over it, pulling you in and slamming the water around you. Three tentacles rise at the pool's edge. Cut all three and the whirlpool collapses, dropping the Specter to the floor.",
+   "While it's under the water, on its wave or over the pool, your blade and arrows pass straight through it."
+  ]
+ },
+ {
   "v": "V314",
   "date": "2026-12-03",
   "title": "The Iron Wraith haunts the armour",
