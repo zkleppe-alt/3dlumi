@@ -151,7 +151,7 @@ function finaleLevel(F,spec){
 
   const hurt=(dmg,pierce)=>COMBAT.hurtFromBoss(dmg,pierce);
   COMBAT.arena(lv,{ mode:'finale', W, H, walk:(x,y)=>x>=0&&y>=0&&x<W&&y<H,
-    onHit:d=>!(b&&b.shield),
+    onHit:d=>!(b&&b.shield)&&!(typeof BOSSMOVE!=='undefined'&&BOSSMOVE.ghost(d)),   /* V323: in the mirror he isn't there to strike */
     call:(fn,d,ph)=>{ if(fn==='shield'&&b&&!b.victory) shieldUp(ph); },   /* V180: the new fight calls the shades (bossfight.js 'call') */
     onKill:()=>victory(),
     onDeath:()=>{ b=null; ENGINE.go(spec.exit.level,spec.exit.spawn); setTimeout(()=>UI.toast('💫 Abaddon’s darkness overwhelms you… but you wake at the gate, alive. Try again.',2800),450); },

@@ -1,5 +1,18 @@
 [
  {
+  "v": "V323",
+  "date": "2026-12-03",
+  "title": "Abaddon and the Pretender King move",
+  "notes": [
+   "Abaddon now moves differently in each of his three shapes.",
+   "The Deceiver leaps across the breaking floor at you, with a ring marking where he'll land and a shockwave rolling out (jump it). If you're out of the ring when he lands, he reels, open.",
+   "The Destroyer soars over the abyss on great wings and dives at you down a painted line. Parry the dive and he crashes onto the stone.",
+   "The Desperate walks to the head of the hall, rises to his full height, and braces two great hands on the ledge, bringing his fists down the hall in lines. Break both hands and he topples onto the ledge, open.",
+   "The Pretender King walks through mirrors. Gilt mirrors rise around you and he steps into one. His reflection shows in every mirror, but only in his own does it move. Break that one and he's thrown out, open. Break a wrong one and it bursts in shards. Wait too long and he lunges out of the mirror nearest you; parry it.",
+   "That's every boss in the game now moving."
+  ]
+ },
+ {
   "v": "V322",
   "date": "2026-12-03",
   "title": "The Void Champion: rifts, shards, the gravity well",

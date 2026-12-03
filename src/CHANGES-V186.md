@@ -1620,3 +1620,18 @@ Zak: "fuse them". bossmove.js form 9 (`VC`): chance 0.45/0.55/0.65. Which move: 
   - Over the middle at alt 1.6: turning rings, 14 wheeling stones, a pull of 0.012/0.014/0.016. ×0.8 every 45 frames within 1.4 of him.
   - Three gold anchor shards (`prop` adds, hp 14+level) at about 4 from the middle: all broken → he falls → `stagger` 210.
 - G[9] `onHit`: blows pass while he's between the rifts.
+
+## V323 — Abaddon and the Pretender King move (forms 'ab' and 'pk'; every boss done)
+Both already fight through bossfight.js (`foeD.bossForm` 'ab'/'pk', abaddon.js), so bossmove.js takes them the same way. abaddon.js `onHit`: blows pass while `ghost`.
+- **Abaddon** (`AB`), one move per shape: 'leap' (phase 1), 'wings' (2), 'titan' (3).
+  - **Leap** (`crouch`/`leapA`): 56 frames, apex 5, a red ring 2.6 tracking until 60%. Landing: a shockwave, ×1.3 inside. Outside → `stagger` 170. 2 leaps.
+  - **Wings** (`spread`/`soar`/`aimA`/`diveA`/`climbA`/`alight`/`crash`): alt 5.2 over the hall, 110 frames, then a 2.0-wide amber dive line (50 frames) dropping to alt 0.9. Parried → `crash` → `stagger` 200. ×1.4 (×0.45 blocking). 2/2/3 dives. Never lands in a chasm.
+  - **Titan** (`toLedge`/`grow`/`brace`/`topple`/`shrink`):
+    - He walks to (W/2, 1.6) and grows ×1.45.
+    - Two `hand` props (hp 60) at ±3.6, z 3.6.
+    - A red fist line 1.8 wide from a hand toward you every 80/70/60 frames (40-frame warning, the hand rising), ×1.3.
+    - Both hands broken → `stagger` 240. After 700/700/640 frames he shrinks back.
+- **The Pretender** (`PKm`) (`raiseM`/`walkM`/`inside`/`strikeM`/`lungeM`):
+  - 3/4/4 gilt mirrors (`mirror`/`prop` adds, hp 1), each with his ghost reflection showing while he's inside. Only his own reflection moves.
+  - Break his → `stagger` 200. A wrong one → ×0.5 within 2.
+  - After 90/80/70 frames: a lunge from the mirror nearest you (amber line 38/34/30 frames, ×1.3; parried → `stagger` 180). That mirror is spent. 2/2/3 times.
