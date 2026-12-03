@@ -246,7 +246,7 @@ const BOSS3D=(function(){
       if(B.hd){ B.hd.rotation.set(base.hd.r.x+cur.hx,base.hd.r.y+cur.hy,base.hd.r.z); }
       if(B.aL){ B.aL.rotation.set(base.aL.r.x+cur.lx,base.aL.r.y,base.aL.r.z+cur.lz); }
       if(B.aR){ B.aR.rotation.set(base.aR.r.x+cur.rx,base.aR.r.y,base.aR.r.z+cur.rz); }
-      art.visible=cur.sink<0.96&&!g.userData.disguised; if(g.userData.disguised&&g.userData.kn&&g.userData.kn.animate) g.userData.kn.animate(dt,walk?'walk':'idle');
+      art.visible=cur.sink<0.96&&!g.userData.disguised&&!g.userData.hidden; if(g.userData.hidden!==g.userData._hid){ g.userData._hid=g.userData.hidden; if(g.userData.ring) g.userData.ring.visible=!g.userData.hidden; if(g.userData.motes) g.userData.motes.pts.visible=!g.userData.hidden; }   /* V318: hidden (bossmove.js: in the ice, in the whiteout) */ if(g.userData.disguised&&g.userData.kn&&g.userData.kn.animate) g.userData.kn.animate(dt,walk?'walk':'idle');
       if(g.userData.ring){ g.userData.ring.rotation.z=t*0.5; g.userData.ring.material.opacity=P==='wind'?0.5+0.4*k:P==='recover'||P==='stagger'?0.15:0.4+Math.sin(t*2)*0.08; }
       tickMotes(g,dt); art.userData.tickArt(dt); if(g.userData.rootLegs) g.userData.rootLegs.tick(dt,P,cur.sink); };
     // Shadowmere: under the veil it puts on your shape (guardians.js calls g.dress(S)), and takes it off again (g.setLivery)

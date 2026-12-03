@@ -1539,3 +1539,12 @@ Zak: "its legs are a bunch of wild roots that it walks on around, allowing it to
   - Under it for 26 frames → a drop circle (30 frames) → `drop`: you inside → ×1.8, it recovers; a miss → `stagger` 130.
   - Out of time → `climbDown` → stalk.
 - combat.js: only the Imp is shot down by any arrow; the others take arrows as hits.
+
+## V317 — the Ember Hollow flies and firebombs (dynamic boss movement, form 4)
+Zak's choice: "flies and firebombs".
+- bossmove.js form 4 (`EH`): chance 0.42/0.52/0.62.
+  - `launch` → `circle` at alt 4.3 round the middle (110/90/76 frames, out of reach).
+  - `aim`: a 1.8-wide red line from it through you to the far wall, tracking until 70% of 48 frames.
+  - `run`: down to alt 1.5 at 0.2 a frame. It drops a flame every 3 frames (they last 150 frames and burn ×0.25 if you stand in one) and lights grain it passes (`lv._emberIgnite`, G[4]). Caught by it: ×1.3 (a roll dodges).
+  - Runs: 1/2/3, climbing back between them. The last run ends 2.6 past you → `land` → `stagger` 200/190/180 ("Overheated"), with steam rising from it.
+- Fix: the Root Fiend's code had dropped the marker the next guardian's code went in at; the Ember Hollow's code is now in place.

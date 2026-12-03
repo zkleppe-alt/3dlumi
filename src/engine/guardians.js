@@ -120,13 +120,15 @@ const GUARDIANS=(function(){
 
   // ── 5 · Crystalpeak: the cold ──
   G[5]=X=>{ let frost=0, ft=0, thawed=false; const fires=X.f.extra._fires||[];
+    X.lv._frostFires=fires.map(f=>({x:f.x+0.5,z:f.y+0.5}));   /* V318: the Frost Revenant's whiteout burns off by a fire (bossmove.js) */
     const warm=()=>fires.some(f=>Math.hypot(f.x+0.5-P().x,f.y+0.5-P().z)<=2.6);
     const show=()=>{ const f=frost/100; COMBAT.meter(f>0.02?[{label:frost>=85?'❄ COLD':'❄ Frost',f,col:frost>=85?'#bfefff':frost>=45?'#7fd4f0':'#4a9cc0'}]:null); COMBAT.tint('rgba(150,230,255,0.9)',0.42*f); };
     return {
       state:()=>({frost,fires}),
       onEnter(){ frost=0; ft=0; show(); },
       speedMult:()=>frost>45?1-0.42*Math.min(1,(frost-45)/55):1,
-      cfg:{ shotHit:()=>{ frost=Math.min(100,frost+9); COMBAT.hurtFromBoss(1+X.tl*0.15); return true; } },
+      cfg:{ onHit:d=>{ if(d.boss&&typeof BOSSMOVE!=='undefined'&&BOSSMOVE.ghost(d)){ if(!(typeof COMBAT_PET!=='undefined'&&COMBAT_PET.on)) BOSSMOVE.down(d,null,'strike'); return false; } },
+        shotHit:()=>{ frost=Math.min(100,frost+9); COMBAT.hurtFromBoss(1+X.tl*0.15); return true; } },
       always(){ if(X.R().bossDead){ frost=Math.max(0,frost-1.25); show(); return; }
         if(warm()){ frost=Math.max(0,frost-1.25); if(frost===0&&!thawed){ thawed=true; UI.toast('🔥 Your hands come back. It cost you nothing. It never did.',1800); } }
         else { thawed=false; frost=Math.min(100,frost+(COMBAT.pl.swing>0?0.30:0.085));
