@@ -94,6 +94,7 @@ const GUARDIANS=(function(){
       const b=new THREE.Mesh(new THREE.SphereGeometry(0.28,7,5),new THREE.MeshPhongMaterial({color:0x4a3a22,flatShading:true})); b.scale.y=0.4; g.add(b); g.userData.mats=[m]; return g; };
     return {
       onEnter(){ rootT=0; seen=undefined; },
+      speedMult:()=>typeof BOSSMOVE!=='undefined'&&BOSSMOVE.snared()?BOSSMOVE.RF.snareK:1,   /* V316: a vine round your legs */
       cfg:{ onHit:d=>{ if(d.boss&&d._regrowing) say('root','🌿 It knits itself back together. Something under the floor is still feeding it.',1900,3200); } },
       tick(){ const d=X.boss(); if(!d) return; const roots=X.lv.combat.adds.filter(a=>a.alive&&a.root);
         if(seen!==undefined&&roots.length<seen) rootT=Math.max(rootT,300); seen=roots.length;
@@ -110,6 +111,7 @@ const GUARDIANS=(function(){
       const ash=disc(g,0.42,0x2a2420,0.9,0.02); ash.visible=false; shade(sacks); return {x:s.x,y:s.y,state:'grain',t:0,sacks,fire,ash}; });
     const al=X.f.extra._altar; if(al){ const g=group(al.x+0.5,0,al.y+0.5,X.room); B(0.95,0.85,0.8,0xa8a090,0,0,0,g); B(1.0,0.08,0.85,0xd8d0c0,0,0.85,0,g); flame(0,1.0,0,g,X.an,1.2); shade(g); }
     const ignite=(x,y)=>{ const s=grain.find(q=>q.x===x&&q.y===y&&q.state==='grain'); if(!s) return; s.state='burning'; s.t=90; X.setT(x,y,54); s.fire.visible=true; };
+    X.lv._emberIgnite=ignite;   /* V317: its strafing runs set the grain alight (bossmove.js) */
     return {
       onEnter(){ grain.forEach(s=>{ s.state='grain'; s.sacks.visible=true; s.fire.visible=false; s.ash.visible=false; X.setT(s.x,s.y,53); }); },
       cfg:{ shotWall:ignite, ringTick:d=>{ grain.forEach(s=>{ if(s.state==='grain'&&Math.abs(Math.hypot(s.x+0.5-d.x,s.y+0.5-d.z)-d.ringR)<0.7) ignite(s.x,s.y); }); } },

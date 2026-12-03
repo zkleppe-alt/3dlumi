@@ -1526,3 +1526,16 @@ Zak: "elements of each".
   - Whirlpool (`swimTo` the centre → `pool`): rings at alt 1.1, three `tent` adds (speed 0) round it at ~3.1, a pull toward the pool inside 7, a slam circle under you every 76 frames; all three cut → `poolfall` → `stagger` 240; 720 frames → back on its feet.
   - `bm.hide` while under the water, riding or over the pool: `ghost(d)` → blows pass (G[2] `onHit`), shots pass (combat.js).
 - guardians.js G[2]: `lv._tideStone(x,z)`; `onHit`. sound.js: `splash`, `wingbeat`, `step` (they were silent).
+
+## V316 — the Root Fiend walks on roots and climbs (dynamic boss movement, form 3)
+Zak: "its legs are a bunch of wild roots that it walks on around, allowing it to cling to the walls and roof"; cut its anchor roots to bring it down; from above it snares your legs and shoots acorns; under it, it drops on you, and a miss leaves it stunned.
+- New engine/rootlegs.js (`ROOTLEGS.fit`, from bosses3d.js for town 3): the sculpt's legs and root-feet are cut away (body-mesh triangles wholly below art height 0.8). Eight roots grow from a ring under the body, each two gnarled tapering lengths with three rootlets at the foot. They're planted on the floor, a wall or the roof (`foe.rootSurf`), with a spider's knee up and out, and they step in two alternating sets when they fall more than 0.55 of a reach behind. They're drawn in the level's scene, hidden while it burrows.
+- bossmove.js form 3 (`RF`): chance 0.4/0.5/0.6.
+  - `toWall`: it walks to the wall behind it.
+  - `up`: it climbs to alt 2.1 against the wall face.
+  - `over`: it moves out 1.7 and up to alt 3.0 under the vault.
+  - `hang` (620/560/500 frames): 2/3/3 `anchor` adds (speed 0) are planted about 2.3 from you, each with a vine to its body. All cut → `fall` → `stagger` 210.
+  - While hanging it creeps after you. Every 150/130/112 frames a vine snare (red circle, 40 frames): caught → slowed to 45% for 3.2 s (`BOSSMOVE.snared`, G[3] `speedMult`), a vine to your feet, half damage. 24 frames later acorns (3/4/5, `bolt(…,'acorn')`; a parried acorn flies back without bringing it down).
+  - Under it for 26 frames → a drop circle (30 frames) → `drop`: you inside → ×1.8, it recovers; a miss → `stagger` 130.
+  - Out of time → `climbDown` → stalk.
+- combat.js: only the Imp is shot down by any arrow; the others take arrows as hits.

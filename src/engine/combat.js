@@ -452,7 +452,7 @@ const COMBAT=(function(){
         let hit=false;
         for(const d of c.foes){ if(!d.alive) continue; const vx=d.x-s.x, vz=d.z-s.z, dist=Math.hypot(vx,vz); if(dist>0.56+(d.boss?0.3:0)) continue; const fb=gnd(d.x,d.z)+(d.alt||0); if(s.y<fb-0.2||s.y>fb+(d.boss?2.8:1.75)*ps) continue;
           if(d.boss&&typeof BOSSMOVE!=='undefined'&&BOSSMOVE.ghost(d)){ if(BOSSMOVE.standHit(s.x,s.z,BFK)){ s.t=0; s.stuck={g:1,t:150,x:s.x,z:s.z}; hit=true; break; } continue; }   /* V314: the Wraith in the armour: a shot into its stand drives it out */
-          if(d.boss&&typeof BOSSMOVE!=='undefined'&&BOSSMOVE.air(d)){ BOSSMOVE.down(d,BFK,'shot'); s.t=0; s.stuck={d,ox:s.x-d.x,oz:s.z-d.z,h:Math.max(0.35,(s.y-fb)/ps),t:300}; d.hurt=3; d.flash=4; hit=true; break; }   /* V313: up on the wall or in the air: the shot brings it down */
+          if(d.boss&&typeof BOSSMOVE!=='undefined'&&BOSSMOVE.air(d)&&d.bossForm===0){ BOSSMOVE.down(d,BFK,'shot'); s.t=0; s.stuck={d,ox:s.x-d.x,oz:s.z-d.z,h:Math.max(0.35,(s.y-fb)/ps),t:300}; d.hurt=3; d.flash=4; hit=true; break; }   /* V313: up on the wall or in the air: the shot brings it down */
           let dmg=Math.max(1,Math.round(S().atk*(s.pow||1))+(Math.random()*5|0)-2); const crit=Math.random()<S().crit; if(crit) dmg=Math.round(dmg*1.8);
           dmg=bossHitGate(d,dmg); s.t=0; s.stuck=s.kind==='stone'?{g:1,t:150,x:s.x,z:s.z}:{d,ox:s.x-d.x,oz:s.z-d.z,h:Math.max(0.35,(s.y-fb)/ps),t:300}; hit=true; if(dmg<0){ d.hurt=3; break; } hitFoe(d,dmg,crit,vx,vz,dist,4); pl.comboT=48; break; }
         if(hit) break;

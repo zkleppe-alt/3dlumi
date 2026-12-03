@@ -32,6 +32,24 @@
 //     tentacles that rise round the pool's edge; cut all three and the pool collapses and drops it, open
 //   · while it's under the water, riding the wave or over the pool, your blade and your shots pass through it
 //
+//  THE ROOT FIEND (form 3, V316) — Zak: it walks on a tangle of wild roots (rootlegs.js) "allowing it to cling to the walls
+//  and roof"; cut its anchor roots to bring it down; from above "it wraps vines around your legs that slow you down and then
+//  shoots acorns. If you're under it it drops down, but if it misses it's briefly stunned"
+//   · it strides to a wall and climbs it, then out onto the vault over the hall, hanging from its roots
+//   · while it's up, two or three ANCHOR roots stand planted in the floor round you, a vine from each up to it: cut them all
+//     and it tears loose and crashes down, open
+//   · from up there: a VINE SNARE (a green ring under you — get out of it, or be slowed for a few seconds) and a volley of
+//     ACORNS (roll them, or parry one back at it); stand UNDER it and its shadow gathers and it DROPS on you — clear out and
+//     it lands on nothing, stunned and open
+//   · it climbs down on its own if you leave it long enough
+//
+//  THE EMBER HOLLOW (form 4, V317) — Zak: "flies and firebombs"
+//   · it beats up into the air and circles high over the hall, out of reach
+//   · then a STRAFING RUN: a burning line is drawn across the floor through where you stand; it swoops down it low, a sheet
+//     of fire under it, leaving flames behind and setting any grain it passes alight — roll aside, or out of the line
+//   · one run, then two, then three; after the last its furnace OVERHEATS: it comes down at the end of the run, panting
+//     steam, its heart open — strike it then
+//
 //  BOSSMOVE.has(form) · BOSSMOVE.takeoff(d,K,dist) → true if it went up (bossfight.js, when it would pick a move)
 //  BOSSMOVE.tick(d,dx,dz,dist,K,F) (bossfight.js, mode 'air') → true when the sortie is over
 //  BOSSMOVE.air(d) → it's out of reach up there · BOSSMOVE.down(d,K,how) → bring it down (combat.js: shots; guardians.js: lamps)
@@ -40,7 +58,9 @@ const BOSSMOVE=(function(){
   const PI=Math.PI, now=()=>performance.now();
   const lerp=(a,b,k)=>a+(b-a)*k, ease=k=>k<0.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
   const IMP={ perchAlt:2.9, flyApex:4.4, sorties:[0.34,0.5,0.62], bolts:[3,4,5], boltSpeed:0.17, boltDmg:0.75, downT:170 };
-  const has=f=>f===0||f===1||f===2;
+  const has=f=>f>=0&&f<=4;
+  const EH={ chance:[0.42,0.52,0.62], circleAlt:4.3, circleT:[110,90,76], runs:[1,2,3], tel:48, runAlt:1.5, runSpd:0.2, runW:1.8, runDmg:1.3, flameLife:150, flameDmg:0.25, heatT:[200,190,180], cool:7000 };
+  const RF={ chance:[0.4,0.5,0.6], walk:0.05, wallAlt:2.1, roofAlt:3.0, hang:[620,560,500], anchors:[2,3,3], every:[150,130,112], acorns:[3,4,5], dropR:1.5, under:26, snare:3200, snareK:0.45, downT:210, missT:130, cool:7000 };
   const TD={ chance:[0.42,0.52,0.62], lunges:[2,2,3], swim:[110,90,76], tel:44, lungeR:1.3, lungeDmg:1.3, wave:[0,0.45,0.4], waveSpd:0.16, waveDmg:1.2, pool:[0,0,0.45], poolT:720, poolPull:0.011, slamEvery:76, stoneT:200, beachT:220, poolDownT:240, cool:6500 };
   const WR={ chance:[0.45,0.55,0.65], hold:[118,98,84], tel:46, decoys:[0,1,2], burstR:2.2, burstDmg:1.7, downT:190, cool:7000 };
   const air=d=>!!(d&&d.bm&&d.bm.air);
@@ -55,31 +75,35 @@ const BOSSMOVE=(function(){
 
   // ── bolts of shadow, spat from on high; roll them, or parry one back up at it ──
   const bolts=[]; let boltGeo=null, boltMat=null, haloMat=null;
-  function bolt(d,K,tx,tz,delay){ const c=K.A(); if(!boltGeo){ boltGeo=new THREE.SphereGeometry(0.2,10,8); boltMat=new THREE.MeshBasicMaterial({color:0x2a1040}); haloMat=new THREE.MeshBasicMaterial({color:0xa070ff,transparent:true,opacity:0.45,depthWrite:false,blending:THREE.AdditiveBlending}); }
+  let acornM=null, capM=null, capGeo=null;
+  function bolt(d,K,tx,tz,delay,kind){ const c=K.A(); if(kind==='acorn'){ if(!acornM){ acornM=new THREE.MeshLambertMaterial({color:0x9a6a2a}); capM=new THREE.MeshLambertMaterial({color:0x4a3418}); capGeo=new THREE.SphereGeometry(0.15,8,5,0,PI*2,0,PI/2); }
+      const g=new THREE.Group(), nut=new THREE.Mesh(new THREE.SphereGeometry(0.13,8,6),acornM); nut.scale.y=1.3; g.add(nut); const cap=new THREE.Mesh(capGeo,capM); cap.position.y=0.08; g.add(cap); g.visible=false; c.fx.add(g);
+      bolts.push({d,g,x:d.x,z:d.z,y:0,tx,tz,ty:0,delay:delay||0,k:0,T:0,back:false,acorn:true}); return; }
+    if(!boltGeo){ boltGeo=new THREE.SphereGeometry(0.2,10,8); boltMat=new THREE.MeshBasicMaterial({color:0x2a1040}); haloMat=new THREE.MeshBasicMaterial({color:0xa070ff,transparent:true,opacity:0.45,depthWrite:false,blending:THREE.AdditiveBlending}); }
     const g=new THREE.Group(); g.add(new THREE.Mesh(boltGeo,boltMat)); const h=new THREE.Mesh(boltGeo,haloMat); h.scale.setScalar(1.9); g.add(h); g.visible=false; c.fx.add(g);
     const y0=ENGINE.level.ground(d.x,d.z)+(d.alt||0)+1.9; bolts.push({d,g,x:d.x,z:d.z,y:y0,tx,tz,ty:ENGINE.level.ground(tx,tz)+0.9,delay:delay||0,k:0,T:0,back:false}); }
   function tickBolts(K){ const p=K.P(), pl=K.pl, lv=ENGINE.level;
     for(let i=bolts.length-1;i>=0;i--){ const b=bolts[i]; if(b.delay>0){ b.delay--; if(b.delay===0){ b.x=b.d.x; b.z=b.d.z; b.y=lv.ground(b.d.x,b.d.z)+(b.d.alt||0)+1.9; b.tx=p.x; b.tz=p.z; b.ty=lv.ground(p.x,p.z)+0.9; b.g.visible=true; SFX.play('bossStrike'); b.T=Math.max(16,Math.hypot(b.tx-b.x,b.tz-b.z,b.ty-b.y)/IMP.boltSpeed); } continue; }
-      b.k++; const k=b.k/b.T; b.g.children[1].scale.setScalar(1.9+Math.sin(b.k*0.6)*0.3);
+      b.k++; const k=b.k/b.T; if(b.acorn){ b.g.rotation.x+=0.3; b.g.rotation.z+=0.17; } else b.g.children[1].scale.setScalar(1.9+Math.sin(b.k*0.6)*0.3);
       if(!b.back){ const X=lerp(b.x,b.tx,k), Z=lerp(b.z,b.tz,k), Y=lerp(b.y,b.ty,k); b.g.position.set(X,Y,Z);
         if(k>=0.78&&!b.judged&&Math.hypot(p.x-X,p.z-Z)<1.1){ b.judged=true;
           if(K.parryNow()){ b.back=true; b.k=0; b.x=X; b.z=Z; b.y=Y; b.T=Math.max(14,Math.hypot(b.d.x-X,b.d.z-Z)/0.22); K.pop(p.x,lv.ground(p.x,p.z)+2.1,p.z,'Parried — back at it!','#c8a0ff'); K.spirit&&K.spirit(); SFX.play('parry'); continue; }
           if(pl.dashing>0||pl.iframes>0){ if(pl.dashing>0) K.pop(p.x,lv.ground(p.x,p.z)+2,p.z,'Dodged','#8affd8'); }
-          else { K.hurt(b.dmg||8); K.pop(p.x,lv.ground(p.x,p.z)+2,p.z,'Shadow!','#c0a0ff'); } }
+          else { K.hurt(b.dmg||8); K.pop(p.x,lv.ground(p.x,p.z)+2,p.z,b.acorn?'Thunk!':'Shadow!',b.acorn?'#d8b070':'#c0a0ff'); } }
         if(k>=1){ K.dust(X,Z); b.g.parent&&b.g.parent.remove(b.g); bolts.splice(i,1); } }
       else { const d=b.d, Y1=lv.ground(d.x,d.z)+(d.alt||0)+1.6, X=lerp(b.x,d.x,k), Z=lerp(b.z,d.z,k), Y=lerp(b.y,Y1,k); b.g.position.set(X,Y,Z);
-        if(k>=1){ b.g.parent&&b.g.parent.remove(b.g); bolts.splice(i,1); if(d.alive&&air(d)) down(d,K,'bolt'); } } } }
+        if(k>=1){ b.g.parent&&b.g.parent.remove(b.g); bolts.splice(i,1); if(d.alive&&air(d)&&!b.acorn) down(d,K,'bolt'); else if(b.acorn&&d.alive) K.pop(d.x,lv.ground(d.x,d.z)+(d.alt||0)+2.4,d.z,'Back at it!','#d8b070'); } } } }
   function clearBolts(){ bolts.forEach(b=>{ b.g.parent&&b.g.parent.remove(b.g); }); bolts.length=0; }
 
   // ── a sortie: up, to a wall, cling and spit, on or down ──
   let lastK=null;
-  function takeoff(d,K,dist){ lastK=K; if(!has(d.bossForm)||d._hold) return false; if(d.bossForm===1) return wSink(d,K); if(d.bossForm===2) return tSink(d,K); const bm=d.bm||(d.bm={}); const ph=d.bf.ph;
+  function takeoff(d,K,dist){ lastK=K; if(!has(d.bossForm)||d._hold) return false; if(d.bossForm===1) return wSink(d,K); if(d.bossForm===2) return tSink(d,K); if(d.bossForm===3) return rClimb(d,K); if(d.bossForm===4) return eUp(d,K); const bm=d.bm||(d.bm={}); const ph=d.bf.ph;
     if((bm.cool||0)>now()) return false; if(Math.random()>IMP.sorties[ph]) return false;
     bm.air=true; bm.st='launch'; bm.t=0; bm.perches=ph>=2?3:ph>=1?2:1+(Math.random()<0.4?1:0); bm.circled=false; d.bf.mode='air'; d.pose='launch'; d.poseK=0; SFX.play('bossTelegraph');
     if(!bm.tip){ bm.tip=true; setTimeout(()=>UI.toast('🦇 It takes to the walls! Your blade can’t reach it up there — shoot it down, parry a bolt back at it, or raise a lamp beside it.',3400),300); }
     return true; }
   function startFlight(d,K,to,alt){ const bm=d.bm; bm.st='fly'; bm.t=0; bm.x0=d.x; bm.z0=d.z; bm.a0=d.alt||0; bm.to=to; bm.aTo=alt; const L=Math.hypot(to.x-d.x,to.z-d.z); bm.T=Math.round(36+L*4); bm.apex=Math.max(alt,bm.a0)+1.2+L*0.08; d.pose='fly'; SFX.play('wingbeat'); }
-  function tick(d,dx,dz,dist,K,F){ if(d.bossForm===1) return wTick(d,K,F); if(d.bossForm===2) return tTick(d,K,F); const bm=d.bm, p=K.P(), lv=ENGINE.level, ph=d.bf.ph; bm.t++; lastK=K; d.walking=false;
+  function tick(d,dx,dz,dist,K,F){ if(d.bossForm===1) return wTick(d,K,F); if(d.bossForm===2) return tTick(d,K,F); if(d.bossForm===3) return rTick(d,K,F); if(d.bossForm===4) return eTick(d,K,F); const bm=d.bm, p=K.P(), lv=ENGINE.level, ph=d.bf.ph; bm.t++; lastK=K; d.walking=false;
     d.bfOpen=false; d.bfActing=true; d.guardUntil=0;
     if(bm.st==='launch'){ d.poseK=Math.min(1,bm.t/14); if(bm.t===14) K.dust(d.x,d.z); if(bm.t>=16){ if(ph>=2&&!bm.circled&&Math.random()<0.6){ bm.circled=true; startCircle(d,K); } else startFlight(d,K,choosePerch(d,K),IMP.perchAlt); } return false; }
     if(bm.st==='fly'){ const k=Math.min(1,bm.t/bm.T), e=ease(k); d.x=lerp(bm.x0,bm.to.x,e); d.z=lerp(bm.z0,bm.to.z,e);
@@ -116,7 +140,7 @@ const BOSSMOVE=(function(){
   // knocked out of its flight by anything else: it simply lands
   function settle(d){ const bm=d.bm; if(!bm||!bm.air) return; bm.air=false; bm.st=null; bm.cool=now()+5000; d.alt=0; d.crawling=false; if(bm.P){ BOSSFIGHT._fade(bm.P); bm.P=null; } }
   // brought down: an arrow, a parried bolt, a lamp
-  function down(d,K,how){ K=K||lastK; if(!K) return false; const bm=d.bm; if(d.bossForm===2) return false; if(d.bossForm===1){ if(!air(d)||bm.st!=='lurk'||how==='lamp'||how==='bolt') return false; const p=K.P(); if((how==='strike'||how==='leap')&&Math.hypot(p.x-bm.to.x,p.z-bm.to.z)>2.4) return false; return wExpel(d,K); }   /* a blow only counts from your own blade, at the stand */ if(!air(d)||bm.st==='fall'||bm.st==='dive'||bm.st==='launch') return false; bm.st='fall'; bm.t=0; bm.v=0; if(bm.P){ BOSSFIGHT._fade(bm.P); bm.P=null; }
+  function down(d,K,how){ K=K||lastK; if(!K) return false; const bm=d.bm; if(d.bossForm>=2) return false; if(d.bossForm===1){ if(!air(d)||bm.st!=='lurk'||how==='lamp'||how==='bolt') return false; const p=K.P(); if((how==='strike'||how==='leap')&&Math.hypot(p.x-bm.to.x,p.z-bm.to.z)>2.4) return false; return wExpel(d,K); }   /* a blow only counts from your own blade, at the stand */ if(!air(d)||bm.st==='fall'||bm.st==='dive'||bm.st==='launch') return false; bm.st='fall'; bm.t=0; bm.v=0; if(bm.P){ BOSSFIGHT._fade(bm.P); bm.P=null; }
     const lv=ENGINE.level; K.pop(d.x,lv.ground(d.x,d.z)+(d.alt||0)+2.6,d.z,how==='lamp'?'The light burns it!':how==='bolt'?'Its own shadow strikes it!':how==='leap'?'Struck out of the air!':'Shot down!','#ffe08a'); SFX.play('bossRoar');
     if(!bm.tipDown){ bm.tipDown=true; UI.toast('⬇ Down it comes — it can’t guard on the floor. Strike!',2000); } return true; }
   // ── THE IRON WRAITH: in the armour ──
@@ -231,7 +255,107 @@ const BOSSMOVE=(function(){
     if(bm.st==='poolfall'){ bm.v=(bm.v||0)+0.02; d.alt=Math.max(0,d.alt-bm.v); d.pose='fall'; d.poseK=bm.t; if(pool) pool.scale.setScalar(Math.max(0.01,1-bm.t/20));
       if(d.alt<=0){ K.dust(d.x,d.z); K.shake(0.55); SFX.play('splash'); tLand(d,K,TD.poolDownT,'Dropped on the floor — strike!'); } return false; }
     return true; }
+  // ── THE ROOT FIEND: up the wall, out on the vault ──
+  let vines=[], snareV=null, snaredTo=0;
+  const snared=()=>now()<snaredTo;
+  function vineMesh(K){ const m=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.07,1,6),new THREE.MeshLambertMaterial({color:0x3a5a22})); m.geometry.translate(0,0.5,0); K.A().fx.add(m); return m; }
+  const UPV=new THREE.Vector3(0,1,0), tv=new THREE.Vector3();
+  function stretch(m,ax,ay,az,bx,by,bz){ tv.set(bx-ax,by-ay,bz-az); const l=Math.max(0.01,tv.length()); m.position.set(ax,ay,az); m.quaternion.setFromUnitVectors(UPV,tv.multiplyScalar(1/l)); m.scale.set(1,l,1); }
+  function anchorModel(){ const g=new THREE.Group(), m=new THREE.MeshPhongMaterial({color:0x4a3a22,flatShading:true}), mo=new THREE.MeshPhongMaterial({color:0x4a6a2a,flatShading:true});
+    const c=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.2,1.5,7),m); c.position.y=0.75; g.add(c); for(let i=0;i<4;i++){ const r=new THREE.Mesh(new THREE.ConeGeometry(0.07,0.6,5),m); const a=i*PI/2+0.4; r.position.set(Math.sin(a)*0.22,0.12,Math.cos(a)*0.22); r.rotation.set(Math.cos(a)*1.2,0,-Math.sin(a)*1.2); g.add(r); }
+    const moss=new THREE.Mesh(new THREE.SphereGeometry(0.16,6,5),mo); moss.position.y=0.95; moss.scale.set(1,0.6,1); g.add(moss); g.userData.mats=[m]; return g; }
+  function rClear(d){ vines.forEach(v=>v.parent&&v.parent.remove(v)); vines=[]; if(snareV&&snareV.parent) snareV.parent.remove(snareV); snareV=null; snaredTo=0;
+    if(d&&d.bm){ (d.bm.anchors||[]).forEach(a=>{ if(a.alive){ a.alive=false; a.hp=0; if(a.g&&a.g.parent) a.g.parent.remove(a.g); } }); d.bm.anchors=[]; } if(d) d.rootSurf=null; }
+  function rClimb(d,K){ const bm=d.bm||(d.bm={}), ph=d.bf.ph; if((bm.cool||0)>now()||Math.random()>RF.chance[ph]) return false;
+    const C=centre(K), a=Math.atan2(d.x-C.x,d.z-C.z), w=wallPoint(K,C.x,C.z,a); bm.w=w; bm.n={x:Math.sin(w.face),z:Math.cos(w.face)};
+    bm.air=true; bm.st='toWall'; bm.t=0; d.bf.mode='air'; d.pose=null; d.rootSurf=null; bm.anchors=[];
+    if(!bm.tip){ bm.tip=true; setTimeout(()=>UI.toast('🌿 It climbs! Up there it holds on by roots planted in the floor — cut every anchor root and it falls.',3600),300); }
+    return true; }
+  function rEnd(d,F,open){ const bm=d.bm; bm.air=false; bm.st=null; bm.cool=now()+RF.cool; d.alt=0; d.rootSurf=null; if(bm.P){ BOSSFIGHT._fade(bm.P); bm.P=null; } rClear(d);
+    if(open){ d.bf.mode='recover'; d.bf.t=F.recover; d.bfOpen=true; d.pose='recover'; } else { d.bf.mode='stalk'; d.bf.t=F.idle[d.bf.ph]; d.pose=null; } }
+  function rLand(d,K,T,msg){ const bm=d.bm; rClear(d); d.rootSurf=null; land(d,K,T,msg); bm.cool=now()+RF.cool; }
+  function rTick(d,K,F){ const bm=d.bm, p=K.P(), lv=ENGINE.level, ph=d.bf.ph, H=(d.g.userData.tall||3.2)*d.g.scale.y; bm.t++; lastK=K; d.guardUntil=0; d.bfOpen=false; d.bfActing=true;
+    const gy=lv.ground(d.x,d.z);
+    // the vines down to its anchors, and the snare round your feet
+    (bm.anchors||[]).forEach((a,i)=>{ const v=vines[i]; if(!v) return; v.visible=a.alive&&a.hp>0; if(v.visible) stretch(v,a.x,lv.ground(a.x,a.z)+1.3,a.z,d.x,gy+(d.alt||0)+H*0.3,d.z); });
+    if(snareV){ snareV.visible=snared(); if(snareV.visible) stretch(snareV,p.x,lv.ground(p.x,p.z)+0.15,p.z,d.x,gy+(d.alt||0)+H*0.35,d.z); }
+    if(bm.st==='toWall'){ const dx=bm.w.x-d.x, dz=bm.w.z-d.z, L=Math.hypot(dx,dz); d.face=Math.atan2(dx,dz); d.walking=true; if(L>0.25){ const v=Math.min(L,RF.walk*1.4), nx=d.x+dx/L*v, nz=d.z+dz/L*v; if(K.walk(nx,nz)){ d.x=nx; d.z=nz; } else bm.t+=3; }
+      if(L<=0.25||bm.t>300){ bm.st='up'; bm.t=0; d.walking=false; d.rootSurf={kind:'wall',x:bm.w.x-bm.n.x*0.45,z:bm.w.z-bm.n.z*0.45,nx:bm.n.x,nz:bm.n.z}; SFX.play('step'); } return false; }
+    if(bm.st==='up'){ const k=Math.min(1,bm.t/60); d.alt=RF.wallAlt*k; d.face=Math.atan2(-bm.n.x,-bm.n.z); d.pose='cling'; d.crawling=true; d.poseK=bm.t; if(bm.t%14===0) SFX.play('step');
+      if(k>=1){ bm.st='over'; bm.t=0; bm.x0=d.x; bm.z0=d.z; } return false; }
+    if(bm.st==='over'){ const k=Math.min(1,bm.t/55), e=ease(k); d.alt=lerp(RF.wallAlt,RF.roofAlt,e); d.x=bm.x0+bm.n.x*1.7*e; d.z=bm.z0+bm.n.z*1.7*e; d.pose='cling'; d.poseK=bm.t;
+      if(k>0.45) d.rootSurf={kind:'roof',y:gy+RF.roofAlt+H*1.05};
+      if(k>=1){ bm.st='hang'; bm.t=0; bm.atk=0; bm.under=0; d.crawling=false;
+        // the anchor roots: planted round you, between you and it
+        const n=RF.anchors[ph], lvl=Math.max(1,(d.level||6)-3), base=Math.atan2(d.x-p.x,d.z-p.z); bm.anchors=[];
+        for(let i=0;i<n;i++){ let a=base+(i-(n-1)/2)*1.25, x=0, z=0, ok=false; for(let tr=0;tr<10&&!ok;tr++){ const r=2.3+tr*0.2; x=p.x+Math.sin(a)*r; z=p.z+Math.cos(a)*r; ok=K.walk(x,z)&&Math.hypot(x-p.x,z-p.z)>1.2; if(!ok) a+=0.3; } if(!ok) continue;
+          const an=COMBAT.add({x,z,hp:10+lvl,level:lvl,speed:0,anchor:true,model:anchorModel()}); if(an){ bm.anchors.push(an); vines[bm.anchors.length-1]=vines[bm.anchors.length-1]||vineMesh(K); } K.dust(x,z); }
+        SFX.play('bossRoar'); } return false; }
+    if(bm.st==='hang'){ d.alt=RF.roofAlt+Math.sin(bm.t*0.05)*0.08; d.pose='cling'; d.poseK=bm.t; d.rootSurf={kind:'roof',y:gy+RF.roofAlt+H*1.05};
+      const live=(bm.anchors||[]).filter(a=>a.alive&&a.hp>0);
+      if(bm.anchors.length&&!live.length){ bm.st='fall'; bm.t=0; bm.v=0; d.rootSurf=null; K.pop(d.x,gy+d.alt+2.6,d.z,'Torn loose!','#c8ff8a'); SFX.play('bossRoar'); if(bm.P){ BOSSFIGHT._fade(bm.P); bm.P=null; } return false; }
+      // it creeps along the vault after you
+      const dx=p.x-d.x, dz=p.z-d.z, L=Math.hypot(dx,dz); d.face=Math.atan2(dx,dz); if(L>0.6&&!bm.drop){ const v=Math.min(L-0.6,0.028), nx=d.x+dx/L*v, nz=d.z+dz/L*v; if(K.walk(nx,nz)){ d.x=nx; d.z=nz; } }
+      // you under it: its shadow gathers, and it drops
+      if(!bm.drop&&!bm.P){ if(L<RF.dropR) bm.under++; else bm.under=Math.max(0,bm.under-2);
+        if(bm.under>=RF.under){ bm.drop={t:0}; bm.P=BOSSFIGHT._paint(K,'slam',{reach:RF.dropR+0.3,un:true}); BOSSFIGHT._place(bm.P,d.x,d.z,0); SFX.play('bossTelegraph'); } }
+      if(bm.drop){ bm.drop.t++; const k=Math.min(1,bm.drop.t/30); BOSSFIGHT._fill(bm.P,k); d.pose='wind'; if(k>=1){ BOSSFIGHT._fire(bm.P); bm.P=null; bm.st='drop'; bm.t=0; bm.a0=d.alt; d.rootSurf=null; SFX.play('bossStrike'); } return false; }
+      // the vine snare, then the acorns, by turns
+      bm.atk++; const every=RF.every[ph];
+      if(bm.atk===every-40&&!bm.P){ bm.snr={t:0,x:p.x,z:p.z}; bm.P=BOSSFIGHT._paint(K,'slam',{reach:0.95,un:true}); SFX.play('bossTelegraph'); }
+      if(bm.snr){ bm.snr.t++; const k=Math.min(1,bm.snr.t/40); if(k<0.7){ bm.snr.x=p.x; bm.snr.z=p.z; } BOSSFIGHT._place(bm.P,bm.snr.x,bm.snr.z,0); BOSSFIGHT._fill(bm.P,k);
+        if(k>=1){ BOSSFIGHT._fire(bm.P); bm.P=null; const pl=K.pl; if(Math.hypot(p.x-bm.snr.x,p.z-bm.snr.z)<0.95){ if(pl.dashing>0) K.pop(p.x,lv.ground(p.x,p.z)+2,p.z,'Dodged','#8affd8'); else if(pl.iframes<=0){ snaredTo=now()+RF.snare; if(!snareV) snareV=vineMesh(K); K.hurt((6+(d.level||5)*0.9)*0.5); K.pop(p.x,lv.ground(p.x,p.z)+2,p.z,'Snared!','#a8e070'); } }
+          bm.snr=null; bm.spit=24; } }
+      if(bm.spit>0&&--bm.spit===0){ d.pose='spit'; const n=RF.acorns[ph]; for(let i=0;i<n;i++) bolt(d,K,p.x,p.z,4+i*12,'acorn'); bolts.forEach(b=>{ if(b.d===d&&b.acorn) b.dmg=(6+(d.level||5)*0.9)*0.6; }); }
+      if(bm.atk>=every) bm.atk=0;
+      if(bm.t>=RF.hang[ph]){ bm.st='climbDown'; bm.t=0; bm.a0=d.alt; d.rootSurf=null; if(bm.P){ BOSSFIGHT._fade(bm.P); bm.P=null; } bm.snr=null; }
+      return false; }
+    if(bm.st==='drop'){ const k=Math.min(1,bm.t/10); d.alt=bm.a0*(1-k*k); d.pose='dive';
+      if(k>=1){ d.alt=0; K.dust(d.x,d.z); K.shake(0.6); SFX.play('hit'); const pl=K.pl, dp=Math.hypot(p.x-d.x,p.z-d.z);
+        if(dp<RF.dropR+0.3&&pl.iframes<=0&&!(pl.dashing>0)){ K.hurt((6+(d.level||5)*0.9)*1.8); K.pop(p.x,lv.ground(p.x,p.z)+2,p.z,'Crushed!','#ff9a6a'); rEnd(d,F,true); }
+        else { rLand(d,K,RF.missT,'It missed — strike!'); if(!bm.tipDown){ bm.tipDown=true; UI.toast('⬇ It landed on nothing — stunned. Strike!',2000); } } } return false; }
+    if(bm.st==='fall'){ bm.v=(bm.v||0)+0.022; d.alt=Math.max(0,d.alt-bm.v); d.pose='fall'; d.poseK=bm.t;
+      if(d.alt<=0){ K.dust(d.x,d.z); K.shake(0.6); SFX.play('hit'); rLand(d,K,RF.downT,'Torn loose — strike!'); if(!bm.tipDown){ bm.tipDown=true; UI.toast('⬇ Down it crashes — strike!',2000); } } return false; }
+    if(bm.st==='climbDown'){ const k=Math.min(1,bm.t/45); d.alt=bm.a0*(1-k); d.pose='cling'; d.poseK=bm.t; if(k>=1){ if(!K.walk(d.x,d.z)){ const C=centre(K); d.x+=(C.x-d.x)*0.3; d.z+=(C.z-d.z)*0.3; } rEnd(d,F,false); } return false; }
+    return true; }
+  // ── THE EMBER HOLLOW: the strafing runs ──
+  const flames=[]; let flameGeo=null, flameM=null, flameM2=null, steam=null, lastD=null;
+  function flameAt(K,x,z){ if(!flameGeo){ flameGeo=new THREE.ConeGeometry(0.22,0.75,6); flameGeo.translate(0,0.37,0); flameM=new THREE.MeshBasicMaterial({color:0xff7a20,transparent:true,opacity:0.85,depthWrite:false,blending:THREE.AdditiveBlending}); flameM2=new THREE.MeshBasicMaterial({color:0xffd060,transparent:true,opacity:0.9,depthWrite:false,blending:THREE.AdditiveBlending}); }
+    const g=new THREE.Group(), a=new THREE.Mesh(flameGeo,flameM), b=new THREE.Mesh(flameGeo,flameM2); b.scale.setScalar(0.55); g.add(a,b); g.position.set(x,ENGINE.level.ground(x,z),z); K.A().fx.add(g); flames.push({g,x,z,t:EH.flameLife,hit:0}); if(flames.length>70){ const f=flames.shift(); f.g.parent&&f.g.parent.remove(f.g); } }
+  function tickFlames(K){ const p=K.P(), pl=K.pl, lv=ENGINE.level; for(let i=flames.length-1;i>=0;i--){ const f=flames[i]; f.t--; const k=f.t/EH.flameLife; f.g.scale.set(0.7+k*0.5,(0.5+k*0.7)*(1+Math.sin(f.t*0.7+f.x*5)*0.2),0.7+k*0.5);
+      if(f.hit>0) f.hit--; else if(Math.hypot(p.x-f.x,p.z-f.z)<0.5&&pl.iframes<=0&&!(pl.dashing>0)&&lastD){ f.hit=45; K.hurt((6+(lastD.level||5)*0.9)*EH.flameDmg); K.pop(p.x,lv.ground(p.x,p.z)+2,p.z,'Burning!','#ffb060'); }
+      if(f.t<=0){ f.g.parent&&f.g.parent.remove(f.g); flames.splice(i,1); } } }
+  function eClear(){ flames.forEach(f=>f.g.parent&&f.g.parent.remove(f.g)); flames.length=0; if(steam&&steam.parent) steam.parent.remove(steam); steam=null; }
+  function eUp(d,K){ const bm=d.bm||(d.bm={}), ph=d.bf.ph; if((bm.cool||0)>now()||Math.random()>EH.chance[ph]) return false;
+    bm.air=true; bm.st='launch'; bm.t=0; bm.runs=EH.runs[ph]; d.bf.mode='air'; d.pose='launch'; d.poseK=0; SFX.play('bossTelegraph'); lastD=d;
+    if(!bm.tip){ bm.tip=true; setTimeout(()=>UI.toast('🔥 It takes wing! Get out of the burning line when it swoops — after its last run it overheats and lands, its heart open.',3600),300); }
+    return true; }
+  function eTick(d,K,F){ const bm=d.bm, p=K.P(), lv=ENGINE.level, ph=d.bf.ph, C=centre(K), c=K.A().cfg; bm.t++; lastK=K; lastD=d; d.walking=false; d.guardUntil=0; d.bfOpen=false; d.bfActing=true;
+    if(bm.st==='launch'){ const k=Math.min(1,bm.t/30); d.alt=EH.circleAlt*ease(k); d.pose=k<0.5?'launch':'fly'; d.poseK=k; if(bm.t===10) K.dust(d.x,d.z); if(bm.t%16===0) SFX.play('wingbeat');
+      if(k>=1){ bm.st='circle'; bm.t=0; bm.r=Math.min(c.W||20,c.H||20)*0.3; bm.a=Math.atan2(d.x-C.x,d.z-C.z); bm.x0=d.x; bm.z0=d.z; } return false; }
+    if(bm.st==='circle'){ const T=EH.circleT[ph]; bm.a+=0.018; const tx=C.x+Math.sin(bm.a)*bm.r, tz=C.z+Math.cos(bm.a)*bm.r, e=Math.min(1,bm.t/30); d.x=lerp(bm.x0,tx,e); d.z=lerp(bm.z0,tz,e); d.alt=EH.circleAlt+Math.sin(bm.t*0.08)*0.2; d.face=bm.a+PI/2; d.pose='fly'; d.poseK=bm.t; if(bm.t%16===0) SFX.play('wingbeat');
+      if(bm.t>=T){ bm.st='aim'; bm.t=0; } return false; }
+    if(bm.st==='aim'){ const tel=Math.round(EH.tel*(ph>=2?0.85:1)), k=Math.min(1,bm.t/tel); d.pose='fly'; d.alt=EH.circleAlt; if(bm.t%16===0) SFX.play('wingbeat');
+      if(k<0.7){ bm.tx=p.x; bm.tz=p.z; } const a=Math.atan2(bm.tx-d.x,bm.tz-d.z); d.face=a; const w=wallPoint(K,bm.tx,bm.tz,a), L=Math.max(1,Math.hypot(w.x-d.x,w.z-d.z));
+      if(!bm.P){ bm.P=BOSSFIGHT._paint(K,'thrust',{w:EH.runW,reach:L,un:true}); bm.P.len0=L; SFX.play('bossTelegraph'); } bm.P.g.scale.set(1,1,L/bm.P.len0); BOSSFIGHT._place(bm.P,d.x,d.z,a); BOSSFIGHT._fill(bm.P,k);
+      if(bm.t>=tel){ BOSSFIGHT._fire(bm.P); bm.P=null; bm.st='run'; bm.t=0; bm.dx=Math.sin(a); bm.dz=Math.cos(a); bm.ex=w.x; bm.ez=w.z; bm.hitDone=false; bm.a0=d.alt; SFX.play('bossRoar'); } return false; }
+    if(bm.st==='run'){ const k=Math.min(1,bm.t/18); d.alt=lerp(bm.a0,EH.runAlt,ease(k)); d.pose='dive'; d.poseK=0.5;
+      const nx=d.x+bm.dx*EH.runSpd, nz=d.z+bm.dz*EH.runSpd, end=(bm.ex-nx)*bm.dx+(bm.ez-nz)*bm.dz<0.3||bm.t>220; if(!end){ d.x=nx; d.z=nz; }
+      if(bm.t%3===0) flameAt(K,d.x+(Math.random()-0.5)*0.6,d.z+(Math.random()-0.5)*0.6); if(bm.t%9===0) SFX.play('bossStrike');
+      const ig=lv._emberIgnite; if(ig) ig(Math.floor(d.x),Math.floor(d.z));
+      const rx=p.x-d.x, rz=p.z-d.z, along=rx*bm.dx+rz*bm.dz, side=Math.abs(rx*bm.dz-rz*bm.dx);
+      if(!bm.hitDone&&along<0.4&&along>-0.5&&side<EH.runW*0.5){ bm.hitDone=true; const pl=K.pl; if(pl.dashing>0) K.pop(p.x,lv.ground(p.x,p.z)+2,p.z,'Dodged','#8affd8'); else if(pl.iframes<=0){ K.hurt((6+(d.level||5)*0.9)*EH.runDmg); K.pop(p.x,lv.ground(p.x,p.z)+2,p.z,'Scorched!','#ffb060'); } }
+      if(end){ bm.runs--; bm.t=0; bm.a0=d.alt; bm.st=bm.runs>0?'climb':'land'; } return false; }
+    if(bm.st==='climb'){ const k=Math.min(1,bm.t/34); d.alt=lerp(bm.a0,EH.circleAlt,ease(k)); d.pose='fly'; d.x-=bm.dx*0.04*(1-k); d.z-=bm.dz*0.04*(1-k); if(bm.t%16===0) SFX.play('wingbeat'); if(k>=1){ bm.st='aim'; bm.t=0; } return false; }
+    if(bm.st==='land'){ const k=Math.min(1,bm.t/20); d.alt=bm.a0*(1-k); d.pose='fall'; d.poseK=bm.t;
+      if(k>=1){ K.dust(d.x,d.z); K.shake(0.5); SFX.play('hit'); land(d,K,EH.heatT[ph],'Overheated — strike the heart!'); bm.cool=now()+EH.cool;
+        if(!steam){ steam=new THREE.Group(); for(let i=0;i<6;i++){ const s=new THREE.Mesh(new THREE.SphereGeometry(0.22,6,5),new THREE.MeshBasicMaterial({color:0xf0f0f0,transparent:true,opacity:0.35,depthWrite:false})); s.userData.o=i; steam.add(s); } K.A().fx.add(steam); }
+        steam.userData.d=d; steam.userData.until=now()+EH.heatT[ph]*16.7;
+        if(!bm.tipDown){ bm.tipDown=true; UI.toast('♨ Its furnace is spent — it can’t guard. Strike!',2000); } } return false; }
+    return true; }
+  function tickSteam(){ if(!steam) return; const d=steam.userData.d; if(!d||now()>steam.userData.until||!d.alive){ steam.visible=false; return; } steam.visible=true; const lv=ENGINE.level, H=(d.g.userData.tall||3.2)*d.g.scale.y, t=now()/1000;
+    steam.children.forEach(s=>{ const o=s.userData.o, k=((t*0.6+o/6)%1); s.position.set(d.x+Math.sin(o*2.1)*0.3*k,lv.ground(d.x,d.z)+H*0.55+k*1.6,d.z+Math.cos(o*2.1)*0.3*k); s.scale.setScalar(0.6+k*1.6); s.material.opacity=0.35*(1-k); }); }
   // the fight left, or won: the bolts taken up
-  function reset(d){ clearBolts(); wClear(); tClear(); if(d&&d.bm){ if(d.bm.P) BOSSFIGHT._fade(d.bm.P); d.bm={}; } }
-  return {bolts:K=>{ lastK=K; tickBolts(K); },has,air,ghost,standHit,down,settle,takeoff,WR,TD,_n:()=>bolts.length,tick,reset,near:(d,x,z,r)=>air(d)&&Math.hypot(d.x-x,d.z-z)<(r||4.5),IMP};
+  function reset(d){ clearBolts(); wClear(); tClear(); rClear(d); eClear(); if(d&&d.bm){ if(d.bm.P) BOSSFIGHT._fade(d.bm.P); d.bm={}; } }
+  return {bolts:K=>{ lastK=K; tickBolts(K); if(flames.length) tickFlames(K); tickSteam(); },has,air,ghost,standHit,down,settle,takeoff,WR,TD,RF,EH,snared,_n:()=>bolts.length,tick,reset,near:(d,x,z,r)=>air(d)&&Math.hypot(d.x-x,d.z-z)<(r||4.5),IMP};
 })();

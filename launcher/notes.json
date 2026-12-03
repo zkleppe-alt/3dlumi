@@ -1,5 +1,18 @@
 [
  {
+  "v": "V316",
+  "date": "2026-12-03",
+  "title": "The Root Fiend climbs",
+  "notes": [
+   "The Root Fiend of Thornwood has a new body. It walks on a tangle of wild roots like a giant spider, each root stepping and clawing into the floor.",
+   "Every so often it strides to a wall, climbs it, and crawls out onto the vault over the hall, hanging from its roots.",
+   "While it's up there, two or three anchor roots stand planted in the floor around you, each with a vine running up to it. Cut every anchor and it tears loose and crashes down, open to your blade.",
+   "From the vault it throws a vine at your feet (a green ring under you). Get out of the ring, or you're snared and slowed for a few seconds. Then it pelts you with acorns. Roll them, or parry one back.",
+   "Don't stand under it. Its shadow gathers and it drops on you. Get clear and it lands on nothing, stunned.",
+   "Leave it long enough and it climbs back down on its own."
+  ]
+ },
+ {
   "v": "V315",
   "date": "2026-12-03",
   "title": "The Tide Specter swims, surfs and spins",
