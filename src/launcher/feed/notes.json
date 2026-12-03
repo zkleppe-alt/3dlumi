@@ -1,5 +1,18 @@
 [
  {
+  "v": "V326",
+  "date": "2026-12-03",
+  "title": "Ironhold's workings, rebuilt",
+  "notes": [
+   "Ironhold's catacombs have been rebuilt as one big mine you explore without loading screens. Only Miriam's tomb is still its own room.",
+   "Come down the old adit into the forge hall, with its cold furnaces and anvils, the two winches and their vault, and the great door. From there a rail incline runs down onto the scaffolds of the great workings, a huge cavern with an old pit across its floor.",
+   "Swing across the pit with the Shepherd's Staff for a key. Push the ore cart along its rails onto the plate for the other. Two locked doors lead to the smelting gallery (the compass, and the caged miner behind cracked stone) and down into the Iron Warden's deep. Do them in either order.",
+   "There's a miners' rest you can only reach by jumping a gap off the scaffold. A lever in the smelting gallery opens a stair straight back up into the adit.",
+   "Come back later with Deborah's Lantern for a dark corner of the old workings, and with Lydia's Rope for the shift-master's high ledge.",
+   "If you were partway through Ironhold's catacombs, its rooms start fresh. The Smith's Hammer and anything else you'd carried out, you keep."
+  ]
+ },
+ {
   "v": "V325",
   "date": "2026-12-03",
   "title": "Fix: stuck in Hearthvale's lamp crypt",

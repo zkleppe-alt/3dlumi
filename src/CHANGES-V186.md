@@ -1663,3 +1663,21 @@ Zak: more explorative, fitting the free roam, bigger, still keys, doors and tool
 ## V325 — hotfix: the lamp crypt trap
 - Zak's photo: stuck in the west lamp crypt. Its arch (x 11, y 36–38) opened onto the west gallery (tier 4.8) rather than the hall floor (2.4), a one-way drop. The west gallery now runs y 19–33 only (`tools/hv_dungeon.py`).
 - New check (scratch `hvtrap.py`): every tile-to-tile move judged by the level's own `canMove` (walking and jumping), plus every ladder and ivy both ways. From the entrance, every reachable tile can get back to it: 0 traps, cleansed and uncleansed.
+
+## V326 — Ironhold's workings rebuilt as one explorable mine (the dungeons, 2 of 10)
+Zak, on V324/V325: "it looks rad! can you build the next one". `tools/ih_dungeon.py` writes it: 74×62, `cata1:0`, with Miriam's tomb as `cata1:1` (its stair now comes up at [72,52]).
+- **Adit** (tier 5.0): S, rails.
+- **Forge hall** (5.0):
+  - Furnaces, anvils, four foes. Clearing it opens gate 1 → the map alcove.
+  - The two winches (24,31)/(32,31) → gate 3 → the vault with the great key.
+  - The great door (9,30) → the nave room.
+- **The incline** (ramp 5.0 → 2.5, rails) onto the **great workings**:
+  - The west scaffold gallery (2.5) and the cavern floor (0), with ladders between.
+  - The old pit (X, y 24–27) across it. Rings either side (the staff): the first key on the north floor.
+  - The ore cart on rails to the plate → gate 2 → the second key.
+  - The dark corner (lantern) and the rope ledge (6.5) on the north floor.
+  - The miners' rest across a `^` jump-gap off the gallery.
+- **Smelting gallery** (2.5), behind a locked door: the compass, a lectern (book 2). Cracked stone → Brother Tubal's cage. The lever → gate 4: a stair (ramp 5.0 → 2.5) straight back into the adit.
+- **The deep** (0), behind a locked door: the Warden's hall → gate 5 → the tomb stair.
+- catacomb.js: Tubal (caged and at the winch) and the brothers' monk stand at their tile's height (`hG`). `LAYOUTS={0:3,1:3}`. The goal's great-door key is `0:9,30`. The tomb lines point to the smelting gallery.
+- Trap check (the level's own `canMove`, walking and jumping, ladders both ways): 0 traps, cleansed and uncleansed.

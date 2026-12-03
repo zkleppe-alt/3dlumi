@@ -6,7 +6,7 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* V229: an installable web app — play offline, in its own window (sw.js); only where it is served over the web.
    V282: installed (its own window), it keeps the version you have until you choose to update, like the desktop launcher. */
-window.KLK_VER='V325';
+window.KLK_VER='V326';
 try{ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search))) addEventListener('load',async()=>{
   try{ const reg=await navigator.serviceWorker.register('sw.js'); const app=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
     if(!app) return; await navigator.serviceWorker.ready; const sw=navigator.serviceWorker.controller||reg.active; if(!sw) return; sw.postMessage({pin:true});
@@ -14910,106 +14910,95 @@ const CATACOMB=(function(){
     books:{ '21,15':1 },
     tablets:{ '35,15':['The brothers’ last entry, cut in haste','Fifteen years ago the shadow came, and the General fell with Hearthvale. We laid him here. Not a month later we heard the lid of his tomb grind open below us.','In the morning the tomb was empty. Only his crook lay in the dust — the thing would not touch it.','We do not know where they have laid him. (John 20:13)'] } } ],
   1:[
-  { name:'The Smiths’ Undercroft', rows:[
-'############################################',
-'############################################',
-'####...........#############...........#####',
-'####..k..N.....#############.....Q.....#####',
-'####...........#############...........#####',
-'####...........#############...........#####',
-'####...........#############...........#####',
-'####...........#############...........#####',
-'####...........#############...........#####',
-'#########GG#####################333#########',
-'####..Z.....Z.....Z.....Z................###',
-'####..........................w.....w....###',
-'#..#.............................t....V..###',
-'#..#........................s............###',
-'#C.1....O.......O.........O..............###',
-'#..#........p...........................C###',
-'#..#..................E..................###',
-'####.........E...........................###',
-'####.........................E...........###',
-'####....O.......O....c....O..............###',
-'####...p............................H....###',
-'####..............~~~~~~~~~~~~~~~~~~.....###',
-'####.....................................###',
-'####################,,,,####################',
-'################............#............###',
-'################.t..........#...T.....Y..###',
-'################............#............###',
-'################...E....E...4..t.........###',
-'################............4............###',
-'################.Z........Z.#............###',
-'################............#...T...T..v.###',
-'################.....S......#............###',
-'############################################',
-'############################################'],
-    tall:[{r:[4,10,40,22],h:6.6}], raised:[{r:[37,11,40,21],h:2.6}],
-    links:{ '21,31':{to:'world'}, '9,3':{to:'nave'}, '39,30':{to:1,at:[40,4],face:Math.PI/2} },
-    shafts:{ '38,12':{to:1,at:[36,5]} },
-    chests:{ '1,14':{map:true}, '40,15':{gold:40,pot:['potion',1]}, '33,3':{bosskey:true} },
-    gates:{ '1':{when:'clear',rect:[4,10,40,22],msg:'⛓ The forge hall falls quiet — the bars over the little alcove in the west wall grind up.'},
+  /* V326: Ironhold's workings as ONE mine (tools/ih_dungeon.py): the adit and the forge hall above, an incline down onto the
+     scaffolds of the great workings, its floor and the old pit below, the smelting gallery, the Warden's deep; Miriam's tomb apart. */
+  { name:'The Smiths’ Undercroft', fog:[7,34], noNook:true, rows:[
+'##########################################################################',
+'##########################################################################',
+'##########################################################################',
+'##########################################################################',
+'###############################################################.C...t#####',
+'###############################################################......#####',
+'###############################################################......#####',
+'###############################################################......#####',
+'###############################################################......#####',
+'#####################################################..................###',
+'#####################################################.C..#.............###',
+'#####################################################...............C..###',
+'#####################################################....#.............###',
+'#####################################################...t#.............###',
+'#####################################################.....O............###',
+'#####################################################..................###',
+'#####################################################..................###',
+'#####################################################..................###',
+'####T...........T####################################..............O...###',
+'####......N......####################################..................###',
+'####.k...........####################################..................###',
+'####.............####################################..................###',
+'####.............####################################.......R..........###',
+'####.............####################################..................###',
+'####.............########.T.....T.###################XXXXXXXXXXXXXXXXXX###',
+'####.............########....Q....###################XXXXXXXXXXXXXXXXXX###',
+'####.............########.........###################XXXXXXXXXXXXXXXXXX###',
+'####.............########.........###################XXXXXXXXXXXXXXXXXX###',
+'####...........t.########......t..##############................R......###',
+'####.............########.........##########C..#........t..............###',
+'#########GG################333##############...^.......................###',
+'####..Z.....Z.....Z.....w.......w....Z...###..t#.........O.........O...###',
+'####.....................................#######.....H.................###',
+'####.........................t...........#######.......................###',
+'####................................s....#######..................c....###',
+'####............O........................#######.......................###',
+'#..1..........................E..........#######............p..........###',
+'#C.1......E..............................#######.......................###',
+'#..1......................c............................................###',
+'####..............b......................~~~~~~~.......................###',
+'####................E..................................B~~~~~~~~~~P....###',
+'####.....................................#######..................22222###',
+'####....O.........................O......#######.....H...........#.....###',
+'####.....................................#######.........O.......#.....###',
+'####........p.E.........O................#######..............b..#.....###',
+'####.....................................#######.................#..C..###',
+'####............~~~~~~~~~~~~~~~~~~~~~~~..#######.................#########',
+'########...#####################################LL##########LL############',
+'####T........#################################.......#.................###',
+'####......~..4.......................................#.................###',
+'####......~..4..............................k........#.................5.#',
+'####......~..#######....Z...........Z.........########...O.........O...5v#',
+'####......~..#.....#..........C...............########.................5.#',
+'####......~..#.....#......................s...########........m........###',
+'####......~..#..J..W..........................########.................###',
+'####......~..#.....#........p.................########.................###',
+'####.t....~..#.....#....Z...........Z...t.....########...O.........O...###',
+'####......~..#######..Y.......................########.................###',
+'####........T#######..........................########.................###',
+'########S#################################################################',
+'##########################################################################',
+'##########################################################################'],
+    raised:[{"r": [63, 4, 68, 8], "h": 6.5}, {"r": [4, 47, 12, 59], "h": 5.0}, {"r": [4, 30, 40, 46], "h": 5.0}, {"r": [1, 36, 3, 38], "h": 5.0}, {"r": [25, 24, 33, 30], "h": 5.0}, {"r": [4, 18, 16, 30], "h": 5.0}, {"r": [44, 29, 47, 31], "h": 2.5}, {"r": [48, 28, 52, 47], "h": 2.5}, {"r": [46, 48, 52, 50], "h": 2.5}, {"r": [20, 49, 45, 58], "h": 2.5}, {"r": [14, 52, 19, 56], "h": 2.5}, {"r": [13, 49, 13, 50], "h": 5.0}],
+    ramps:[{"r": [41, 38, 47, 40], "axis": "x", "h0": 5.0, "h1": 2.5}, {"r": [14, 49, 19, 50], "axis": "x", "h0": 5.0, "h1": 2.5}],
+    tall:[{"r": [1, 17, 40, 59], "h": 9.6}, {"r": [41, 3, 71, 47], "h": 11.0, "deep": true, "gallery": 8.0}, {"r": [44, 28, 47, 31], "h": 6.8}, {"r": [13, 47, 52, 59], "h": 7.4}, {"r": [53, 47, 73, 59], "h": 6.6}], dark:[53,9,57,13],
+    links:{ '8,59':{to:'world'}, '10,19':{to:'nave'}, '72,51':{to:1,at:[22,5],face:0} },
+    chests:{ '1,37':{map:true}, '29,25':{bosskey:true}, '68,11':{key:1}, '68,45':{key:1}, '30,52':{compass:true},
+             '54,10':{gold:90,pot:['elixir',1]}, '64,4':{gold:150,pot:['potion',2]}, '44,29':{gold:50,pot:['potion',1]} },
+    gates:{ '1':{when:'clear',rect:[4,31,40,46],msg:'⛓ The forge hall falls quiet — the bars over the little alcove in the west wall grind up.'},
+            '2':{when:'plates',cells:['66,40'],msg:'⛓ The ore cart settles on the plate — the bars across the tool-store grind up.'},
             '3':{when:'winch',msg:'⛓ Two winches, two pairs of hands — the portcullis groans up into the vault.'},
-            '4':{when:'lever',msg:'⛓ The lever drops — the gate to the entry hall rattles up. A short way back.'} },
-    winches:['30,11','36,11'],
-    rings:{}, books:{ '6,3':0 },
-    tablets:{ '17,25':['A tablet over the forge door','Here lie the smiths of Ironhold, who kept the fires and kept the faith.','“Iron sharpeneth iron; so a man sharpeneth the countenance of his friend.” — Proverbs 27:17','(The chapel above is bound. The way to it is down — through the old mine workings under the forge.)'],
-              '33,12':['Cut into the lintel, between the two winches','“Two are better than one… For if they fall, the one will lift up his fellow: but woe to him that is alone when he falleth; for he hath not another to help him up.” — Ecclesiastes 4:9–10','(The winches stand too far apart for one pair of hands.)'],
-              '31,27':['A smith’s epitaph','He worked the bellows sixty years and never once worked alone. — the brothers of the forge'] } },
-  { name:'The Deep Workings', rows:[
-'################################################',
-'################################################',
-'#############################..............#####',
-'#############################.t..........u.#####',
-'#############################..............#####',
-'#############################..............#####',
-'#############################..............#####',
-'#############################..............#####',
-'#############################.~P~~~~B~~~~~.#####',
-'#############################..............#####',
-'#############################..............#####',
-'###################################222##########',
-'####................XXXX...................#####',
-'####.C..............XXXX...F...............#####',
-'####.............k..XXXX...............p...#####',
-'####................XXXX...................#####',
-'####................XXXXR..................#####',
-'####................XXXX....O......O.......#####',
-'####................XXXX...................#...#',
-'####...........H....XXXX...................#...#',
-'####................XXXX.......p...........W.J.#',
-'####........F.......XXXX...................#...#',
-'####................XXXX...................#...#',
-'####................XXXX............b......#####',
-'####.....s..........XXXX...................#####',
-'####...............RXXXX....O......O.......#####',
-'####................XXXX...................#####',
-'####................XXXX.~~~~~~~~~~~~~~~~~.#####',
-'####............c...XXXX................C..#####',
-'####................XXXX................F..#####',
-'####................XXXX...................#####',
-'#########LL#####################################',
-'####.................###########################',
-'####.................###########################',
-'####..O...........O..###########################',
-'####.................#...#######################',
-'####........m........1..v#######################',
-'####.................#...#######################',
-'####.................###########################',
-'####..O...........O..###########################',
-'####.................###########################',
-'####.................###########################',
-'################################################',
-'################################################'],
-    tall:[{r:[4,12,42,30],h:7.2}], raised:[{r:[4,12,14,22],h:2.6}],
-    links:{ '41,3':{to:0,at:[38,30],face:-Math.PI/2}, '24,36':{to:2,at:[22,4],face:0} }, spawn:[36,5],
-    chests:{ '5,13':{key:1}, '40,28':{compass:true} },
-    gates:{ '1':{when:'clear',rect:[4,32,20,41],msg:'⛓ The Iron Warden falls. In the east wall, a gate grinds up over a stair going down — to the tomb.'},
-            '2':{when:'plates',cells:['31,8'],msg:'⛓ The ore cart settles on the plate — the gate down into the workings lifts.'} },
-    rings:{ '19,25':{land:[18,25]}, '24,16':{land:[25,16]} }, books:{ '17,14':2 },
-    cage:'45,20',
-    tablets:{ '30,3':['Scratched into the timber of the shaft','The old workings run under the whole of Ironhold. The smiths dug their iron here — and buried their dead in the galleries they had finished with.','Mind the ore cart. It runs on the old rails, and wants a strong shove.'] } },
+            '4':{when:'lever',msg:'⛓ The lever drops — far off up the stair, the gate into the adit rattles up. A short way back.'},
+            '5':{when:'clear',rect:[54,48,70,58],msg:'⛓ The Iron Warden falls. In the east wall, a gate grinds up over a stair going down — to the tomb.'} },
+    winches:['24,31','32,31'],
+    rings:{ '60,22':{land:[60,21]}, '64,28':{land:[64,29]} },
+    cage:'16,54',
+    books:{ '5,20':0, '44,50':2 },
+    tablets:{ '5,56':['A tablet over the adit','Here lie the smiths of Ironhold, who kept the fires and kept the faith.','“Iron sharpeneth iron; so a man sharpeneth the countenance of his friend.” — Proverbs 27:17'],
+              '29,33':['Cut into the lintel, between the two winches','“Two are better than one… For if they fall, the one will lift up his fellow: but woe to him that is alone when he falleth; for he hath not another to help him up.” — Ecclesiastes 4:9–10','(The winches stand too far apart for one pair of hands.)'],
+              '31,28':['In the vault behind the portcullis','The General kept the great key here, behind a gate she could never raise alone. The brothers think she meant it as a sermon.'],
+              '15,28':['Over the stair to the nave','The brothers’ resting-room is above, and above that the nave — where the shadow hangs her in chains.'],
+              '56,29':['Scratched into a pit-prop','The old workings run under the whole of Ironhold. The smiths dug their iron here — and buried their dead in the galleries they had finished with.','Mind the pit. The old men crossed it on a rope and a ring. The ring is still there.'],
+              '56,13':['Low on the wall of the dark corner','No lamp has burned in this corner since the seam ran out. The brothers left their spare oil and their savings where no thief would look.'],
+              '68,4':['High on the rope-ledge','From here the shift-master counted the men going down and the men coming up, and the numbers always matched — until the dark.'],
+              '46,31':['In the miners’ rest, over the gap','We jumped this gap every day for forty years to eat our bread out of the dust. — the night shift','“Come unto me, all ye that labour and are heavy laden, and I will give you rest.” — Matthew 11:28'],
+              '40,56':['A smith’s epitaph, in the smelting gallery','He worked the bellows sixty years and never once worked alone. — the brothers of the forge'] } },
   { name:'Miriam’s Tomb', rows:[
 '############################################',
 '############################################',
@@ -15048,7 +15037,7 @@ const CATACOMB=(function(){
 '############################################',
 '############################################'],
     tall:[{r:[34,15,41,25],h:5.6}], raised:[{r:[37,15,41,19],h:2.4}], dome:{c:[22,20],r:9,h:5.0},
-    links:{ '22,3':{to:1,at:[23,36],face:-Math.PI/2} }, spawn:[22,5],
+    links:{ '22,3':{to:0,at:[72,52],face:-Math.PI/2} }, spawn:[22,5],
     chests:{ '40,16':{gold:80,pot:['potion',2]} },
     gates:{}, rings:{}, books:{ '15,15':1 },
     tablets:{ '29,15':['The brothers’ last entry, cut deep','Fifteen years ago the shadow came, and the General fell with Ironhold. She would not let us help her hold the gate. We laid her here, in the armour she forged.','Within the month her tomb stood open and empty. Her hammer lay where they had thrown it down. The thing would not touch it.'] } } ],
@@ -16227,18 +16216,18 @@ const CATACOMB=(function(){
       tool:{flag:'hammer',relic:'hammer',emoji:'🔨',name:'Smith’s Hammer',take:'🙏 Take the hammer',zone:' · 🔨'},
       greatKey:['Heavy, gold, and warm to the touch. A hammer and a cross are cut into its bow.','It opens the great door at the head of the forge hall — and the stair to the nave, where the guardian waits.'],
       tomb:{ clean:['Still empty — and now it always will be. The smiths have laid a new-forged nail in it, the way they mark a grave they are glad of.','“He is not here: for he is risen.” — Matthew 28:6 · The General keeps the gate of Ironhold again — and lets others help her hold it.'],
-        again:['Go up, knight. Break the cracked stone with the hammer — the miner the shadow caged is behind the wall in the workings above.','Free him. Then the two winches in the forge hall, the great key, the great door — and the nave, where my body hangs.','You cannot raise that gate alone. Neither could I. That was the whole of my trouble.'],
+        again:['Go up, knight. Break the cracked stone with the hammer — the miner the shadow caged is behind the wall at the far end of the smelting gallery.','Free him. Then the two winches in the forge hall, the great key, the great door — and the nave, where my body hangs.','You cannot raise that gate alone. Neither could I. That was the whole of my trouble.'],
         open:['The tomb lies open, the lid shoved aside — and it is empty. Only a smith’s hammer lies in the dust where she was laid.','You kneel. And the dome fills with a light that does not come from the forges.'],
         vision:['Do not be afraid. I am not a ghost, knight — I am dead, and my body is not here.','I fell fifteen years ago, when the shadow took Ironhold. Within the month it dragged me out of this tomb and up into the nave, and hung me there in chains — the woman who never needed anyone, hung up for the town to see. But the dead are not lost to God. He lets you see me now, as He sees me.','I forged my own armour. I would take no gift I had not earned. I prayed the way a soldier reports: my position, my strength, nothing asked. And when the Wraith came it did not break my guard. It only waited for the end of a strength that had never come from anywhere but me.','Before you go up, let me see you stand. Guard as my blow lands — not before, not after — and you will turn it whole. Turn two of them, or drive me back.'],
         sparWin:['…Well stood. You turned it — and you did not try to take the blow on your own arm alone. You let the shield do what a shield is for.','My strength was never the question. The question is where strength comes from. So I will ask you what I could not answer.'],
-        give:['Then take my hammer — and my armour, as a gift this time, not a wage. I forged them both, and thought I had made myself strong. Let the hammer break what you cannot move — and do not mistake it for the strength.','{tool} — Ⓐ Smash with it: cracked stone and the locks the shadow forged give way to it.','Above you, in the workings, the shadow caged a man behind a fall of stone — he came down to keep the forge-lamp lit and never went home. Break the wall. Free him.','The portcullis in the forge hall has two winches, too far apart for one pair of hands. You will need him. “Bear ye one another’s burdens.” — Galatians 6:2'],
+        give:['Then take my hammer — and my armour, as a gift this time, not a wage. I forged them both, and thought I had made myself strong. Let the hammer break what you cannot move — and do not mistake it for the strength.','{tool} — Ⓐ Smash with it: cracked stone and the locks the shadow forged give way to it.','Above you, at the far end of the smelting gallery, the shadow caged a man behind a fall of stone — he came down to keep the forge-lamp lit and never went home. Break the wall. Free him.','The portcullis in the forge hall has two winches, too far apart for one pair of hands. You will need him. “Bear ye one another’s burdens.” — Galatians 6:2'],
         toast:'🔨 The Smith’s Hammer is yours — and her teaching is in your journal.',
         journal:'Deep in the old workings under Ironhold\'s chapel I found {general}\'s tomb empty — her body hangs in the nave. The Lord gave me a vision of her: she sparred with me and asked me who God is. {head}: {doc} She gave me her hammer — the Smith\'s Hammer — and told me I would not raise the gate alone.',
         codex:['Exodus 3:14','And God said unto Moses, I AM THAT I AM.'] },
       folk:{name:'Brother Tubal',first:'We lit the forge-lamps again the day the chapel was cleansed. Fifteen years cold. I had forgotten the sound of a bellows.',rest:'She comes down sometimes, the General, and works the bellows for us. She asks for help with the heavy pieces now. You would not believe what that costs her — or how glad she is to pay it.'},
       raiseWhy:['I was dead, knight. Truly dead. I trusted no strength but my own — and when mine ran out, there was nothing under me, and the shadow hung me here to show the town what self-made strength is worth.','And He has called me out of it, as He called Lazarus out of the tomb — and I could do nothing to help Him do it. Nothing at all. I am born again, and this time I know where strength comes from.'],
       goal:(c,inC,td)=>!c.seen?`${td.name}’s chapel is barred — go down through the old mine adit in its churchyard.`:!c.trial?(inC?`Find ${td.general}’s tomb, deep in the old workings.`:`Back down into ${td.name}’s workings — ${td.general}’s tomb lies deepest.`)
-        :!c.helper?'Break the cracked wall in the workings with the hammer, and free the caged miner.':!(c.gates&&c.gates['0:3'])?'The two winches in the forge hall — turn them together with Brother Tubal.':!(c.doors&&c.doors['0:9,9'])?'The great key, then the great door at the head of the forge hall.':`Up the stair to the nave — ${td.boss} waits.` },
+        :!c.helper?'Break the cracked wall in the workings with the hammer, and free the caged miner.':!(c.gates&&c.gates['0:3'])?'The two winches in the forge hall — turn them together with Brother Tubal.':!(c.doors&&c.doors['0:9,30'])?'The great key, then the great door at the head of the forge hall.':`Up the stair to the nave — ${td.boss} waits.` },
     2:{ entrance:'seacave', wayIn:'below the churchyard wall a sea-stair goes down into the caves under the quay.', motif:'net',
       intro:['Salt air, cold and wet, and the slap of water somewhere below. The fisherfolk of Saltmere are buried here, in the caves the sea cut under the town.','The chapel overhead is bound by the dark. The way to it is down, through the sea-caves.','Doors stay open once opened; halls stay cleared. Look for keys, and the map — and mind the tide.'],
       warden:{name:'The Drowned Warden',tip:'👹 The Drowned Warden — a brute, slow and heavy with sea-water: its blows come after a long heave. Roll clear, or parry, and strike while it reels.'},
@@ -16386,7 +16375,7 @@ const CATACOMB=(function(){
 
 
   const SOLID=new Set(['#','T','O','C','Q','l','t','k','R','X','v','B','A','Y','N','F','E','Z','J','w','W','I','n','r','j','U','M','e','i','o','a','y','f','x']);
-  const LAYOUT=2, LAYOUTS={0:3}; const st=t=>{ const S=GAME.S; S.cata=S.cata||{}; const LV0=LAYOUTS[t]||LAYOUT; if(S.cata[t]&&S.cata[t].v!==LV0){ const o=S.cata[t], keep={}; ['staff','hammer','bell','lantern','mirror','rope','horn','shield','oil','trumpet','seen','trial','gift','spar','doc','relic','bosskey','map','compass'].forEach(k=>{ if(o[k]!==undefined&&typeof o[k]!=='object') keep[k]=o[k]; }); S.cata[t]=keep; } const c=S.cata[t]||(S.cata[t]={}); c.v=LV0; ['doors','chests','gates','cleared','blocks','map','levers','smashed','tide','names','burnt','idols','mirrors','roped','blown','vanes','rods'].forEach(k=>{ if(!c[k]||typeof c[k]!=='object') c[k]={}; }); c.keys=c.keys||0; return c; };
+  const LAYOUT=2, LAYOUTS={0:3,1:3}; const st=t=>{ const S=GAME.S; S.cata=S.cata||{}; const LV0=LAYOUTS[t]||LAYOUT; if(S.cata[t]&&S.cata[t].v!==LV0){ const o=S.cata[t], keep={}; ['staff','hammer','bell','lantern','mirror','rope','horn','shield','oil','trumpet','seen','trial','gift','spar','doc','relic','bosskey','map','compass'].forEach(k=>{ if(o[k]!==undefined&&typeof o[k]!=='object') keep[k]=o[k]; }); S.cata[t]=keep; } const c=S.cata[t]||(S.cata[t]={}); c.v=LV0; ['doors','chests','gates','cleared','blocks','map','levers','smashed','tide','names','burnt','idols','mirrors','roped','blown','vanes','rods'].forEach(k=>{ if(!c[k]||typeof c[k]!=='object') c[k]={}; }); c.keys=c.keys||0; return c; };
   const MOUTH={}, OPTS={};
   const cleansed=t=>{ const o=OPTS[t]||OPTS[0]||{}; return !!(o.cleansed&&o.cleansed(t)); };
   function leaveTo(t){ const m=MOUTH[t]; if(m) ENGINE.go('world',{x:m.x,z:m.z,face:m.face,yaw:m.face}); else ENGINE.go('world'); }
@@ -17017,17 +17006,17 @@ const CATACOMB=(function(){
         if(!hammer()){ ENGINE.speak('Cracked stone',['The wall here is not the living rock — it is a fall of stone, mortared over, cracked right through.','Something heavy could break it. A smith’s hammer, swung hard.']); return; }
         const P=ENGINE.P; P.face=Math.atan2(x+0.5-P.x,y+0.5-P.z); ENGINE.hold(0.5); if(ENGINE.K.act) ENGINE.K.act('atk3',0.5,{arms:true}); setTimeout(()=>{ s().smashed[n+':'+k]=true; GAME.save(); smashFx(x+0.5,y+0.5); W0.wv.visible=false; UI.toast('🔨 The stone splits and comes down in a heap.',1800); },320); }}); }
     // ── V156: the caged miner: free him, and he goes up ahead of you to the far winch ──
-    if(dyn.cage){ const cg=dyn.cage; let tubal=null; try{ tubal=addPerson(lv,scene,'smith',cg.x,cg.z,0,'Brother Tubal',[],{rest:Math.PI/2}); tubal.still=true; tubal.mute=true; }catch(e){ tubal=null; }
+    if(dyn.cage){ const cg=dyn.cage; let tubal=null; try{ tubal=addPerson(lv,scene,'smith',cg.x,cg.z,hG(Math.floor(cg.x),Math.floor(cg.z)),'Brother Tubal',[],{rest:Math.PI/2}); tubal.still=true; tubal.mute=true; }catch(e){ tubal=null; }
       lv.spots.push({x:cg.x-1.0,z:cg.z,r:1.3,label:'Smash the lock',who:'The cage',hide:()=>!!s().helper||clean(),action:()=>{ if(s().helper) return;
         if(!tool()){ ENGINE.speak('Brother Tubal',['(A man in a smith’s leather apron, grey with dust, gets to his feet inside the cage.)','You’re real. You’re — a knight? Then listen: that lock is shadow-forged. No key made by hands will turn it. It wants breaking.']); return; }
         const P=ENGINE.P; P.face=Math.atan2(cg.x-P.x,cg.z-P.z); ENGINE.hold(0.5); if(ENGINE.K.act) ENGINE.K.act('atk3',0.5,{arms:true});
         setTimeout(()=>{ smashFx(cg.x-0.5,cg.z); cg.lk.visible=false; cg.bars.children.slice(0,5).forEach(b=>b.visible=false); s().helper=true; GAME.save();
           ENGINE.speak('Brother Tubal',['Free. Free! Bless you — bless the hand that swung that.','I came down to keep the forge-lamps lit when the shadow took the town. It caught me and caged me here to watch them go out, one by one. Fifteen years of water from the rock, and whatever the Lord sent down the shaft.','You’ll be wanting the great key — I know where it is. The portcullis in the forge hall has two winches, and no one man can turn them both. The General tried, once. She would not wait for help.','I know the old ladderways. I’ll be at the far winch before you. Turn yours when you see me — and we’ll lift it together.'],null,()=>{ if(tubal&&tubal.g){ tubal.g.traverse(m=>{ if(m.material) m.material=Array.isArray(m.material)?m.material.map(q=>q.clone()):m.material.clone(); });   /* V159: fade his own copy — the same look's materials are shared with the Tubal at the winch */ let a=1; an.push(function fade(t2,dt){ a-=(dt||0.016)/0.8; tubal.g.position.y+=0.01; tubal.g.traverse(m=>{ if(m.material){ m.material.transparent=true; m.material.opacity=Math.max(0,a); } }); if(a<=0){ scene.remove(tubal.g); an.splice(an.indexOf(fade),1); } }); } UI.toast('🤝 Brother Tubal hurries off up the old ladderways — to the far winch in the forge hall.',2800); }); },320); }});
-      lv._cageInit=()=>{ const fr=!!s().helper||clean(); cg.lk.visible=!fr; cg.bars.children.slice(0,5).forEach(b=>b.visible=!fr); if(tubal&&tubal.g){ tubal.g.visible=!fr; if(!fr) tubal.g.position.y=0; } }; }
+      lv._cageInit=()=>{ const fr=!!s().helper||clean(); cg.lk.visible=!fr; cg.bars.children.slice(0,5).forEach(b=>b.visible=!fr); if(tubal&&tubal.g){ tubal.g.visible=!fr; if(!fr) tubal.g.position.y=hG(Math.floor(cg.x),Math.floor(cg.z)); } }; }
     // ── V156: the two winches: no one pair of hands turns them both ──
     if(dyn.winch&&D.winches){ const g=Object.keys(D.gates).find(ch=>D.gates[ch].when==='winch'); let helperP=null, turning=0, tried=false;
       const [hx,hy]=D.winches[1].split(',').map(Number);
-      const placeHelper=()=>{ const want=!!s().helper&&!clean(); if(want&&!helperP){ try{ helperP=addPerson(lv,scene,'smith',hx+0.5,hy+1.1,0,'Brother Tubal',['Ready when you are, knight. On three — and turn it like you mean it.','“Two are better than one.” The General knew the verse. She just never thought it was about her.'],{rest:Math.PI}); }catch(e){} } if(helperP&&helperP.g) helperP.g.visible=want; };
+      const placeHelper=()=>{ const want=!!s().helper&&!clean(); if(want&&!helperP){ try{ helperP=addPerson(lv,scene,'smith',hx+0.5,hy+1.1,hG(hx,hy+1),'Brother Tubal',['Ready when you are, knight. On three — and turn it like you mean it.','“Two are better than one.” The General knew the verse. She just never thought it was about her.'],{rest:Math.PI}); }catch(e){} } if(helperP&&helperP.g) helperP.g.visible=want; };
       D.winches.forEach((wk,i)=>{ const [x,y]=wk.split(',').map(Number);
         lv.spots.push({x:x+0.5,z:y+0.5+1.0,r:1.3,label:'Turn',who:'A winch',hide:()=>clean()||!!s().gates[n+':'+g]||(i===1&&!!s().helper),action:()=>{ if(s().gates[n+':'+g]||turning) return;
           if(!s().helper){ const dm=dyn.winch[wk].drum; let u=0; an.push(function nudge(t2,dt){ u+=(dt||0.016)/0.5; dm.rotation.x=Math.sin(Math.min(1,u)*Math.PI)*0.35; if(u>=1){ dm.rotation.x=0; an.splice(an.indexOf(nudge),1); } });
@@ -17098,7 +17087,7 @@ const CATACOMB=(function(){
       if(clean()&&!S0.cleanSeen){ S0.cleanSeen=true; GAME.save(); setTimeout(()=>UI.toast('✨ The catacombs are quiet now — every lamp lit, the brothers back at their work.',2600),600); } };
     // cleansed: the brothers are back, tending the tombs
     let folked=false; function folkIn(){ if(folked||typeof addPerson!=='function') return; folked=true; const sp=lv.spawn;
-      try{ addPerson(lv,scene,'monk',sp.x+1.6,sp.z-1.2,0,CF.folk.name,[n===0?CF.folk.first:CF.folk.rest,'“I am the resurrection, and the life: he that believeth in me, though he were dead, yet shall he live.” — John 11:25'],{rest:Math.PI}); }catch(e){} }
+      try{ addPerson(lv,scene,'monk',sp.x+1.6,sp.z-1.2,hG(Math.floor(sp.x+1.6),Math.floor(sp.z-1.2)),CF.folk.name,[n===0?CF.folk.first:CF.folk.rest,'“I am the resurrection, and the life: he that believeth in me, though he were dead, yet shall he live.” — John 11:25'],{rest:Math.PI}); }catch(e){} }
     if(typeof SIDEQ!=='undefined') SIDEQ.cata(lv,t,n,{scene,room,an,hAt,at});   /* V173: the villagers' errands below */
     /* V223: THE BROTHERS' CROSSING — a side chamber off the first level: a narrow beam over the drop, then pillars to jump between,
        their lips worn pale, and beyond them a quiet cell: a verse cut in the wall, a bench, and an old chest. A short jump catches
