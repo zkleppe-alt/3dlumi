@@ -6,7 +6,7 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* V229: an installable web app — play offline, in its own window (sw.js); only where it is served over the web.
    V282: installed (its own window), it keeps the version you have until you choose to update, like the desktop launcher. */
-window.KLK_VER='V331';
+window.KLK_VER='V333';
 try{ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search))) addEventListener('load',async()=>{
   try{ const reg=await navigator.serviceWorker.register('sw.js'); const app=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
     if(!app) return; await navigator.serviceWorker.ready; const sw=navigator.serviceWorker.controller||reg.active; if(!sw) return; sw.postMessage({pin:true});
@@ -2828,7 +2828,7 @@ function buildKnight(){
     //  and head take the bones' turn; thighs, shins, upper arms and forearms are pointed along the bones; the pelvis rides
     //  the hips' rise and sway. Eased in on foot, out for anything the clips don't cover (sitting, fishing, riding, the air,
     //  the dodge) — and the sword arm keeps its own carry (it's set below), as do the blows, the guard and the rest
-    { if(K._act){ K._act.t+=dt; if(K._act.t>=K._act.dur+(K._act.hold||0)){ const nx=K._act.then; K._act=null; if(nx) K.act(nx.n,nx.dur,nx); } } const want=K.mocap&&!K.mocapOff&&(mode==='walk'||mode==='idle'||K._act)&&mode!=='ride'&&mode!=='fish'&&mode!=='sit'&&mode!=='kneel'&&mode!=='climb'&&mode!=='swim'&&mode!=='dive'&&mode!=='lie'&&mode!=='knock'?1:0; K._mw=(K._mw||0)+(want-(K._mw||0))*Math.min(1,dt*6);
+    { if(K._act){ K._act.t+=dt; if(K._act.t>=K._act.dur+(K._act.hold||0)){ const nx=K._act.then; K._act=null; if(nx) K.act(nx.n,nx.dur,nx); } } const want=K.mocap&&!K.mocapOff&&(mode==='walk'||mode==='idle'||K._act)&&mode!=='ride'&&mode!=='fish'&&mode!=='sit'&&mode!=='kneel'&&mode!=='climb'&&mode!=='swim'&&mode!=='dive'&&mode!=='under'&&mode!=='lie'&&mode!=='knock'?1:0; K._mw=(K._mw||0)+(want-(K._mw||0))*Math.min(1,dt*6);
       const w=K._mw; if(w>0.01&&K.mocap){ const RG=K.mocap;
         // the clips laid over the gaits: a blow (the body of Mixamo's sword-and-shield attacks, timed to the swing — the sword arm
         //  keeps its own cut), the guard (the block stance: knees bent, weight back behind the shield)
@@ -2961,6 +2961,11 @@ function buildKnight(){
       hips.position.set(0,K.hipY,0); hips.rotation.set(Math.PI*0.92*e,0,0); torso.rotation.set(0.1*(1-e),0,0); head.rotation.set(-0.35*e,0,0);
       AL.sh.rotation.set(-0.6-2.45*e,0,0.12*(1-e)+0.08*e); AR.sh.rotation.set(-0.6-2.45*e,0,-(0.12*(1-e)+0.08*e)); AL.el.rotation.x=-0.3*(1-e); AR.el.rotation.x=-0.3*(1-e);
       L.hip.rotation.set(-0.25*(1-e),0,0.02); R.hip.rotation.set(-0.25*(1-e),0,-0.02); L.knee.rotation.x=0.5*(1-e); R.knee.rotation.x=0.5*(1-e); capeP.rotation.x=0.2; }
+    // V333: under the water — flat out, head tucked, a breaststroke that sweeps the arms right back to the hips, a frog kick
+    if(mode==='under'){ const ph=t*3.0, c=Math.sin(ph), sw=Math.max(0,c), rc=Math.max(0,-c);
+      hips.position.set(0,0.5,0); hips.rotation.set(1.45,0,0); torso.rotation.set(-0.1,0,0); head.rotation.set(-0.4,0,0);
+      AL.sh.rotation.set(-2.9+1.9*rc,0,0.15+0.9*rc); AR.sh.rotation.set(-2.9+1.9*rc,0,-(0.15+0.9*rc)); AL.el.rotation.x=-0.1-0.4*rc; AR.el.rotation.x=-0.1-0.4*rc;
+      L.hip.rotation.set(-0.1-0.6*sw,0,0.1+0.3*sw); R.hip.rotation.set(-0.1-0.6*sw,0,-0.1-0.3*sw); L.knee.rotation.x=0.2+1.2*sw; R.knee.rotation.x=0.2+1.2*sw; capeP.rotation.x=1.0; }
     if(mode==='swim'){ const mv=Math.min(1,speed||0); K._swimMv=(K._swimMv||0)+(mv-(K._swimMv||0))*Math.min(1,dt*4); const m=K._swimMv;
       const ph=t*(2.2+1.4*m), c=Math.sin(ph), sw=Math.max(0,c), rc=Math.max(0,-c);
       hips.position.set(0,0.15+0.38*m,0); hips.rotation.set(0.15+1.05*m,0,0);   /* in the water to the shoulders (the sea is 0.28 over his feet, ×0.45 scale) */
@@ -3021,25 +3026,25 @@ function buildKnight(){
     //  outdoors; the camera-near and the player first
     if(K.footIK&&(mode==='walk'||mode==='idle')&&!(K.air>0.02)&&!(K.dash>0)&&typeof ENGINE!=='undefined'&&ENGINE.level&&ENGINE.level.ground&&!ENGINE.level.interior&&!K._act) footIK();
     /* V237: in first person, a one-handed blade and the shield are carried up before him, where you can see them */
-    { const want=K.fp&&K._fam!=='bow'&&sword.parent===AR.hand&&K._st==='drawn'&&swing<0&&!K.guarding&&!(K.charge>0)&&!(K.spinT>=0)&&!K._act&&mode!=='sit'&&mode!=='ride'&&mode!=='climb'&&mode!=='swim'&&mode!=='dive'?1:0;
+    { const want=K.fp&&K._fam!=='bow'&&sword.parent===AR.hand&&K._st==='drawn'&&swing<0&&!K.guarding&&!(K.charge>0)&&!(K.spinT>=0)&&!K._act&&mode!=='sit'&&mode!=='ride'&&mode!=='climb'&&mode!=='swim'&&mode!=='dive'&&mode!=='under'?1:0;
       K._fpw=(K._fpw||0)+(want-(K._fpw||0))*Math.min(1,dt*10); if(K._fpw>0.01){ const b=K._fpw, R=K._fpR||[-1.55,0.35,-0.2,-0.6,1.3], Lp=K._fpL||[-1.5,-0.5,0.3,-1.0,0], m=(o,k,v)=>{ o.rotation[k]+=(v-o.rotation[k])*b; };
         if(K._shB){ const H=K._fpH||[-1.85,0.75,-0.2,-0.35,0.8]; m(AR.sh,'x',H[0]); m(AR.sh,'y',H[1]); m(AR.sh,'z',H[2]); m(AR.el,'x',H[3]); m(AR.hand,'x',H[4]); } else { m(AR.sh,'x',R[0]); m(AR.sh,'y',R[1]); m(AR.sh,'z',R[2]); m(AR.el,'x',R[3]); m(AR.hand,'x',R[4]); m(AL.sh,'x',Lp[0]); m(AL.sh,'y',Lp[1]); m(AL.sh,'z',Lp[2]); m(AL.el,'x',Lp[3]); m(AL.hand,'x',Lp[4]); } } }
     /* V239: a one-handed blade out, the shield is HELD — the forearm across his front, the shield turned to face the foe (canted a touch outward
        in third person, square on in first person), its rim near his chin. Not while guarding, swinging or busy. */
-    { const want=!K._shB&&K._fam!=='bow'&&sword.parent===AR.hand&&K._st==='drawn'&&swing<0&&!K.guarding&&!(K.charge>0)&&!(K.spinT>=0)&&!K._act&&onArm()&&mode!=='sit'&&mode!=='ride'&&mode!=='climb'&&mode!=='swim'&&mode!=='dive'&&mode!=='fish'&&mode!=='lyre'?1:0;
+    { const want=!K._shB&&K._fam!=='bow'&&sword.parent===AR.hand&&K._st==='drawn'&&swing<0&&!K.guarding&&!(K.charge>0)&&!(K.spinT>=0)&&!K._act&&onArm()&&mode!=='sit'&&mode!=='ride'&&mode!=='climb'&&mode!=='swim'&&mode!=='dive'&&mode!=='under'&&mode!=='fish'&&mode!=='lyre'?1:0;
       K._sr=(K._sr||0)+(want-(K._sr||0))*Math.min(1,dt*10); if(K._sr>0.01) holdShield(Math.min(1,K._sr*1.1)); else if(K._srOn){ if(onArm()) shM.rotation.set(0,Math.PI/2,0); K._srOn=false; } }
     /* V239: first person, bow or crossbow up — the left arm out with the bow upright before your eye (canted a touch), the right fist drawn to the cheek;
        the crossbow's stock to the shoulder. Placed by IK in his own frame, whatever the archer's clip has done to his shoulders. */
     { const want=K.fp&&K._fam==='bow'&&sword.parent===AL.hand&&(K._bow||K.guarding)?1:0; K._fpA=(K._fpA||0)+(want-(K._fpA||0))*Math.min(1,dt*14);
       if(K._fpA>0.01) fpArcher(Math.min(1,K._fpA*1.1),/crossbow/.test(K._wid||'')); }
     /* V236: a two-handed hilt really is held in both hands — the left hand is solved onto the grip just below the right, whatever the clip or the stance has the arms doing */
-    { const ac=K._act&&K._act.n, want=K._shB&&K._fam!=='bow'&&sword.parent===AR.hand&&K._st==='drawn'&&!(K.spinT>=0)&&!(K.charge>0)&&mode!=='sit'&&mode!=='ride'&&mode!=='lyre'&&mode!=='climb'&&mode!=='swim'&&mode!=='dive'&&mode!=='fish'&&ac!=='drawBack'&&ac!=='draw'&&!(K.dash>0)?1:0;
+    { const ac=K._act&&K._act.n, want=K._shB&&K._fam!=='bow'&&sword.parent===AR.hand&&K._st==='drawn'&&!(K.spinT>=0)&&!(K.charge>0)&&mode!=='sit'&&mode!=='ride'&&mode!=='lyre'&&mode!=='climb'&&mode!=='swim'&&mode!=='dive'&&mode!=='under'&&mode!=='fish'&&ac!=='drawBack'&&ac!=='draw'&&!(K.dash>0)?1:0;
       K._2h=(K._2h||0)+(want-(K._2h||0))*Math.min(1,dt*14); if(!K.fp&&(K._rk||0)>0.01&&!((K._g||0)>(K._rk||0))&&!ac) readyTwo(Math.min(1,K._rk)); if(K._2h>0.01) twoHand(Math.min(1,K._2h*1.15)); }
     /* V267: the hood drawn up or pushed back — both hands rise to it, pass over the crown (or from the brow back), and come down */
     if(K._hoodG&&!K.fp){ const H=K._hoodG, t=H.fix!=null?H.fix:(performance.now()-H.t0)/H.dur; if(t>=1||t<0) K._hoodG=null; else { const w=Math.min(1,t*5,(1-t)*5), sm=x=>x<=0?0:x>=1?1:x*x*(3-2*x), p=sm((t-0.18)/0.64), a=H.up?p:1-p, hy=H.helm?0.06:0;
         [[AR,-1]].concat(K._hoodTwo?[[AL,1]]:[]).forEach(([Arm,sd])=>{ const y=0.64+hy+(0.2+hy*0.5)*Math.sin(Math.PI*0.5*Math.min(1,a*1.6))-0.04*a, z=-0.15+0.24*a; solveArm(Arm,_ia.set(sd*(0.1+0.03*Math.sin(Math.PI*a)),y,z),[sd*0.45,-0.35,1],w); }); } }   /* the elbow forward, not flung out */
     /* V236: a bow at rest is carried upright in the left hand at his side, not dangling tip-down from the fist */
-    { const want=K._fam==='bow'&&sword.parent===AL.hand&&K._st==='drawn'&&!K._bow&&swing<0&&mode!=='sit'&&mode!=='ride'&&mode!=='climb'&&mode!=='swim'&&mode!=='dive'&&mode!=='fish'&&!K._act?1:0;
+    { const want=K._fam==='bow'&&sword.parent===AL.hand&&K._st==='drawn'&&!K._bow&&swing<0&&mode!=='sit'&&mode!=='ride'&&mode!=='climb'&&mode!=='swim'&&mode!=='dive'&&mode!=='under'&&mode!=='fish'&&!K._act?1:0;
       K._bwR=(K._bwR||0)+(want-(K._bwR||0))*Math.min(1,dt*10); if(K._bwR>0.01){ const b=K._bwR, P=K.fp?(K._bwPF||[-1.5,0.45,0.15,-0.5,1.2,0]):(K._bwP||[-0.25,0.1,0.18,-1.2,1.2,0]), m=(o,k,v)=>{ o.rotation[k]+=(v-o.rotation[k])*b; };
         m(AL.sh,'x',P[0]); m(AL.sh,'y',P[1]); m(AL.sh,'z',P[2]); m(AL.el,'x',P[3]); m(AL.el,'y',0); m(AL.el,'z',0); m(AL.hand,'x',P[4]); m(AL.hand,'y',0); m(AL.hand,'z',P[5]); } }
     if(K._bowRig) bowString(dt);
@@ -4963,10 +4968,20 @@ const ENGINE=(function(){
       ring.scale.setScalar(1+life*5*k); ring.material.opacity=0.7*Math.max(0,1-life/1.1); m.opacity=0.85*Math.max(0,1-life/0.9);
       if(life<1.1) requestAnimationFrame(step); else { L.scene.remove(g); g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); m.dispose(); ring.material.dispose(); } };
     requestAnimationFrame(step); }
+  // V332: rings on the water — a small pool of them, each spreading and fading over about a second and a half
+  function ripple(L,x,z,k){ const R=L._rips||(L._rips=[]); let r=R.find(o=>!o.on); if(!r){ if(R.length>=40) r=R.reduce((a,b)=>a.age>b.age?a:b); else { const m=new THREE.Mesh(new THREE.RingGeometry(0.16,0.2,32),new THREE.MeshBasicMaterial({color:0xeaf6ff,transparent:true,opacity:0.5,depthWrite:false})); m.rotation.x=-Math.PI/2; m.renderOrder=2; L.scene.add(m); r={m}; R.push(r); } }
+    r.on=true; r.age=0; r.k=k; r.m.visible=true; r.m.position.set(x,-0.285,z); }
+  function bubble(L,P){ const m=L._bubM||(L._bubM=new THREE.MeshBasicMaterial({color:0xeaf8ff,transparent:true,opacity:0.7,depthWrite:false})), g=L._bubG||(L._bubG=new THREE.SphereGeometry(0.025,5,4)), s=new THREE.Mesh(g,m);
+    s.position.set(P.x+(Math.random()-0.5)*0.2,-0.55,P.z+(Math.random()-0.5)*0.2); L.scene.add(s); const st=()=>{ s.position.y+=0.012; s.position.x+=(Math.random()-0.5)*0.004; if(s.position.y<-0.31) requestAnimationFrame(st); else { L.scene.remove(s); ripple(L,s.position.x,s.position.z,0.18); } }; requestAnimationFrame(st); }
+  function tickRipples(L,dt){ for(const r of L._rips||[]){ if(!r.on) continue; r.age+=dt; const u=r.age/1.5; if(u>=1){ r.on=false; r.m.visible=false; continue; } r.m.scale.setScalar(0.6+u*3.2*r.k); r.m.material.opacity=0.5*(1-u)*r.k; } }
+  // a few drops kicked up by a wading foot
+  function kick(L,P){ const m=L._kickM||(L._kickM=new THREE.MeshBasicMaterial({color:0xf4fbff,transparent:true,opacity:0.8,depthWrite:false})), g=L._kickG||(L._kickG=new THREE.SphereGeometry(0.03,5,3));
+    for(let i=0;i<4;i++){ const s=new THREE.Mesh(g,m), a=P.face+(Math.random()-0.5)*1.6; s.position.set(P.x+Math.sin(a)*0.1,-0.29,P.z+Math.cos(a)*0.1); L.scene.add(s); let vy=1.0+Math.random()*0.8, vx=Math.sin(a)*0.5, vz=Math.cos(a)*0.5, life=0;
+      const st=()=>{ life+=0.016; vy-=9*0.016; s.position.x+=vx*0.016; s.position.z+=vz*0.016; s.position.y+=vy*0.016; if(life<0.5&&s.position.y>-0.3) requestAnimationFrame(st); else L.scene.remove(s); }; requestAnimationFrame(st); } }
   function swimRing(L,P,t){ if(!L._ring){ const m=new THREE.Mesh(new THREE.RingGeometry(0.17,0.23,28),new THREE.MeshBasicMaterial({color:0xe8f6ff,transparent:true,opacity:0.5,depthWrite:false})); m.rotation.x=-Math.PI/2; L._ring=m; L.scene.add(m); }
     const r=L._ring, u=(t*0.9)%1; r.visible=true; r.position.set(P.x,-0.28,P.z); r.scale.setScalar(0.7+u*1.3); r.material.opacity=0.55*(1-u); }
   function jump(){ if(J.on||holdT>0||convo||busy||UI.open||(MENU&&MENU.open)||!L||L.custom||L.noJump) return; if(L.mounted&&L.mounted()) return; if(L.driving&&L.driving()) return;
-    if(typeof COMBAT!=='undefined'&&(COMBAT.pl.leap||COMBAT.pl.dashing>0)) return; if(K.swimming) return; J.on=true; J.v=4.9; J.h=Math.max(J.h,0.001); if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('step'); }catch(_){} }
+    if(typeof COMBAT!=='undefined'&&(COMBAT.pl.leap||COMBAT.pl.dashing>0)) return; if(K.swimming){ if(!(K._under>0)&&!(K._underCD>0)){ K._under=1.5; K._underT=0; ripple(L,P.x,P.z,0.8); if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('splash'); }catch(_){} } return; } J.on=true; J.v=4.9; J.h=Math.max(J.h,0.001); if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('step'); }catch(_){} }
   { const jb=document.createElement('button'); jb.id='jumpBtn'; jb.className='act'; jb.textContent='⤴'; jb.setAttribute('aria-label','Jump');
     jb.style.cssText='right:calc(104px + env(safe-area-inset-right,0px));bottom:calc(152px + env(safe-area-inset-bottom,0px));width:56px;height:56px;font-size:22px';
     jb.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); jump(); }); document.body.appendChild(jb); }
@@ -5067,7 +5082,7 @@ const ENGINE=(function(){
     if(holdT>0) holdT-=dt; const hold=holdT>0;   // ENGINE.hold(s): sat in a chair and the like — no walking, swinging or guarding
     if(typeof COMBAT!=='undefined') COMBAT.frame(dt,!!(convo||busy||paused||hold));
     const l=(convo||busy||paused||hold)?0:Math.hypot(ix,iz);
-    if(l>0.08){ const onFoot=!(L.mounted&&L.mounted())&&!(L.driving&&L.driving()), sp=(L.speed||4.3)*(onFoot?FOOT_PACE(L,ps)*PACE.mult(L):1)*(GAME.fx.swift?1.3:1)*(L.speedMult?L.speedMult():1)*(K.swimming?0.58:1)*(L.combat?(COMBAT.moveMul?COMBAT.moveMul():COMBAT.pl.blocking?0.6:1):1), s=Math.min(1,l)*sp*dt/l, sn=Math.sin(yaw), cs=Math.cos(yaw), mx=(ix*cs+iz*sn)*s, mz=(-ix*sn+iz*cs)*s;
+    if(l>0.08){ const onFoot=!(L.mounted&&L.mounted())&&!(L.driving&&L.driving()), sp=(L.speed||4.3)*(onFoot?FOOT_PACE(L,ps)*PACE.mult(L):1)*(GAME.fx.swift?1.3:1)*(L.speedMult?L.speedMult():1)*(K.swimming?(K._under>0?1.05:0.58):1)*(L.combat?(COMBAT.moveMul?COMBAT.moveMul():COMBAT.pl.blocking?0.6:1):1), s=Math.min(1,l)*sp*dt/l, sn=Math.sin(yaw), cs=Math.cos(yaw), mx=(ix*cs+iz*sn)*s, mz=(-ix*sn+iz*cs)*s;
       const okX=L.canMove(P.x,P.z,P.x+mx,P.z)&&!blocked(P.x+mx,P.z); if(okX) P.x+=mx; const okZ=L.canMove(P.x,P.z,P.x,P.z+mz)&&!blocked(P.x,P.z+mz); if(okZ) P.z+=mz;
       // corner help: pushing into a wall beside an opening slides you onto the opening's line, so a one-tile
       // corridor can be entered without lining up by hand
@@ -5111,10 +5126,21 @@ const ENGINE=(function(){
     { const tx=Math.floor(P.x), tz=Math.floor(P.z), sw=!!(L.swimAt&&L.swimAt(tx,tz)&&!(L.swimOK&&!L.swimOK())&&!J.on&&P.y<(L.swimY||-0.58)+0.2);
       if(sw&&!K.swimming){ if(K.sheathe) try{ K.sheathe(); }catch(_){} if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('splash'); }catch(_){} if(!GAME.S.swimTip){ GAME.S.swimTip=true; UI.toast('🌊 Deep water — you swim. Slower than walking, and no blade in your hand.',2600); } }
       K.swimming=sw; if(sw) swimRing(L,P,t); else if(L._ring) L._ring.visible=false;
+      // V333: under the surface for a breath (jump while swimming): faster, out of the swell, bubbles rising; then up again with a splash
+      if(K._underCD>0) K._underCD-=dt; if(K._under>0){ if(!sw){ K._under=0; } else { K._under-=dt; K._underT+=dt; if(Math.random()<dt*14) bubble(L,P); if(K._under<=0){ K._underCD=0.8; splash(L,P,0.5); } } }
+      K._bob=sw&&!(K._under>0)&&L.swellAt?L.swellAt(P.x,P.z):0;
+      // V333: rain rings on the water near you
+      if(L.weather&&!L.custom){ const wn=L.weather.now; if(wn&&(wn.kind==='rain'||wn.kind==='storm')&&wn.amount>0.2){ const n=dt*(wn.kind==='storm'?38:22)*wn.amount; for(let i=0;i<n||Math.random()<n-i;i++){ if(i>=n) break; const a=Math.random()*Math.PI*2, r=1+Math.random()*9, rx=P.x+Math.cos(a)*r, rz=P.z+Math.sin(a)*r;
+          if(L.waterKind&&L.waterKind(Math.floor(rx),Math.floor(rz))) ripple(L,rx,rz,0.28); } } }
+      // V332: the river's current carries a swimmer downstream; wading and swimming leave rings spreading behind
+      if(sw&&L.flowAt){ const f=L.flowAt(tx,tz); if(f){ const nx=P.x+f[0]*0.35*dt, nz=P.z+f[1]*0.35*dt; if(!L.canMove||L.canMove(P.x,P.z,nx,nz)){ P.x=nx; P.z=nz; J.lx=P.x; J.lz=P.z; } } }
+      { const tt=L.T?L.T(tx,tz):-1, wade=!sw&&!J.on&&(tt===20||tt===21||tt===29)&&L.waterKind, mv=l>0.08;
+        if((sw||wade)&&(L._rpT=(L._rpT||0)-dt)<=0){ L._rpT=sw?(mv?0.32:0.9):(mv?0.26:1.2); ripple(L,P.x,P.z,sw?0.9:mv?0.7:0.45); if(wade&&mv&&!(L.mounted&&L.mounted())) kick(L,P); }
+        tickRipples(L,dt); }
       if(!sw&&!J.on&&!L.custom&&L.T&&L.swimAt){ const tt=L.T(tx,tz); if(tt!==3&&tt!==21&&tt!==29) L._safe={x:P.x,z:P.z};
         else if(tt===3&&!L.swimAt(tx,tz)&&!(L.mounted&&L.mounted())&&!(L.driving&&L.driving())&&L._safe&&!(L.flying&&L.flying())){ P.x=L._safe.x; P.z=L._safe.z; P.y=L.ground(P.x,P.z); UI.toast('🌊 The water is too rough out there — the current carries you back to the shore.',2600); } } }
-    K.animate(dt,hold&&holdMode?holdMode:K.diving?'dive':K.swimming?'swim':l>0.08?'walk':'idle',Math.min(1,l)/ps);
-    if(typeof ARMOR!=='undefined'&&ARMOR.tick) ARMOR.tick(K);   /* V245: cloth kept out of the body */ K.position.set(P.x,P.y+J.h+(typeof COMBAT!=='undefined'?COMBAT.pl.jumpY*ps:0),P.z); K.falling=J.on&&J.fall&&!K.diving?J.fallT:0; if(J.on&&!K.diving) K.air=Math.max(K.air||0,J.fall?1:Math.min(1,J.h*1.4+0.25)); else if(K.diving) K.air=0; else if(!L.combat) K.air=0; K.rotation.y=P.face+(K.spinA||0);   // (small legs step faster to cover the same ground)
+    K.animate(dt,hold&&holdMode?holdMode:K.diving?'dive':K._under>0?'under':K.swimming?'swim':l>0.08?'walk':'idle',Math.min(1,l)/ps);
+    if(typeof ARMOR!=='undefined'&&ARMOR.tick) ARMOR.tick(K);   /* V245: cloth kept out of the body */ K.position.set(P.x,P.y+J.h+(typeof COMBAT!=='undefined'?COMBAT.pl.jumpY*ps:0)+(K._bob||0)-(K._under>0?0.3*Math.min(1,K._underT*4,K._under*4):0),P.z); K.falling=J.on&&J.fall&&!K.diving?J.fallT:0; if(J.on&&!K.diving) K.air=Math.max(K.air||0,J.fall?1:Math.min(1,J.h*1.4+0.25)); else if(K.diving) K.air=0; else if(!L.combat) K.air=0; K.rotation.y=P.face+(K.spinA||0);   // (small legs step faster to cover the same ground)
     if(typeof DIALOGUE!=='undefined'&&(++presT%20)===0) L.folk.forEach(f=>{ if(!f.key||f.R) return; const on=DIALOGUE.present(f.key);   /* V286: the day's routine (routine.js) shows and hides the townsfolk it walks home */   // who the story has here now
       if(!on&&!f._phide){ f._phide=true; f.g.visible=false; f.mute=true; f.ghost=true; } else if(on&&f._phide){ f._phide=false; f.g.visible=true; f.mute=false; f.ghost=false; } });
     L.folk.forEach(f=>{ const u=f.g.userData, fs=ps*ACTOR_S(L); if(u.vs!==fs){ if(u.s0===undefined) u.s0=f.g.scale.x; f.g.scale.setScalar(u.s0*fs); u.vs=fs; } if(f.still){ if(f.near&&typeof folkPose==='function'&&Math.hypot(f.x-P.x,f.z-P.z)<f.near) folkPose(f,t,dt,P,!!(convo&&convo.f===f)); return; }   /* V283: held in place, but alive (f.near: the throne hall's king, guards and minstrels) */ f.g.position.y=f.y+Math.abs(Math.sin(t*1.3+(f.ph||0)))*0.02;
@@ -9784,18 +9810,38 @@ function buildWorld(WD,opt){
       const t=performance.now()/1000; clouds.forEach(c=>{ const u=c.userData, a=u.a+t*0.004; c.position.set(cam.position.x+Math.sin(a)*u.r,u.h,cam.position.z+Math.cos(a)*u.r); c.material.color.copy(bg).lerp(new THREE.Color(0xffffff),0.75); }); };
     lv.anim.push(()=>{ sun.intensity*=1.12; sun.color.lerp(new THREE.Color(0xffe0b0),0.15); });
   }
-  const sea=new THREE.Mesh(new THREE.PlaneGeometry(W+300,H+300),detailify(new THREE.MeshPhongMaterial({color:0x2f6f9c,shininess:50,specular:0x2a4a66}))); sea.rotation.x=-Math.PI/2; sea.position.set(W/2,-0.3,H/2); sea.receiveShadow=true; sea.frustumCulled=false; scene.add(sea);   /* V330: the sea is never "far" (cullFar went by its middle) */ lv.sea=sea; lv.hemi=hemi; lv.sunLight=sun;
+  const sea=new THREE.Mesh(opt.land?new THREE.PlaneGeometry(W+300,H+300):new THREE.PlaneGeometry(W+300,H+300,Math.round((W+300)/3.2),Math.round((H+300)/3.2)),detailify(new THREE.MeshPhongMaterial({color:0x2f6f9c,shininess:50,specular:0x2a4a66}))); sea.rotation.x=-Math.PI/2; sea.position.set(W/2,-0.3,H/2); sea.receiveShadow=true; sea.frustumCulled=false; scene.add(sea);   /* V330: the sea is never "far" (cullFar went by its middle) */ lv.sea=sea; lv.hemi=hemi; lv.sunLight=sun;
   /* V136: THE WATER, for the High and Ultra tiers (uSQ: 0 on Low/Medium, which keep the old look): the surface carries real
      waves — its normal tipped by layered swells, so the sun glints off their faces — the far water takes the sky's colour
      as you look across it (fresnel), and foam laps along every shore, breathing in and out with the swell. The shore map is
      baked once from the tiles: water next to land is 1, fading to 0 three tiles out. */
+  const WTX={value:null}, WON={value:0}, WWH={value:new THREE.Vector2(W,H)};   // V332: the water's kind/depth/flow map (filled once the tiles are read, below)
   { const SQ={value:0}; lv.seaQ=SQ; const SW=W+2, SH=H+2, sd=new Uint8Array(SW*SH*4), isW=(x,y)=>{ if(x<1||y<1||x>=W-1||y>=H-1) return true; const t=T(x,y); return t===3||t===29||t===21||t===20; };
     for(let y=-1;y<=H;y++) for(let x=-1;x<=W;x++){ let v=0; if(isW(x,y)){ let dmin=9; for(let dy=-3;dy<=3;dy++) for(let dx=-3;dx<=3;dx++){ if(!isW(x+dx,y+dy)){ const d=Math.hypot(dx,dy); if(d<dmin) dmin=d; } } v=dmin>3.2?0:Math.max(0,1-(dmin-0.6)/2.6); }
       const k=((y+1)*SW+(x+1))*4; sd[k]=Math.round(v*255); sd[k+3]=255; }
     const shoreT=new THREE.DataTexture(sd,SW,SH,THREE.RGBAFormat); shoreT.magFilter=THREE.LinearFilter; shoreT.minFilter=THREE.LinearFilter; shoreT.needsUpdate=true;
     const sm=sea.material, prev=sm.onBeforeCompile;
-    sm.onBeforeCompile=(sh,r)=>{ if(prev) prev(sh,r); sh.uniforms.uSQ=SQ; sh.uniforms.uShore={value:shoreT}; sh.uniforms.uSWH={value:new THREE.Vector2(SW,SH)};
-      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uSQ; uniform sampler2D uShore; uniform vec2 uSWH;')
+    sm.onBeforeCompile=(sh,r)=>{ if(prev) prev(sh,r); sh.uniforms.uSQ=SQ; sh.uniforms.uShore={value:shoreT}; sh.uniforms.uSWH={value:new THREE.Vector2(SW,SH)}; sh.uniforms.uWK=WTX; sh.uniforms.uWON=WON; sh.uniforms.uWWH=WWH;
+      /* V333: the swell — the open sea rises and falls in long, crossing swells; it dies away over the shallows (the depth in uWK),
+         and lakes barely stir */
+      sh.uniforms.uWT=DETAIL_TIME;
+      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform sampler2D uWK; uniform float uWON; uniform vec2 uWWH; uniform float uWT;\nfloat _swell(vec2 p,float t){ return 0.07*sin(dot(p,vec2(0.21,0.13))+t*1.1)+0.045*sin(dot(p,vec2(-0.11,0.27))+t*0.8)+0.02*sin(dot(p,vec2(0.43,-0.31))+t*1.7); }')
+        .replace('#include <begin_vertex>',`#include <begin_vertex>
+          if(uWON>0.5){ vec2 wp=vec2(position.x+uWWH.x*0.5,-position.y+uWWH.y*0.5), wq=wp/uWWH; vec4 wk=(wq.x<0.0||wq.y<0.0||wq.x>1.0||wq.y>1.0)?vec4(0.0,1.0,0.0,0.0):texture2D(uWK,wq);
+            float msk=wk.b<0.25?smoothstep(0.3,0.9,wk.g):(wk.b<0.87&&wk.b>0.62?0.2*smoothstep(0.4,0.9,wk.g):0.0); transformed.z+=_swell(wp,uWT)*msk; }`);
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uSQ; uniform sampler2D uShore; uniform vec2 uSWH; uniform sampler2D uWK; uniform float uWON; uniform vec2 uWWH;')
+        /* V332: the water's own colour and clearness, by kind and depth: the sea turquoise over sand going to deep blue, a river
+           clear and grey-green with its current running in streaks, a pond green and murky — and see-through where it is shallow */
+        .replace('#include <alphamap_fragment>',`if(uWON>0.5){ vec2 wq=vDWP.xz/uWWH; vec4 wk=(wq.x<0.0||wq.y<0.0||wq.x>1.0||wq.y>1.0)?vec4(0.0,1.0,0.0,0.0):texture2D(uWK,wq);
+            float dep=wk.g, kd=wk.b; vec3 cs=mix(vec3(0.34,0.80,0.78),vec3(0.09,0.34,0.55),smoothstep(0.0,0.85,dep)), cr=mix(vec3(0.44,0.66,0.62),vec3(0.15,0.36,0.40),dep), cp=mix(vec3(0.40,0.60,0.38),vec3(0.11,0.30,0.24),dep);
+            vec3 cl=mix(vec3(0.40,0.70,0.70),vec3(0.10,0.31,0.44),smoothstep(0.0,0.85,dep)); vec3 wc=kd<0.25?cs:(kd<0.62?cr:(kd<0.87?cl:cp)); float al=kd<0.87?mix(0.22,0.96,smoothstep(0.0,0.9,dep)):mix(0.58,0.97,dep);
+            if(kd>0.25&&kd<0.62){ float an=wk.a*6.2831853; vec2 fd=vec2(cos(an),sin(an)); vec2 q=vec2(dot(vDWP.xz,fd),dot(vDWP.xz,vec2(-fd.y,fd.x)));
+              float st=_dn(vec2(q.x*1.1-uDT*1.6,q.y*4.0))*0.6+_dn(vec2(q.x*2.3-uDT*2.4,q.y*7.0))*0.4; wc=mix(wc,vec3(0.86,0.94,0.96),smoothstep(0.66,0.9,st)*0.5); al=max(al,0.3+0.4*smoothstep(0.66,0.9,st)); }
+            if(kd<0.25){ vec2 su2=(vDWP.xz+1.0)/uSWH; float sh1=(su2.x<0.0||su2.y<0.0||su2.x>1.0||su2.y>1.0)?0.0:texture2D(uShore,su2).r;   // V333: surf — lines of white water rolling in to the beach
+              float br=fract(sh1*2.4-uDT*0.2+_dn(vDWP.xz*0.25)*0.5), ln=smoothstep(0.78,0.93,br)*(1.0-smoothstep(0.93,1.0,br))*smoothstep(0.15,0.55,sh1);
+              wc=mix(wc,vec3(0.95,0.98,1.0),ln*0.7); al=max(al,ln*0.85); }
+            diffuseColor.rgb=wc; diffuseColor.a=al; }
+          #include <alphamap_fragment>`)
         .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
           if(uSQ>0.5){ vec2 p=vDWP.xz; float t=uDT;
             vec2 g=vec2(cos(p.x*0.9+t*1.3+sin(p.y*0.5)*1.2)*0.9, cos(p.y*1.1-t*1.1+sin(p.x*0.4)*1.4)*1.1)*0.09
@@ -10020,10 +10066,61 @@ function buildWorld(WD,opt){
   //  ford and the Gull Head (WD.noswim [x,y,r]) — their own crossings still matter. Swimming, he floats chest-deep (SWY).
   const SWM=new Uint8Array(W*H), SWY=-0.58;
   if(!opt.land){ const dd=new Int8Array(W*H).fill(-1), q=[]; const isW=(t)=>t===3||t===20||t===21||t===29;
-    for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const k=y*W+x; if(!isW(A[k])){ dd[k]=0; q.push(k); } }
-    for(let h=0;h<q.length;h++){ const k=q[h], x=k%W, y=(k-x)/W; if(dd[k]>=3) continue; for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){ const X=x+a, Y=y+b; if(!inB(X,Y)) continue; const k2=Y*W+X; if(dd[k2]<0&&isW(A[k2])){ dd[k2]=dd[k]+1; q.push(k2); } } }
+    for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const k=y*W+x; if(A[k]!==3){ dd[k]=0; q.push(k); } }   // (V333: from the shallows too — a wide surf no longer leaves the deep beyond it all too rough)
+    for(let h=0;h<q.length;h++){ const k=q[h], x=k%W, y=(k-x)/W; if(dd[k]>=3) continue; for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){ const X=x+a, Y=y+b; if(!inB(X,Y)) continue; const k2=Y*W+X; if(dd[k2]<0&&A[k2]===3){ dd[k2]=dd[k]+1; q.push(k2); } } }
     for(let k=0;k<W*H;k++) if(A[k]===3&&dd[k]>0) SWM[k]=1;
     (WD.noswim||[]).forEach(([cx,cy,r])=>{ for(let y=Math.max(0,cy-r);y<=Math.min(H-1,cy+r);y++) for(let x=Math.max(0,cx-r);x<=Math.min(W-1,cx+r);x++) if(Math.hypot(x-cx,y-cy)<=r) SWM[y*W+x]=0; }); }
+  // V332: THE WATER BY KIND — the sea (open water and within four tiles of it), rivers (long, thin inland water) and ponds
+  //  (round inland water, and the marsh pools). WKD[k]: 0 dry, 1 sea, 2 river, 3 pond. Each has its own bed (drawn in
+  //  buildChunk: sand under the sea, pebbles under a river, mud under a pond), deepening away from the bank; the surface
+  //  shader takes its colour and clearness from WTX; rivers flow toward the sea (FLW, the way to the sea through water)
+  //  and carry a swimmer with them.
+  const WKD=new Uint8Array(W*H), WDEP=new Float32Array(W*H), FLW=new Float32Array(W*H*2);
+  if(!opt.land){ const isW=t=>t===3||t===20||t===21||t===29, sd=new Int32Array(W*H).fill(-1), q=new Int32Array(W*H); let h=0,t=0;
+    for(let y=0;y<H;y++) for(let x=0;x<W;x++) if((x===0||y===0||x===W-1||y===H-1)&&A[y*W+x]===3){ sd[y*W+x]=0; q[t++]=y*W+x; }
+    while(h<t){ const k=q[h++], x=k%W, y=(k-x)/W; for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){ const X=x+a, Y=y+b; if(!inB(X,Y)) continue; const k2=Y*W+X; if(sd[k2]<0&&isW(A[k2])){ sd[k2]=sd[k]+1; q[t++]=k2; } } }
+    // distance to land (through water), for depth and for shape
+    const ld=new Int32Array(W*H).fill(-1); h=0; t=0; for(let k=0;k<W*H;k++) if(!isW(A[k])){ ld[k]=0; q[t++]=k; }
+    while(h<t){ const k=q[h++], x=k%W, y=(k-x)/W; for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){ const X=x+a, Y=y+b; if(!inB(X,Y)) continue; const k2=Y*W+X; if(ld[k2]<0){ ld[k2]=ld[k]+1; q[t++]=k2; } } }
+    // the sea: water reached from the edge with no long inland run (a river's mouth counts as river once 5 tiles in)
+    const open=new Uint8Array(W*H); for(let k=0;k<W*H;k++) if(isW(A[k])&&sd[k]>=0&&(A[k]===3&&ld[k]>2||A[k]===21)) open[k]=1;
+    // grow the sea out from the open water 4 tiles
+    { const g=new Int32Array(W*H).fill(-1); h=0; t=0; for(let k=0;k<W*H;k++) if(open[k]){ g[k]=0; q[t++]=k; }
+      while(h<t){ const k=q[h++], x=k%W, y=(k-x)/W; if(g[k]>=4) continue; for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){ const X=x+a, Y=y+b; if(!inB(X,Y)) continue; const k2=Y*W+X; if(g[k2]<0&&isW(A[k2])){ g[k2]=g[k]+1; q[t++]=k2; } } }
+      for(let k=0;k<W*H;k++) if(g[k]>=0) WKD[k]=1; }
+    // inland bodies: river or pond by shape
+    const lab=new Int32Array(W*H); let n=0;
+    for(let k0=0;k0<W*H;k0++){ if(lab[k0]||WKD[k0]||!isW(A[k0])) continue; n++; lab[k0]=n; h=0; t=0; q[t++]=k0; let area=0, mx=0, swamp=0;
+      while(h<t){ const k=q[h++], x=k%W, y=(k-x)/W; area++; if(ld[k]>mx) mx=ld[k]; if(A[k]===29) swamp++; for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){ const X=x+a, Y=y+b; if(!inB(X,Y)) continue; const k2=Y*W+X; if(!lab[k2]&&!WKD[k2]&&isW(A[k2])){ lab[k2]=n; q[t++]=k2; } } }
+      const river=swamp<area*0.3&&area>=14&&area>9*mx*mx, lake=!river&&swamp<area*0.3&&area>=110; for(let i=0;i<t;i++) WKD[q[i]]=river?2:lake?4:3; }
+    for(let k=0;k<W*H;k++) if(A[k]===29) WKD[k]=3;
+    // depth (0 at the bank → 1 deep) and the flow
+    for(let k=0;k<W*H;k++){ if(!WKD[k]) continue; const a=A[k], kd=WKD[k];
+      WDEP[k]=a===20?0.12:a===21?0.3:a===29?0.55:kd===1?Math.min(1,0.45+ld[k]*0.12):Math.min(1,0.5+ld[k]*0.15); }
+    // the flow: down each river toward where it meets other water (its mouth); a river that meets none runs from one end to the other
+    { const d2=new Int32Array(W*H).fill(-1); h=0; t=0; const N4=[[1,0],[-1,0],[0,1],[0,-1]];
+      const bfs=()=>{ while(h<t){ const k=q[h++], x=k%W, y=(k-x)/W; for(const [a,b] of N4){ const X=x+a, Y=y+b; if(!inB(X,Y)) continue; const k2=Y*W+X; if(d2[k2]<0&&WKD[k2]===2){ d2[k2]=d2[k]+1; q[t++]=k2; } } } };
+      for(let k=0;k<W*H;k++){ if(WKD[k]!==2) continue; const x=k%W, y=(k-x)/W; if(N4.some(([a,b])=>inB(x+a,y+b)&&WKD[(y+b)*W+x+a]&&WKD[(y+b)*W+x+a]!==2)){ d2[k]=0; q[t++]=k; } } bfs();
+      for(let k0=0;k0<W*H;k0++){ if(WKD[k0]!==2||d2[k0]>=0) continue; // landlocked: find an end
+        const tmp=new Map(); const qq=[k0]; tmp.set(k0,0); let far=k0; for(let ii=0;ii<qq.length;ii++){ const k=qq[ii], x=k%W, y=(k-x)/W; for(const [a,b] of N4){ const X=x+a, Y=y+b; if(!inB(X,Y)) continue; const k2=Y*W+X; if(WKD[k2]===2&&!tmp.has(k2)){ tmp.set(k2,tmp.get(k)+1); qq.push(k2); if(tmp.get(k2)>tmp.get(far)) far=k2; } } }
+        h=0; t=0; d2[far]=0; q[t++]=far; bfs(); }
+      for(let y=1;y<H-1;y++) for(let x=1;x<W-1;x++){ const k=y*W+x; if(WKD[k]!==2) continue; let fx=0, fy=0;
+        for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){ const k2=(y+b)*W+x+a; if(WKD[k2]===2&&d2[k2]>=0){ const d=d2[k]-d2[k2]; fx+=a*d; fy+=b*d; } }
+        const l=Math.hypot(fx,fy); if(l>0){ FLW[k*2]=fx/l; FLW[k*2+1]=fy/l; } } }
+    // smooth the flow twice
+    for(let pass=0;pass<2;pass++){ const F2=FLW.slice(); for(let y=1;y<H-1;y++) for(let x=1;x<W-1;x++){ const k=y*W+x; if(WKD[k]!==2) continue; let fx=0,fy=0;
+      for(let b=-1;b<=1;b++) for(let a=-1;a<=1;a++){ const k2=(y+b)*W+x+a; if(WKD[k2]===2){ fx+=F2[k2*2]; fy+=F2[k2*2+1]; } } const l=Math.hypot(fx,fy); if(l>0.2){ FLW[k*2]=fx/l; FLW[k*2+1]=fy/l; } else { FLW[k*2]=0; FLW[k*2+1]=0; } } }
+    const tex=new Uint8Array(W*H*4); for(let k=0;k<W*H;k++){ const o=k*4; tex[o]=0; tex[o+1]=Math.round((WKD[k]?WDEP[k]:0)*255); tex[o+2]=WKD[k]===2?128:WKD[k]===4?192:WKD[k]===3?255:0; const an=Math.atan2(FLW[k*2+1],FLW[k*2]); tex[o+3]=Math.round(((an/(Math.PI*2))+1)%1*255); }
+    const T2=new THREE.DataTexture(tex,W,H,THREE.RGBAFormat); T2.magFilter=THREE.LinearFilter; T2.minFilter=THREE.LinearFilter; T2.needsUpdate=true; WTX.value=T2; WON.value=1;
+    sea.material.transparent=true; sea.material.needsUpdate=true; sea.renderOrder=1; }
+  lv.waterKind=(x,y)=>inB(x,y)?WKD[y*W+x]:0;   // 0 dry, 1 sea, 2 river, 3 pond, 4 lake
+  lv.swellAt=(fx,fz)=>{ const x=Math.floor(fx), y=Math.floor(fz); if(!WON.value) return 0; const k=inB(x,y)?y*W+x:-1, kd=k<0?1:WKD[k], d=k<0?1:WDEP[k];
+    const sm=(a,b,v)=>{ const u=Math.min(1,Math.max(0,(v-a)/(b-a))); return u*u*(3-2*u); }, m=kd===1?sm(0.3,0.9,d):kd===4?0.2*sm(0.4,0.9,d):0; if(!m) return 0; const t=DETAIL_TIME.value;
+    return m*(0.07*Math.sin(fx*0.21+fz*0.13+t*1.1)+0.045*Math.sin(-fx*0.11+fz*0.27+t*0.8)+0.02*Math.sin(fx*0.43-fz*0.31+t*1.7)); };
+  lv.flowAt=(x,y)=>{ if(!inB(x,y)||WKD[y*W+x]!==2) return null; const k=y*W+x; return FLW[k*2]||FLW[k*2+1]?[FLW[k*2],FLW[k*2+1]]:null; };
+  const BEDC={1:[0xd8c690,0xb8a878,0x8a8a78],2:[0x9a9282,0x7a7468,0x5a5a52],3:[0x5a5438,0x4a462e,0x34321f],4:[0xb4a47a,0x8a8068,0x5a5a50]};   // bed colours: shallow, mid, deep
+  const bedOf=(x,y)=>{ const k=y*W+x, kd=WKD[k]||1, d=WDEP[k], t=A[k]; const y1=t===20?-0.45:t===21?-0.55:t===29?-0.5:SWM[k]?-0.98:Math.max(-1.7,-0.9-d*0.8);
+    const C=BEDC[kd], c=d<0.3?C[0]:d<0.7?C[1]:C[2]; return [y1,c]; };
   // V331: LEDGES — on foot you may step or jump off any edge down onto lower ground, as long as that ground is part of the
   //  realm's main walkable body (MAINC: the largest set of tiles joined by level ground, stairs and slopes) — so a drop never
   //  strands you somewhere with no way back up. Falls hurt by their height (core.js); deep water is a safe landing.
@@ -10040,7 +10137,7 @@ function buildWorld(WD,opt){
   lv.dropOK=(x,y)=>inB(x,y)&&!!mainc()[y*W+x];
   lv.swimAt=(x,y)=>inB(x,y)&&!!SWM[y*W+x]; lv.swimY=SWY; lv.swimOK=()=>!(lv.mounted&&lv.mounted())&&!(lv.driving&&lv.driving());
   function ground(fx,fz){ const x=Math.floor(fx), y=Math.floor(fz); if(!inB(x,y)) return -0.35; const t=T(x,y), e=E(x,y);
-    if(t===3) return SWM[y*W+x]?SWY:-0.35; if(t===20||t===21) return -0.05; if(t===24&&!opt.land) return e*TIER*LIFT(x,y)-0.4;   // waist-deep in the hot spring
+    if(t===3) return SWM[y*W+x]?SWY:-0.35; if(t===20||t===21) return opt.land?-0.05:-0.42;   /* V332: wading in see-through shallows, the bed under your feet */ if(t===24&&!opt.land) return e*TIER*LIFT(x,y)-0.4;   // waist-deep in the hot spring
     if(TALLW&&t===1&&RK[y*W+x]&&FWB(y*W+x)){ const gx=fx*2, gz=fz*2, i=Math.floor(gx), j=Math.floor(gz), u=gx-i, v=gz-j;   // V225: on the wood's rise, the relief's own skin
       return (reliefV0(i,j)*(1-u)+reliefV0(i+1,j)*u)*(1-v)+(reliefV0(i,j+1)*(1-u)+reliefV0(i+1,j+1)*u)*v; }
     const d=SD.get(y*W+x), TL=TIER*LIFT(x,y); if(!d||MS[y*W+x]) return e*TL+0.02;   // (on Tabor the stairs are part of the one slope)
@@ -10205,7 +10302,8 @@ function buildWorld(WD,opt){
     const UP=[0,1,0];
     // the water's edge: low ground slopes down to meet the water in a muddy (or sandy) bank that bulges out over it, and the water
     // paler in the shallows along it — so a river or a shore is never a straight wall of tile edges
-    const wet=q=>q.top<0.0&&q.c[2]>q.c[0]*1.15, wl=(x,y)=>{ const n=at(x,y); if(n) return wet(n)?n.top:null; return !opt.land||opt.land!=='sunfall'?(T(x,y)===3?-0.3:null):null; };
+    const WTL=(x,y)=>{ const t=T(x,y); return t===3||t===20||t===21||t===29; };
+    const wet=q=>opt.land?(q.top<0.0&&q.c[2]>q.c[0]*1.15):(WTL(q.x,q.y)&&q.top<0.0), wl=(x,y)=>{ const n=at(x,y); if(n) return wet(n)?(opt.land?n.top:-0.3):null; return !opt.land||opt.land!=='sunfall'?(T(x,y)===3?-0.3:null):null; };
     const cornerWL=(cx,cy)=>{ let m=null; for(const [a,b] of [[0,0],[-1,0],[0,-1],[-1,-1]]){ const w=wl(cx+a,cy+b); if(w!==null&&(m===null||w<m)) m=w; } return m; };
     const mixc=(c,d,f)=>[c[0]+(d[0]-c[0])*f,c[1]+(d[1]-c[1])*f,c[2]+(d[2]-c[2])*f], MUD=[0.6,0.53,0.38], SAND=[0.84,0.76,0.56], SHALLOW=[0.48,0.75,0.78], SEA=[0.18,0.44,0.61];
     const tri=(a,b,c,ca,cb,cc)=>{ pos.push(...a,...b,...c); col.push(...ca,...cb,...cc); const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2]; let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx; const l=Math.hypot(nx,ny,nz)||1; for(let i=0;i<3;i++) nrm.push(nx/l,ny/l,nz/l); };
@@ -10224,7 +10322,8 @@ function buildWorld(WD,opt){
         else if(W0&&(u!==m||v!==m)&&(()=>{ const onC=(u===0||u===1)&&(v===0||v===1), dx=u===0?-1:u===1?1:0, dy=v===0?-1:v===1?1:0;   // shallows running out into the open sea: no step, they shelve away
             const sea=(a,b)=>!at(a,b)&&T(a,b)===3; if(onC?[[0,0],[-1,0],[0,-1],[-1,-1]].some(([a,b])=>sea(x+u+a,y+v+b)):sea(x+dx,y+dy)){ py=-0.295; cc=mixc(c,SEA,0.55); return true; } return false; })()){}
         else if(W0&&(u!==m||v!==m)){ const nb=[[u===0?-1:u===1?1:0,0],[0,v===0?-1:v===1?1:0],[u===0?-1:u===1?1:0,v===0?-1:v===1?1:0]].filter(([a,b])=>a||b);
-          if(nb.some(([a,b])=>{ const n=at(x+a,y+b); return n&&!wet(n)&&n.top<0.3; })) cc=mixc(c,SHALLOW,0.35); }
+          if(opt.land){ if(nb.some(([a,b])=>{ const n=at(x+a,y+b); return n&&!wet(n)&&n.top<0.3; })) cc=mixc(c,SHALLOW,0.35); }
+          else if(nb.some(([a,b])=>{ const n=at(x+a,y+b); return n?!wet(n):!WTL(x+a,y+b); })){ py=Math.max(py,-0.32); cc=mixc(c,bank(c),0.45); } }   /* V332: the bed shelves up to meet the bank at the waterline */
         if(ROLL&&!W0){ const r=roll0(px,pz)+softOff(Math.min(x+0.999,Math.max(x,x+u)),Math.min(y+0.999,Math.max(y,y+v))); if(Math.abs(r)>0.001){ py+=r; }
           const sat=(Math.max(...cc)-Math.min(...cc))/Math.max(0.001,Math.max(...cc));
           if(sat>0.25&&cc[1]>cc[0]&&cc[1]>cc[2]){ const n=0.5+0.35*Math.sin(px*0.37+Math.sin(pz*0.21)*2)*Math.cos(pz*0.29)+0.15*Math.sin((px+pz)*1.1), h=Math.min(1,r/1.6);   // painted meadow: broad patches of lighter and deeper green, sunlit swell-tops warmer
@@ -10275,6 +10374,7 @@ function buildWorld(WD,opt){
     const unsnap=S=>{ boxes.length=S[0]; bush.length=S[1]; fence.length=S[2]; lava.length=S[3]; tufts.length=S[4]; cones.length=S[5]; rocks.length=S[6]; crystals.length=S[7]; lamps.length=S[8]; [ferns,fl2,logs,moss,shafts].forEach((l,i)=>l.length=S[9][i]); Object.keys(trees).forEach(k=>trees[k].length=S[10][k]||0); };
     for(let y=Math.max(0,y0-1);y<Math.min(H,y0+CHUNK+1);y++) for(let x=Math.max(0,x0-1);x<Math.min(W,x0+CHUNK+1);x++){ MG=x<x0||y<y0||x>=x0+CHUNK||y>=y0+CHUNK; const S0=MG?snap():null;   // a one-tile margin from the neighbours, read only so the ground meets theirs
      try{ const t=T(x,y), e=E(x,y), k=y*W+x, cx=x+0.5, cz=y+0.5, top=e*TIER*LIFT(x,y)+0.02, sg=LIFT(x,y)>1, jit=(hsh(x,y)-0.5)*0.05;
+      if(t===3&&!opt.land){ const [by,bc]=bedOf(x,y); box(cx,cz,by-0.4,0.4,bc,1,1,0,0); continue; }   // V332: the sea- and river-bed under the see-through water
       if(t===3||(t>=36&&t<=38)) continue;
       // Mistral's own tiles (drawMistralTile): dry-stone walls, gorse, standing stones, stone bases, sea stacks
       if(t===90){ box(cx,cz,top-0.4,0.4,grassOf(x,y),1,1,0,jit); box(cx,cz,top,0.62,0x9a948a,0.9,0.9,0,(hsh(x,y)-0.5)*0.1); box(cx,cz,top+0.62,0.1,0x8a847a,0.95,0.95,0); continue; }
@@ -10420,11 +10520,12 @@ function buildWorld(WD,opt){
       let c, y1=top;
       if(t===0||t===14||t===15||t===16||t===1||t===39||t===40||t===9&&false) c=grassOf(x,y);
       else if(t===4) c=grassOf(x,y);
+      else if((t===20||t===21||t===29)&&!opt.land){ const [by,bc]=bedOf(x,y); c=bc; y1=by; }   // V332: the shallows' bed
       else if(t===20||t===21){ c=TILE_COL[t]; y1=-0.05; }
       else if(t===29){ c=0x1e2a2a; y1=-0.08; }
       else c=TILE_COL[t]||0x9a9a9a;
       if(t===26){ lava.push({x:cx,z:cz,y:y1-0.1,h:0.1,sx:1,sz:1}); continue; }
-      box(cx,cz,y1-0.4,0.4,c,1,1,0,(t===0||t===4||t===16)?(ROLL?0:jit*0.25):jit);   // the sward barely varies tile to tile, so no checkerboard
+      box(cx,cz,y1-0.4,0.4,c,1,1,0,(t===0||t===4||t===16)?(ROLL?0:jit*0.25):(t===20||t===21||t===29)&&!opt.land?0:jit);   // the sward barely varies tile to tile, so no checkerboard
       if((t===0||t===4||t===16)&&!desert(x,y)&&!ashland(x,y)&&!tilesOnly){ const n=Math.floor(hsh(x*3,y*5)*3.4*GRASS_K); const gc=new THREE.Color(c).offsetHSL(0.0,0.12,-0.06).getHex();
         for(let i=0;i<n;i++){ const hx=hsh(x*11+i,y*7), hz=hsh(y*13+i,x*5); tufts.push({x:x+0.12+hx*0.76,z:y+0.12+hz*0.76,y:y1,h:0.45+hx*0.4,sx:0.7+hz*0.4,sz:0.7+hz*0.4,ry:hx*6.28,c:gc,l:(hz-0.5)*0.06}); } }
       if((t===0||t===4||t===2)&&!tilesOnly&&!opt.land||(opt.land==='mistral'&&t===0&&!tilesOnly)){ const wd=[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b])=>[3,20,21,29].includes(T(x+a,y+b)));   // rushes and stones along the water's edge

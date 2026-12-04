@@ -1,5 +1,25 @@
 [
  {
+  "v": "V333",
+  "date": "2026-12-03",
+  "title": "Water you can see into, swell and surf, rain on the water",
+  "notes": [
+   "The water is see-through now, and it looks different depending on what kind of water it is.",
+   "The sea is clear turquoise over sand in the shallows and deepens to dark blue further out.",
+   "Rivers are clear and grey-green over pebbles, with streaks showing the current running downstream.",
+   "Lakes are blue over sandy beds. Ponds and marsh pools are green and murky over mud.",
+   "The bed drops away from the banks, so you can see the shallows shelve off into the deep.",
+   "The shallows now come up to the knight's shins instead of him standing on top of the water. Wading leaves spreading ripples and kicks up splashes.",
+   "Rivers flow. Swim in one and the current gently carries you downstream.",
+   "Swimming leaves a trail of ripples behind you.",
+   "The open sea swells. The water rises and falls in long waves, and you bob with it as you swim. It calms over the shallows.",
+   "Surf rolls up the beaches in white lines.",
+   "Rain leaves little rings all over ponds, rivers and the sea near you.",
+   "Press jump while swimming to duck under the surface for a moment. You swim faster under there, bubbles rise above you, and you come back up with a splash.",
+   "Fixed: beaches with a wide strip of surf had no deep water you could swim in beyond them."
+  ]
+ },
+ {
   "v": "V331",
   "date": "2026-12-03",
   "title": "Ledges, falls and diving",

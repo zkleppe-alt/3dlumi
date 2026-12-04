@@ -857,18 +857,38 @@ function buildWorld(WD,opt){
       const t=performance.now()/1000; clouds.forEach(c=>{ const u=c.userData, a=u.a+t*0.004; c.position.set(cam.position.x+Math.sin(a)*u.r,u.h,cam.position.z+Math.cos(a)*u.r); c.material.color.copy(bg).lerp(new THREE.Color(0xffffff),0.75); }); };
     lv.anim.push(()=>{ sun.intensity*=1.12; sun.color.lerp(new THREE.Color(0xffe0b0),0.15); });
   }
-  const sea=new THREE.Mesh(new THREE.PlaneGeometry(W+300,H+300),detailify(new THREE.MeshPhongMaterial({color:0x2f6f9c,shininess:50,specular:0x2a4a66}))); sea.rotation.x=-Math.PI/2; sea.position.set(W/2,-0.3,H/2); sea.receiveShadow=true; sea.frustumCulled=false; scene.add(sea);   /* V330: the sea is never "far" (cullFar went by its middle) */ lv.sea=sea; lv.hemi=hemi; lv.sunLight=sun;
+  const sea=new THREE.Mesh(opt.land?new THREE.PlaneGeometry(W+300,H+300):new THREE.PlaneGeometry(W+300,H+300,Math.round((W+300)/3.2),Math.round((H+300)/3.2)),detailify(new THREE.MeshPhongMaterial({color:0x2f6f9c,shininess:50,specular:0x2a4a66}))); sea.rotation.x=-Math.PI/2; sea.position.set(W/2,-0.3,H/2); sea.receiveShadow=true; sea.frustumCulled=false; scene.add(sea);   /* V330: the sea is never "far" (cullFar went by its middle) */ lv.sea=sea; lv.hemi=hemi; lv.sunLight=sun;
   /* V136: THE WATER, for the High and Ultra tiers (uSQ: 0 on Low/Medium, which keep the old look): the surface carries real
      waves — its normal tipped by layered swells, so the sun glints off their faces — the far water takes the sky's colour
      as you look across it (fresnel), and foam laps along every shore, breathing in and out with the swell. The shore map is
      baked once from the tiles: water next to land is 1, fading to 0 three tiles out. */
+  const WTX={value:null}, WON={value:0}, WWH={value:new THREE.Vector2(W,H)};   // V332: the water's kind/depth/flow map (filled once the tiles are read, below)
   { const SQ={value:0}; lv.seaQ=SQ; const SW=W+2, SH=H+2, sd=new Uint8Array(SW*SH*4), isW=(x,y)=>{ if(x<1||y<1||x>=W-1||y>=H-1) return true; const t=T(x,y); return t===3||t===29||t===21||t===20; };
     for(let y=-1;y<=H;y++) for(let x=-1;x<=W;x++){ let v=0; if(isW(x,y)){ let dmin=9; for(let dy=-3;dy<=3;dy++) for(let dx=-3;dx<=3;dx++){ if(!isW(x+dx,y+dy)){ const d=Math.hypot(dx,dy); if(d<dmin) dmin=d; } } v=dmin>3.2?0:Math.max(0,1-(dmin-0.6)/2.6); }
       const k=((y+1)*SW+(x+1))*4; sd[k]=Math.round(v*255); sd[k+3]=255; }
     const shoreT=new THREE.DataTexture(sd,SW,SH,THREE.RGBAFormat); shoreT.magFilter=THREE.LinearFilter; shoreT.minFilter=THREE.LinearFilter; shoreT.needsUpdate=true;
     const sm=sea.material, prev=sm.onBeforeCompile;
-    sm.onBeforeCompile=(sh,r)=>{ if(prev) prev(sh,r); sh.uniforms.uSQ=SQ; sh.uniforms.uShore={value:shoreT}; sh.uniforms.uSWH={value:new THREE.Vector2(SW,SH)};
-      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uSQ; uniform sampler2D uShore; uniform vec2 uSWH;')
+    sm.onBeforeCompile=(sh,r)=>{ if(prev) prev(sh,r); sh.uniforms.uSQ=SQ; sh.uniforms.uShore={value:shoreT}; sh.uniforms.uSWH={value:new THREE.Vector2(SW,SH)}; sh.uniforms.uWK=WTX; sh.uniforms.uWON=WON; sh.uniforms.uWWH=WWH;
+      /* V333: the swell — the open sea rises and falls in long, crossing swells; it dies away over the shallows (the depth in uWK),
+         and lakes barely stir */
+      sh.uniforms.uWT=DETAIL_TIME;
+      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform sampler2D uWK; uniform float uWON; uniform vec2 uWWH; uniform float uWT;\nfloat _swell(vec2 p,float t){ return 0.07*sin(dot(p,vec2(0.21,0.13))+t*1.1)+0.045*sin(dot(p,vec2(-0.11,0.27))+t*0.8)+0.02*sin(dot(p,vec2(0.43,-0.31))+t*1.7); }')
+        .replace('#include <begin_vertex>',`#include <begin_vertex>
+          if(uWON>0.5){ vec2 wp=vec2(position.x+uWWH.x*0.5,-position.y+uWWH.y*0.5), wq=wp/uWWH; vec4 wk=(wq.x<0.0||wq.y<0.0||wq.x>1.0||wq.y>1.0)?vec4(0.0,1.0,0.0,0.0):texture2D(uWK,wq);
+            float msk=wk.b<0.25?smoothstep(0.3,0.9,wk.g):(wk.b<0.87&&wk.b>0.62?0.2*smoothstep(0.4,0.9,wk.g):0.0); transformed.z+=_swell(wp,uWT)*msk; }`);
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uSQ; uniform sampler2D uShore; uniform vec2 uSWH; uniform sampler2D uWK; uniform float uWON; uniform vec2 uWWH;')
+        /* V332: the water's own colour and clearness, by kind and depth: the sea turquoise over sand going to deep blue, a river
+           clear and grey-green with its current running in streaks, a pond green and murky — and see-through where it is shallow */
+        .replace('#include <alphamap_fragment>',`if(uWON>0.5){ vec2 wq=vDWP.xz/uWWH; vec4 wk=(wq.x<0.0||wq.y<0.0||wq.x>1.0||wq.y>1.0)?vec4(0.0,1.0,0.0,0.0):texture2D(uWK,wq);
+            float dep=wk.g, kd=wk.b; vec3 cs=mix(vec3(0.34,0.80,0.78),vec3(0.09,0.34,0.55),smoothstep(0.0,0.85,dep)), cr=mix(vec3(0.44,0.66,0.62),vec3(0.15,0.36,0.40),dep), cp=mix(vec3(0.40,0.60,0.38),vec3(0.11,0.30,0.24),dep);
+            vec3 cl=mix(vec3(0.40,0.70,0.70),vec3(0.10,0.31,0.44),smoothstep(0.0,0.85,dep)); vec3 wc=kd<0.25?cs:(kd<0.62?cr:(kd<0.87?cl:cp)); float al=kd<0.87?mix(0.22,0.96,smoothstep(0.0,0.9,dep)):mix(0.58,0.97,dep);
+            if(kd>0.25&&kd<0.62){ float an=wk.a*6.2831853; vec2 fd=vec2(cos(an),sin(an)); vec2 q=vec2(dot(vDWP.xz,fd),dot(vDWP.xz,vec2(-fd.y,fd.x)));
+              float st=_dn(vec2(q.x*1.1-uDT*1.6,q.y*4.0))*0.6+_dn(vec2(q.x*2.3-uDT*2.4,q.y*7.0))*0.4; wc=mix(wc,vec3(0.86,0.94,0.96),smoothstep(0.66,0.9,st)*0.5); al=max(al,0.3+0.4*smoothstep(0.66,0.9,st)); }
+            if(kd<0.25){ vec2 su2=(vDWP.xz+1.0)/uSWH; float sh1=(su2.x<0.0||su2.y<0.0||su2.x>1.0||su2.y>1.0)?0.0:texture2D(uShore,su2).r;   // V333: surf — lines of white water rolling in to the beach
+              float br=fract(sh1*2.4-uDT*0.2+_dn(vDWP.xz*0.25)*0.5), ln=smoothstep(0.78,0.93,br)*(1.0-smoothstep(0.93,1.0,br))*smoothstep(0.15,0.55,sh1);
+              wc=mix(wc,vec3(0.95,0.98,1.0),ln*0.7); al=max(al,ln*0.85); }
+            diffuseColor.rgb=wc; diffuseColor.a=al; }
+          #include <alphamap_fragment>`)
         .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
           if(uSQ>0.5){ vec2 p=vDWP.xz; float t=uDT;
             vec2 g=vec2(cos(p.x*0.9+t*1.3+sin(p.y*0.5)*1.2)*0.9, cos(p.y*1.1-t*1.1+sin(p.x*0.4)*1.4)*1.1)*0.09
@@ -1093,10 +1113,61 @@ function buildWorld(WD,opt){
   //  ford and the Gull Head (WD.noswim [x,y,r]) — their own crossings still matter. Swimming, he floats chest-deep (SWY).
   const SWM=new Uint8Array(W*H), SWY=-0.58;
   if(!opt.land){ const dd=new Int8Array(W*H).fill(-1), q=[]; const isW=(t)=>t===3||t===20||t===21||t===29;
-    for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const k=y*W+x; if(!isW(A[k])){ dd[k]=0; q.push(k); } }
-    for(let h=0;h<q.length;h++){ const k=q[h], x=k%W, y=(k-x)/W; if(dd[k]>=3) continue; for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){ const X=x+a, Y=y+b; if(!inB(X,Y)) continue; const k2=Y*W+X; if(dd[k2]<0&&isW(A[k2])){ dd[k2]=dd[k]+1; q.push(k2); } } }
+    for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const k=y*W+x; if(A[k]!==3){ dd[k]=0; q.push(k); } }   // (V333: from the shallows too — a wide surf no longer leaves the deep beyond it all too rough)
+    for(let h=0;h<q.length;h++){ const k=q[h], x=k%W, y=(k-x)/W; if(dd[k]>=3) continue; for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){ const X=x+a, Y=y+b; if(!inB(X,Y)) continue; const k2=Y*W+X; if(dd[k2]<0&&A[k2]===3){ dd[k2]=dd[k]+1; q.push(k2); } } }
     for(let k=0;k<W*H;k++) if(A[k]===3&&dd[k]>0) SWM[k]=1;
     (WD.noswim||[]).forEach(([cx,cy,r])=>{ for(let y=Math.max(0,cy-r);y<=Math.min(H-1,cy+r);y++) for(let x=Math.max(0,cx-r);x<=Math.min(W-1,cx+r);x++) if(Math.hypot(x-cx,y-cy)<=r) SWM[y*W+x]=0; }); }
+  // V332: THE WATER BY KIND — the sea (open water and within four tiles of it), rivers (long, thin inland water) and ponds
+  //  (round inland water, and the marsh pools). WKD[k]: 0 dry, 1 sea, 2 river, 3 pond. Each has its own bed (drawn in
+  //  buildChunk: sand under the sea, pebbles under a river, mud under a pond), deepening away from the bank; the surface
+  //  shader takes its colour and clearness from WTX; rivers flow toward the sea (FLW, the way to the sea through water)
+  //  and carry a swimmer with them.
+  const WKD=new Uint8Array(W*H), WDEP=new Float32Array(W*H), FLW=new Float32Array(W*H*2);
+  if(!opt.land){ const isW=t=>t===3||t===20||t===21||t===29, sd=new Int32Array(W*H).fill(-1), q=new Int32Array(W*H); let h=0,t=0;
+    for(let y=0;y<H;y++) for(let x=0;x<W;x++) if((x===0||y===0||x===W-1||y===H-1)&&A[y*W+x]===3){ sd[y*W+x]=0; q[t++]=y*W+x; }
+    while(h<t){ const k=q[h++], x=k%W, y=(k-x)/W; for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){ const X=x+a, Y=y+b; if(!inB(X,Y)) continue; const k2=Y*W+X; if(sd[k2]<0&&isW(A[k2])){ sd[k2]=sd[k]+1; q[t++]=k2; } } }
+    // distance to land (through water), for depth and for shape
+    const ld=new Int32Array(W*H).fill(-1); h=0; t=0; for(let k=0;k<W*H;k++) if(!isW(A[k])){ ld[k]=0; q[t++]=k; }
+    while(h<t){ const k=q[h++], x=k%W, y=(k-x)/W; for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){ const X=x+a, Y=y+b; if(!inB(X,Y)) continue; const k2=Y*W+X; if(ld[k2]<0){ ld[k2]=ld[k]+1; q[t++]=k2; } } }
+    // the sea: water reached from the edge with no long inland run (a river's mouth counts as river once 5 tiles in)
+    const open=new Uint8Array(W*H); for(let k=0;k<W*H;k++) if(isW(A[k])&&sd[k]>=0&&(A[k]===3&&ld[k]>2||A[k]===21)) open[k]=1;
+    // grow the sea out from the open water 4 tiles
+    { const g=new Int32Array(W*H).fill(-1); h=0; t=0; for(let k=0;k<W*H;k++) if(open[k]){ g[k]=0; q[t++]=k; }
+      while(h<t){ const k=q[h++], x=k%W, y=(k-x)/W; if(g[k]>=4) continue; for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){ const X=x+a, Y=y+b; if(!inB(X,Y)) continue; const k2=Y*W+X; if(g[k2]<0&&isW(A[k2])){ g[k2]=g[k]+1; q[t++]=k2; } } }
+      for(let k=0;k<W*H;k++) if(g[k]>=0) WKD[k]=1; }
+    // inland bodies: river or pond by shape
+    const lab=new Int32Array(W*H); let n=0;
+    for(let k0=0;k0<W*H;k0++){ if(lab[k0]||WKD[k0]||!isW(A[k0])) continue; n++; lab[k0]=n; h=0; t=0; q[t++]=k0; let area=0, mx=0, swamp=0;
+      while(h<t){ const k=q[h++], x=k%W, y=(k-x)/W; area++; if(ld[k]>mx) mx=ld[k]; if(A[k]===29) swamp++; for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){ const X=x+a, Y=y+b; if(!inB(X,Y)) continue; const k2=Y*W+X; if(!lab[k2]&&!WKD[k2]&&isW(A[k2])){ lab[k2]=n; q[t++]=k2; } } }
+      const river=swamp<area*0.3&&area>=14&&area>9*mx*mx, lake=!river&&swamp<area*0.3&&area>=110; for(let i=0;i<t;i++) WKD[q[i]]=river?2:lake?4:3; }
+    for(let k=0;k<W*H;k++) if(A[k]===29) WKD[k]=3;
+    // depth (0 at the bank → 1 deep) and the flow
+    for(let k=0;k<W*H;k++){ if(!WKD[k]) continue; const a=A[k], kd=WKD[k];
+      WDEP[k]=a===20?0.12:a===21?0.3:a===29?0.55:kd===1?Math.min(1,0.45+ld[k]*0.12):Math.min(1,0.5+ld[k]*0.15); }
+    // the flow: down each river toward where it meets other water (its mouth); a river that meets none runs from one end to the other
+    { const d2=new Int32Array(W*H).fill(-1); h=0; t=0; const N4=[[1,0],[-1,0],[0,1],[0,-1]];
+      const bfs=()=>{ while(h<t){ const k=q[h++], x=k%W, y=(k-x)/W; for(const [a,b] of N4){ const X=x+a, Y=y+b; if(!inB(X,Y)) continue; const k2=Y*W+X; if(d2[k2]<0&&WKD[k2]===2){ d2[k2]=d2[k]+1; q[t++]=k2; } } } };
+      for(let k=0;k<W*H;k++){ if(WKD[k]!==2) continue; const x=k%W, y=(k-x)/W; if(N4.some(([a,b])=>inB(x+a,y+b)&&WKD[(y+b)*W+x+a]&&WKD[(y+b)*W+x+a]!==2)){ d2[k]=0; q[t++]=k; } } bfs();
+      for(let k0=0;k0<W*H;k0++){ if(WKD[k0]!==2||d2[k0]>=0) continue; // landlocked: find an end
+        const tmp=new Map(); const qq=[k0]; tmp.set(k0,0); let far=k0; for(let ii=0;ii<qq.length;ii++){ const k=qq[ii], x=k%W, y=(k-x)/W; for(const [a,b] of N4){ const X=x+a, Y=y+b; if(!inB(X,Y)) continue; const k2=Y*W+X; if(WKD[k2]===2&&!tmp.has(k2)){ tmp.set(k2,tmp.get(k)+1); qq.push(k2); if(tmp.get(k2)>tmp.get(far)) far=k2; } } }
+        h=0; t=0; d2[far]=0; q[t++]=far; bfs(); }
+      for(let y=1;y<H-1;y++) for(let x=1;x<W-1;x++){ const k=y*W+x; if(WKD[k]!==2) continue; let fx=0, fy=0;
+        for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){ const k2=(y+b)*W+x+a; if(WKD[k2]===2&&d2[k2]>=0){ const d=d2[k]-d2[k2]; fx+=a*d; fy+=b*d; } }
+        const l=Math.hypot(fx,fy); if(l>0){ FLW[k*2]=fx/l; FLW[k*2+1]=fy/l; } } }
+    // smooth the flow twice
+    for(let pass=0;pass<2;pass++){ const F2=FLW.slice(); for(let y=1;y<H-1;y++) for(let x=1;x<W-1;x++){ const k=y*W+x; if(WKD[k]!==2) continue; let fx=0,fy=0;
+      for(let b=-1;b<=1;b++) for(let a=-1;a<=1;a++){ const k2=(y+b)*W+x+a; if(WKD[k2]===2){ fx+=F2[k2*2]; fy+=F2[k2*2+1]; } } const l=Math.hypot(fx,fy); if(l>0.2){ FLW[k*2]=fx/l; FLW[k*2+1]=fy/l; } else { FLW[k*2]=0; FLW[k*2+1]=0; } } }
+    const tex=new Uint8Array(W*H*4); for(let k=0;k<W*H;k++){ const o=k*4; tex[o]=0; tex[o+1]=Math.round((WKD[k]?WDEP[k]:0)*255); tex[o+2]=WKD[k]===2?128:WKD[k]===4?192:WKD[k]===3?255:0; const an=Math.atan2(FLW[k*2+1],FLW[k*2]); tex[o+3]=Math.round(((an/(Math.PI*2))+1)%1*255); }
+    const T2=new THREE.DataTexture(tex,W,H,THREE.RGBAFormat); T2.magFilter=THREE.LinearFilter; T2.minFilter=THREE.LinearFilter; T2.needsUpdate=true; WTX.value=T2; WON.value=1;
+    sea.material.transparent=true; sea.material.needsUpdate=true; sea.renderOrder=1; }
+  lv.waterKind=(x,y)=>inB(x,y)?WKD[y*W+x]:0;   // 0 dry, 1 sea, 2 river, 3 pond, 4 lake
+  lv.swellAt=(fx,fz)=>{ const x=Math.floor(fx), y=Math.floor(fz); if(!WON.value) return 0; const k=inB(x,y)?y*W+x:-1, kd=k<0?1:WKD[k], d=k<0?1:WDEP[k];
+    const sm=(a,b,v)=>{ const u=Math.min(1,Math.max(0,(v-a)/(b-a))); return u*u*(3-2*u); }, m=kd===1?sm(0.3,0.9,d):kd===4?0.2*sm(0.4,0.9,d):0; if(!m) return 0; const t=DETAIL_TIME.value;
+    return m*(0.07*Math.sin(fx*0.21+fz*0.13+t*1.1)+0.045*Math.sin(-fx*0.11+fz*0.27+t*0.8)+0.02*Math.sin(fx*0.43-fz*0.31+t*1.7)); };
+  lv.flowAt=(x,y)=>{ if(!inB(x,y)||WKD[y*W+x]!==2) return null; const k=y*W+x; return FLW[k*2]||FLW[k*2+1]?[FLW[k*2],FLW[k*2+1]]:null; };
+  const BEDC={1:[0xd8c690,0xb8a878,0x8a8a78],2:[0x9a9282,0x7a7468,0x5a5a52],3:[0x5a5438,0x4a462e,0x34321f],4:[0xb4a47a,0x8a8068,0x5a5a50]};   // bed colours: shallow, mid, deep
+  const bedOf=(x,y)=>{ const k=y*W+x, kd=WKD[k]||1, d=WDEP[k], t=A[k]; const y1=t===20?-0.45:t===21?-0.55:t===29?-0.5:SWM[k]?-0.98:Math.max(-1.7,-0.9-d*0.8);
+    const C=BEDC[kd], c=d<0.3?C[0]:d<0.7?C[1]:C[2]; return [y1,c]; };
   // V331: LEDGES — on foot you may step or jump off any edge down onto lower ground, as long as that ground is part of the
   //  realm's main walkable body (MAINC: the largest set of tiles joined by level ground, stairs and slopes) — so a drop never
   //  strands you somewhere with no way back up. Falls hurt by their height (core.js); deep water is a safe landing.
@@ -1113,7 +1184,7 @@ function buildWorld(WD,opt){
   lv.dropOK=(x,y)=>inB(x,y)&&!!mainc()[y*W+x];
   lv.swimAt=(x,y)=>inB(x,y)&&!!SWM[y*W+x]; lv.swimY=SWY; lv.swimOK=()=>!(lv.mounted&&lv.mounted())&&!(lv.driving&&lv.driving());
   function ground(fx,fz){ const x=Math.floor(fx), y=Math.floor(fz); if(!inB(x,y)) return -0.35; const t=T(x,y), e=E(x,y);
-    if(t===3) return SWM[y*W+x]?SWY:-0.35; if(t===20||t===21) return -0.05; if(t===24&&!opt.land) return e*TIER*LIFT(x,y)-0.4;   // waist-deep in the hot spring
+    if(t===3) return SWM[y*W+x]?SWY:-0.35; if(t===20||t===21) return opt.land?-0.05:-0.42;   /* V332: wading in see-through shallows, the bed under your feet */ if(t===24&&!opt.land) return e*TIER*LIFT(x,y)-0.4;   // waist-deep in the hot spring
     if(TALLW&&t===1&&RK[y*W+x]&&FWB(y*W+x)){ const gx=fx*2, gz=fz*2, i=Math.floor(gx), j=Math.floor(gz), u=gx-i, v=gz-j;   // V225: on the wood's rise, the relief's own skin
       return (reliefV0(i,j)*(1-u)+reliefV0(i+1,j)*u)*(1-v)+(reliefV0(i,j+1)*(1-u)+reliefV0(i+1,j+1)*u)*v; }
     const d=SD.get(y*W+x), TL=TIER*LIFT(x,y); if(!d||MS[y*W+x]) return e*TL+0.02;   // (on Tabor the stairs are part of the one slope)
@@ -1278,7 +1349,8 @@ function buildWorld(WD,opt){
     const UP=[0,1,0];
     // the water's edge: low ground slopes down to meet the water in a muddy (or sandy) bank that bulges out over it, and the water
     // paler in the shallows along it — so a river or a shore is never a straight wall of tile edges
-    const wet=q=>q.top<0.0&&q.c[2]>q.c[0]*1.15, wl=(x,y)=>{ const n=at(x,y); if(n) return wet(n)?n.top:null; return !opt.land||opt.land!=='sunfall'?(T(x,y)===3?-0.3:null):null; };
+    const WTL=(x,y)=>{ const t=T(x,y); return t===3||t===20||t===21||t===29; };
+    const wet=q=>opt.land?(q.top<0.0&&q.c[2]>q.c[0]*1.15):(WTL(q.x,q.y)&&q.top<0.0), wl=(x,y)=>{ const n=at(x,y); if(n) return wet(n)?(opt.land?n.top:-0.3):null; return !opt.land||opt.land!=='sunfall'?(T(x,y)===3?-0.3:null):null; };
     const cornerWL=(cx,cy)=>{ let m=null; for(const [a,b] of [[0,0],[-1,0],[0,-1],[-1,-1]]){ const w=wl(cx+a,cy+b); if(w!==null&&(m===null||w<m)) m=w; } return m; };
     const mixc=(c,d,f)=>[c[0]+(d[0]-c[0])*f,c[1]+(d[1]-c[1])*f,c[2]+(d[2]-c[2])*f], MUD=[0.6,0.53,0.38], SAND=[0.84,0.76,0.56], SHALLOW=[0.48,0.75,0.78], SEA=[0.18,0.44,0.61];
     const tri=(a,b,c,ca,cb,cc)=>{ pos.push(...a,...b,...c); col.push(...ca,...cb,...cc); const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2]; let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx; const l=Math.hypot(nx,ny,nz)||1; for(let i=0;i<3;i++) nrm.push(nx/l,ny/l,nz/l); };
@@ -1297,7 +1369,8 @@ function buildWorld(WD,opt){
         else if(W0&&(u!==m||v!==m)&&(()=>{ const onC=(u===0||u===1)&&(v===0||v===1), dx=u===0?-1:u===1?1:0, dy=v===0?-1:v===1?1:0;   // shallows running out into the open sea: no step, they shelve away
             const sea=(a,b)=>!at(a,b)&&T(a,b)===3; if(onC?[[0,0],[-1,0],[0,-1],[-1,-1]].some(([a,b])=>sea(x+u+a,y+v+b)):sea(x+dx,y+dy)){ py=-0.295; cc=mixc(c,SEA,0.55); return true; } return false; })()){}
         else if(W0&&(u!==m||v!==m)){ const nb=[[u===0?-1:u===1?1:0,0],[0,v===0?-1:v===1?1:0],[u===0?-1:u===1?1:0,v===0?-1:v===1?1:0]].filter(([a,b])=>a||b);
-          if(nb.some(([a,b])=>{ const n=at(x+a,y+b); return n&&!wet(n)&&n.top<0.3; })) cc=mixc(c,SHALLOW,0.35); }
+          if(opt.land){ if(nb.some(([a,b])=>{ const n=at(x+a,y+b); return n&&!wet(n)&&n.top<0.3; })) cc=mixc(c,SHALLOW,0.35); }
+          else if(nb.some(([a,b])=>{ const n=at(x+a,y+b); return n?!wet(n):!WTL(x+a,y+b); })){ py=Math.max(py,-0.32); cc=mixc(c,bank(c),0.45); } }   /* V332: the bed shelves up to meet the bank at the waterline */
         if(ROLL&&!W0){ const r=roll0(px,pz)+softOff(Math.min(x+0.999,Math.max(x,x+u)),Math.min(y+0.999,Math.max(y,y+v))); if(Math.abs(r)>0.001){ py+=r; }
           const sat=(Math.max(...cc)-Math.min(...cc))/Math.max(0.001,Math.max(...cc));
           if(sat>0.25&&cc[1]>cc[0]&&cc[1]>cc[2]){ const n=0.5+0.35*Math.sin(px*0.37+Math.sin(pz*0.21)*2)*Math.cos(pz*0.29)+0.15*Math.sin((px+pz)*1.1), h=Math.min(1,r/1.6);   // painted meadow: broad patches of lighter and deeper green, sunlit swell-tops warmer
@@ -1348,6 +1421,7 @@ function buildWorld(WD,opt){
     const unsnap=S=>{ boxes.length=S[0]; bush.length=S[1]; fence.length=S[2]; lava.length=S[3]; tufts.length=S[4]; cones.length=S[5]; rocks.length=S[6]; crystals.length=S[7]; lamps.length=S[8]; [ferns,fl2,logs,moss,shafts].forEach((l,i)=>l.length=S[9][i]); Object.keys(trees).forEach(k=>trees[k].length=S[10][k]||0); };
     for(let y=Math.max(0,y0-1);y<Math.min(H,y0+CHUNK+1);y++) for(let x=Math.max(0,x0-1);x<Math.min(W,x0+CHUNK+1);x++){ MG=x<x0||y<y0||x>=x0+CHUNK||y>=y0+CHUNK; const S0=MG?snap():null;   // a one-tile margin from the neighbours, read only so the ground meets theirs
      try{ const t=T(x,y), e=E(x,y), k=y*W+x, cx=x+0.5, cz=y+0.5, top=e*TIER*LIFT(x,y)+0.02, sg=LIFT(x,y)>1, jit=(hsh(x,y)-0.5)*0.05;
+      if(t===3&&!opt.land){ const [by,bc]=bedOf(x,y); box(cx,cz,by-0.4,0.4,bc,1,1,0,0); continue; }   // V332: the sea- and river-bed under the see-through water
       if(t===3||(t>=36&&t<=38)) continue;
       // Mistral's own tiles (drawMistralTile): dry-stone walls, gorse, standing stones, stone bases, sea stacks
       if(t===90){ box(cx,cz,top-0.4,0.4,grassOf(x,y),1,1,0,jit); box(cx,cz,top,0.62,0x9a948a,0.9,0.9,0,(hsh(x,y)-0.5)*0.1); box(cx,cz,top+0.62,0.1,0x8a847a,0.95,0.95,0); continue; }
@@ -1493,11 +1567,12 @@ function buildWorld(WD,opt){
       let c, y1=top;
       if(t===0||t===14||t===15||t===16||t===1||t===39||t===40||t===9&&false) c=grassOf(x,y);
       else if(t===4) c=grassOf(x,y);
+      else if((t===20||t===21||t===29)&&!opt.land){ const [by,bc]=bedOf(x,y); c=bc; y1=by; }   // V332: the shallows' bed
       else if(t===20||t===21){ c=TILE_COL[t]; y1=-0.05; }
       else if(t===29){ c=0x1e2a2a; y1=-0.08; }
       else c=TILE_COL[t]||0x9a9a9a;
       if(t===26){ lava.push({x:cx,z:cz,y:y1-0.1,h:0.1,sx:1,sz:1}); continue; }
-      box(cx,cz,y1-0.4,0.4,c,1,1,0,(t===0||t===4||t===16)?(ROLL?0:jit*0.25):jit);   // the sward barely varies tile to tile, so no checkerboard
+      box(cx,cz,y1-0.4,0.4,c,1,1,0,(t===0||t===4||t===16)?(ROLL?0:jit*0.25):(t===20||t===21||t===29)&&!opt.land?0:jit);   // the sward barely varies tile to tile, so no checkerboard
       if((t===0||t===4||t===16)&&!desert(x,y)&&!ashland(x,y)&&!tilesOnly){ const n=Math.floor(hsh(x*3,y*5)*3.4*GRASS_K); const gc=new THREE.Color(c).offsetHSL(0.0,0.12,-0.06).getHex();
         for(let i=0;i<n;i++){ const hx=hsh(x*11+i,y*7), hz=hsh(y*13+i,x*5); tufts.push({x:x+0.12+hx*0.76,z:y+0.12+hz*0.76,y:y1,h:0.45+hx*0.4,sx:0.7+hz*0.4,sz:0.7+hz*0.4,ry:hx*6.28,c:gc,l:(hz-0.5)*0.06}); } }
       if((t===0||t===4||t===2)&&!tilesOnly&&!opt.land||(opt.land==='mistral'&&t===0&&!tilesOnly)){ const wd=[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b])=>[3,20,21,29].includes(T(x+a,y+b)));   // rushes and stones along the water's edge

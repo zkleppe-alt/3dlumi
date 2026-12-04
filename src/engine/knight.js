@@ -436,7 +436,7 @@ function buildKnight(){
     //  and head take the bones' turn; thighs, shins, upper arms and forearms are pointed along the bones; the pelvis rides
     //  the hips' rise and sway. Eased in on foot, out for anything the clips don't cover (sitting, fishing, riding, the air,
     //  the dodge) — and the sword arm keeps its own carry (it's set below), as do the blows, the guard and the rest
-    { if(K._act){ K._act.t+=dt; if(K._act.t>=K._act.dur+(K._act.hold||0)){ const nx=K._act.then; K._act=null; if(nx) K.act(nx.n,nx.dur,nx); } } const want=K.mocap&&!K.mocapOff&&(mode==='walk'||mode==='idle'||K._act)&&mode!=='ride'&&mode!=='fish'&&mode!=='sit'&&mode!=='kneel'&&mode!=='climb'&&mode!=='swim'&&mode!=='dive'&&mode!=='lie'&&mode!=='knock'?1:0; K._mw=(K._mw||0)+(want-(K._mw||0))*Math.min(1,dt*6);
+    { if(K._act){ K._act.t+=dt; if(K._act.t>=K._act.dur+(K._act.hold||0)){ const nx=K._act.then; K._act=null; if(nx) K.act(nx.n,nx.dur,nx); } } const want=K.mocap&&!K.mocapOff&&(mode==='walk'||mode==='idle'||K._act)&&mode!=='ride'&&mode!=='fish'&&mode!=='sit'&&mode!=='kneel'&&mode!=='climb'&&mode!=='swim'&&mode!=='dive'&&mode!=='under'&&mode!=='lie'&&mode!=='knock'?1:0; K._mw=(K._mw||0)+(want-(K._mw||0))*Math.min(1,dt*6);
       const w=K._mw; if(w>0.01&&K.mocap){ const RG=K.mocap;
         // the clips laid over the gaits: a blow (the body of Mixamo's sword-and-shield attacks, timed to the swing — the sword arm
         //  keeps its own cut), the guard (the block stance: knees bent, weight back behind the shield)
@@ -569,6 +569,11 @@ function buildKnight(){
       hips.position.set(0,K.hipY,0); hips.rotation.set(Math.PI*0.92*e,0,0); torso.rotation.set(0.1*(1-e),0,0); head.rotation.set(-0.35*e,0,0);
       AL.sh.rotation.set(-0.6-2.45*e,0,0.12*(1-e)+0.08*e); AR.sh.rotation.set(-0.6-2.45*e,0,-(0.12*(1-e)+0.08*e)); AL.el.rotation.x=-0.3*(1-e); AR.el.rotation.x=-0.3*(1-e);
       L.hip.rotation.set(-0.25*(1-e),0,0.02); R.hip.rotation.set(-0.25*(1-e),0,-0.02); L.knee.rotation.x=0.5*(1-e); R.knee.rotation.x=0.5*(1-e); capeP.rotation.x=0.2; }
+    // V333: under the water — flat out, head tucked, a breaststroke that sweeps the arms right back to the hips, a frog kick
+    if(mode==='under'){ const ph=t*3.0, c=Math.sin(ph), sw=Math.max(0,c), rc=Math.max(0,-c);
+      hips.position.set(0,0.5,0); hips.rotation.set(1.45,0,0); torso.rotation.set(-0.1,0,0); head.rotation.set(-0.4,0,0);
+      AL.sh.rotation.set(-2.9+1.9*rc,0,0.15+0.9*rc); AR.sh.rotation.set(-2.9+1.9*rc,0,-(0.15+0.9*rc)); AL.el.rotation.x=-0.1-0.4*rc; AR.el.rotation.x=-0.1-0.4*rc;
+      L.hip.rotation.set(-0.1-0.6*sw,0,0.1+0.3*sw); R.hip.rotation.set(-0.1-0.6*sw,0,-0.1-0.3*sw); L.knee.rotation.x=0.2+1.2*sw; R.knee.rotation.x=0.2+1.2*sw; capeP.rotation.x=1.0; }
     if(mode==='swim'){ const mv=Math.min(1,speed||0); K._swimMv=(K._swimMv||0)+(mv-(K._swimMv||0))*Math.min(1,dt*4); const m=K._swimMv;
       const ph=t*(2.2+1.4*m), c=Math.sin(ph), sw=Math.max(0,c), rc=Math.max(0,-c);
       hips.position.set(0,0.15+0.38*m,0); hips.rotation.set(0.15+1.05*m,0,0);   /* in the water to the shoulders (the sea is 0.28 over his feet, ×0.45 scale) */
@@ -629,25 +634,25 @@ function buildKnight(){
     //  outdoors; the camera-near and the player first
     if(K.footIK&&(mode==='walk'||mode==='idle')&&!(K.air>0.02)&&!(K.dash>0)&&typeof ENGINE!=='undefined'&&ENGINE.level&&ENGINE.level.ground&&!ENGINE.level.interior&&!K._act) footIK();
     /* V237: in first person, a one-handed blade and the shield are carried up before him, where you can see them */
-    { const want=K.fp&&K._fam!=='bow'&&sword.parent===AR.hand&&K._st==='drawn'&&swing<0&&!K.guarding&&!(K.charge>0)&&!(K.spinT>=0)&&!K._act&&mode!=='sit'&&mode!=='ride'&&mode!=='climb'&&mode!=='swim'&&mode!=='dive'?1:0;
+    { const want=K.fp&&K._fam!=='bow'&&sword.parent===AR.hand&&K._st==='drawn'&&swing<0&&!K.guarding&&!(K.charge>0)&&!(K.spinT>=0)&&!K._act&&mode!=='sit'&&mode!=='ride'&&mode!=='climb'&&mode!=='swim'&&mode!=='dive'&&mode!=='under'?1:0;
       K._fpw=(K._fpw||0)+(want-(K._fpw||0))*Math.min(1,dt*10); if(K._fpw>0.01){ const b=K._fpw, R=K._fpR||[-1.55,0.35,-0.2,-0.6,1.3], Lp=K._fpL||[-1.5,-0.5,0.3,-1.0,0], m=(o,k,v)=>{ o.rotation[k]+=(v-o.rotation[k])*b; };
         if(K._shB){ const H=K._fpH||[-1.85,0.75,-0.2,-0.35,0.8]; m(AR.sh,'x',H[0]); m(AR.sh,'y',H[1]); m(AR.sh,'z',H[2]); m(AR.el,'x',H[3]); m(AR.hand,'x',H[4]); } else { m(AR.sh,'x',R[0]); m(AR.sh,'y',R[1]); m(AR.sh,'z',R[2]); m(AR.el,'x',R[3]); m(AR.hand,'x',R[4]); m(AL.sh,'x',Lp[0]); m(AL.sh,'y',Lp[1]); m(AL.sh,'z',Lp[2]); m(AL.el,'x',Lp[3]); m(AL.hand,'x',Lp[4]); } } }
     /* V239: a one-handed blade out, the shield is HELD — the forearm across his front, the shield turned to face the foe (canted a touch outward
        in third person, square on in first person), its rim near his chin. Not while guarding, swinging or busy. */
-    { const want=!K._shB&&K._fam!=='bow'&&sword.parent===AR.hand&&K._st==='drawn'&&swing<0&&!K.guarding&&!(K.charge>0)&&!(K.spinT>=0)&&!K._act&&onArm()&&mode!=='sit'&&mode!=='ride'&&mode!=='climb'&&mode!=='swim'&&mode!=='dive'&&mode!=='fish'&&mode!=='lyre'?1:0;
+    { const want=!K._shB&&K._fam!=='bow'&&sword.parent===AR.hand&&K._st==='drawn'&&swing<0&&!K.guarding&&!(K.charge>0)&&!(K.spinT>=0)&&!K._act&&onArm()&&mode!=='sit'&&mode!=='ride'&&mode!=='climb'&&mode!=='swim'&&mode!=='dive'&&mode!=='under'&&mode!=='fish'&&mode!=='lyre'?1:0;
       K._sr=(K._sr||0)+(want-(K._sr||0))*Math.min(1,dt*10); if(K._sr>0.01) holdShield(Math.min(1,K._sr*1.1)); else if(K._srOn){ if(onArm()) shM.rotation.set(0,Math.PI/2,0); K._srOn=false; } }
     /* V239: first person, bow or crossbow up — the left arm out with the bow upright before your eye (canted a touch), the right fist drawn to the cheek;
        the crossbow's stock to the shoulder. Placed by IK in his own frame, whatever the archer's clip has done to his shoulders. */
     { const want=K.fp&&K._fam==='bow'&&sword.parent===AL.hand&&(K._bow||K.guarding)?1:0; K._fpA=(K._fpA||0)+(want-(K._fpA||0))*Math.min(1,dt*14);
       if(K._fpA>0.01) fpArcher(Math.min(1,K._fpA*1.1),/crossbow/.test(K._wid||'')); }
     /* V236: a two-handed hilt really is held in both hands — the left hand is solved onto the grip just below the right, whatever the clip or the stance has the arms doing */
-    { const ac=K._act&&K._act.n, want=K._shB&&K._fam!=='bow'&&sword.parent===AR.hand&&K._st==='drawn'&&!(K.spinT>=0)&&!(K.charge>0)&&mode!=='sit'&&mode!=='ride'&&mode!=='lyre'&&mode!=='climb'&&mode!=='swim'&&mode!=='dive'&&mode!=='fish'&&ac!=='drawBack'&&ac!=='draw'&&!(K.dash>0)?1:0;
+    { const ac=K._act&&K._act.n, want=K._shB&&K._fam!=='bow'&&sword.parent===AR.hand&&K._st==='drawn'&&!(K.spinT>=0)&&!(K.charge>0)&&mode!=='sit'&&mode!=='ride'&&mode!=='lyre'&&mode!=='climb'&&mode!=='swim'&&mode!=='dive'&&mode!=='under'&&mode!=='fish'&&ac!=='drawBack'&&ac!=='draw'&&!(K.dash>0)?1:0;
       K._2h=(K._2h||0)+(want-(K._2h||0))*Math.min(1,dt*14); if(!K.fp&&(K._rk||0)>0.01&&!((K._g||0)>(K._rk||0))&&!ac) readyTwo(Math.min(1,K._rk)); if(K._2h>0.01) twoHand(Math.min(1,K._2h*1.15)); }
     /* V267: the hood drawn up or pushed back — both hands rise to it, pass over the crown (or from the brow back), and come down */
     if(K._hoodG&&!K.fp){ const H=K._hoodG, t=H.fix!=null?H.fix:(performance.now()-H.t0)/H.dur; if(t>=1||t<0) K._hoodG=null; else { const w=Math.min(1,t*5,(1-t)*5), sm=x=>x<=0?0:x>=1?1:x*x*(3-2*x), p=sm((t-0.18)/0.64), a=H.up?p:1-p, hy=H.helm?0.06:0;
         [[AR,-1]].concat(K._hoodTwo?[[AL,1]]:[]).forEach(([Arm,sd])=>{ const y=0.64+hy+(0.2+hy*0.5)*Math.sin(Math.PI*0.5*Math.min(1,a*1.6))-0.04*a, z=-0.15+0.24*a; solveArm(Arm,_ia.set(sd*(0.1+0.03*Math.sin(Math.PI*a)),y,z),[sd*0.45,-0.35,1],w); }); } }   /* the elbow forward, not flung out */
     /* V236: a bow at rest is carried upright in the left hand at his side, not dangling tip-down from the fist */
-    { const want=K._fam==='bow'&&sword.parent===AL.hand&&K._st==='drawn'&&!K._bow&&swing<0&&mode!=='sit'&&mode!=='ride'&&mode!=='climb'&&mode!=='swim'&&mode!=='dive'&&mode!=='fish'&&!K._act?1:0;
+    { const want=K._fam==='bow'&&sword.parent===AL.hand&&K._st==='drawn'&&!K._bow&&swing<0&&mode!=='sit'&&mode!=='ride'&&mode!=='climb'&&mode!=='swim'&&mode!=='dive'&&mode!=='under'&&mode!=='fish'&&!K._act?1:0;
       K._bwR=(K._bwR||0)+(want-(K._bwR||0))*Math.min(1,dt*10); if(K._bwR>0.01){ const b=K._bwR, P=K.fp?(K._bwPF||[-1.5,0.45,0.15,-0.5,1.2,0]):(K._bwP||[-0.25,0.1,0.18,-1.2,1.2,0]), m=(o,k,v)=>{ o.rotation[k]+=(v-o.rotation[k])*b; };
         m(AL.sh,'x',P[0]); m(AL.sh,'y',P[1]); m(AL.sh,'z',P[2]); m(AL.el,'x',P[3]); m(AL.el,'y',0); m(AL.el,'z',0); m(AL.hand,'x',P[4]); m(AL.hand,'y',0); m(AL.hand,'z',P[5]); } }
     if(K._bowRig) bowString(dt);

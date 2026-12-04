@@ -1854,3 +1854,49 @@ Zak: "Let's do it!" (V331 of the plan), with a BotW diving reference.
   - `K.diving` while falling over swim water more than 1.4 above it. Pose `'dive'`; `K.falling` and `K.air` are held at 0 so the fall clip doesn't override it.
 - **knight.js:** `'dive'` mode: hips roll to 0.92π over about 0.45 s, arms straight overhead, legs together. It's added to the mocap/weapon exclusions.
 - Seen: a 7.6 fall off Hellgate's wall (−98 of 180); a 7.7 fall at 20 hp (stunned, rose at 45); a dive from 3.5 above the sea at (101,746) with its splash. The dive pose was checked frozen at 0.15/0.3/1.0. Few high spots stand next to deep water yet: the highest walkable edge over swim water is 3.5. Climbing (next) will open more.
+
+## V332 — the water by kind, see-through, with beds; currents; wading
+Zak's water choices: a shallow dive; clear from above, looking and acting different for ponds, rivers and the beach/ocean; fish schools, shore life and sea life; wading and wakes, river currents, waves and swell, rain on water. Planned in three ships: V332 the water itself, V333 the sea's swell and surf, rain rings and the shallow dive, V334 the water life.
+- **world.js water kinds** (built at load, not for portal worlds):
+  - `WKD[k]`: 1 sea, 2 river, 3 pond, 4 lake.
+  - **Sea:** open water (tile 3 more than 2 from land and reached from the map edge, or surf) and everything within 4 tiles of it by water.
+  - **Inland bodies:** a river if long and thin (`area > 9·maxDist²`, at least 14 tiles). Otherwise a lake if 110+ tiles, or a pond. Marsh (tile 29) is always a pond.
+  - Counts: sea 205k, river 6.8k, pond 7.3k, lake 3.9k.
+  - `WDEP`: 0.12 for shallows, 0.3 surf, 0.55 marsh; deep water deepens with distance from land.
+  - `FLW`: rivers flow down the distance from their mouth (river tiles that touch other water). A landlocked river runs from its farthest end. Smoothed twice.
+  - `lv.waterKind`, `lv.flowAt`.
+- **The surface** (the sea plane's shader, every tier):
+  - `WTX` is a W×H texture: G depth, B kind, A flow angle.
+  - Colour and opacity come from it:
+    - Sea: turquoise to deep blue, opacity 0.22 → 0.96.
+    - River: grey-green, with two layers of noise streaks scrolling along the flow.
+    - Lake: blue.
+    - Pond: green, opacity 0.58 → 0.97.
+  - The material is transparent; `renderOrder` 1.
+- **The bed** (`bedOf`):
+  - Tile 3 and the shallows (20/21/29) are drawn as a bed at depth: shallows −0.45, surf −0.55, marsh −0.5, swim water −0.98, open sea down to −1.7.
+  - Its colour by kind and depth: sand / pebble / mud / lake sand.
+  - The bed's edge rises to −0.32 to meet the bank.
+  - `wet()` is now by tile, and `wl()` is the water level (−0.3), so banks still slope to the waterline.
+- **`ground()`** for tiles 20/21 is −0.42 (was −0.05): he wades shin-deep instead of standing on the water.
+- **Fixed:** the inland water vanished far from the map's middle (V330's cullFar fix), with nothing under it.
+- **core.js:**
+  - A swimmer in a river is carried at 0.35 u/s along `flowAt`.
+  - `ripple()` / `tickRipples()`: a pool of 14 rings that spread and fade over 1.5 s. Swimming lays one every 0.32 s (0.9 still). Wading lays one every 0.26 s (1.2 still), and `kick()` throws 4 drops per ring while walking.
+- Seen: the beach shallows over sand; the Frostfells lake (blue); the Greenwood pond (green); Hearthvale's millrace with streaks running, swimming and ripples; wading in the Sea Meadows surf. Not seen: frame rate on a real GPU with the transparent sea.
+
+## V333 — the swell, the surf, rain rings, the shallow dive (shipped together with V332)
+- **world.js, the sea plane:**
+  - Subdivided every 3.2 units in the realm.
+  - Vertex shader `_swell(p,t)`: three crossing sines, about 0.07 + 0.045 + 0.02. Masked by `uWK`: the sea by depth (0.3 → 0.9), lakes at a fifth, nothing on rivers or ponds; full beyond the map's edge. `uWT` = `DETAIL_TIME`.
+  - `lv.swellAt(x,z)` is the same in JS.
+  - **Surf (every tier):** where the sea's shore map (`uShore`) is lit, white lines `fract(shore·2.4 − t·0.2 + noise)` roll in to the beach.
+  - Beds and the shallows' bed have no tile-to-tile colour jitter, which showed as a checkerboard through clear water.
+- **Swimmable water** (`SWM`) is now measured from any tile that isn't deep (shallows included). A wide surf belt had left the deep beyond it all too rough.
+- **core.js:**
+  - The knight bobs with the swell while swimming (`K._bob`).
+  - Jump while swimming starts the shallow dive (`K._under` 1.5 s): pose `'under'`, 0.3 down, speed ×1.05 (swimming ×0.58), bubbles rising (popping in rings), a splash coming up, then a 0.8 s cooldown.
+  - Rain or storm (`world.weather.now`, amount > 0.2): 22–38 rings a second on water within 10.
+  - The ripple pool is now 40.
+- **knight.js:** `'under'` mode: flat out, head tucked, arms sweeping from overhead back to the hips, a frog kick. It's added to the exclusions.
+- Seen: swimming off the Sea Meadows beach (bobbing), under the surface, the beach with surf lines, Hearthvale's millrace in rain with rings and streaks.

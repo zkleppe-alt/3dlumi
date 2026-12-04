@@ -168,10 +168,20 @@ const ENGINE=(function(){
       ring.scale.setScalar(1+life*5*k); ring.material.opacity=0.7*Math.max(0,1-life/1.1); m.opacity=0.85*Math.max(0,1-life/0.9);
       if(life<1.1) requestAnimationFrame(step); else { L.scene.remove(g); g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); m.dispose(); ring.material.dispose(); } };
     requestAnimationFrame(step); }
+  // V332: rings on the water — a small pool of them, each spreading and fading over about a second and a half
+  function ripple(L,x,z,k){ const R=L._rips||(L._rips=[]); let r=R.find(o=>!o.on); if(!r){ if(R.length>=40) r=R.reduce((a,b)=>a.age>b.age?a:b); else { const m=new THREE.Mesh(new THREE.RingGeometry(0.16,0.2,32),new THREE.MeshBasicMaterial({color:0xeaf6ff,transparent:true,opacity:0.5,depthWrite:false})); m.rotation.x=-Math.PI/2; m.renderOrder=2; L.scene.add(m); r={m}; R.push(r); } }
+    r.on=true; r.age=0; r.k=k; r.m.visible=true; r.m.position.set(x,-0.285,z); }
+  function bubble(L,P){ const m=L._bubM||(L._bubM=new THREE.MeshBasicMaterial({color:0xeaf8ff,transparent:true,opacity:0.7,depthWrite:false})), g=L._bubG||(L._bubG=new THREE.SphereGeometry(0.025,5,4)), s=new THREE.Mesh(g,m);
+    s.position.set(P.x+(Math.random()-0.5)*0.2,-0.55,P.z+(Math.random()-0.5)*0.2); L.scene.add(s); const st=()=>{ s.position.y+=0.012; s.position.x+=(Math.random()-0.5)*0.004; if(s.position.y<-0.31) requestAnimationFrame(st); else { L.scene.remove(s); ripple(L,s.position.x,s.position.z,0.18); } }; requestAnimationFrame(st); }
+  function tickRipples(L,dt){ for(const r of L._rips||[]){ if(!r.on) continue; r.age+=dt; const u=r.age/1.5; if(u>=1){ r.on=false; r.m.visible=false; continue; } r.m.scale.setScalar(0.6+u*3.2*r.k); r.m.material.opacity=0.5*(1-u)*r.k; } }
+  // a few drops kicked up by a wading foot
+  function kick(L,P){ const m=L._kickM||(L._kickM=new THREE.MeshBasicMaterial({color:0xf4fbff,transparent:true,opacity:0.8,depthWrite:false})), g=L._kickG||(L._kickG=new THREE.SphereGeometry(0.03,5,3));
+    for(let i=0;i<4;i++){ const s=new THREE.Mesh(g,m), a=P.face+(Math.random()-0.5)*1.6; s.position.set(P.x+Math.sin(a)*0.1,-0.29,P.z+Math.cos(a)*0.1); L.scene.add(s); let vy=1.0+Math.random()*0.8, vx=Math.sin(a)*0.5, vz=Math.cos(a)*0.5, life=0;
+      const st=()=>{ life+=0.016; vy-=9*0.016; s.position.x+=vx*0.016; s.position.z+=vz*0.016; s.position.y+=vy*0.016; if(life<0.5&&s.position.y>-0.3) requestAnimationFrame(st); else L.scene.remove(s); }; requestAnimationFrame(st); } }
   function swimRing(L,P,t){ if(!L._ring){ const m=new THREE.Mesh(new THREE.RingGeometry(0.17,0.23,28),new THREE.MeshBasicMaterial({color:0xe8f6ff,transparent:true,opacity:0.5,depthWrite:false})); m.rotation.x=-Math.PI/2; L._ring=m; L.scene.add(m); }
     const r=L._ring, u=(t*0.9)%1; r.visible=true; r.position.set(P.x,-0.28,P.z); r.scale.setScalar(0.7+u*1.3); r.material.opacity=0.55*(1-u); }
   function jump(){ if(J.on||holdT>0||convo||busy||UI.open||(MENU&&MENU.open)||!L||L.custom||L.noJump) return; if(L.mounted&&L.mounted()) return; if(L.driving&&L.driving()) return;
-    if(typeof COMBAT!=='undefined'&&(COMBAT.pl.leap||COMBAT.pl.dashing>0)) return; if(K.swimming) return; J.on=true; J.v=4.9; J.h=Math.max(J.h,0.001); if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('step'); }catch(_){} }
+    if(typeof COMBAT!=='undefined'&&(COMBAT.pl.leap||COMBAT.pl.dashing>0)) return; if(K.swimming){ if(!(K._under>0)&&!(K._underCD>0)){ K._under=1.5; K._underT=0; ripple(L,P.x,P.z,0.8); if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('splash'); }catch(_){} } return; } J.on=true; J.v=4.9; J.h=Math.max(J.h,0.001); if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('step'); }catch(_){} }
   { const jb=document.createElement('button'); jb.id='jumpBtn'; jb.className='act'; jb.textContent='⤴'; jb.setAttribute('aria-label','Jump');
     jb.style.cssText='right:calc(104px + env(safe-area-inset-right,0px));bottom:calc(152px + env(safe-area-inset-bottom,0px));width:56px;height:56px;font-size:22px';
     jb.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); jump(); }); document.body.appendChild(jb); }
@@ -272,7 +282,7 @@ const ENGINE=(function(){
     if(holdT>0) holdT-=dt; const hold=holdT>0;   // ENGINE.hold(s): sat in a chair and the like — no walking, swinging or guarding
     if(typeof COMBAT!=='undefined') COMBAT.frame(dt,!!(convo||busy||paused||hold));
     const l=(convo||busy||paused||hold)?0:Math.hypot(ix,iz);
-    if(l>0.08){ const onFoot=!(L.mounted&&L.mounted())&&!(L.driving&&L.driving()), sp=(L.speed||4.3)*(onFoot?FOOT_PACE(L,ps)*PACE.mult(L):1)*(GAME.fx.swift?1.3:1)*(L.speedMult?L.speedMult():1)*(K.swimming?0.58:1)*(L.combat?(COMBAT.moveMul?COMBAT.moveMul():COMBAT.pl.blocking?0.6:1):1), s=Math.min(1,l)*sp*dt/l, sn=Math.sin(yaw), cs=Math.cos(yaw), mx=(ix*cs+iz*sn)*s, mz=(-ix*sn+iz*cs)*s;
+    if(l>0.08){ const onFoot=!(L.mounted&&L.mounted())&&!(L.driving&&L.driving()), sp=(L.speed||4.3)*(onFoot?FOOT_PACE(L,ps)*PACE.mult(L):1)*(GAME.fx.swift?1.3:1)*(L.speedMult?L.speedMult():1)*(K.swimming?(K._under>0?1.05:0.58):1)*(L.combat?(COMBAT.moveMul?COMBAT.moveMul():COMBAT.pl.blocking?0.6:1):1), s=Math.min(1,l)*sp*dt/l, sn=Math.sin(yaw), cs=Math.cos(yaw), mx=(ix*cs+iz*sn)*s, mz=(-ix*sn+iz*cs)*s;
       const okX=L.canMove(P.x,P.z,P.x+mx,P.z)&&!blocked(P.x+mx,P.z); if(okX) P.x+=mx; const okZ=L.canMove(P.x,P.z,P.x,P.z+mz)&&!blocked(P.x,P.z+mz); if(okZ) P.z+=mz;
       // corner help: pushing into a wall beside an opening slides you onto the opening's line, so a one-tile
       // corridor can be entered without lining up by hand
@@ -315,11 +325,23 @@ const ENGINE=(function(){
     //  too rough to swim: the current carries him back to where he last stood on land
     { const tx=Math.floor(P.x), tz=Math.floor(P.z), sw=!!(L.swimAt&&L.swimAt(tx,tz)&&!(L.swimOK&&!L.swimOK())&&!J.on&&P.y<(L.swimY||-0.58)+0.2);
       if(sw&&!K.swimming){ if(K.sheathe) try{ K.sheathe(); }catch(_){} if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('splash'); }catch(_){} if(!GAME.S.swimTip){ GAME.S.swimTip=true; UI.toast('🌊 Deep water — you swim. Slower than walking, and no blade in your hand.',2600); } }
+      if(!L.ripple) L.ripple=(x,z,k)=>ripple(L,x,z,k);   // (V334: for the water's creatures)
       K.swimming=sw; if(sw) swimRing(L,P,t); else if(L._ring) L._ring.visible=false;
+      // V333: under the surface for a breath (jump while swimming): faster, out of the swell, bubbles rising; then up again with a splash
+      if(K._underCD>0) K._underCD-=dt; if(K._under>0){ if(!sw){ K._under=0; } else { K._under-=dt; K._underT+=dt; if(Math.random()<dt*14) bubble(L,P); if(K._under<=0){ K._underCD=0.8; splash(L,P,0.5); } } }
+      K._bob=sw&&!(K._under>0)&&L.swellAt?L.swellAt(P.x,P.z):0;
+      // V333: rain rings on the water near you
+      if(L.weather&&!L.custom){ const wn=L.weather.now; if(wn&&(wn.kind==='rain'||wn.kind==='storm')&&wn.amount>0.2){ const n=dt*(wn.kind==='storm'?38:22)*wn.amount; for(let i=0;i<n||Math.random()<n-i;i++){ if(i>=n) break; const a=Math.random()*Math.PI*2, r=1+Math.random()*9, rx=P.x+Math.cos(a)*r, rz=P.z+Math.sin(a)*r;
+          if(L.waterKind&&L.waterKind(Math.floor(rx),Math.floor(rz))) ripple(L,rx,rz,0.28); } } }
+      // V332: the river's current carries a swimmer downstream; wading and swimming leave rings spreading behind
+      if(sw&&L.flowAt){ const f=L.flowAt(tx,tz); if(f){ const nx=P.x+f[0]*0.35*dt, nz=P.z+f[1]*0.35*dt; if(!L.canMove||L.canMove(P.x,P.z,nx,nz)){ P.x=nx; P.z=nz; J.lx=P.x; J.lz=P.z; } } }
+      { const tt=L.T?L.T(tx,tz):-1, wade=!sw&&!J.on&&(tt===20||tt===21||tt===29)&&L.waterKind, mv=l>0.08;
+        if((sw||wade)&&(L._rpT=(L._rpT||0)-dt)<=0){ L._rpT=sw?(mv?0.32:0.9):(mv?0.26:1.2); ripple(L,P.x,P.z,sw?0.9:mv?0.7:0.45); if(wade&&mv&&!(L.mounted&&L.mounted())) kick(L,P); }
+        tickRipples(L,dt); }
       if(!sw&&!J.on&&!L.custom&&L.T&&L.swimAt){ const tt=L.T(tx,tz); if(tt!==3&&tt!==21&&tt!==29) L._safe={x:P.x,z:P.z};
         else if(tt===3&&!L.swimAt(tx,tz)&&!(L.mounted&&L.mounted())&&!(L.driving&&L.driving())&&L._safe&&!(L.flying&&L.flying())){ P.x=L._safe.x; P.z=L._safe.z; P.y=L.ground(P.x,P.z); UI.toast('🌊 The water is too rough out there — the current carries you back to the shore.',2600); } } }
-    K.animate(dt,hold&&holdMode?holdMode:K.diving?'dive':K.swimming?'swim':l>0.08?'walk':'idle',Math.min(1,l)/ps);
-    if(typeof ARMOR!=='undefined'&&ARMOR.tick) ARMOR.tick(K);   /* V245: cloth kept out of the body */ K.position.set(P.x,P.y+J.h+(typeof COMBAT!=='undefined'?COMBAT.pl.jumpY*ps:0),P.z); K.falling=J.on&&J.fall&&!K.diving?J.fallT:0; if(J.on&&!K.diving) K.air=Math.max(K.air||0,J.fall?1:Math.min(1,J.h*1.4+0.25)); else if(K.diving) K.air=0; else if(!L.combat) K.air=0; K.rotation.y=P.face+(K.spinA||0);   // (small legs step faster to cover the same ground)
+    K.animate(dt,hold&&holdMode?holdMode:K.diving?'dive':K._under>0?'under':K.swimming?'swim':l>0.08?'walk':'idle',Math.min(1,l)/ps);
+    if(typeof ARMOR!=='undefined'&&ARMOR.tick) ARMOR.tick(K);   /* V245: cloth kept out of the body */ K.position.set(P.x,P.y+J.h+(typeof COMBAT!=='undefined'?COMBAT.pl.jumpY*ps:0)+(K._bob||0)-(K._under>0?0.3*Math.min(1,K._underT*4,K._under*4):0),P.z); K.falling=J.on&&J.fall&&!K.diving?J.fallT:0; if(J.on&&!K.diving) K.air=Math.max(K.air||0,J.fall?1:Math.min(1,J.h*1.4+0.25)); else if(K.diving) K.air=0; else if(!L.combat) K.air=0; K.rotation.y=P.face+(K.spinA||0);   // (small legs step faster to cover the same ground)
     if(typeof DIALOGUE!=='undefined'&&(++presT%20)===0) L.folk.forEach(f=>{ if(!f.key||f.R) return; const on=DIALOGUE.present(f.key);   /* V286: the day's routine (routine.js) shows and hides the townsfolk it walks home */   // who the story has here now
       if(!on&&!f._phide){ f._phide=true; f.g.visible=false; f.mute=true; f.ghost=true; } else if(on&&f._phide){ f._phide=false; f.g.visible=true; f.mute=false; f.ghost=false; } });
     L.folk.forEach(f=>{ const u=f.g.userData, fs=ps*ACTOR_S(L); if(u.vs!==fs){ if(u.s0===undefined) u.s0=f.g.scale.x; f.g.scale.setScalar(u.s0*fs); u.vs=fs; } if(f.still){ if(f.near&&typeof folkPose==='function'&&Math.hypot(f.x-P.x,f.z-P.z)<f.near) folkPose(f,t,dt,P,!!(convo&&convo.f===f)); return; }   /* V283: held in place, but alive (f.near: the throne hall's king, guards and minstrels) */ f.g.position.y=f.y+Math.abs(Math.sin(t*1.3+(f.ph||0)))*0.02;
