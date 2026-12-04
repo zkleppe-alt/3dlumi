@@ -1948,3 +1948,22 @@ Zak's choices: marked faces and ledges, with shimmying and pulling up; no stamin
 - **treetops.js:** V330's four river bridges (`river:1`) are built by `BRIDGES` in the style of where they stand. They're humped (`sag` negative: `0.1 + 0.08·L`, up to 0.5), and their walking follows (`bY`).
 - **waterlife.js:** the duck rebuilt. A boat-shaped body riding high, a white-edged blue speculum on the folded wings, the tail tipped up, a neck and round head, a flat wide orange bill, dark eyes. The drake has a green head, white collar and chestnut breast. The hen is mottled brown. Ducklings are yellow with dark caps.
 - Seen: all ten plank bridges and three of the four river bridges (town, moss, timber); Hearthvale's millstream bridge close up; a hen with ducklings on the Frostfells lake.
+
+## V337 — the trees in the painted look
+Zak: the trees don't fit the art style; make them better without crashing the game or making it hard to load. He approved a side-by-side mockup.
+- **New engine/trees2.js** (`TREES2`; built before world.js; off in the classic look, in portal worlds, and with `window.NO_TREES2`):
+  - **`mat()`:** a `MeshToonMaterial` with vertex colours, a 3-band ramp (138/196/248) and a warm rim (pow 2.6, ×0.2). It replaces the trees' Lambert + detailify. `windSway` and `canopyFade` are applied as before.
+  - **`restyle(geo,kind)`:** leaf vertices (green colours) get their normals bent out:
+    - from each clump's middle, blended 62% toward the crown's middle (broadleaves), or
+    - from the crown's middle (95%; pines from their axis).
+    - Leaf colours scale 0.74 → 1.16 from the crown's foot to its top, and lighter toward its outside.
+  - **`cards(kind,geo)`:** 34–64 leaf-cluster quads (0.6–0.92) on the crown's surface, facing out with crown normals, tinted by the crown's colours.
+    - The texture is a 128² canvas of 26 leaves; the material is alpha-tested and double-sided.
+    - Drawn as a second `InstancedMesh` sharing the trunk mesh's instance matrices and colours (`userData.card`). Only near chunks within `tuftR+12` (so fewer on low tiers); no shadows.
+  - **`register(TREE_GEO,…)`:** three variants each of oak, oakT, birch, birchT, pine and pineT (`'oak#0'`…).
+    - **Trunk:** four bending segments, a flare and 4–5 roots.
+    - **Broadleaf:** boughs from the trunk's head into a ring of 7–12 clumps with a top clump, laid by seed, the middles kept in `geo.userData.clumps`.
+    - **Birch:** leaning, with banding.
+    - **Pine:** jittered tiers with scalloped skirts.
+- **world.js:** `geo(k)` restyles leafy kinds. `treeList` adds the card mesh. The chunk builder splits each varied kind's list three ways by `hsh` of the position. The LOD switch hides cards with their trunk mesh; cards never cast shadows. The far twins (`geoLo`) are built from the same recipes.
+- Seen: the Greenwood and inside a tall wood, old against new.

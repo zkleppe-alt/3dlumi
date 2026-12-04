@@ -1,5 +1,19 @@
 [
  {
+  "v": "V337",
+  "date": "2026-12-04",
+  "title": "Painted trees",
+  "notes": [
+   "The trees are redone to match the rest of the game's painted look.",
+   "Leaves now get the same bold bands of light and warm glow on their edges as the knight and the houses.",
+   "Each crown catches the light as one soft mass, lighter at the sunlit top and darker underneath.",
+   "Leafy edges break up the round outline of nearby oaks and birches.",
+   "Trunks bend as they climb, with roots spreading at their feet and branches reaching up into the crown.",
+   "Every kind of tree now comes in three different shapes, so a forest no longer looks stamped out.",
+   "It shouldn't affect loading or performance: the leaves are painted in code, so there's nothing new to download, and the leafy edges only appear on nearby trees."
+  ]
+ },
+ {
   "v": "V336",
   "date": "2026-12-03",
   "title": "Real bridges, better ducks",

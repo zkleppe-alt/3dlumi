@@ -6,7 +6,7 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* V229: an installable web app — play offline, in its own window (sw.js); only where it is served over the web.
    V282: installed (its own window), it keeps the version you have until you choose to update, like the desktop launcher. */
-window.KLK_VER='V336';
+window.KLK_VER='V337';
 try{ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search))) addEventListener('load',async()=>{
   try{ const reg=await navigator.serviceWorker.register('sw.js'); const app=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
     if(!app) return; await navigator.serviceWorker.ready; const sw=navigator.serviceWorker.controller||reg.active; if(!sw) return; sw.postMessage({pin:true});
@@ -9067,6 +9067,99 @@ const BRIDGES=(function(){
   return {build};
 })();
 
+// ── engine/trees2.js ──
+// ════════════════════════════════════════════════════════════════
+//  TREES2 (V337): the realm's trees in the game's own painted, cel-shaded look — as the BotW/Ghibli trees are done.
+//   · Shading: a toon ramp of three hard bands and a warm rim on the edges (as the knight, the houses and the creatures),
+//     instead of smooth Lambert.
+//   · Each crown is lit as ONE soft mass: the leaf-clumps' normals are bent out from the crown's middle (a pine's from
+//     its axis), so light falls across the whole crown in broad bands, not ball by ball; the leaves darken toward the
+//     underside and the inside and lighten at the sunlit top.
+//   · Leafy edges: a ring of leaf-cluster cards (a leaf texture painted in code, alpha-cut, tinted by the crown's own
+//     colours, lit with the crown's normals) breaks every broadleaf crown's outline into a ragged, leafy silhouette.
+//     Only near trees carry them (the far twins and low graphics don't).
+//  Cheap: all of it rides the same instanced batches (one draw per kind per chunk, the cards a second); nothing loads.
+//  Off: the classic look, or window.NO_TREES2 (for side-by-side tests).
+// ════════════════════════════════════════════════════════════════
+const TREES2=(function(){
+  const on=()=>typeof LOOK2!=='undefined'&&LOOK2&&!window.NO_TREES2;
+  const LEAFY={oak:1,oakT:1,birch:1,birchT:1,pine:2,pineT:2,snow:2,mere:1};
+  const isLeaf=(r,g,b)=>g>r*1.12&&g>b*0.9;   // a leaf colour (the trunks are brown, birch bark white)
+  // ── the crown lit as one mass ──
+  function restyle(geo,kind){ kind=kind.split('#')[0]; const lk=LEAFY[kind]; if(!lk||geo.userData.t2) return geo; geo.userData.t2=true;
+    const p=geo.attributes.position, n=geo.attributes.normal, c=geo.attributes.color; if(!c) return geo;
+    let cx=0,cy=0,cz=0,m=0,y0=1e9,y1=-1e9; for(let i=0;i<p.count;i++){ if(!isLeaf(c.getX(i),c.getY(i),c.getZ(i))) continue; cx+=p.getX(i); cy+=p.getY(i); cz+=p.getZ(i); m++; y0=Math.min(y0,p.getY(i)); y1=Math.max(y1,p.getY(i)); }
+    if(!m) return geo; cx/=m; cy/=m; cz/=m; const v=new THREE.Vector3(), nn=new THREE.Vector3();
+    for(let i=0;i<p.count;i++){ if(!isLeaf(c.getX(i),c.getY(i),c.getZ(i))) continue; const x=p.getX(i), y=p.getY(i), z=p.getZ(i);
+      if(lk===2) v.set(x-cx,(y-cy)*0.35+0.25,z-cz); else v.set(x-cx,(y-cy)*1.1,z-cz); v.normalize(); const CL=geo.userData.clumps; if(CL){ let best=null, bd=1e9; for(const q of CL){ const d=Math.hypot(x-q[0],y-q[1],z-q[2])-q[3]; if(d<bd){ bd=d; best=q; } } nn.set(x-best[0],y-best[1],z-best[2]).normalize(); nn.lerp(v,0.62).normalize(); } else { nn.set(n.getX(i),n.getY(i),n.getZ(i)); nn.lerp(v,0.95).normalize(); } n.setXYZ(i,nn.x,nn.y,nn.z);
+      const t=(y-y0)/Math.max(0.01,y1-y0), out=Math.min(1,Math.hypot(x-cx,z-cz)/Math.max(0.3,(y1-y0)*0.55)), k=0.74+0.42*t+0.1*out; c.setXYZ(i,c.getX(i)*k,c.getY(i)*k,c.getZ(i)*k*0.97); }
+    n.needsUpdate=true; c.needsUpdate=true; geo.userData.crown=[cx,cy,cz,y0,y1]; return geo; }
+  // ── leaf-cluster cards round a broadleaf crown ──
+  let LTEX=null; function leafTex(){ if(LTEX) return LTEX; const S=128, cv=document.createElement('canvas'); cv.width=cv.height=S; const x=cv.getContext('2d');
+    let s=11; const r=()=>((s=(s*16807)%2147483647)/2147483647);
+    for(let i=0;i<26;i++){ const a=r()*Math.PI*2, d=Math.sqrt(r())*S*0.36, px=S/2+Math.cos(a)*d, py=S/2+Math.sin(a)*d*0.9, rot=r()*Math.PI*2, L=S*(0.11+r()*0.06), l=200+Math.floor(r()*55);
+      x.save(); x.translate(px,py); x.rotate(rot); x.fillStyle=`rgb(${l},${l},${l})`; x.beginPath(); x.ellipse(0,0,L,L*0.48,0,0,Math.PI*2); x.fill();
+      x.strokeStyle='rgba(120,120,120,0.55)'; x.lineWidth=1.4; x.beginPath(); x.moveTo(-L*0.8,0); x.lineTo(L*0.8,0); x.stroke(); x.restore(); }
+    LTEX=new THREE.CanvasTexture(cv); LTEX.anisotropy=4; return LTEX; }
+  const CARDS={};
+  function cards(kind0,geo){ const kind=kind0.split('#')[0]; if(LEAFY[kind]!==1||!geo.userData.crown) return null; if(CARDS[kind0]!==undefined) return CARDS[kind0];
+    const p=geo.attributes.position, c=geo.attributes.color, [cx,cy,cz,y0,y1]=geo.userData.crown, leaf=[]; for(let i=0;i<p.count;i+=3) if(isLeaf(c.getX(i),c.getY(i),c.getZ(i))) leaf.push(i);
+    const N=kind==='oakT'?64:kind==='oak'?46:kind==='mere'?16:34, sz=kind==='oakT'?0.92:kind.startsWith('birch')?0.6:0.76; let s=kind.length*97+13; const r=()=>((s=(s*16807)%2147483647)/2147483647);
+    const pos=[],nor=[],col=[],uv=[],idx=[]; const v=new THREE.Vector3(), o=new THREE.Vector3(), u=new THREE.Vector3(), w=new THREE.Vector3(), up=new THREE.Vector3(0,1,0);
+    for(let j=0;j<N;j++){ const i=leaf[Math.floor(r()*leaf.length)]; const x=p.getX(i), y=p.getY(i), z=p.getZ(i); o.set(x-cx,(y-cy)*1.1,z-cz).normalize(); if(o.y<-0.55) { j--; if(r()<0.02) break; continue; }
+      v.set(x,y,z).addScaledVector(o,0.05+r()*0.06); u.crossVectors(up,o); if(u.lengthSq()<1e-4) u.set(1,0,0); u.normalize(); w.crossVectors(o,u).normalize(); const a=r()*Math.PI*2, ca=Math.cos(a), sa=Math.sin(a);
+      const U=u.clone().multiplyScalar(ca).addScaledVector(w,sa).multiplyScalar(sz*(0.8+r()*0.4)/2), Wv=w.clone().multiplyScalar(ca).addScaledVector(u,-sa).multiplyScalar(sz*(0.8+r()*0.4)/2);
+      // tilt the card a little toward facing out, so it reads from the side as well as from above
+      const base=pos.length/3, t=(y-y0)/Math.max(0.01,y1-y0), k=0.8+0.38*t, cr=c.getX(i)*k, cg=c.getY(i)*k, cb=c.getZ(i)*k*0.97;
+      [[-1,-1,0,0],[1,-1,1,0],[1,1,1,1],[-1,1,0,1]].forEach(([a1,b1,uu,vv])=>{ pos.push(v.x+U.x*a1+Wv.x*b1,v.y+U.y*a1+Wv.y*b1,v.z+U.z*a1+Wv.z*b1); nor.push(o.x,o.y,o.z); col.push(cr,cg,cb); uv.push(uu,vv); });
+      idx.push(base,base+1,base+2,base,base+2,base+3); }
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeBoundingSphere();
+    return CARDS[kind0]=g; }
+  // ── the toon materials ──
+  let RAMP=null; const ramp=()=>RAMP||(RAMP=(()=>{ const d=new Uint8Array([138,138,138,255, 196,196,196,255, 248,248,248,255]), t=new THREE.DataTexture(d,3,1,THREE.RGBAFormat); t.minFilter=t.magFilter=THREE.NearestFilter; t.needsUpdate=true; return t; })());
+  const rim=m=>{ const prev=m.onBeforeCompile; m.onBeforeCompile=(sh,r)=>{ if(prev) prev(sh,r); sh.fragmentShader=sh.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\n { float r=pow(1.0-clamp(dot(normalize(vViewPosition),normalize(vNormal)),0.0,1.0),2.6); gl_FragColor.rgb+=vec3(1.0,0.9,0.62)*r*0.2; }'); }; return m; };
+  function mat(){ return rim(new THREE.MeshToonMaterial({vertexColors:true,gradientMap:ramp()})); }
+  function cardMat(){ return rim(new THREE.MeshToonMaterial({vertexColors:true,gradientMap:ramp(),map:leafTex(),alphaTest:0.5,side:THREE.DoubleSide})); }
+  // ── V337b: the trees rebuilt, three of each: a gnarled trunk that bends as it climbs, roots spreading at its foot, boughs
+  //  reaching up into the crown, and a crown of rounded leaf-clumps laid a little differently each time. The clumps'
+  //  middles are kept (geo.userData.clumps) so restyle() can light each one softly within the crown's one mass. ──
+  function register(TG,merge,tg){ if(TG['oak#0']) return; const C=THREE;
+    const R=seed=>{ let v=seed*9301+49297; return ()=>((v=(v*16807)%2147483647)/2147483647); };
+    const trunk=(r,P,h,r0,r1,c,bend)=>{ let x=0,z=0,y=0; const n=4, top=[0,0,0];
+      for(let i=0;i<n;i++){ const sh=h/n, ra=r0+(r1-r0)*(i/n), rb=r0+(r1-r0)*((i+1)/n), dx=(r()-0.5)*bend, dz=(r()-0.5)*bend, g=new C.CylinderGeometry(rb,ra,sh*1.04,8);
+        const tilt=Math.atan2(Math.hypot(dx,dz),sh); g.translate(0,sh/2,0); g.rotateZ(-Math.atan2(dx,sh)); g.rotateX(Math.atan2(dz,sh)); P.push([tg(g,x,y,z),c,0.3]); x+=dx; z+=dz; y+=sh; }
+      top[0]=x; top[1]=y; top[2]=z;
+      P.push([tg(new C.CylinderGeometry(r0*1.15,r0*1.75,0.14,8),0,0.07,0),c,0.2]);   // the flare
+      const nr=4+Math.floor(r()*2); for(let i=0;i<nr;i++){ const a=i/nr*Math.PI*2+r()*0.6, L=0.26+r()*0.2, g=new C.CylinderGeometry(0.012,r0*0.55,L,5); g.translate(0,L/2,0); g.rotateZ(-1.25-r()*0.2); g.rotateY(a); P.push([tg(g,Math.cos(a)*r0*0.4,0.1,-Math.sin(a)*r0*0.4),c,0.25]); }   // the roots
+      return top; };
+    const bough=(r,P,from,to,rad,c)=>{ const dx=to[0]-from[0], dy=to[1]-from[1], dz=to[2]-from[2], L=Math.hypot(dx,dy,dz), g=new C.CylinderGeometry(rad*0.45,rad,L,5); g.translate(0,L/2,0);
+      const q=new C.Quaternion().setFromUnitVectors(new C.Vector3(0,1,0),new C.Vector3(dx/L,dy/L,dz/L)); g.applyMatrix4(new C.Matrix4().makeRotationFromQuaternion(q)); P.push([tg(g,from[0],from[1],from[2]),c,0.25]); };
+    const clump=(P,cl,rr,x,y,z,c,sq)=>{ const g=new C.IcosahedronGeometry(rr,1); g.scale(1,sq||0.82,1); P.push([tg(g,x,y,z),c,0.55]); cl.push([x,y,z,rr]); };
+    const GR=[0x478e44,0x3f8640,0x4c9448,0x418a42,0x3c823f,0x438c43,0x58a24f,0x55a04e,0x62aa56,0x4a9246];
+    const broad=(v,tall)=>{ const r=R((tall?71:31)+v*17), P=[], cl=[], bark=[0x5e3e24,0x664428,0x56381f][v];
+      const top=trunk(r,P,tall?2.0:1.1,tall?0.12:0.19,tall?0.065:0.1,bark,tall?0.22:0.16), cy=tall?2.7:1.85, rad=tall?0.95:0.62, n=(tall?9:7)+Math.floor(r()*3);
+      clump(P,cl,(tall?0.78:0.66)*(0.9+r()*0.2),top[0]*0.6,cy,top[2]*0.6,GR[0]);
+      for(let i=0;i<n;i++){ const a=i/n*Math.PI*2+r()*0.5, d=rad*(0.75+r()*0.35), y=cy-0.25+r()*0.45+(i%3===0?0.35:0), rr=(tall?0.5:0.4)*(0.85+r()*0.35);
+        clump(P,cl,rr,Math.cos(a)*d,y,Math.sin(a)*d,GR[(i+v)%GR.length]); if(i%2===0) bough(r,P,[top[0]*0.7,top[1]*0.85,top[2]*0.7],[Math.cos(a)*d*0.8,y-0.15,Math.sin(a)*d*0.8],tall?0.05:0.045,bark); }
+      clump(P,cl,(tall?0.45:0.36)*(0.9+r()*0.2),(r()-0.5)*0.2,cy+(tall?0.62:0.5),(r()-0.5)*0.2,0x62aa56);
+      const g=merge(P); g.userData.clumps=cl; return g; };
+    const birch=(v,tall)=>{ const r=R((tall?53:23)+v*29), P=[], cl=[]; const h=tall?2.7:1.9, lean=(r()-0.5)*0.12;
+      const g0=new C.CylinderGeometry(tall?0.06:0.07,tall?0.1:0.11,h,7); g0.translate(0,h/2,0); g0.rotateZ(lean); P.push([g0,0xe8e4da,0.15]);
+      for(let i=0;i<(tall?8:6);i++){ const y=0.25+i*(h-0.5)/(tall?8:6)+r()*0.08, g=new C.CylinderGeometry(0.105-i*0.004,0.105-i*0.004,0.03+r()*0.03,7); g.translate(-Math.sin(lean)*y,y,0); P.push([g,0x3a3430]); }
+      P.push([tg(new C.CylinderGeometry(0.11,0.16,0.12,7),0,0.06,0),0xd8d4ca,0.2]);
+      const cx=-Math.sin(lean)*h, cy=tall?2.8:2.0, n=5+Math.floor(r()*3), BG=[0x8ab84e,0x7eb046,0x92c054,0x9ac85a,0x86b44a,0x8cba50];
+      for(let i=0;i<n;i++){ const a=i/n*Math.PI*2+r()*0.6, d=(tall?0.42:0.32)*(0.7+r()*0.5); clump(P,cl,(tall?0.4:0.32)*(0.85+r()*0.3),cx+Math.cos(a)*d,cy-0.2+r()*0.4,Math.sin(a)*d,BG[(i+v)%6],0.9); }
+      clump(P,cl,tall?0.42:0.34,cx,cy+0.3,0,0x9ac85a,0.95); const g=merge(P); g.userData.clumps=cl; return g; };
+    const pine=(v,tall)=>{ const r=R((tall?97:61)+v*13), P=[], cl=[]; const top=trunk(r,P,tall?1.75:0.9,tall?0.1:0.15,tall?0.055:0.09,0x5b3a1f,0.06);
+      const T=tall?[[0.72,0.8,1.98],[0.6,0.75,2.38],[0.48,0.7,2.74],[0.34,0.6,3.06],[0.19,0.45,3.34]]:[[0.78,0.9,0.95],[0.64,0.85,1.45],[0.5,0.78,1.9],[0.36,0.7,2.3],[0.2,0.5,2.65]], PC=[0x2a5e34,0x2e6838,0x34703e,0x3a7a44,0x428448];
+      T.forEach(([rr,h,y],i)=>{ const k=0.9+r()*0.22, g=new C.ConeGeometry(rr*k,h,11,2); const pa=g.attributes.position; for(let j=0;j<pa.count;j++){ const yy=pa.getY(j); if(yy<-h/2+0.01){ const a=Math.atan2(pa.getZ(j),pa.getX(j)); pa.setY(j,yy-0.07*Math.abs(Math.sin(a*(5+v)))-0.03*r()); } }
+        g.rotateY(i*0.5+r()); P.push([tg(g,top[0]*(y/(T[4][2]+0.3)),y,top[2]*(y/(T[4][2]+0.3))),PC[i],0.45]); });
+      return merge(P); };
+    for(let v=0;v<3;v++){ TG['oak#'+v]=()=>broad(v,false); TG['oakT#'+v]=()=>broad(v,true); TG['birch#'+v]=()=>birch(v,false); TG['birchT#'+v]=()=>birch(v,true); TG['pine#'+v]=()=>pine(v,false); TG['pineT#'+v]=()=>pine(v,true); } }
+  const VARIED={oak:1,oakT:1,birch:1,birchT:1,pine:1,pineT:1};
+  return {on,restyle,cards,mat,cardMat,LEAFY,register,VARIED};
+})();
+
 // ── engine/world.js ──
 // ════════════════════════════════════════════════════════════════
 //  WORLD — the whole realm of Luminar (tools/extract_world.py → data/world.json) as one level.
@@ -10404,16 +10497,19 @@ function buildWorld(WD,opt){
   const chunkAt=(x,y)=>chunks[Math.min(NCY-1,Math.max(0,Math.floor(y/CHUNK)))*NCX+Math.min(NCX-1,Math.max(0,Math.floor(x/CHUNK)))];
   const L2=typeof LOOK2!=='undefined'&&LOOK2;
   const tuftMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}), boxMat=detailify(new THREE.MeshLambertMaterial()), vcMat=detailify(new THREE.MeshLambertMaterial({vertexColors:true}),{amp:0.12,strata:0,grit:0.06}), geos={};
-  const geo=k=>geos[k]||(geos[k]=(TREE_GEO[k]||(k==='bush'?(L2?BUSH_GEO2:BUSH_GEO):k==='tuft'?TUFT_GEO:(L2?FENCE_GEO2:FENCE_GEO)))());
+  const T2=typeof TREES2!=='undefined'&&TREES2.on()&&!opt.land;   // V337: the trees in the painted, cel-shaded look
+  if(T2) TREES2.register(TREE_GEO,mergeColoured,_tg);
+  const geo=k=>geos[k]||(geos[k]=(g=>T2&&TREES2.LEAFY[k.split('#')[0]]?TREES2.restyle(g,k):g)((TREE_GEO[k]||(k==='bush'?(L2?BUSH_GEO2:BUSH_GEO):k==='tuft'?TUFT_GEO:(L2?FENCE_GEO2:FENCE_GEO)))()));
   // V291b: each tree kind's far twin — the same recipe built with coarse primitives (leaf clumps of 20 faces, not 80; cones and
   //  trunks of 6 sides, one band) — about a quarter of the triangles, the same shape and colours from a distance
   const geoLo=k=>{ const key=k+':lo'; if(geos[key]) return geos[key]; if(!TREE_GEO[k]) return null; const I0=THREE.IcosahedronGeometry, C0=THREE.ConeGeometry, Y0=THREE.CylinderGeometry, S0=THREE.SphereGeometry;
     class I extends I0 { constructor(r,d){ super(r,0); } } class C extends C0 { constructor(r,h,n,hs,...a){ super(r,h,Math.min(n||8,6),1,...a); } } class Y extends Y0 { constructor(a,b,h,n,hs,...x){ super(a,b,h,Math.min(n||8,5),1,...x); } } class S extends S0 { constructor(r,w,h,...x){ super(r,Math.min(w||8,6),Math.min(h||6,4),...x); } }
     try{ THREE.IcosahedronGeometry=I; THREE.ConeGeometry=C; THREE.CylinderGeometry=Y; THREE.SphereGeometry=S; geos[key]=TREE_GEO[k](); }
     finally{ THREE.IcosahedronGeometry=I0; THREE.ConeGeometry=C0; THREE.CylinderGeometry=Y0; THREE.SphereGeometry=S0; } return geos[key]; };
-  const treeMat=L2?windSway(detailify(new THREE.MeshLambertMaterial({vertexColors:true}),{amp:0.08,strata:0,grit:0.04}),[0.045,1.2]):vcMat;
+  const treeMat=T2?windSway(TREES2.mat(),[0.045,1.2]):L2?windSway(detailify(new THREE.MeshLambertMaterial({vertexColors:true}),{amp:0.08,strata:0,grit:0.04}),[0.045,1.2]):vcMat;
+  const cardMat=T2?windSway(TREES2.cardMat(),[0.045,1.2]):null;
   const CANO={p:{value:new THREE.Vector3()},c:{value:new THREE.Vector3()},on:{value:0}};
-  if(L2&&TALLW){ canopyFade(treeMat,CANO); lv.anim.push(()=>{ const on=typeof ENGINE!=='undefined'&&ENGINE.level===lv&&!!ENGINE.cam; CANO.on.value=on?1:0; if(!on) return; const P=ENGINE.P; CANO.p.value.set(P.x,P.y+0.45,P.z); CANO.c.value.copy(ENGINE.cam.position); }); }
+  if(L2&&TALLW){ canopyFade(treeMat,CANO); if(cardMat) canopyFade(cardMat,CANO); lv.anim.push(()=>{ const on=typeof ENGINE!=='undefined'&&ENGINE.level===lv&&!!ENGINE.cam; CANO.on.value=on?1:0; if(!on) return; const P=ENGINE.P; CANO.p.value.set(P.x,P.y+0.45,P.z); CANO.c.value.copy(ENGINE.cam.position); }); }
   if(L2) windSway(tuftMat,[0.35,0.0]);
   const fernMat=L2?windSway(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),[0.06,0.05]):tuftMat;   // V230
   const shaftMat=new THREE.MeshBasicMaterial({color:0xfff0c4,transparent:true,opacity:0.05,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending});
@@ -10424,7 +10520,7 @@ function buildWorld(WD,opt){
     list.forEach((b,i)=>{ Q.setFromAxisAngle(Y,b.ry||0); V.set(b.x,b.y,b.z); S3.set(b.sx,b.h,b.sz); M4.compose(V,Q,S3); im.setMatrixAt(i,M4); if(b.c!==undefined){ Cc.setHex(b.c); if(b.l) Cc.offsetHSL(0,0,b.l); im.setColorAt(i,Cc); } });
     im.frustumCulled=false; im.castShadow=!!cast; im.receiveShadow=true; ch.g.add(im); ch.ims.push(im); return im; }
   function treeList(ch,k,l){ const hi=instList(ch,l,geo(k),treeMat,true), gl=hi&&geoLo(k); if(!gl) return;   // V291b: the far twin, shown instead when the chunk is far
-    const lo=new THREE.InstancedMesh(gl,treeMat,l.length); lo.instanceMatrix=hi.instanceMatrix; if(hi.instanceColor) lo.instanceColor=hi.instanceColor; lo.frustumCulled=false; lo.castShadow=false; lo.receiveShadow=true; lo.visible=false; hi.userData.lod='hi'; lo.userData.lod='lo'; ch.g.add(lo); ch.ims.push(lo); }
+    const lo=new THREE.InstancedMesh(gl,treeMat,l.length); lo.instanceMatrix=hi.instanceMatrix; if(hi.instanceColor) lo.instanceColor=hi.instanceColor; lo.frustumCulled=false; lo.castShadow=false; lo.receiveShadow=true; lo.visible=false; hi.userData.lod='hi'; lo.userData.lod='lo'; ch.g.add(lo); if(T2){ const cg=TREES2.cards(k,geo(k)); if(cg){ const cm=new THREE.InstancedMesh(cg,cardMat,l.length); cm.instanceMatrix=hi.instanceMatrix; if(hi.instanceColor) cm.instanceColor=hi.instanceColor; cm.frustumCulled=false; cm.castShadow=false; cm.receiveShadow=true; cm.userData.lod='hi'; cm.userData.card=true; ch.g.add(cm); ch.ims.push(cm); } } ch.ims.push(lo); }
   /* V197: each country's own turf, run into its neighbours over a few tiles so no border is a line; the high fells whiten
      with height, the highlands grey, the dunes pale on their crests */
   const BCOL=[0x66aa5c,0x4a8a46,0xd2b984,0x77725e,0x86ac84,0x5c7a5c,0x86bc6e,0x7e9860,0x4c3c3a,0x82b458];
@@ -10712,7 +10808,8 @@ function buildWorld(WD,opt){
      } finally { if(MG) unsnap(S0); } }
     if(ROLL){ const lift=o=>{ if(o.rv) return; const r=roll(o.x,o.z); if(r) o.y+=r; }; boxes.forEach(lift); bush.forEach(lift); fence.forEach(lift); tufts.forEach(lift); flowers.forEach(lift); ferns.forEach(lift); fl2.forEach(lift); logs.forEach(lift); moss.forEach(lift); shafts.forEach(lift); cones.forEach(lift); rocks.forEach(lift); crystals.forEach(lift); lamps.forEach(o=>{ if(o.x!==undefined&&o.y!==undefined) lift(o); }); Object.values(trees).forEach(l=>l.forEach(lift)); }
     groundMesh(ch,cells,mcells); reliefMesh(ch,relief); instList(ch,boxes,UNIT,boxMat,true); if(cones.length) instList(ch,cones,CONE_U,bmat(0xffffff,'roof'),true); if(rocks.length) instList(ch,rocks,ROCK_U,rockMat,true); if(crystals.length) instList(ch,crystals,CRYSTAL_U,crystalMat,false); if(lamps.length){ instList(ch,lamps,UNIT,lampMat,false); if(typeof DAYNIGHT!=='undefined') lamps.forEach(l=>{ const o=new THREE.Object3D(); o.position.set(l.x,l.y+l.h*0.5,l.z); ch.g.add(o); DAYNIGHT.lamp(o,1.2+l.h*1.5); }); };
-    Object.entries(trees).forEach(([k,l])=>treeList(ch,k,l));
+    Object.entries(trees).forEach(([k,l])=>{ if(!(T2&&TREES2.VARIED[k])) return treeList(ch,k,l); const vs=[[],[],[]];   // V337: three of each kind
+      l.forEach(b=>vs[Math.floor(hsh(Math.floor(b.x*3.1),Math.floor(b.z*2.7))*3)%3].push(b)); vs.forEach((s2,v)=>{ if(s2.length) treeList(ch,k+'#'+v,s2); }); });
     if(flowers.length){ const FC=[0xfff8f0,0xf6d040,0xe8607a,0xb08ae8,0xf0a0c8]; for(let k=0;k<5;k++){ const l=flowers.filter(f=>f.k===k); if(l.length) instList(ch,l,geos['flower'+k]||(geos['flower'+k]=FLOWER_GEO(FC[k])),flowerMat,false); } }
     instList(ch,bush,geo('bush'),vcMat,true); if(tufts.length) instList(ch,tufts,geo('tuft'),tuftMat,false); if(ferns.length) instList(ch,ferns,geos.fern||(geos.fern=FERN_GEO()),fernMat,false); if(fl2.length) instList(ch,fl2,geos.mush||(geos.mush=MUSH_GEO()),vcMat,false); if(logs.length) instList(ch,logs,geos.log||(geos.log=LOG_GEO()),vcMat,true); if(moss.length) instList(ch,moss,geos.moss||(geos.moss=MOSS_GEO()),vcMat,false); if(shafts.length) instList(ch,shafts,geos.shaft||(geos.shaft=SHAFT_GEO()),shaftMat,false); instList(ch,fence,geo('fence'),vcMat,true);
     instList(ch,lava,UNIT,glow(0xff6a1a));
@@ -10895,7 +10992,7 @@ function buildWorld(WD,opt){
       if(heavy&&ch.built&&!ch.dressed&&d<VIEWX+10&&lv._builds<1){ dressChunk(ch); lv._builds+=2; }   /* V227: a town's houses are the heavy part: one chunk's worth a step, so a ride through the country never hitches on two at once */
       else if(ch.dressed&&d>VIEWX+26&&(lv._freed||0)<4){ undressChunk(ch); lv._freed=(lv._freed||0)+1; }
       const show=d<VIEWX+12; ch.g.visible=show&&ch.built; if(!ch.g.visible) return;
-      const inView=frus.intersectsSphere(ch.sphere), near=d<G.shR; const far=d>LODR; ch.ims.forEach(im=>{ const tu=im.material===tuftMat, lod=im.userData.lod; im.visible=inView&&(!tu||d<G.tuftR)&&(!lod||(lod==='lo')===far); im.castShadow=lod!=='lo'&&!tu&&(near&&im.material!==boxMat&&im.material!==groundMat||near&&d<G.shR*0.7); }); });
+      const inView=frus.intersectsSphere(ch.sphere), near=d<G.shR; const far=d>LODR; ch.ims.forEach(im=>{ const tu=im.material===tuftMat, lod=im.userData.lod; im.visible=inView&&(!tu||d<G.tuftR)&&(!lod||(lod==='lo')===far)&&(!im.userData.card||d<G.tuftR+12); im.castShadow=lod!=='lo'&&!tu&&!im.userData.card&&(near&&im.material!==boxMat&&im.material!==groundMat||near&&d<G.shR*0.7); }); });
     lv._builds=0; lv._freed=0;
     if((tick%20)===0) cullFar(p,VIEWX+30);
     if((tick%8)===0&&typeof folkWake==='function'){ let woke=0; for(const f of lv.folk){ if(!f._mk) continue; const d=Math.hypot(f.x-p.x,f.z-p.z);   // V228: the villagers near you, built two at a time; those far behind, let go
