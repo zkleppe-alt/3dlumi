@@ -148,6 +148,26 @@ const ENGINE=(function(){
   addEventListener('keyup',e=>{ const k=e.key.toLowerCase(); keys[k]=0; if(k===' '&&typeof COMBAT!=='undefined') COMBAT.chargeRelease(); const b=keyBtn[k]; if(b) held[b]=false; if(b==='B'&&typeof COMBAT!=='undefined') COMBAT.bUp(); });
   // ── the jump: a hop up and over — onto a ledge a little higher than you, down off any height ──
   const J={h:0,v:0,on:false,lx:0,lz:0};
+  // V331: where a fall ends. Into deep water: a splash, no harm. On the ground: past 3 units of drop it hurts, more the further
+  //  (a fall of about 12 takes all your strength) — but never kills: he lies stunned a moment and rises at a quarter of his health.
+  function fallLand(L,P,drop,t){ const tx=Math.floor(P.x), tz=Math.floor(P.z), S=GAME.S;
+    if(L.swimAt&&L.swimAt(tx,tz)){ if(drop>1.2){ splash(L,P,Math.min(1.6,0.5+drop/6)); if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('splash'); }catch(_){} if(drop>4&&!S.diveTip){ S.diveTip=true; UI.toast('🌊 Deep water breaks a fall — dive from as high as you dare.',2600); } } K.diving=false; return; }
+    if(L.custom||(L.mounted&&L.mounted())||(typeof COMBAT!=='undefined'&&COMBAT.pl.leap)||drop<=3.0) return;
+    const dmg=Math.max(1,Math.round(S.maxHp*Math.min(1.2,(drop-3)/9)));
+    if(dmg>=S.hp){ S.hp=Math.max(1,Math.ceil(S.maxHp*0.25)); hud(); if(K.act&&K.act('death',2.6,{arms:true})) holdT=Math.max(holdT,2.7);
+      setTimeout(()=>UI.toast('💫 You lie stunned at the foot of the fall… then rise, bruised.',2600),1600); }
+    else { S.hp-=dmg; hud(); if(K.hit) try{ K.hit(); }catch(_){} UI.toast('🩹 A hard fall — −'+dmg+' health.',1600); }
+    if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('hurt'); }catch(_){} }
+  // a burst of white water where he goes in
+  function splash(L,P,k){ const g=new THREE.Group(), m=new THREE.MeshBasicMaterial({color:0xf4fbff,transparent:true,opacity:0.85,depthWrite:false}), ps=[];
+    for(let i=0;i<16;i++){ const s=new THREE.Mesh(new THREE.SphereGeometry(0.05+Math.random()*0.05,6,4),m), a=Math.random()*Math.PI*2, r=Math.random();
+      s.position.set(Math.cos(a)*0.1*r,0,Math.sin(a)*0.1*r); g.add(s); ps.push({s,vx:Math.cos(a)*(0.6+r*1.2)*k,vz:Math.sin(a)*(0.6+r*1.2)*k,vy:(2.2+Math.random()*2.4)*k}); }
+    const ring=new THREE.Mesh(new THREE.RingGeometry(0.2,0.32,28),m.clone()); ring.rotation.x=-Math.PI/2; g.add(ring);
+    g.position.set(P.x,-0.28,P.z); L.scene.add(g); let life=0; const t0=performance.now();
+    const step=()=>{ const dt=Math.min(0.05,(performance.now()-t0)/1000-life); life+=dt; for(const p of ps){ p.vy-=9*dt; p.s.position.x+=p.vx*dt; p.s.position.z+=p.vz*dt; p.s.position.y=Math.max(-0.05,p.s.position.y+p.vy*dt); }
+      ring.scale.setScalar(1+life*5*k); ring.material.opacity=0.7*Math.max(0,1-life/1.1); m.opacity=0.85*Math.max(0,1-life/0.9);
+      if(life<1.1) requestAnimationFrame(step); else { L.scene.remove(g); g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); m.dispose(); ring.material.dispose(); } };
+    requestAnimationFrame(step); }
   function swimRing(L,P,t){ if(!L._ring){ const m=new THREE.Mesh(new THREE.RingGeometry(0.17,0.23,28),new THREE.MeshBasicMaterial({color:0xe8f6ff,transparent:true,opacity:0.5,depthWrite:false})); m.rotation.x=-Math.PI/2; L._ring=m; L.scene.add(m); }
     const r=L._ring, u=(t*0.9)%1; r.visible=true; r.position.set(P.x,-0.28,P.z); r.scale.setScalar(0.7+u*1.3); r.material.opacity=0.55*(1-u); }
   function jump(){ if(J.on||holdT>0||convo||busy||UI.open||(MENU&&MENU.open)||!L||L.custom||L.noJump) return; if(L.mounted&&L.mounted()) return; if(L.driving&&L.driving()) return;
@@ -272,9 +292,11 @@ const ENGINE=(function(){
         if(dd<ar&&push){ q._armed=false; q._t0=now; if(q.action) q.action(q); else if(q.lines) speak(q.who,q.lines); break; } } }
     const gy=L.ground(P.x,P.z); if(Math.hypot(P.x-J.lx,P.z-J.lz)>1.5){ J.on=false; J.h=0; J.v=0; P.y=gy; } J.lx=P.x; J.lz=P.z;   // set down somewhere new: no falling from where you were
     if(J.on&&J.fall&&J.fvx!==undefined){ const nx=P.x+J.fvx*dt, nz=P.z+J.fvz*dt; if(!L.canMove||L.canMove(P.x,P.z,nx,nz)){ P.x=nx; P.z=nz; J.lx=P.x; J.lz=P.z; } else { J.fvx*=0.3; J.fvz*=0.3; } J.fvx*=Math.max(0,1-dt*1.2); J.fvz*=Math.max(0,1-dt*1.2); }
+    { const over=J.on&&J.fall&&L.swimAt&&L.swimAt(Math.floor(P.x),Math.floor(P.z))&&(P.y+J.h-(L.swimY||-0.58))>1.4&&!(L.mounted&&L.mounted());   // V331: a long fall over deep water: he dives
+      if(over&&!K.diving){ K.diving=true; K._diveT=0; } if(K.diving){ K._diveT+=dt; if(!J.on||!J.fall) K.diving=false; } }
     if(J.on){ const top=P.y+J.h; J.peak=Math.max(J.peak||top,top); J.v-=(J.fall?(J.v>0?11:13):17)*dt; if(J.fall) J.v=Math.max(J.v,-9.5); J.fallT=(J.fallT||0)+dt; let nh=top+J.v*dt;   /* V165: a drop off a ledge hangs a moment, then falls — softer than a hop's gravity, and never faster than a man falls in a few yards */ if(J.v<0&&nh<=gy){ J.on=false; J.v=0; J.h=0; P.y=gy; J.fall=false; J.fvx=J.fvz=undefined; if(typeof COMBAT!=='undefined'&&COMBAT.landed) COMBAT.landed();
         /* V143: a long drop lands hard — he takes it on bent knees and a hand, and needs a moment to rise */
-        const drop=(J.peak||gy)-gy; J.peak=0; if(typeof SFX!=='undefined'&&SFX.play) SFX.play(drop>1.6?'stairStep':'step'); const free=!(L.mounted&&L.mounted())&&!(typeof COMBAT!=='undefined'&&COMBAT.pl.leap); K.landK=free?Math.min(1,Math.max(0,(drop-0.4)/2.2)):0; K.landT=0;   /* V165: the knees take it — a dip for a hop, a deep crouch with a hand down for a long drop */
+        const drop=(J.peak||gy)-gy; J.peak=0; fallLand(L,P,drop,t); if(typeof SFX!=='undefined'&&SFX.play) SFX.play(drop>1.6?'stairStep':'step'); const free=!(L.mounted&&L.mounted())&&!(typeof COMBAT!=='undefined'&&COMBAT.pl.leap); K.landK=free?Math.min(1,Math.max(0,(drop-0.4)/2.2)):0; K.landT=0;   /* V165: the knees take it — a dip for a hop, a deep crouch with a hand down for a long drop */
         if(free&&drop>2.0&&K.act&&K.act('land',0.95,{arms:true,w:0.4,u0:0.08,u1:0.85})){ holdT=Math.max(holdT,0.45); holdMode=null; K.landK*=0.6; } J.fallT=0; }   /* the hard landing's clip carries most of a long drop; the knee dip the rest */ else if(J.fall){ P.y=nh; J.h=0; }   /* V165: falling, he and the camera go down together — before, the body hung at the ledge's height and then snapped to the floor */
       else { if(gy>P.y) P.y=gy; J.h=nh-P.y; if(J.h<0){ if(gy<P.y-0.5){ J.fall=true; J.fallT=0.3; P.y=nh; J.h=0; } else { J.on=false; J.h=0; P.y=gy; } } } }   /* a hop off an edge carries on down as a fall */
     else { if(gy<P.y-0.5){ J.on=true; J.v=2.6; J.h=0; J.fall=true; J.fallT=0; const sp=Math.min(1,Math.hypot(P.x-(J.px||P.x),P.z-(J.pz||P.z))/Math.max(dt,0.001)/4); J.fvx=Math.sin(P.face)*(1.6+1.6*sp); J.fvz=Math.cos(P.face)*(1.6+1.6*sp); } else P.y+=(gy-P.y)*Math.min(1,dt*(gy>P.y?48:24)); }   /* V211: was 16 up / 10 down — climbing, he lagged under the ground and his feet sank into it */   // stepping off a ledge: you fall, not float down — V159: a small hop out over the edge, your stride carried into the fall
@@ -296,8 +318,8 @@ const ENGINE=(function(){
       K.swimming=sw; if(sw) swimRing(L,P,t); else if(L._ring) L._ring.visible=false;
       if(!sw&&!J.on&&!L.custom&&L.T&&L.swimAt){ const tt=L.T(tx,tz); if(tt!==3&&tt!==21&&tt!==29) L._safe={x:P.x,z:P.z};
         else if(tt===3&&!L.swimAt(tx,tz)&&!(L.mounted&&L.mounted())&&!(L.driving&&L.driving())&&L._safe&&!(L.flying&&L.flying())){ P.x=L._safe.x; P.z=L._safe.z; P.y=L.ground(P.x,P.z); UI.toast('🌊 The water is too rough out there — the current carries you back to the shore.',2600); } } }
-    K.animate(dt,hold&&holdMode?holdMode:K.swimming?'swim':l>0.08?'walk':'idle',Math.min(1,l)/ps);
-    if(typeof ARMOR!=='undefined'&&ARMOR.tick) ARMOR.tick(K);   /* V245: cloth kept out of the body */ K.position.set(P.x,P.y+J.h+(typeof COMBAT!=='undefined'?COMBAT.pl.jumpY*ps:0),P.z); K.falling=J.on&&J.fall?J.fallT:0; if(J.on) K.air=Math.max(K.air||0,J.fall?1:Math.min(1,J.h*1.4+0.25)); else if(!L.combat) K.air=0; K.rotation.y=P.face+(K.spinA||0);   // (small legs step faster to cover the same ground)
+    K.animate(dt,hold&&holdMode?holdMode:K.diving?'dive':K.swimming?'swim':l>0.08?'walk':'idle',Math.min(1,l)/ps);
+    if(typeof ARMOR!=='undefined'&&ARMOR.tick) ARMOR.tick(K);   /* V245: cloth kept out of the body */ K.position.set(P.x,P.y+J.h+(typeof COMBAT!=='undefined'?COMBAT.pl.jumpY*ps:0),P.z); K.falling=J.on&&J.fall&&!K.diving?J.fallT:0; if(J.on&&!K.diving) K.air=Math.max(K.air||0,J.fall?1:Math.min(1,J.h*1.4+0.25)); else if(K.diving) K.air=0; else if(!L.combat) K.air=0; K.rotation.y=P.face+(K.spinA||0);   // (small legs step faster to cover the same ground)
     if(typeof DIALOGUE!=='undefined'&&(++presT%20)===0) L.folk.forEach(f=>{ if(!f.key||f.R) return; const on=DIALOGUE.present(f.key);   /* V286: the day's routine (routine.js) shows and hides the townsfolk it walks home */   // who the story has here now
       if(!on&&!f._phide){ f._phide=true; f.g.visible=false; f.mute=true; f.ghost=true; } else if(on&&f._phide){ f._phide=false; f.g.visible=true; f.mute=false; f.ghost=false; } });
     L.folk.forEach(f=>{ const u=f.g.userData, fs=ps*ACTOR_S(L); if(u.vs!==fs){ if(u.s0===undefined) u.s0=f.g.scale.x; f.g.scale.setScalar(u.s0*fs); u.vs=fs; } if(f.still){ if(f.near&&typeof folkPose==='function'&&Math.hypot(f.x-P.x,f.z-P.z)<f.near) folkPose(f,t,dt,P,!!(convo&&convo.f===f)); return; }   /* V283: held in place, but alive (f.near: the throne hall's king, guards and minstrels) */ f.g.position.y=f.y+Math.abs(Math.sin(t*1.3+(f.ph||0)))*0.02;

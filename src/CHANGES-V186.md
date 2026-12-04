@@ -1840,3 +1840,17 @@ Zak's choices: BotW monsters; keep the four kinds; rigged and animated. He saw t
 - **combat.js:** no attack or guard while swimming.
 - **pets.js:** a pet sits low in deep water.
 - Seen: swimming in Hearthvale's millrace and treading water there; all 4 bridges; the rough-sea rescue; coast and lake water before and after (the pale gaps were in the old build).
+
+## V331 — ledges, fall damage, the dive
+Zak: "Let's do it!" (V331 of the plan), with a BotW diving reference.
+- **world.js:**
+  - `MAINC`, built on first use (the forest walk-test's tables come later in buildWorld): the largest set of walkable tiles joined by level ground, stairs (one step) and soft slopes.
+  - `canMove` now also allows a step from any tile down onto a lower tile in `MAINC`, on foot only (not mounted, driving or flying). Never onto a separate piece of ground, so a drop can't strand you.
+  - `lv.dropOK(x,y)`.
+- **core.js:**
+  - `fallLand(L,P,drop)` where a fall ends:
+    - In swim water: a splash (16 drops and a ring, `splash()`), no harm, and a one-time tip.
+    - On land, past 3.0 units: damage `maxHp·min(1.2,(drop−3)/9)`. If that would take all his health: the death clip plays, he's held 2.7 s, then he rises at 25% with a toast. Nothing happens in custom levels, mounted, or in a combat leap.
+  - `K.diving` while falling over swim water more than 1.4 above it. Pose `'dive'`; `K.falling` and `K.air` are held at 0 so the fall clip doesn't override it.
+- **knight.js:** `'dive'` mode: hips roll to 0.92π over about 0.45 s, arms straight overhead, legs together. It's added to the mocap/weapon exclusions.
+- Seen: a 7.6 fall off Hellgate's wall (−98 of 180); a 7.7 fall at 20 hp (stunned, rose at 45); a dive from 3.5 above the sea at (101,746) with its splash. The dive pose was checked frozen at 0.15/0.3/1.0. Few high spots stand next to deep water yet: the highest walkable edge over swim water is 3.5. Climbing (next) will open more.

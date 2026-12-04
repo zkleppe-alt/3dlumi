@@ -1097,6 +1097,20 @@ function buildWorld(WD,opt){
     for(let h=0;h<q.length;h++){ const k=q[h], x=k%W, y=(k-x)/W; if(dd[k]>=3) continue; for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){ const X=x+a, Y=y+b; if(!inB(X,Y)) continue; const k2=Y*W+X; if(dd[k2]<0&&isW(A[k2])){ dd[k2]=dd[k]+1; q.push(k2); } } }
     for(let k=0;k<W*H;k++) if(A[k]===3&&dd[k]>0) SWM[k]=1;
     (WD.noswim||[]).forEach(([cx,cy,r])=>{ for(let y=Math.max(0,cy-r);y<=Math.min(H-1,cy+r);y++) for(let x=Math.max(0,cx-r);x<=Math.min(W-1,cx+r);x++) if(Math.hypot(x-cx,y-cy)<=r) SWM[y*W+x]=0; }); }
+  // V331: LEDGES — on foot you may step or jump off any edge down onto lower ground, as long as that ground is part of the
+  //  realm's main walkable body (MAINC: the largest set of tiles joined by level ground, stairs and slopes) — so a drop never
+  //  strands you somewhere with no way back up. Falls hurt by their height (core.js); deep water is a safe landing.
+  let MAINC=null; const mainc=()=>{ if(MAINC) return MAINC; MAINC=new Uint8Array(W*H);
+  if(!opt.land){ const lab=new Int32Array(N), q=new Int32Array(N); let n=0, best=0, bestN=0;
+    const ok=(a,b)=>{ const ax=a%W, ay=(a/W)|0, bx=b%W, by=(b/W)|0; if(!FWK(bx,by)) return false; const hf=E(ax,ay), ht=E(bx,by); if(hf===ht) return true;
+      const tf=T(ax,ay), tt=T(bx,by); if(Math.abs(hf-ht)===1&&(STAIRS.has(tf)||STAIRS.has(tt))) return true; return !!(SOFTZ&&SOFT[a]&&SOFT[b]); };
+    for(let k=0;k<N;k++){ if(lab[k]||!FWK(k%W,(k/W)|0)) continue; n++; lab[k]=n; let h=0,t=0; q[t++]=k;
+      while(h<t){ const u=q[h++], x=u%W, y=(u/W)|0;
+        if(x>0&&!lab[u-1]&&ok(u,u-1)){ lab[u-1]=n; q[t++]=u-1; } if(x<W-1&&!lab[u+1]&&ok(u,u+1)){ lab[u+1]=n; q[t++]=u+1; }
+        if(y>0&&!lab[u-W]&&ok(u,u-W)){ lab[u-W]=n; q[t++]=u-W; } if(y<H-1&&!lab[u+W]&&ok(u,u+W)){ lab[u+W]=n; q[t++]=u+W; } }
+      if(t>bestN){ bestN=t; best=n; } }
+    for(let k=0;k<N;k++) if(lab[k]===best) MAINC[k]=1; } return MAINC; };   // (built on first use: the forest's walk-test needs tables made further on)
+  lv.dropOK=(x,y)=>inB(x,y)&&!!mainc()[y*W+x];
   lv.swimAt=(x,y)=>inB(x,y)&&!!SWM[y*W+x]; lv.swimY=SWY; lv.swimOK=()=>!(lv.mounted&&lv.mounted())&&!(lv.driving&&lv.driving());
   function ground(fx,fz){ const x=Math.floor(fx), y=Math.floor(fz); if(!inB(x,y)) return -0.35; const t=T(x,y), e=E(x,y);
     if(t===3) return SWM[y*W+x]?SWY:-0.35; if(t===20||t===21) return -0.05; if(t===24&&!opt.land) return e*TIER*LIFT(x,y)-0.4;   // waist-deep in the hot spring
@@ -1116,7 +1130,9 @@ function buildWorld(WD,opt){
     const hf=E(ax,ay),ht=E(bx,by),tf=T(ax,ay),tt=T(bx,by);
     if(SOFTZ&&SOFT[ay*W+ax]&&SOFT[by*W+bx]&&hf!==ht){ const up=(ground(tx,tz)+roll(tx,tz))-(ground(fx,fz)+roll(fx,fz)), dd=Math.hypot(tx-fx,tz-fz)||1; return up/dd<=0.9||up<0.05; }   // V123: up the slope between two terraces
     if(ROLL&&!(lv.flying&&lv.flying())){ const up=roll(tx,tz)-roll(fx,fz), dd=Math.hypot(tx-fx,tz-fz)||1; if(up/dd>0.62&&up>0.02) return false; }   // V120: a crag too steep to climb (down is fine)
-    if(hf===ht) return true; if(Math.abs(hf-ht)===1&&(STAIRS.has(tf)||STAIRS.has(tt))) return true; return ht<hf&&(tt===32||tf===32); };
+    if(hf===ht) return true; if(Math.abs(hf-ht)===1&&(STAIRS.has(tf)||STAIRS.has(tt))) return true; if(ht<hf&&(tt===32||tf===32)) return true;
+    if(ht<hf&&mainc()[by*W+bx]&&!(lv.mounted&&lv.mounted())&&!(lv.driving&&lv.driving())&&!(lv.flying&&lv.flying())) return true;   /* V331: off the edge, down onto the realm's main ground */
+    return false; };
   lv.walkTile=(x,y)=>FWK(x,y)&&lv.barrierAt(x,y)<0;     // what a demon may stand on (the game's walkable())
   // how tall the walls and the mountains stand: a curtain wall of 2.3 (the knight is 1.5); rock rises with the rock around it,
   // so a lone boulder stays low and the heart of a range climbs to a snowy crag of nearly five

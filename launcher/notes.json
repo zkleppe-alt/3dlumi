@@ -1,5 +1,15 @@
 [
  {
+  "v": "V331",
+  "date": "2026-12-03",
+  "title": "Ledges, falls and diving",
+  "notes": [
+   "You can now step or jump off any edge onto lower ground: terraces, town walls, plateaus, the mountain ledges. You'll only drop onto ground that has a way back up, so you can never get stuck down there.",
+   "Falls hurt. A short drop is free, but past about three times the knight's height you lose health, more the further you fall. A really big fall won't kill you: you lie stunned for a moment, then get up with a quarter of your health.",
+   "Deep water is a safe landing. Fall from high up over deep water and the knight dives: he rolls head-first, arms straight over his head, and hits the water with a big splash."
+  ]
+ },
+ {
   "v": "V330",
   "date": "2026-12-03",
   "title": "Swimming, and rivers that run deep",

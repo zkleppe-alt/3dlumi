@@ -6,7 +6,7 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* V229: an installable web app — play offline, in its own window (sw.js); only where it is served over the web.
    V282: installed (its own window), it keeps the version you have until you choose to update, like the desktop launcher. */
-window.KLK_VER='V330';
+window.KLK_VER='V331';
 try{ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search))) addEventListener('load',async()=>{
   try{ const reg=await navigator.serviceWorker.register('sw.js'); const app=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
     if(!app) return; await navigator.serviceWorker.ready; const sw=navigator.serviceWorker.controller||reg.active; if(!sw) return; sw.postMessage({pin:true});
@@ -2828,7 +2828,7 @@ function buildKnight(){
     //  and head take the bones' turn; thighs, shins, upper arms and forearms are pointed along the bones; the pelvis rides
     //  the hips' rise and sway. Eased in on foot, out for anything the clips don't cover (sitting, fishing, riding, the air,
     //  the dodge) — and the sword arm keeps its own carry (it's set below), as do the blows, the guard and the rest
-    { if(K._act){ K._act.t+=dt; if(K._act.t>=K._act.dur+(K._act.hold||0)){ const nx=K._act.then; K._act=null; if(nx) K.act(nx.n,nx.dur,nx); } } const want=K.mocap&&!K.mocapOff&&(mode==='walk'||mode==='idle'||K._act)&&mode!=='ride'&&mode!=='fish'&&mode!=='sit'&&mode!=='kneel'&&mode!=='climb'&&mode!=='swim'&&mode!=='lie'&&mode!=='knock'?1:0; K._mw=(K._mw||0)+(want-(K._mw||0))*Math.min(1,dt*6);
+    { if(K._act){ K._act.t+=dt; if(K._act.t>=K._act.dur+(K._act.hold||0)){ const nx=K._act.then; K._act=null; if(nx) K.act(nx.n,nx.dur,nx); } } const want=K.mocap&&!K.mocapOff&&(mode==='walk'||mode==='idle'||K._act)&&mode!=='ride'&&mode!=='fish'&&mode!=='sit'&&mode!=='kneel'&&mode!=='climb'&&mode!=='swim'&&mode!=='dive'&&mode!=='lie'&&mode!=='knock'?1:0; K._mw=(K._mw||0)+(want-(K._mw||0))*Math.min(1,dt*6);
       const w=K._mw; if(w>0.01&&K.mocap){ const RG=K.mocap;
         // the clips laid over the gaits: a blow (the body of Mixamo's sword-and-shield attacks, timed to the swing — the sword arm
         //  keeps its own cut), the guard (the block stance: knees bent, weight back behind the shield)
@@ -2955,6 +2955,12 @@ function buildKnight(){
     // V330: swimming — chest-deep, the body laid forward along the water, the head up. Moving: a breaststroke, the arms reaching
     //  out together and sweeping round and back, the legs kicking like a frog's; still: treading water, upright, the hands
     //  sculling, the legs cycling slowly
+    // V331: the dive — head down, arms straight up over the head, hands together, legs together and straight; he rolls into it
+    //  over the first half-second of the fall
+    if(mode==='dive'){ const d=Math.min(1,(K._diveT||0)*2.2), e=d*d*(3-2*d);
+      hips.position.set(0,K.hipY,0); hips.rotation.set(Math.PI*0.92*e,0,0); torso.rotation.set(0.1*(1-e),0,0); head.rotation.set(-0.35*e,0,0);
+      AL.sh.rotation.set(-0.6-2.45*e,0,0.12*(1-e)+0.08*e); AR.sh.rotation.set(-0.6-2.45*e,0,-(0.12*(1-e)+0.08*e)); AL.el.rotation.x=-0.3*(1-e); AR.el.rotation.x=-0.3*(1-e);
+      L.hip.rotation.set(-0.25*(1-e),0,0.02); R.hip.rotation.set(-0.25*(1-e),0,-0.02); L.knee.rotation.x=0.5*(1-e); R.knee.rotation.x=0.5*(1-e); capeP.rotation.x=0.2; }
     if(mode==='swim'){ const mv=Math.min(1,speed||0); K._swimMv=(K._swimMv||0)+(mv-(K._swimMv||0))*Math.min(1,dt*4); const m=K._swimMv;
       const ph=t*(2.2+1.4*m), c=Math.sin(ph), sw=Math.max(0,c), rc=Math.max(0,-c);
       hips.position.set(0,0.15+0.38*m,0); hips.rotation.set(0.15+1.05*m,0,0);   /* in the water to the shoulders (the sea is 0.28 over his feet, ×0.45 scale) */
@@ -3015,25 +3021,25 @@ function buildKnight(){
     //  outdoors; the camera-near and the player first
     if(K.footIK&&(mode==='walk'||mode==='idle')&&!(K.air>0.02)&&!(K.dash>0)&&typeof ENGINE!=='undefined'&&ENGINE.level&&ENGINE.level.ground&&!ENGINE.level.interior&&!K._act) footIK();
     /* V237: in first person, a one-handed blade and the shield are carried up before him, where you can see them */
-    { const want=K.fp&&K._fam!=='bow'&&sword.parent===AR.hand&&K._st==='drawn'&&swing<0&&!K.guarding&&!(K.charge>0)&&!(K.spinT>=0)&&!K._act&&mode!=='sit'&&mode!=='ride'&&mode!=='climb'&&mode!=='swim'?1:0;
+    { const want=K.fp&&K._fam!=='bow'&&sword.parent===AR.hand&&K._st==='drawn'&&swing<0&&!K.guarding&&!(K.charge>0)&&!(K.spinT>=0)&&!K._act&&mode!=='sit'&&mode!=='ride'&&mode!=='climb'&&mode!=='swim'&&mode!=='dive'?1:0;
       K._fpw=(K._fpw||0)+(want-(K._fpw||0))*Math.min(1,dt*10); if(K._fpw>0.01){ const b=K._fpw, R=K._fpR||[-1.55,0.35,-0.2,-0.6,1.3], Lp=K._fpL||[-1.5,-0.5,0.3,-1.0,0], m=(o,k,v)=>{ o.rotation[k]+=(v-o.rotation[k])*b; };
         if(K._shB){ const H=K._fpH||[-1.85,0.75,-0.2,-0.35,0.8]; m(AR.sh,'x',H[0]); m(AR.sh,'y',H[1]); m(AR.sh,'z',H[2]); m(AR.el,'x',H[3]); m(AR.hand,'x',H[4]); } else { m(AR.sh,'x',R[0]); m(AR.sh,'y',R[1]); m(AR.sh,'z',R[2]); m(AR.el,'x',R[3]); m(AR.hand,'x',R[4]); m(AL.sh,'x',Lp[0]); m(AL.sh,'y',Lp[1]); m(AL.sh,'z',Lp[2]); m(AL.el,'x',Lp[3]); m(AL.hand,'x',Lp[4]); } } }
     /* V239: a one-handed blade out, the shield is HELD — the forearm across his front, the shield turned to face the foe (canted a touch outward
        in third person, square on in first person), its rim near his chin. Not while guarding, swinging or busy. */
-    { const want=!K._shB&&K._fam!=='bow'&&sword.parent===AR.hand&&K._st==='drawn'&&swing<0&&!K.guarding&&!(K.charge>0)&&!(K.spinT>=0)&&!K._act&&onArm()&&mode!=='sit'&&mode!=='ride'&&mode!=='climb'&&mode!=='swim'&&mode!=='fish'&&mode!=='lyre'?1:0;
+    { const want=!K._shB&&K._fam!=='bow'&&sword.parent===AR.hand&&K._st==='drawn'&&swing<0&&!K.guarding&&!(K.charge>0)&&!(K.spinT>=0)&&!K._act&&onArm()&&mode!=='sit'&&mode!=='ride'&&mode!=='climb'&&mode!=='swim'&&mode!=='dive'&&mode!=='fish'&&mode!=='lyre'?1:0;
       K._sr=(K._sr||0)+(want-(K._sr||0))*Math.min(1,dt*10); if(K._sr>0.01) holdShield(Math.min(1,K._sr*1.1)); else if(K._srOn){ if(onArm()) shM.rotation.set(0,Math.PI/2,0); K._srOn=false; } }
     /* V239: first person, bow or crossbow up — the left arm out with the bow upright before your eye (canted a touch), the right fist drawn to the cheek;
        the crossbow's stock to the shoulder. Placed by IK in his own frame, whatever the archer's clip has done to his shoulders. */
     { const want=K.fp&&K._fam==='bow'&&sword.parent===AL.hand&&(K._bow||K.guarding)?1:0; K._fpA=(K._fpA||0)+(want-(K._fpA||0))*Math.min(1,dt*14);
       if(K._fpA>0.01) fpArcher(Math.min(1,K._fpA*1.1),/crossbow/.test(K._wid||'')); }
     /* V236: a two-handed hilt really is held in both hands — the left hand is solved onto the grip just below the right, whatever the clip or the stance has the arms doing */
-    { const ac=K._act&&K._act.n, want=K._shB&&K._fam!=='bow'&&sword.parent===AR.hand&&K._st==='drawn'&&!(K.spinT>=0)&&!(K.charge>0)&&mode!=='sit'&&mode!=='ride'&&mode!=='lyre'&&mode!=='climb'&&mode!=='swim'&&mode!=='fish'&&ac!=='drawBack'&&ac!=='draw'&&!(K.dash>0)?1:0;
+    { const ac=K._act&&K._act.n, want=K._shB&&K._fam!=='bow'&&sword.parent===AR.hand&&K._st==='drawn'&&!(K.spinT>=0)&&!(K.charge>0)&&mode!=='sit'&&mode!=='ride'&&mode!=='lyre'&&mode!=='climb'&&mode!=='swim'&&mode!=='dive'&&mode!=='fish'&&ac!=='drawBack'&&ac!=='draw'&&!(K.dash>0)?1:0;
       K._2h=(K._2h||0)+(want-(K._2h||0))*Math.min(1,dt*14); if(!K.fp&&(K._rk||0)>0.01&&!((K._g||0)>(K._rk||0))&&!ac) readyTwo(Math.min(1,K._rk)); if(K._2h>0.01) twoHand(Math.min(1,K._2h*1.15)); }
     /* V267: the hood drawn up or pushed back — both hands rise to it, pass over the crown (or from the brow back), and come down */
     if(K._hoodG&&!K.fp){ const H=K._hoodG, t=H.fix!=null?H.fix:(performance.now()-H.t0)/H.dur; if(t>=1||t<0) K._hoodG=null; else { const w=Math.min(1,t*5,(1-t)*5), sm=x=>x<=0?0:x>=1?1:x*x*(3-2*x), p=sm((t-0.18)/0.64), a=H.up?p:1-p, hy=H.helm?0.06:0;
         [[AR,-1]].concat(K._hoodTwo?[[AL,1]]:[]).forEach(([Arm,sd])=>{ const y=0.64+hy+(0.2+hy*0.5)*Math.sin(Math.PI*0.5*Math.min(1,a*1.6))-0.04*a, z=-0.15+0.24*a; solveArm(Arm,_ia.set(sd*(0.1+0.03*Math.sin(Math.PI*a)),y,z),[sd*0.45,-0.35,1],w); }); } }   /* the elbow forward, not flung out */
     /* V236: a bow at rest is carried upright in the left hand at his side, not dangling tip-down from the fist */
-    { const want=K._fam==='bow'&&sword.parent===AL.hand&&K._st==='drawn'&&!K._bow&&swing<0&&mode!=='sit'&&mode!=='ride'&&mode!=='climb'&&mode!=='swim'&&mode!=='fish'&&!K._act?1:0;
+    { const want=K._fam==='bow'&&sword.parent===AL.hand&&K._st==='drawn'&&!K._bow&&swing<0&&mode!=='sit'&&mode!=='ride'&&mode!=='climb'&&mode!=='swim'&&mode!=='dive'&&mode!=='fish'&&!K._act?1:0;
       K._bwR=(K._bwR||0)+(want-(K._bwR||0))*Math.min(1,dt*10); if(K._bwR>0.01){ const b=K._bwR, P=K.fp?(K._bwPF||[-1.5,0.45,0.15,-0.5,1.2,0]):(K._bwP||[-0.25,0.1,0.18,-1.2,1.2,0]), m=(o,k,v)=>{ o.rotation[k]+=(v-o.rotation[k])*b; };
         m(AL.sh,'x',P[0]); m(AL.sh,'y',P[1]); m(AL.sh,'z',P[2]); m(AL.el,'x',P[3]); m(AL.el,'y',0); m(AL.el,'z',0); m(AL.hand,'x',P[4]); m(AL.hand,'y',0); m(AL.hand,'z',P[5]); } }
     if(K._bowRig) bowString(dt);
@@ -4937,6 +4943,26 @@ const ENGINE=(function(){
   addEventListener('keyup',e=>{ const k=e.key.toLowerCase(); keys[k]=0; if(k===' '&&typeof COMBAT!=='undefined') COMBAT.chargeRelease(); const b=keyBtn[k]; if(b) held[b]=false; if(b==='B'&&typeof COMBAT!=='undefined') COMBAT.bUp(); });
   // ── the jump: a hop up and over — onto a ledge a little higher than you, down off any height ──
   const J={h:0,v:0,on:false,lx:0,lz:0};
+  // V331: where a fall ends. Into deep water: a splash, no harm. On the ground: past 3 units of drop it hurts, more the further
+  //  (a fall of about 12 takes all your strength) — but never kills: he lies stunned a moment and rises at a quarter of his health.
+  function fallLand(L,P,drop,t){ const tx=Math.floor(P.x), tz=Math.floor(P.z), S=GAME.S;
+    if(L.swimAt&&L.swimAt(tx,tz)){ if(drop>1.2){ splash(L,P,Math.min(1.6,0.5+drop/6)); if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('splash'); }catch(_){} if(drop>4&&!S.diveTip){ S.diveTip=true; UI.toast('🌊 Deep water breaks a fall — dive from as high as you dare.',2600); } } K.diving=false; return; }
+    if(L.custom||(L.mounted&&L.mounted())||(typeof COMBAT!=='undefined'&&COMBAT.pl.leap)||drop<=3.0) return;
+    const dmg=Math.max(1,Math.round(S.maxHp*Math.min(1.2,(drop-3)/9)));
+    if(dmg>=S.hp){ S.hp=Math.max(1,Math.ceil(S.maxHp*0.25)); hud(); if(K.act&&K.act('death',2.6,{arms:true})) holdT=Math.max(holdT,2.7);
+      setTimeout(()=>UI.toast('💫 You lie stunned at the foot of the fall… then rise, bruised.',2600),1600); }
+    else { S.hp-=dmg; hud(); if(K.hit) try{ K.hit(); }catch(_){} UI.toast('🩹 A hard fall — −'+dmg+' health.',1600); }
+    if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('hurt'); }catch(_){} }
+  // a burst of white water where he goes in
+  function splash(L,P,k){ const g=new THREE.Group(), m=new THREE.MeshBasicMaterial({color:0xf4fbff,transparent:true,opacity:0.85,depthWrite:false}), ps=[];
+    for(let i=0;i<16;i++){ const s=new THREE.Mesh(new THREE.SphereGeometry(0.05+Math.random()*0.05,6,4),m), a=Math.random()*Math.PI*2, r=Math.random();
+      s.position.set(Math.cos(a)*0.1*r,0,Math.sin(a)*0.1*r); g.add(s); ps.push({s,vx:Math.cos(a)*(0.6+r*1.2)*k,vz:Math.sin(a)*(0.6+r*1.2)*k,vy:(2.2+Math.random()*2.4)*k}); }
+    const ring=new THREE.Mesh(new THREE.RingGeometry(0.2,0.32,28),m.clone()); ring.rotation.x=-Math.PI/2; g.add(ring);
+    g.position.set(P.x,-0.28,P.z); L.scene.add(g); let life=0; const t0=performance.now();
+    const step=()=>{ const dt=Math.min(0.05,(performance.now()-t0)/1000-life); life+=dt; for(const p of ps){ p.vy-=9*dt; p.s.position.x+=p.vx*dt; p.s.position.z+=p.vz*dt; p.s.position.y=Math.max(-0.05,p.s.position.y+p.vy*dt); }
+      ring.scale.setScalar(1+life*5*k); ring.material.opacity=0.7*Math.max(0,1-life/1.1); m.opacity=0.85*Math.max(0,1-life/0.9);
+      if(life<1.1) requestAnimationFrame(step); else { L.scene.remove(g); g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); m.dispose(); ring.material.dispose(); } };
+    requestAnimationFrame(step); }
   function swimRing(L,P,t){ if(!L._ring){ const m=new THREE.Mesh(new THREE.RingGeometry(0.17,0.23,28),new THREE.MeshBasicMaterial({color:0xe8f6ff,transparent:true,opacity:0.5,depthWrite:false})); m.rotation.x=-Math.PI/2; L._ring=m; L.scene.add(m); }
     const r=L._ring, u=(t*0.9)%1; r.visible=true; r.position.set(P.x,-0.28,P.z); r.scale.setScalar(0.7+u*1.3); r.material.opacity=0.55*(1-u); }
   function jump(){ if(J.on||holdT>0||convo||busy||UI.open||(MENU&&MENU.open)||!L||L.custom||L.noJump) return; if(L.mounted&&L.mounted()) return; if(L.driving&&L.driving()) return;
@@ -5061,9 +5087,11 @@ const ENGINE=(function(){
         if(dd<ar&&push){ q._armed=false; q._t0=now; if(q.action) q.action(q); else if(q.lines) speak(q.who,q.lines); break; } } }
     const gy=L.ground(P.x,P.z); if(Math.hypot(P.x-J.lx,P.z-J.lz)>1.5){ J.on=false; J.h=0; J.v=0; P.y=gy; } J.lx=P.x; J.lz=P.z;   // set down somewhere new: no falling from where you were
     if(J.on&&J.fall&&J.fvx!==undefined){ const nx=P.x+J.fvx*dt, nz=P.z+J.fvz*dt; if(!L.canMove||L.canMove(P.x,P.z,nx,nz)){ P.x=nx; P.z=nz; J.lx=P.x; J.lz=P.z; } else { J.fvx*=0.3; J.fvz*=0.3; } J.fvx*=Math.max(0,1-dt*1.2); J.fvz*=Math.max(0,1-dt*1.2); }
+    { const over=J.on&&J.fall&&L.swimAt&&L.swimAt(Math.floor(P.x),Math.floor(P.z))&&(P.y+J.h-(L.swimY||-0.58))>1.4&&!(L.mounted&&L.mounted());   // V331: a long fall over deep water: he dives
+      if(over&&!K.diving){ K.diving=true; K._diveT=0; } if(K.diving){ K._diveT+=dt; if(!J.on||!J.fall) K.diving=false; } }
     if(J.on){ const top=P.y+J.h; J.peak=Math.max(J.peak||top,top); J.v-=(J.fall?(J.v>0?11:13):17)*dt; if(J.fall) J.v=Math.max(J.v,-9.5); J.fallT=(J.fallT||0)+dt; let nh=top+J.v*dt;   /* V165: a drop off a ledge hangs a moment, then falls — softer than a hop's gravity, and never faster than a man falls in a few yards */ if(J.v<0&&nh<=gy){ J.on=false; J.v=0; J.h=0; P.y=gy; J.fall=false; J.fvx=J.fvz=undefined; if(typeof COMBAT!=='undefined'&&COMBAT.landed) COMBAT.landed();
         /* V143: a long drop lands hard — he takes it on bent knees and a hand, and needs a moment to rise */
-        const drop=(J.peak||gy)-gy; J.peak=0; if(typeof SFX!=='undefined'&&SFX.play) SFX.play(drop>1.6?'stairStep':'step'); const free=!(L.mounted&&L.mounted())&&!(typeof COMBAT!=='undefined'&&COMBAT.pl.leap); K.landK=free?Math.min(1,Math.max(0,(drop-0.4)/2.2)):0; K.landT=0;   /* V165: the knees take it — a dip for a hop, a deep crouch with a hand down for a long drop */
+        const drop=(J.peak||gy)-gy; J.peak=0; fallLand(L,P,drop,t); if(typeof SFX!=='undefined'&&SFX.play) SFX.play(drop>1.6?'stairStep':'step'); const free=!(L.mounted&&L.mounted())&&!(typeof COMBAT!=='undefined'&&COMBAT.pl.leap); K.landK=free?Math.min(1,Math.max(0,(drop-0.4)/2.2)):0; K.landT=0;   /* V165: the knees take it — a dip for a hop, a deep crouch with a hand down for a long drop */
         if(free&&drop>2.0&&K.act&&K.act('land',0.95,{arms:true,w:0.4,u0:0.08,u1:0.85})){ holdT=Math.max(holdT,0.45); holdMode=null; K.landK*=0.6; } J.fallT=0; }   /* the hard landing's clip carries most of a long drop; the knee dip the rest */ else if(J.fall){ P.y=nh; J.h=0; }   /* V165: falling, he and the camera go down together — before, the body hung at the ledge's height and then snapped to the floor */
       else { if(gy>P.y) P.y=gy; J.h=nh-P.y; if(J.h<0){ if(gy<P.y-0.5){ J.fall=true; J.fallT=0.3; P.y=nh; J.h=0; } else { J.on=false; J.h=0; P.y=gy; } } } }   /* a hop off an edge carries on down as a fall */
     else { if(gy<P.y-0.5){ J.on=true; J.v=2.6; J.h=0; J.fall=true; J.fallT=0; const sp=Math.min(1,Math.hypot(P.x-(J.px||P.x),P.z-(J.pz||P.z))/Math.max(dt,0.001)/4); J.fvx=Math.sin(P.face)*(1.6+1.6*sp); J.fvz=Math.cos(P.face)*(1.6+1.6*sp); } else P.y+=(gy-P.y)*Math.min(1,dt*(gy>P.y?48:24)); }   /* V211: was 16 up / 10 down — climbing, he lagged under the ground and his feet sank into it */   // stepping off a ledge: you fall, not float down — V159: a small hop out over the edge, your stride carried into the fall
@@ -5085,8 +5113,8 @@ const ENGINE=(function(){
       K.swimming=sw; if(sw) swimRing(L,P,t); else if(L._ring) L._ring.visible=false;
       if(!sw&&!J.on&&!L.custom&&L.T&&L.swimAt){ const tt=L.T(tx,tz); if(tt!==3&&tt!==21&&tt!==29) L._safe={x:P.x,z:P.z};
         else if(tt===3&&!L.swimAt(tx,tz)&&!(L.mounted&&L.mounted())&&!(L.driving&&L.driving())&&L._safe&&!(L.flying&&L.flying())){ P.x=L._safe.x; P.z=L._safe.z; P.y=L.ground(P.x,P.z); UI.toast('🌊 The water is too rough out there — the current carries you back to the shore.',2600); } } }
-    K.animate(dt,hold&&holdMode?holdMode:K.swimming?'swim':l>0.08?'walk':'idle',Math.min(1,l)/ps);
-    if(typeof ARMOR!=='undefined'&&ARMOR.tick) ARMOR.tick(K);   /* V245: cloth kept out of the body */ K.position.set(P.x,P.y+J.h+(typeof COMBAT!=='undefined'?COMBAT.pl.jumpY*ps:0),P.z); K.falling=J.on&&J.fall?J.fallT:0; if(J.on) K.air=Math.max(K.air||0,J.fall?1:Math.min(1,J.h*1.4+0.25)); else if(!L.combat) K.air=0; K.rotation.y=P.face+(K.spinA||0);   // (small legs step faster to cover the same ground)
+    K.animate(dt,hold&&holdMode?holdMode:K.diving?'dive':K.swimming?'swim':l>0.08?'walk':'idle',Math.min(1,l)/ps);
+    if(typeof ARMOR!=='undefined'&&ARMOR.tick) ARMOR.tick(K);   /* V245: cloth kept out of the body */ K.position.set(P.x,P.y+J.h+(typeof COMBAT!=='undefined'?COMBAT.pl.jumpY*ps:0),P.z); K.falling=J.on&&J.fall&&!K.diving?J.fallT:0; if(J.on&&!K.diving) K.air=Math.max(K.air||0,J.fall?1:Math.min(1,J.h*1.4+0.25)); else if(K.diving) K.air=0; else if(!L.combat) K.air=0; K.rotation.y=P.face+(K.spinA||0);   // (small legs step faster to cover the same ground)
     if(typeof DIALOGUE!=='undefined'&&(++presT%20)===0) L.folk.forEach(f=>{ if(!f.key||f.R) return; const on=DIALOGUE.present(f.key);   /* V286: the day's routine (routine.js) shows and hides the townsfolk it walks home */   // who the story has here now
       if(!on&&!f._phide){ f._phide=true; f.g.visible=false; f.mute=true; f.ghost=true; } else if(on&&f._phide){ f._phide=false; f.g.visible=true; f.mute=false; f.ghost=false; } });
     L.folk.forEach(f=>{ const u=f.g.userData, fs=ps*ACTOR_S(L); if(u.vs!==fs){ if(u.s0===undefined) u.s0=f.g.scale.x; f.g.scale.setScalar(u.s0*fs); u.vs=fs; } if(f.still){ if(f.near&&typeof folkPose==='function'&&Math.hypot(f.x-P.x,f.z-P.z)<f.near) folkPose(f,t,dt,P,!!(convo&&convo.f===f)); return; }   /* V283: held in place, but alive (f.near: the throne hall's king, guards and minstrels) */ f.g.position.y=f.y+Math.abs(Math.sin(t*1.3+(f.ph||0)))*0.02;
@@ -9996,6 +10024,20 @@ function buildWorld(WD,opt){
     for(let h=0;h<q.length;h++){ const k=q[h], x=k%W, y=(k-x)/W; if(dd[k]>=3) continue; for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){ const X=x+a, Y=y+b; if(!inB(X,Y)) continue; const k2=Y*W+X; if(dd[k2]<0&&isW(A[k2])){ dd[k2]=dd[k]+1; q.push(k2); } } }
     for(let k=0;k<W*H;k++) if(A[k]===3&&dd[k]>0) SWM[k]=1;
     (WD.noswim||[]).forEach(([cx,cy,r])=>{ for(let y=Math.max(0,cy-r);y<=Math.min(H-1,cy+r);y++) for(let x=Math.max(0,cx-r);x<=Math.min(W-1,cx+r);x++) if(Math.hypot(x-cx,y-cy)<=r) SWM[y*W+x]=0; }); }
+  // V331: LEDGES — on foot you may step or jump off any edge down onto lower ground, as long as that ground is part of the
+  //  realm's main walkable body (MAINC: the largest set of tiles joined by level ground, stairs and slopes) — so a drop never
+  //  strands you somewhere with no way back up. Falls hurt by their height (core.js); deep water is a safe landing.
+  let MAINC=null; const mainc=()=>{ if(MAINC) return MAINC; MAINC=new Uint8Array(W*H);
+  if(!opt.land){ const lab=new Int32Array(N), q=new Int32Array(N); let n=0, best=0, bestN=0;
+    const ok=(a,b)=>{ const ax=a%W, ay=(a/W)|0, bx=b%W, by=(b/W)|0; if(!FWK(bx,by)) return false; const hf=E(ax,ay), ht=E(bx,by); if(hf===ht) return true;
+      const tf=T(ax,ay), tt=T(bx,by); if(Math.abs(hf-ht)===1&&(STAIRS.has(tf)||STAIRS.has(tt))) return true; return !!(SOFTZ&&SOFT[a]&&SOFT[b]); };
+    for(let k=0;k<N;k++){ if(lab[k]||!FWK(k%W,(k/W)|0)) continue; n++; lab[k]=n; let h=0,t=0; q[t++]=k;
+      while(h<t){ const u=q[h++], x=u%W, y=(u/W)|0;
+        if(x>0&&!lab[u-1]&&ok(u,u-1)){ lab[u-1]=n; q[t++]=u-1; } if(x<W-1&&!lab[u+1]&&ok(u,u+1)){ lab[u+1]=n; q[t++]=u+1; }
+        if(y>0&&!lab[u-W]&&ok(u,u-W)){ lab[u-W]=n; q[t++]=u-W; } if(y<H-1&&!lab[u+W]&&ok(u,u+W)){ lab[u+W]=n; q[t++]=u+W; } }
+      if(t>bestN){ bestN=t; best=n; } }
+    for(let k=0;k<N;k++) if(lab[k]===best) MAINC[k]=1; } return MAINC; };   // (built on first use: the forest's walk-test needs tables made further on)
+  lv.dropOK=(x,y)=>inB(x,y)&&!!mainc()[y*W+x];
   lv.swimAt=(x,y)=>inB(x,y)&&!!SWM[y*W+x]; lv.swimY=SWY; lv.swimOK=()=>!(lv.mounted&&lv.mounted())&&!(lv.driving&&lv.driving());
   function ground(fx,fz){ const x=Math.floor(fx), y=Math.floor(fz); if(!inB(x,y)) return -0.35; const t=T(x,y), e=E(x,y);
     if(t===3) return SWM[y*W+x]?SWY:-0.35; if(t===20||t===21) return -0.05; if(t===24&&!opt.land) return e*TIER*LIFT(x,y)-0.4;   // waist-deep in the hot spring
@@ -10015,7 +10057,9 @@ function buildWorld(WD,opt){
     const hf=E(ax,ay),ht=E(bx,by),tf=T(ax,ay),tt=T(bx,by);
     if(SOFTZ&&SOFT[ay*W+ax]&&SOFT[by*W+bx]&&hf!==ht){ const up=(ground(tx,tz)+roll(tx,tz))-(ground(fx,fz)+roll(fx,fz)), dd=Math.hypot(tx-fx,tz-fz)||1; return up/dd<=0.9||up<0.05; }   // V123: up the slope between two terraces
     if(ROLL&&!(lv.flying&&lv.flying())){ const up=roll(tx,tz)-roll(fx,fz), dd=Math.hypot(tx-fx,tz-fz)||1; if(up/dd>0.62&&up>0.02) return false; }   // V120: a crag too steep to climb (down is fine)
-    if(hf===ht) return true; if(Math.abs(hf-ht)===1&&(STAIRS.has(tf)||STAIRS.has(tt))) return true; return ht<hf&&(tt===32||tf===32); };
+    if(hf===ht) return true; if(Math.abs(hf-ht)===1&&(STAIRS.has(tf)||STAIRS.has(tt))) return true; if(ht<hf&&(tt===32||tf===32)) return true;
+    if(ht<hf&&mainc()[by*W+bx]&&!(lv.mounted&&lv.mounted())&&!(lv.driving&&lv.driving())&&!(lv.flying&&lv.flying())) return true;   /* V331: off the edge, down onto the realm's main ground */
+    return false; };
   lv.walkTile=(x,y)=>FWK(x,y)&&lv.barrierAt(x,y)<0;     // what a demon may stand on (the game's walkable())
   // how tall the walls and the mountains stand: a curtain wall of 2.3 (the knight is 1.5); rock rises with the rock around it,
   // so a lone boulder stays low and the heart of a range climbs to a snowy crag of nearly five
