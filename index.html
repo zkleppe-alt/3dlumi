@@ -6,7 +6,7 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* V229: an installable web app — play offline, in its own window (sw.js); only where it is served over the web.
    V282: installed (its own window), it keeps the version you have until you choose to update, like the desktop launcher. */
-window.KLK_VER='V335';
+window.KLK_VER='V336';
 try{ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search))) addEventListener('load',async()=>{
   try{ const reg=await navigator.serviceWorker.register('sw.js'); const app=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
     if(!app) return; await navigator.serviceWorker.ready; const sw=navigator.serviceWorker.controller||reg.active; if(!sw) return; sw.postMessage({pin:true});
@@ -8995,6 +8995,78 @@ const LIFE=(function(){
   return {WINLIT,attach};
 })();
 
+// ── engine/bridges.js ──
+// ════════════════════════════════════════════════════════════════
+//  BRIDGES (V336), after Zak's pictures: the realm's river bridges built as real bridges, each after its country.
+//   · 'town'   — a cobbled stone bridge: a deck of cobbles humped over one round arch, low parapets with a lighter coping
+//                and square pillars with caps at the ends and the crown, voussoirs ringing the arch.
+//   · 'moss'   — the old bridge of the woods and fields: rough stone, one arch or a run of arches on piers, a rubble
+//                parapet, moss over everything and ivy hanging down to the water.
+//   · 'timber' — the covered timber bridge of the hill country: plank deck on timber arch-ribs and a stone pier, posts and
+//                rails, a shingled gable roof with carved horns at its ends.
+//  BRIDGES.build(scene, {a:[x,z], b:[x,z], w, deck:u=>y (0..1 along), style, water}) → the group. world.js builds the
+//  plank bridges over rivers with it (and humps their walk), treetops.js the river bridges V330 laid.
+// ════════════════════════════════════════════════════════════════
+const BRIDGES=(function(){
+  const MC={}; const mat=c=>MC[c]||(MC[c]=new THREE.MeshLambertMaterial({color:c}));
+  const H=(i,j)=>{ const s=Math.sin(i*127.1+j*311.7)*43758.5453; return s-Math.floor(s); };
+  function bx(g,w,h,d,c,x,y,z,rz,ry){ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c)); m.position.set(x,y,z); if(rz) m.rotation.z=rz; if(ry) m.rotation.y=ry; g.add(m); return m; }
+  const PAL={ town:{st:[0xd0c4a8,0xc2b69a,0xdccfb2],cap:0xeee4cc,deck:[0xa89c86,0xb8aa90,0x968a76],ring:[0xe2d6ba,0xa89a80],dark:0x3a3a36},
+              moss:{st:[0x8a8676,0x7e7a6a,0x969282],cap:0x6a7a4a,deck:[0x6a7448,0x7a7a5a,0x5e6a40],ring:[0x9a9686,0x6e6a5c],dark:0x2a2e24,moss:[0x5a7a3a,0x4a6a2e,0x6a8a42]},
+              timber:{st:[0x8a8676,0x7e7a6a,0x969282],wood:[0x8a5a32,0x7a4e2a,0x9a6a3a],roof:[0x9a4a2a,0x8a3e22,0xa8562e],dark:0x3a2618} };
+  function build(scene,o){
+    const style=o.style||'moss', C=PAL[style]||PAL.moss, ax=o.a[0], az=o.a[1], dx=o.b[0]-ax, dz=o.b[1]-az, L=Math.hypot(dx,dz), w=o.w||1.4, wl=o.water===undefined?-0.3:o.water;
+    const g=new THREE.Group(); g.position.set(ax,0,az); g.rotation.y=-Math.atan2(dz,dx); const n=Math.max(10,Math.round(L/0.18)), dk=o.deck, seg=L/n;
+    const yAt=x=>dk(Math.max(0,Math.min(1,x/L)));
+    // the openings: one arch, or a run of them on piers for a long bridge of the old kind
+    const na=style==='moss'&&L>5?(L>7.5?3:2):1, pierW=0.35, x0=Math.min(0.35,L*0.12), x1=L-x0, sp=(x1-x0-(na-1)*pierW)/na, ops=[];
+    for(let i=0;i<na;i++){ const p=x0+i*(sp+pierW); ops.push([p,p+sp]); }
+    const crown=Math.min(...ops.map(([p,q])=>yAt((p+q)/2)))-0.22, spring=wl-0.45;
+    const soffit=x=>{ for(const [p,q] of ops){ if(x>p&&x<q){ const t=(x-p)/(q-p), rise=Math.max(0.15,Math.min(crown-spring,(q-p)*0.62)); return spring+rise*Math.sqrt(Math.max(0,1-(2*t-1)*(2*t-1))); } } return -1.2; };
+    const wood=style==='timber';
+    // body: the barrel of each arch and the spandrels, slice by slice (a timber bridge has a light plank deck instead)
+    for(let i=0;i<n;i++){ const x=(i+0.5)*seg, y=yAt(x), y2=yAt(Math.min(L,x+seg/2)), y1=yAt(Math.max(0,x-seg/2)), rz=Math.atan2(y2-y1,seg);
+      if(!wood){ const sb=soffit(x), top=y-0.15; if(top>sb+0.02) bx(g,seg+0.012,top-sb,w,C.st[i%3],x,(top+sb)/2,0);
+        bx(g,seg+0.012,0.15,w,C.deck[(i+(i>>1))%3],x,y-0.075,0,rz); }
+      else { bx(g,seg+0.01,0.06,w,C.wood[i%3],x,y-0.03,0,rz); if(i%3===0) bx(g,0.05,0.1,w+0.06,C.dark,x,y-0.11,0,rz); } }
+    // the arch rings on both faces
+    if(!wood) for(const [p,q] of ops){ const rise=Math.max(0.15,Math.min(crown-spring,(q-p)*0.62)), m=Math.max(7,Math.round((q-p)/0.14));
+      for(let j=0;j<=m;j++){ const a=Math.PI*j/m, x=(p+q)/2-Math.cos(a)*(q-p)/2, y=spring+Math.sin(a)*rise; if(y<wl-0.05) continue; const tg=Math.atan2(Math.cos(a)*rise,Math.sin(a)*(q-p)/2);
+        for(const sd of [-1,1]) bx(g,0.07,0.11,0.05,C.ring[j%2],x-Math.sin(tg)*0.0,y+0.03,sd*(w/2+0.012),-tg+Math.PI/2); } }
+    // piers between arches, cutwaters
+    if(!wood) for(let i=1;i<ops.length;i++){ const x=(ops[i-1][1]+ops[i][0])/2; for(const sd of [-1,1]){ const c=bx(g,0.28,0.6,0.28,C.st[1],x,wl-0.2,sd*(w/2+0.1),0,Math.PI/4); } }
+    // parapets / rails
+    if(style==='town'){ for(let i=0;i<n;i++){ const x=(i+0.5)*seg, y=yAt(x), y2=yAt(Math.min(L,x+seg/2)), y1=yAt(Math.max(0,x-seg/2)), rz=Math.atan2(y2-y1,seg);
+        for(const sd of [-1,1]){ bx(g,seg+0.01,0.26,0.1,C.st[(i+1)%3],x,y+0.13,sd*(w/2-0.05),rz); bx(g,seg+0.012,0.05,0.14,C.cap,x,y+0.285,sd*(w/2-0.05),rz); } }
+      const posts=[0.05,L/2,L-0.05].concat(L>4?[L*0.25,L*0.75]:[]); for(const x of posts) for(const sd of [-1,1]){ const y=yAt(x); bx(g,0.18,0.42,0.18,C.st[2],x,y+0.21,sd*(w/2-0.05)); bx(g,0.22,0.05,0.22,C.cap,x,y+0.445,sd*(w/2-0.05)); }
+      // cobbles on the deck
+      const cb=[]; for(let i=0;i<L/0.11;i++) for(let j=0;j<(w-0.25)/0.11;j++){ const x=0.06+i*0.11+(j%2)*0.05+(H(i,j)-0.5)*0.03; if(x>L-0.04) continue; cb.push([x,yAt(x)+0.003,-(w-0.25)/2+0.05+j*0.11,H(j,i)]); }
+      if(cb.length){ const geo=new THREE.CylinderGeometry(0.05,0.052,0.02,6), im=new THREE.InstancedMesh(geo,new THREE.MeshLambertMaterial({color:0xffffff}),cb.length), M=new THREE.Matrix4(), Q=new THREE.Quaternion(), E=new THREE.Euler(), V=new THREE.Vector3(), S=new THREE.Vector3(), col=new THREE.Color();
+        cb.forEach((c,i)=>{ V.set(c[0],c[1],c[2]); Q.setFromEuler(E.set(0,c[3]*3,0)); S.set(0.8+c[3]*0.4,1,0.8+H(c[3]*9,i)*0.4); im.setMatrixAt(i,M.compose(V,Q,S)); col.setHex(C.deck[i%3]).offsetHSL(0,0,(c[3]-0.5)*0.08); im.setColorAt(i,col); });
+        im.instanceMatrix.needsUpdate=true; if(im.instanceColor) im.instanceColor.needsUpdate=true; im.userData.keep=true; g.add(im); } }
+    else if(style==='moss'){ for(let i=0;i<n;i++){ const x=(i+0.5)*seg, y=yAt(x), y2=yAt(Math.min(L,x+seg/2)), y1=yAt(Math.max(0,x-seg/2)), rz=Math.atan2(y2-y1,seg);
+        for(const sd of [-1,1]){ const h=0.14+H(i,sd)*0.06; bx(g,seg+0.01,h,0.12,C.st[(i+2)%3],x,y+h/2,sd*(w/2-0.06),rz); if(H(i*3,sd)<0.7) bx(g,seg+0.02,0.03,0.15,C.moss[i%3],x,y+h+0.01,sd*(w/2-0.06),rz); } }
+      // moss along the deck's edges, ivy hanging to the water
+      for(let i=0;i<n;i+=2){ const x=(i+0.5)*seg, y=yAt(x); for(const sd of [-1,1]){ if(H(i,sd*7)<0.55) bx(g,seg*2,0.012,0.18,C.moss[(i>>1)%3],x,y+0.006,sd*(w/2-0.2));
+          if(H(i*5,sd)<0.35){ const len=Math.max(0.2,y-wl-0.05)*(0.5+H(i,3)*0.5); bx(g,0.05,len,0.02,C.moss[1],x,y-0.02-len/2,sd*(w/2+0.03)); } } } }
+    else { // timber: arch ribs, a stone pier, posts, rails, a roof
+      for(const [p,q] of ops){ const rise=Math.max(0.2,Math.min(crown+0.1-spring,(q-p)*0.5)), m=10; for(const sd of [-1,1]) for(let j=0;j<m;j++){ const a0=Math.PI*j/m, a1=Math.PI*(j+1)/m, X0=(p+q)/2-Math.cos(a0)*(q-p)/2, Y0=spring+Math.sin(a0)*rise, X1=(p+q)/2-Math.cos(a1)*(q-p)/2, Y1=spring+Math.sin(a1)*rise;
+          bx(g,Math.hypot(X1-X0,Y1-Y0)+0.02,0.07,0.08,C.wood[j%3],(X0+X1)/2,(Y0+Y1)/2,sd*(w/2-0.04),Math.atan2(Y1-Y0,X1-X0)); if(j%2===1){ const yd=yAt((X0+X1)/2); if(yd-0.06>(Y0+Y1)/2) bx(g,0.05,yd-0.06-(Y0+Y1)/2,0.05,C.wood[2],(X0+X1)/2,((Y0+Y1)/2+yd-0.06)/2,sd*(w/2-0.04)); } } }
+      for(const x of [0.1,L-0.1]) bx(g,0.4,0.9,w+0.1,C.st[0],x,-0.3,0);
+      const RH=0.82, step=Math.max(0.45,L/Math.round(L/0.55)); for(let x=0.05;x<=L+0.001;x+=step){ const y=yAt(Math.min(L,x)); for(const sd of [-1,1]){ bx(g,0.07,RH,0.07,C.wood[0],x,y+RH/2,sd*(w/2-0.04)); } }
+      for(let i=0;i<n;i++){ const x=(i+0.5)*seg, y=yAt(x), y2=yAt(Math.min(L,x+seg/2)), y1=yAt(Math.max(0,x-seg/2)), rz=Math.atan2(y2-y1,seg);
+        for(const sd of [-1,1]){ bx(g,seg+0.01,0.04,0.04,C.wood[1],x,y+0.32,sd*(w/2-0.04),rz); bx(g,seg+0.01,0.05,0.06,C.wood[2],x,y+RH,sd*(w/2-0.04),rz);
+          // the roof: shingled planes from the eaves up to the ridge
+          const rw=w/2+0.16, rh=0.36, sl=Math.hypot(rw,rh), ang=Math.atan2(rh,rw); const r=bx(g,seg+0.012,0.035,sl,C.roof[(i+(sd>0?1:0))%3],x,y+RH+rh/2+0.02,sd*(rw/2-0.02),rz); r.rotation.x=sd*ang; }
+        bx(g,seg+0.012,0.05,0.06,C.dark,x,y+RH+0.4,0,rz); }
+      // carved horns at the gable ends
+      for(const x of [-0.02,L+0.02]){ const y=yAt(Math.max(0,Math.min(L,x)))+RH+0.4; for(const sd of [-1,1]){ const h=new THREE.Mesh(new THREE.ConeGeometry(0.035,0.32,5),mat(C.wood[2])); h.position.set(x,y+0.1,sd*0.08); h.rotation.set(sd*0.5,0,x<1?0.35:-0.35); g.add(h); } } }
+    g.traverse(m=>{ if(m.isMesh){ m.castShadow=true; m.receiveShadow=true; } });
+    g.updateMatrixWorld(true); if(typeof mergeByMat==='function') try{ mergeByMat(g); }catch(e){} if(typeof freezeStill==='function') freezeStill(g);
+    scene.add(g); return g; }
+  return {build};
+})();
+
 // ── engine/world.js ──
 // ════════════════════════════════════════════════════════════════
 //  WORLD — the whole realm of Luminar (tools/extract_world.py → data/world.json) as one level.
@@ -10158,6 +10230,24 @@ function buildWorld(WD,opt){
     const tex=new Uint8Array(W*H*4); for(let k=0;k<W*H;k++){ const o=k*4; tex[o]=0; tex[o+1]=Math.round((WKD[k]?WDEP[k]:0)*255); tex[o+2]=WKD[k]===2?128:WKD[k]===4?192:WKD[k]===3?255:0; const an=Math.atan2(FLW[k*2+1],FLW[k*2]); tex[o+3]=Math.round(((an/(Math.PI*2))+1)%1*255); }
     const T2=new THREE.DataTexture(tex,W,H,THREE.RGBAFormat); T2.magFilter=THREE.LinearFilter; T2.minFilter=THREE.LinearFilter; T2.needsUpdate=true; WTX.value=T2; WON.value=1;
     sea.material.transparent=true; sea.material.needsUpdate=true; sea.renderOrder=1; }
+  // V336: BRIDGES — each short run of planks over water with land at both ends (the realm's river bridges) is built as a
+  //  real bridge (bridges.js) humped over its arch: cobbled stone by the towns, mossy stone in the woods and fields, a
+  //  covered timber bridge in the hills. BRH: tile → its run; ground() follows the hump.
+  const BRH=new Map(), BRS=[];
+  lv.bridgeStyle=(x,y)=>{ if((WD.buildings||[]).some(b=>Math.abs(b.x+b.w/2-x)<13&&Math.abs(b.y+b.h/2-y)<13)) return 'town'; const bb=BIO?bio(x,y):0; return bb===7||bb===4||bb===3?'timber':'moss'; };
+  if(!opt.land){ const seen=new Uint8Array(W*H), isWt=t=>t===3||t===20||t===21||t===29, land=(x,y)=>inB(x,y)&&WK(x,y)&&T(x,y)!==12&&!isWt(T(x,y));
+    for(let k0=0;k0<W*H;k0++){ if(seen[k0]||A[k0]!==12) continue; const st=[k0], mem=[]; seen[k0]=1;
+      while(st.length){ const k=st.pop(), x=k%W, y=(k-x)/W; mem.push([x,y]); for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){ const X=x+a, Y=y+b; if(inB(X,Y)&&!seen[Y*W+X]&&A[Y*W+X]===12){ seen[Y*W+X]=1; st.push(Y*W+X); } } }
+      if(mem.length>24) continue; const xs=mem.map(m=>m[0]), ys=mem.map(m=>m[1]), x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys);
+      const ends=ax=>ax?[...Array(y1-y0+1)].every((_,i)=>land(x0-1,y0+i)&&land(x1+1,y0+i)):[...Array(x1-x0+1)].every((_,i)=>land(x0+i,y0-1)&&land(x0+i,y1+1));
+      const sides=ax=>{ let n=0; if(ax){ for(let x=x0;x<=x1;x++){ if(isWt(T(x,y0-1))) n++; if(isWt(T(x,y1+1))) n++; } } else { for(let y=y0;y<=y1;y++){ if(isWt(T(x0-1,y))) n++; if(isWt(T(x1+1,y))) n++; } } return n; };
+      let ax=null; if(ends(true)&&sides(true)>=2) ax=true; else if(ends(false)&&sides(false)>=2) ax=false; if(ax===null) continue;
+      if(mem.some(([x,y])=>[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>inB(x+a,y+b)&&WKD[(y+b)*W+x+a]===1))) continue;   // (a slip or a jetty in a harbour, not a river bridge)
+      const len=ax?x1-x0+1:y1-y0+1, hump=Math.min(0.55,0.08+len*0.09), r={ax,s0:ax?x0:y0,s1:ax?x1+1:y1+1,hump,e:E(x0,y0)*TIER*LIFT(x0,y0)+0.02};
+      mem.forEach(([x,y])=>BRH.set(y*W+x,r)); const mid=ax?(y0+y1+1)/2:(x0+x1+1)/2;
+      BRS.push({a:ax?[r.s0,mid]:[mid,r.s0],b:ax?[r.s1,mid]:[mid,r.s1],w:(ax?y1-y0+1:x1-x0+1)*0.98,deck:u=>r.e+hump*Math.sin(Math.PI*u),style:lv.bridgeStyle((x0+x1)/2,(y0+y1)/2)}); }
+    if(typeof BRIDGES!=='undefined') BRS.forEach(o=>{ try{ BRIDGES.build(scene,o); }catch(e){ console.warn('bridge',e); } }); }
+  lv.bridges=BRS;
   lv.waterKind=(x,y)=>inB(x,y)?WKD[y*W+x]:0;   // 0 dry, 1 sea, 2 river, 3 pond, 4 lake
   lv.swellAt=(fx,fz)=>{ const x=Math.floor(fx), y=Math.floor(fz); if(!WON.value) return 0; const k=inB(x,y)?y*W+x:-1, kd=k<0?1:WKD[k], d=k<0?1:WDEP[k];
     const sm=(a,b,v)=>{ const u=Math.min(1,Math.max(0,(v-a)/(b-a))); return u*u*(3-2*u); }, m=kd===1?sm(0.3,0.9,d):kd===4?0.2*sm(0.4,0.9,d):0; if(!m) return 0; const t=DETAIL_TIME.value;
@@ -10201,6 +10291,7 @@ function buildWorld(WD,opt){
   lv.climbsNear=(cx,cz,r)=>{ const out=[]; for(const f of climbs().values()) if(f.mark&&Math.abs(f.x-cx)<r&&Math.abs(f.y-cz)<r) out.push(f); return out; };
   lv.swimAt=(x,y)=>inB(x,y)&&!!SWM[y*W+x]; lv.swimY=SWY; lv.swimOK=()=>!(lv.mounted&&lv.mounted())&&!(lv.driving&&lv.driving());
   function ground(fx,fz){ const x=Math.floor(fx), y=Math.floor(fz); if(!inB(x,y)) return -0.35; const t=T(x,y), e=E(x,y);
+    if(t===12&&BRH.size){ const r=BRH.get(y*W+x); if(r){ const u=((r.ax?fx:fz)-r.s0)/(r.s1-r.s0); return r.e+r.hump*Math.sin(Math.PI*Math.max(0,Math.min(1,u))); } }   // V336: up over the bridge's hump
     if(t===3) return SWM[y*W+x]?SWY:-0.35; if(t===20||t===21) return opt.land?-0.05:-0.42;   /* V332: wading in see-through shallows, the bed under your feet */ if(t===24&&!opt.land) return e*TIER*LIFT(x,y)-0.4;   // waist-deep in the hot spring
     if(TALLW&&t===1&&RK[y*W+x]&&FWB(y*W+x)){ const gx=fx*2, gz=fz*2, i=Math.floor(gx), j=Math.floor(gz), u=gx-i, v=gz-j;   // V225: on the wood's rise, the relief's own skin
       return (reliefV0(i,j)*(1-u)+reliefV0(i+1,j)*u)*(1-v)+(reliefV0(i,j+1)*(1-u)+reliefV0(i+1,j+1)*u)*v; }
@@ -10581,6 +10672,7 @@ function buildWorld(WD,opt){
       if(L2&&inCP(x,y)&&!inHG(x,y)&&WK(x,y)&&!tilesOnly&&!STAIRS.has(t)) for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){ const X=x+a, Y=y+b; if(!WK(X,Y)||STAIRS.has(T(X,Y))||[2,6,12,9].includes(T(X,Y))||[[1,0],[-1,0],[0,1],[0,-1]].some(([c,d])=>STAIRS.has(T(X+c,Y+d)))||   /* V210: never on a road or beside a stair */ bAt.has(Y*W+X)||dAt.has(Y*W+X)||NEARSIGN(X,Y)) continue; const dh=EH(x,y)-EH(X,Y); if(dh<0.9) continue;   // V113: the drop from one trail to the next broken by boulders and fallen rock at its foot
         const gy=EH(X,Y)+0.02; for(let i=0;i<3;i++){ const r=hsh(x*7+i+a*3,y*5+i*2+b*3), along=(i-1)*0.34+(r-0.5)*0.1, out=0.04+r*0.12; rocks.push({x:cx+a*(0.5+out)+(b?along:0),z:cz+b*(0.5+out)+(a?along:0),y:gy-0.12,h:Math.min(1.4,dh*(0.3+r*0.35)),sx:0.42+r*0.28,sz:0.36+r*0.2,ry:r*6.3,c:[0x8a8e9c,0x7a7e8a,0x9a9eaa][i%3],l:(r-0.5)*0.06}); }
         const r2=hsh(x*3+a,y*11+b); if(r2<0.5) rocks.push({x:cx+a*(0.5+0.32)+(b?(r2-0.25)*1.2:0),z:cz+b*(0.5+0.32)+(a?(r2-0.25)*1.2:0),y:gy-0.04,h:0.14,sx:0.22,sz:0.18,ry:r2*9,c:0x9a9eaa}); }
+      if(t===12&&BRH.has(k)) continue;   // V336: a bridge, drawn whole by bridges.js
       let c, y1=top;
       if(t===0||t===14||t===15||t===16||t===1||t===39||t===40||t===9&&false) c=grassOf(x,y);
       else if(t===4) c=grassOf(x,y);
@@ -17913,7 +18005,7 @@ const TREETOPS=(function(){
     decks.forEach(d=>{ let m=-1e9; for(const [x,z] of [[d.x0,d.y0],[d.x1+1,d.y0],[d.x0,d.y1+1],[d.x1+1,d.y1+1],[(d.x0+d.x1+1)/2,(d.y0+d.y1+1)/2]]) m=Math.max(m,G0(x,z)); d.top=m+d.h; });
     const inDeck=(d,x,z,m)=>x>=d.x0+m&&x<=d.x1+1-m&&z>=d.y0+m&&z<=d.y1+1-m;
     const deckAt=(x,z,m)=>{ for(const d of decks) if(inDeck(d,x,z,m||0)) return d; return null; };
-    bridges.forEach(b=>{ b.ya=b.da!==undefined?decks[b.da].top:G0(b.a[0],b.a[1]); b.yb=b.db!==undefined?decks[b.db].top:G0(b.b[0],b.b[1]); b.dx=b.b[0]-b.a[0]; b.dz=b.b[1]-b.a[1]; b.L=Math.hypot(b.dx,b.dz); b.sag=b.stone?0:Math.min(0.55,b.L*0.045); b.sw=0; });
+    bridges.forEach(b=>{ b.ya=b.da!==undefined?decks[b.da].top:G0(b.a[0],b.a[1]); b.yb=b.db!==undefined?decks[b.db].top:G0(b.b[0],b.b[1]); b.dx=b.b[0]-b.a[0]; b.dz=b.b[1]-b.a[1]; b.L=Math.hypot(b.dx,b.dz); b.sag=b.river?-Math.min(0.5,0.1+b.L*0.08):b.stone?0:Math.min(0.55,b.L*0.045); b.sw=0; });
     const bY=(b,u)=>b.ya+(b.yb-b.ya)*u-b.sag*Math.sin(Math.PI*u);
     const bridgeAt=(x,z,m)=>{ for(const b of bridges){ const u=((x-b.a[0])*b.dx+(z-b.a[1])*b.dz)/(b.L*b.L); if(u<-0.02||u>1.02) continue; const px=b.a[0]+b.dx*u, pz=b.a[1]+b.dz*u; if(Math.hypot(x-px,z-pz)<=b.w/2-(m||0)) return {b,u:Math.max(0,Math.min(1,u))}; } return null; };
     const HOUSES=WD.buildings.filter(b=>b.deck!==undefined&&decks[b.deck]);
@@ -17975,7 +18067,7 @@ const TREETOPS=(function(){
       if(!ch){ make(false); return; }
       const lit=make(false), dark=make(true); world.anim.push(()=>{ const on=!!(world.chapelLit&&world.chapelLit(b)); lit.visible=on; dark.visible=!on; }); }
     // ── the rope bridges: planks on a sagging line, rope hand-lines and hangers, posts at both ends; they sway ──
-    bridges.forEach((b,bi)=>{ if(!b.stone||b.log) return; const mx=(b.a[0]+b.b[0])/2, mz=(b.a[1]+b.b[1])/2, g=group(mx,0,mz,scene); g.rotation.y=Math.atan2(-b.dz,b.dx);   /* V207: a stone bridge — the deck, its parapets, the arch under it, white stone of the old kingdom */
+    bridges.forEach((b,bi)=>{ if(!b.stone||b.log) return; if(b.river&&typeof BRIDGES!=='undefined'){ BRIDGES.build(scene,{a:b.a,b:b.b,w:Math.max(1.3,b.w),deck:u=>bY(b,u),style:world.bridgeStyle?world.bridgeStyle(b.a[0],b.a[1]):'moss'}); return; }   /* V336: the river bridges, built as bridges */ const mx=(b.a[0]+b.b[0])/2, mz=(b.a[1]+b.b[1])/2, g=group(mx,0,mz,scene); g.rotation.y=Math.atan2(-b.dz,b.dx);   /* V207: a stone bridge — the deck, its parapets, the arch under it, white stone of the old kingdom */
       const L=b.L+0.4, w=b.w, ST=[0xe2ded2,0xd4d0c4,0xc8c4b8], n=Math.max(6,Math.round(L/0.5));
       for(let i=0;i<n;i++){ const u=(i+0.5)/n, x=(u-0.5)*L, y=b.ya+(b.yb-b.ya)*u; B(L/n+0.01,0.32,w,ST[i%3],x,y-0.32,0,g);
         const dep=0.35+2.2*Math.pow(Math.abs(u-0.5)*2,2.4); B(L/n+0.01,dep,w-0.1,ST[(i+1)%3],x,y-0.32-dep,0,g);
@@ -26136,9 +26228,21 @@ const WATERLIFE=(function(){
     const wm=mats.wing||(mats.wing=new THREE.MeshBasicMaterial({color:0xe8f4ff,transparent:true,opacity:0.45,side:THREE.DoubleSide,depthWrite:false})); const wings=[];
     [-1,1].forEach(sd=>[0.02,0.0].forEach(z=>{ const w=new THREE.Mesh(geo('wing',()=>new THREE.PlaneGeometry(0.06,0.014)),wm); w.rotation.x=-Math.PI/2; w.position.set(sd*0.032,0.004,z); g.add(w); wings.push(w); }));
     g.userData.wings=wings; return g; }
-  function duck(young){ const g=new THREE.Group(), s=young?0.5:1, drake=!young&&rnd()<0.5, body=young?0xc8b070:drake?0x8a7a6a:0x8a6a48;
-    const b=ball(0.07*s,body,0,0.03*s,0,g,8,6); b.scale.set(0.9,0.7,1.4); const hd=ball(0.04*s,young?0xc8b070:drake?0x2a6a3a:0x7a5a3a,0,0.1*s,0.08*s,g,7,5);
-    const bk=box(0.025*s,0.012*s,0.045*s,0xd8a040,0,0.095*s,0.125*s,g); const tl=cone(0.03*s,0.06*s,body,0,0.05*s,-0.1*s,g,4); tl.rotation.x=-1.9; return g; }
+  // V336: a proper duck — a boat-shaped body riding high with a white-edged blue patch on the folded wing, a tail tipped up,
+  //  a round head on a neck with a flat, wide orange bill and a dark eye; the drake has the green head and white collar,
+  //  the hen is mottled brown, the ducklings are yellow fluff with dark caps
+  function duck(young){ const g=new THREE.Group(), s=young?0.55:1, drake=!young&&rnd()<0.5;
+    const body=young?0xe8d060:drake?0x9a8a7a:0x9a744a, belly=young?0xf2e090:drake?0xd8d0c4:0xc8a878, head=young?0xe8d060:drake?0x1f6a3a:0x8a6440, wing=young?0xd8c050:drake?0x6a5a4a:0x7a5a38;
+    const b=ball(0.075*s,body,0,0.05*s,0,g,10,7); b.scale.set(0.95,0.72,1.45); const be=ball(0.07*s,belly,0,0.03*s,0.02*s,g,8,6); be.scale.set(0.9,0.55,1.35);
+    if(!young) [-1,1].forEach(sd=>{ const w=ball(0.05*s,wing,sd*0.058*s,0.07*s,-0.015*s,g,7,5); w.scale.set(0.35,0.55,1.6); const sp=box(0.012*s,0.018*s,0.04*s,drake?0x3a5ac8:0x4a6ac0,sd*0.074*s,0.07*s,-0.04*s,g); });   // the speculum
+    if(!young&&drake) ball(0.045*s,0x6a3a2a,0,0.075*s,0.075*s,g,7,5).scale.set(1,0.9,0.8);   // the chestnut breast
+    const tl=cone(0.035*s,0.075*s,drake?0x2a2a2a:wing,0,0.085*s,-0.115*s,g,5); tl.rotation.x=-1.25; tl.scale.set(1,1,0.45);
+    const nk=ball(0.028*s,drake?head:body,0,0.115*s,0.075*s,g,6,5); nk.scale.set(0.9,1.3,0.9);
+    if(drake) box(0.05,0.008,0.05,0xf2f0ea,0,0.105,0.078,g);   // the white collar
+    const hd=ball(0.038*s,head,0,0.16*s,0.09*s,g,8,6); hd.scale.set(0.9,0.95,1.15);
+    const bl=box(0.032*s,0.01*s,0.05*s,young?0x9a7a40:0xe8a030,0,0.15*s,0.14*s,g); bl.rotation.x=0.1;
+    [-1,1].forEach(sd=>{ ball(0.007*s,0x101010,sd*0.03*s,0.168*s,0.105*s,g,5,4); if(young) ball(0.02*s,0x6a5a3a,0,0.185*s,0.085*s,g,6,4).scale.set(1,0.5,1); });
+    return g; }
   function swan(){ const g=new THREE.Group(), w=0xf6f4ee; const b=ball(0.12,w,0,0.05,0,g,9,6); b.scale.set(0.85,0.6,1.5);
     const n1=new THREE.Mesh(geo('neck',()=>new THREE.CylinderGeometry(0.018,0.026,0.2,6)),mt2(w)); n1.position.set(0,0.16,0.14); n1.rotation.x=0.25; g.add(n1);
     ball(0.035,w,0,0.27,0.17,g,7,5); const bk=box(0.022,0.016,0.06,0xd86a2a,0,0.265,0.21,g); bk.rotation.x=0.4; box(0.01,0.01,0.012,0x1a1a1a,0,0.27,0.185,g);

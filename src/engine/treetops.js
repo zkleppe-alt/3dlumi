@@ -14,7 +14,7 @@ const TREETOPS=(function(){
     decks.forEach(d=>{ let m=-1e9; for(const [x,z] of [[d.x0,d.y0],[d.x1+1,d.y0],[d.x0,d.y1+1],[d.x1+1,d.y1+1],[(d.x0+d.x1+1)/2,(d.y0+d.y1+1)/2]]) m=Math.max(m,G0(x,z)); d.top=m+d.h; });
     const inDeck=(d,x,z,m)=>x>=d.x0+m&&x<=d.x1+1-m&&z>=d.y0+m&&z<=d.y1+1-m;
     const deckAt=(x,z,m)=>{ for(const d of decks) if(inDeck(d,x,z,m||0)) return d; return null; };
-    bridges.forEach(b=>{ b.ya=b.da!==undefined?decks[b.da].top:G0(b.a[0],b.a[1]); b.yb=b.db!==undefined?decks[b.db].top:G0(b.b[0],b.b[1]); b.dx=b.b[0]-b.a[0]; b.dz=b.b[1]-b.a[1]; b.L=Math.hypot(b.dx,b.dz); b.sag=b.stone?0:Math.min(0.55,b.L*0.045); b.sw=0; });
+    bridges.forEach(b=>{ b.ya=b.da!==undefined?decks[b.da].top:G0(b.a[0],b.a[1]); b.yb=b.db!==undefined?decks[b.db].top:G0(b.b[0],b.b[1]); b.dx=b.b[0]-b.a[0]; b.dz=b.b[1]-b.a[1]; b.L=Math.hypot(b.dx,b.dz); b.sag=b.river?-Math.min(0.5,0.1+b.L*0.08):b.stone?0:Math.min(0.55,b.L*0.045); b.sw=0; });
     const bY=(b,u)=>b.ya+(b.yb-b.ya)*u-b.sag*Math.sin(Math.PI*u);
     const bridgeAt=(x,z,m)=>{ for(const b of bridges){ const u=((x-b.a[0])*b.dx+(z-b.a[1])*b.dz)/(b.L*b.L); if(u<-0.02||u>1.02) continue; const px=b.a[0]+b.dx*u, pz=b.a[1]+b.dz*u; if(Math.hypot(x-px,z-pz)<=b.w/2-(m||0)) return {b,u:Math.max(0,Math.min(1,u))}; } return null; };
     const HOUSES=WD.buildings.filter(b=>b.deck!==undefined&&decks[b.deck]);
@@ -76,7 +76,7 @@ const TREETOPS=(function(){
       if(!ch){ make(false); return; }
       const lit=make(false), dark=make(true); world.anim.push(()=>{ const on=!!(world.chapelLit&&world.chapelLit(b)); lit.visible=on; dark.visible=!on; }); }
     // ── the rope bridges: planks on a sagging line, rope hand-lines and hangers, posts at both ends; they sway ──
-    bridges.forEach((b,bi)=>{ if(!b.stone||b.log) return; const mx=(b.a[0]+b.b[0])/2, mz=(b.a[1]+b.b[1])/2, g=group(mx,0,mz,scene); g.rotation.y=Math.atan2(-b.dz,b.dx);   /* V207: a stone bridge — the deck, its parapets, the arch under it, white stone of the old kingdom */
+    bridges.forEach((b,bi)=>{ if(!b.stone||b.log) return; if(b.river&&typeof BRIDGES!=='undefined'){ BRIDGES.build(scene,{a:b.a,b:b.b,w:Math.max(1.3,b.w),deck:u=>bY(b,u),style:world.bridgeStyle?world.bridgeStyle(b.a[0],b.a[1]):'moss'}); return; }   /* V336: the river bridges, built as bridges */ const mx=(b.a[0]+b.b[0])/2, mz=(b.a[1]+b.b[1])/2, g=group(mx,0,mz,scene); g.rotation.y=Math.atan2(-b.dz,b.dx);   /* V207: a stone bridge — the deck, its parapets, the arch under it, white stone of the old kingdom */
       const L=b.L+0.4, w=b.w, ST=[0xe2ded2,0xd4d0c4,0xc8c4b8], n=Math.max(6,Math.round(L/0.5));
       for(let i=0;i<n;i++){ const u=(i+0.5)/n, x=(u-0.5)*L, y=b.ya+(b.yb-b.ya)*u; B(L/n+0.01,0.32,w,ST[i%3],x,y-0.32,0,g);
         const dep=0.35+2.2*Math.pow(Math.abs(u-0.5)*2,2.4); B(L/n+0.01,dep,w-0.1,ST[(i+1)%3],x,y-0.32-dep,0,g);

@@ -1935,3 +1935,16 @@ Zak's choices: marked faces and ledges, with shimmying and pulling up; no stamin
 - **knight.js:** the climb pose's stroke follows `K.climbRate`, so it's slow when still.
 - **waterlife.js:** every creature's shapes are made once and shared. The V334 smoke had two browser crashes in the race and lists minigames, likely from memory, after the creatures' geometries piled up undisposed.
 - Seen: climbing a vine face (2.3) near the start and pulling up; climbing 2.4 of a 7.65 Crystalpeak face below the plaza with paint-dabs; the 'Climb down' prompt at the top.
+
+## V336 — the river bridges after Zak's pictures; the ducks
+- **New engine/bridges.js:** `BRIDGES.build(scene,{a,b,w,deck:u=>y,style,water})`, in the build before world.js. A bridge is built slice by slice along its length, then merged by material and frozen.
+  - **'town'** (the Kromlech picture): warm stone; a cobbled deck (an instanced cobble layer) humped over one round arch; voussoirs ringing the arch on both faces; low parapets with a pale coping; square capped pillars at the ends, the crown and the quarters.
+  - **'moss'** (the forest pictures): rough grey stone; one arch, or 2–3 on piers with cutwaters when longer than 5; a rubble parapet of uneven height with moss on top; moss along the deck's edges; ivy strands hanging toward the water.
+  - **'timber'** (the covered-bridge picture): plank deck on timber arch ribs with posts down to them; stone abutments; posts, a mid rail and a top rail; a shingled gable roof with a ridge; carved horns at both gable ends.
+- **world.js:**
+  - Each run of planks (tile 12, at most 24 tiles) with land at both ends of one axis, water on at least two sides, and no sea beside it (not a harbour slip) is a river bridge. 10 found: Hearthvale's two on the millstream, eight in the wilds.
+  - It's drawn whole by `BRIDGES` (no plank boxes) and humped: `ground()` rises `min(0.55, 0.08 + 0.09·length)·sin(πu)` along it.
+  - `lv.bridgeStyle(x,y)`: 'town' within 13 tiles of a building, 'timber' in highland, alpine or ash country, otherwise 'moss'. `lv.bridges` lists them.
+- **treetops.js:** V330's four river bridges (`river:1`) are built by `BRIDGES` in the style of where they stand. They're humped (`sag` negative: `0.1 + 0.08·L`, up to 0.5), and their walking follows (`bY`).
+- **waterlife.js:** the duck rebuilt. A boat-shaped body riding high, a white-edged blue speculum on the folded wings, the tail tipped up, a neck and round head, a flat wide orange bill, dark eyes. The drake has a green head, white collar and chestnut breast. The hen is mottled brown. Ducklings are yellow with dark caps.
+- Seen: all ten plank bridges and three of the four river bridges (town, moss, timber); Hearthvale's millstream bridge close up; a hen with ducklings on the Frostfells lake.

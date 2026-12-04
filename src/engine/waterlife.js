@@ -37,9 +37,21 @@ const WATERLIFE=(function(){
     const wm=mats.wing||(mats.wing=new THREE.MeshBasicMaterial({color:0xe8f4ff,transparent:true,opacity:0.45,side:THREE.DoubleSide,depthWrite:false})); const wings=[];
     [-1,1].forEach(sd=>[0.02,0.0].forEach(z=>{ const w=new THREE.Mesh(geo('wing',()=>new THREE.PlaneGeometry(0.06,0.014)),wm); w.rotation.x=-Math.PI/2; w.position.set(sd*0.032,0.004,z); g.add(w); wings.push(w); }));
     g.userData.wings=wings; return g; }
-  function duck(young){ const g=new THREE.Group(), s=young?0.5:1, drake=!young&&rnd()<0.5, body=young?0xc8b070:drake?0x8a7a6a:0x8a6a48;
-    const b=ball(0.07*s,body,0,0.03*s,0,g,8,6); b.scale.set(0.9,0.7,1.4); const hd=ball(0.04*s,young?0xc8b070:drake?0x2a6a3a:0x7a5a3a,0,0.1*s,0.08*s,g,7,5);
-    const bk=box(0.025*s,0.012*s,0.045*s,0xd8a040,0,0.095*s,0.125*s,g); const tl=cone(0.03*s,0.06*s,body,0,0.05*s,-0.1*s,g,4); tl.rotation.x=-1.9; return g; }
+  // V336: a proper duck — a boat-shaped body riding high with a white-edged blue patch on the folded wing, a tail tipped up,
+  //  a round head on a neck with a flat, wide orange bill and a dark eye; the drake has the green head and white collar,
+  //  the hen is mottled brown, the ducklings are yellow fluff with dark caps
+  function duck(young){ const g=new THREE.Group(), s=young?0.55:1, drake=!young&&rnd()<0.5;
+    const body=young?0xe8d060:drake?0x9a8a7a:0x9a744a, belly=young?0xf2e090:drake?0xd8d0c4:0xc8a878, head=young?0xe8d060:drake?0x1f6a3a:0x8a6440, wing=young?0xd8c050:drake?0x6a5a4a:0x7a5a38;
+    const b=ball(0.075*s,body,0,0.05*s,0,g,10,7); b.scale.set(0.95,0.72,1.45); const be=ball(0.07*s,belly,0,0.03*s,0.02*s,g,8,6); be.scale.set(0.9,0.55,1.35);
+    if(!young) [-1,1].forEach(sd=>{ const w=ball(0.05*s,wing,sd*0.058*s,0.07*s,-0.015*s,g,7,5); w.scale.set(0.35,0.55,1.6); const sp=box(0.012*s,0.018*s,0.04*s,drake?0x3a5ac8:0x4a6ac0,sd*0.074*s,0.07*s,-0.04*s,g); });   // the speculum
+    if(!young&&drake) ball(0.045*s,0x6a3a2a,0,0.075*s,0.075*s,g,7,5).scale.set(1,0.9,0.8);   // the chestnut breast
+    const tl=cone(0.035*s,0.075*s,drake?0x2a2a2a:wing,0,0.085*s,-0.115*s,g,5); tl.rotation.x=-1.25; tl.scale.set(1,1,0.45);
+    const nk=ball(0.028*s,drake?head:body,0,0.115*s,0.075*s,g,6,5); nk.scale.set(0.9,1.3,0.9);
+    if(drake) box(0.05,0.008,0.05,0xf2f0ea,0,0.105,0.078,g);   // the white collar
+    const hd=ball(0.038*s,head,0,0.16*s,0.09*s,g,8,6); hd.scale.set(0.9,0.95,1.15);
+    const bl=box(0.032*s,0.01*s,0.05*s,young?0x9a7a40:0xe8a030,0,0.15*s,0.14*s,g); bl.rotation.x=0.1;
+    [-1,1].forEach(sd=>{ ball(0.007*s,0x101010,sd*0.03*s,0.168*s,0.105*s,g,5,4); if(young) ball(0.02*s,0x6a5a3a,0,0.185*s,0.085*s,g,6,4).scale.set(1,0.5,1); });
+    return g; }
   function swan(){ const g=new THREE.Group(), w=0xf6f4ee; const b=ball(0.12,w,0,0.05,0,g,9,6); b.scale.set(0.85,0.6,1.5);
     const n1=new THREE.Mesh(geo('neck',()=>new THREE.CylinderGeometry(0.018,0.026,0.2,6)),mt2(w)); n1.position.set(0,0.16,0.14); n1.rotation.x=0.25; g.add(n1);
     ball(0.035,w,0,0.27,0.17,g,7,5); const bk=box(0.022,0.016,0.06,0xd86a2a,0,0.265,0.21,g); bk.rotation.x=0.4; box(0.01,0.01,0.012,0x1a1a1a,0,0.27,0.185,g);

@@ -1160,6 +1160,24 @@ function buildWorld(WD,opt){
     const tex=new Uint8Array(W*H*4); for(let k=0;k<W*H;k++){ const o=k*4; tex[o]=0; tex[o+1]=Math.round((WKD[k]?WDEP[k]:0)*255); tex[o+2]=WKD[k]===2?128:WKD[k]===4?192:WKD[k]===3?255:0; const an=Math.atan2(FLW[k*2+1],FLW[k*2]); tex[o+3]=Math.round(((an/(Math.PI*2))+1)%1*255); }
     const T2=new THREE.DataTexture(tex,W,H,THREE.RGBAFormat); T2.magFilter=THREE.LinearFilter; T2.minFilter=THREE.LinearFilter; T2.needsUpdate=true; WTX.value=T2; WON.value=1;
     sea.material.transparent=true; sea.material.needsUpdate=true; sea.renderOrder=1; }
+  // V336: BRIDGES — each short run of planks over water with land at both ends (the realm's river bridges) is built as a
+  //  real bridge (bridges.js) humped over its arch: cobbled stone by the towns, mossy stone in the woods and fields, a
+  //  covered timber bridge in the hills. BRH: tile → its run; ground() follows the hump.
+  const BRH=new Map(), BRS=[];
+  lv.bridgeStyle=(x,y)=>{ if((WD.buildings||[]).some(b=>Math.abs(b.x+b.w/2-x)<13&&Math.abs(b.y+b.h/2-y)<13)) return 'town'; const bb=BIO?bio(x,y):0; return bb===7||bb===4||bb===3?'timber':'moss'; };
+  if(!opt.land){ const seen=new Uint8Array(W*H), isWt=t=>t===3||t===20||t===21||t===29, land=(x,y)=>inB(x,y)&&WK(x,y)&&T(x,y)!==12&&!isWt(T(x,y));
+    for(let k0=0;k0<W*H;k0++){ if(seen[k0]||A[k0]!==12) continue; const st=[k0], mem=[]; seen[k0]=1;
+      while(st.length){ const k=st.pop(), x=k%W, y=(k-x)/W; mem.push([x,y]); for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){ const X=x+a, Y=y+b; if(inB(X,Y)&&!seen[Y*W+X]&&A[Y*W+X]===12){ seen[Y*W+X]=1; st.push(Y*W+X); } } }
+      if(mem.length>24) continue; const xs=mem.map(m=>m[0]), ys=mem.map(m=>m[1]), x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys);
+      const ends=ax=>ax?[...Array(y1-y0+1)].every((_,i)=>land(x0-1,y0+i)&&land(x1+1,y0+i)):[...Array(x1-x0+1)].every((_,i)=>land(x0+i,y0-1)&&land(x0+i,y1+1));
+      const sides=ax=>{ let n=0; if(ax){ for(let x=x0;x<=x1;x++){ if(isWt(T(x,y0-1))) n++; if(isWt(T(x,y1+1))) n++; } } else { for(let y=y0;y<=y1;y++){ if(isWt(T(x0-1,y))) n++; if(isWt(T(x1+1,y))) n++; } } return n; };
+      let ax=null; if(ends(true)&&sides(true)>=2) ax=true; else if(ends(false)&&sides(false)>=2) ax=false; if(ax===null) continue;
+      if(mem.some(([x,y])=>[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>inB(x+a,y+b)&&WKD[(y+b)*W+x+a]===1))) continue;   // (a slip or a jetty in a harbour, not a river bridge)
+      const len=ax?x1-x0+1:y1-y0+1, hump=Math.min(0.55,0.08+len*0.09), r={ax,s0:ax?x0:y0,s1:ax?x1+1:y1+1,hump,e:E(x0,y0)*TIER*LIFT(x0,y0)+0.02};
+      mem.forEach(([x,y])=>BRH.set(y*W+x,r)); const mid=ax?(y0+y1+1)/2:(x0+x1+1)/2;
+      BRS.push({a:ax?[r.s0,mid]:[mid,r.s0],b:ax?[r.s1,mid]:[mid,r.s1],w:(ax?y1-y0+1:x1-x0+1)*0.98,deck:u=>r.e+hump*Math.sin(Math.PI*u),style:lv.bridgeStyle((x0+x1)/2,(y0+y1)/2)}); }
+    if(typeof BRIDGES!=='undefined') BRS.forEach(o=>{ try{ BRIDGES.build(scene,o); }catch(e){ console.warn('bridge',e); } }); }
+  lv.bridges=BRS;
   lv.waterKind=(x,y)=>inB(x,y)?WKD[y*W+x]:0;   // 0 dry, 1 sea, 2 river, 3 pond, 4 lake
   lv.swellAt=(fx,fz)=>{ const x=Math.floor(fx), y=Math.floor(fz); if(!WON.value) return 0; const k=inB(x,y)?y*W+x:-1, kd=k<0?1:WKD[k], d=k<0?1:WDEP[k];
     const sm=(a,b,v)=>{ const u=Math.min(1,Math.max(0,(v-a)/(b-a))); return u*u*(3-2*u); }, m=kd===1?sm(0.3,0.9,d):kd===4?0.2*sm(0.4,0.9,d):0; if(!m) return 0; const t=DETAIL_TIME.value;
@@ -1203,6 +1221,7 @@ function buildWorld(WD,opt){
   lv.climbsNear=(cx,cz,r)=>{ const out=[]; for(const f of climbs().values()) if(f.mark&&Math.abs(f.x-cx)<r&&Math.abs(f.y-cz)<r) out.push(f); return out; };
   lv.swimAt=(x,y)=>inB(x,y)&&!!SWM[y*W+x]; lv.swimY=SWY; lv.swimOK=()=>!(lv.mounted&&lv.mounted())&&!(lv.driving&&lv.driving());
   function ground(fx,fz){ const x=Math.floor(fx), y=Math.floor(fz); if(!inB(x,y)) return -0.35; const t=T(x,y), e=E(x,y);
+    if(t===12&&BRH.size){ const r=BRH.get(y*W+x); if(r){ const u=((r.ax?fx:fz)-r.s0)/(r.s1-r.s0); return r.e+r.hump*Math.sin(Math.PI*Math.max(0,Math.min(1,u))); } }   // V336: up over the bridge's hump
     if(t===3) return SWM[y*W+x]?SWY:-0.35; if(t===20||t===21) return opt.land?-0.05:-0.42;   /* V332: wading in see-through shallows, the bed under your feet */ if(t===24&&!opt.land) return e*TIER*LIFT(x,y)-0.4;   // waist-deep in the hot spring
     if(TALLW&&t===1&&RK[y*W+x]&&FWB(y*W+x)){ const gx=fx*2, gz=fz*2, i=Math.floor(gx), j=Math.floor(gz), u=gx-i, v=gz-j;   // V225: on the wood's rise, the relief's own skin
       return (reliefV0(i,j)*(1-u)+reliefV0(i+1,j)*u)*(1-v)+(reliefV0(i,j+1)*(1-u)+reliefV0(i+1,j+1)*u)*v; }
@@ -1583,6 +1602,7 @@ function buildWorld(WD,opt){
       if(L2&&inCP(x,y)&&!inHG(x,y)&&WK(x,y)&&!tilesOnly&&!STAIRS.has(t)) for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){ const X=x+a, Y=y+b; if(!WK(X,Y)||STAIRS.has(T(X,Y))||[2,6,12,9].includes(T(X,Y))||[[1,0],[-1,0],[0,1],[0,-1]].some(([c,d])=>STAIRS.has(T(X+c,Y+d)))||   /* V210: never on a road or beside a stair */ bAt.has(Y*W+X)||dAt.has(Y*W+X)||NEARSIGN(X,Y)) continue; const dh=EH(x,y)-EH(X,Y); if(dh<0.9) continue;   // V113: the drop from one trail to the next broken by boulders and fallen rock at its foot
         const gy=EH(X,Y)+0.02; for(let i=0;i<3;i++){ const r=hsh(x*7+i+a*3,y*5+i*2+b*3), along=(i-1)*0.34+(r-0.5)*0.1, out=0.04+r*0.12; rocks.push({x:cx+a*(0.5+out)+(b?along:0),z:cz+b*(0.5+out)+(a?along:0),y:gy-0.12,h:Math.min(1.4,dh*(0.3+r*0.35)),sx:0.42+r*0.28,sz:0.36+r*0.2,ry:r*6.3,c:[0x8a8e9c,0x7a7e8a,0x9a9eaa][i%3],l:(r-0.5)*0.06}); }
         const r2=hsh(x*3+a,y*11+b); if(r2<0.5) rocks.push({x:cx+a*(0.5+0.32)+(b?(r2-0.25)*1.2:0),z:cz+b*(0.5+0.32)+(a?(r2-0.25)*1.2:0),y:gy-0.04,h:0.14,sx:0.22,sz:0.18,ry:r2*9,c:0x9a9eaa}); }
+      if(t===12&&BRH.has(k)) continue;   // V336: a bridge, drawn whole by bridges.js
       let c, y1=top;
       if(t===0||t===14||t===15||t===16||t===1||t===39||t===40||t===9&&false) c=grassOf(x,y);
       else if(t===4) c=grassOf(x,y);
