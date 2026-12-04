@@ -1900,3 +1900,38 @@ Zak's water choices: a shallow dive; clear from above, looking and acting differ
   - The ripple pool is now 40.
 - **knight.js:** `'under'` mode: flat out, head tucked, arms sweeping from overhead back to the hips, a frog kick. It's added to the exclusions.
 - Seen: swimming off the Sea Meadows beach (bobbing), under the surface, the beach with surf lines, Hearthvale's millrace in rain with rings and streaks.
+
+## V334 — the living water (engine/waterlife.js)
+- New `WATERLIFE.attach(world)` (cities/luminar.js after WOODLIFE; build order after woodlife.js). Creatures are spawned near you every 0.7 s up to their limits and let go beyond 30 tiles (60 for sea life). Each kind follows `world.waterKind`.
+- **Fish schools** (up to 6):
+  - 5–9 small fish, or about 1 in 6 a single big one ×2.6.
+  - Colours by kind: sea silver-blue, river brown trout, pond carp (orange, gold or white with patches), lake silver.
+  - They swim between the bed and just under the surface. Their tails beat. In a river they turn their heads into the flow.
+  - Within 2.6 of a swimming or wading knight they dart away (2.4 u/s for 1.2 s).
+- **Crabs** (up to 4, by day): on sand (tile 19) within two tiles of the sea. They walk sideways in short bursts, run from you within 1.8 and vanish into the sea.
+- **Frogs** (up to 4): on banks next to ponds and lakes, the throat breathing. Within 1.5 they hop into the water with a ripple.
+- **Dragonflies** (up to 5, by day): dart about over rivers, ponds and lakes, with flickering wings. They keep clear of you.
+- **Ducks** (up to 2 families, by day): a mother and 0–3 ducklings following her track on swimmable pond or lake water, leaving ripples. They paddle away from you.
+- **Swans:** a pair on a lake, now and then.
+- **Dolphins:** a pod of 2–4, 16–32 tiles out on the open sea, beyond the swimming water. They leap in arcs, with rings where they go in and come out.
+- **The whale:** every 70–150 s, 26–44 tiles out, its back rolls out of the sea over 9 s with a spout and its flukes.
+- core.js `L.ripple(x,z,k)` exposes the ripple pool to them.
+- Seen: a leaping dolphin, a crab on the Sea Meadows beach, a frog and a dragonfly at the Frostfells lake, a duck with ripples, lake fish and river trout through the water.
+
+## V335 — climbing (shipped with V334)
+Zak's choices: marked faces and ledges, with shimmying and pulling up; no stamina.
+- **world.js:**
+  - `climbs()` (built on first use): every edge between two `MAINC` tiles that rises 1.2–18 (not a stair, a house or water) is a face. Faces in a line with the same side make a run.
+  - A run is marked on Crystalpeak, on Hellgate, and otherwise when `hsh(run) < 0.42` (2461 faces in all). Vines on Hellgate, in forest, marsh and farmland, or `hsh < 0.25`; otherwise paint.
+  - `lv.climbAt(x,y,d)` returns the marked face on side d of the low tile. `lv.climbsNear`.
+  - `lv.faceOut(f,y)`: Crystalpeak's leaning rock stands out by `lean·(1−t)²·1.15 + 0.15`, elsewhere 0.02.
+- **core.js:**
+  - Walking into a marked face (input within 45° of it, within 0.4 of the edge, on foot, not swimming or airborne) takes hold (`CL`), with a one-time tip.
+  - On it, the camera-relative stick goes up/down by its part into the face (1.0 u/s up, 1.3 down) and sideways by its part along it (0.85). Shimmying passes onto the next marked tile of the same face if your height fits it.
+  - At the top (0.3 under) pushing up pulls over (0.6 s: up, then onto the top 0.55 in). At the foot, pulling back steps off. Jump lets go, a fall from that height (fall damage applies).
+  - The knight is held at the face, offset by `faceOut`. `gy = P.y` while climbing, so no gravity. `K.climbing` blocks attack and guard (combat.js).
+  - **Climb down:** one live spot follows you when you stand within 0.45 of the top of a marked face. It takes hold 0.3 under the top.
+  - **The marks** are rebuilt each time you move 7 tiles, for faces within 30: instanced paint-dabs (a zigzag every 0.42 up the face), and vines as 3 strands with leaves every 0.22.
+- **knight.js:** the climb pose's stroke follows `K.climbRate`, so it's slow when still.
+- **waterlife.js:** every creature's shapes are made once and shared. The V334 smoke had two browser crashes in the race and lists minigames, likely from memory, after the creatures' geometries piled up undisposed.
+- Seen: climbing a vine face (2.3) near the start and pulling up; climbing 2.4 of a 7.65 Crystalpeak face below the plaza with paint-dabs; the 'Climb down' prompt at the top.

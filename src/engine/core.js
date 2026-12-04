@@ -178,9 +178,51 @@ const ENGINE=(function(){
   function kick(L,P){ const m=L._kickM||(L._kickM=new THREE.MeshBasicMaterial({color:0xf4fbff,transparent:true,opacity:0.8,depthWrite:false})), g=L._kickG||(L._kickG=new THREE.SphereGeometry(0.03,5,3));
     for(let i=0;i<4;i++){ const s=new THREE.Mesh(g,m), a=P.face+(Math.random()-0.5)*1.6; s.position.set(P.x+Math.sin(a)*0.1,-0.29,P.z+Math.cos(a)*0.1); L.scene.add(s); let vy=1.0+Math.random()*0.8, vx=Math.sin(a)*0.5, vz=Math.cos(a)*0.5, life=0;
       const st=()=>{ life+=0.016; vy-=9*0.016; s.position.x+=vx*0.016; s.position.z+=vz*0.016; s.position.y+=vy*0.016; if(life<0.5&&s.position.y>-0.3) requestAnimationFrame(st); else L.scene.remove(s); }; requestAnimationFrame(st); } }
+  // ── V335: CLIMBING. Walk into a marked face (paint-dabs or vines; world.js lv.climbAt) and he takes hold. Push into it to
+  //  climb, away to climb down, sideways to shimmy along the route (onto the next marked tile of the same face); at the top
+  //  he pulls himself up; at the foot he steps off; jump lets go (a fall, with its usual hurt). No stamina. From the top of a
+  //  marked face, 'Climb down' takes hold of it from above. ──
+  let CL=null; const CLD=[[1,0],[-1,0],[0,1],[0,-1]];
+  function clPlace(){ const c=CL, f=c.f, px=-f.dy, pz=f.dx, o=0.5-0.18-(L.faceOut?L.faceOut(f,f.lo+c.h+0.3):0.02); P.x=f.x+0.5+f.dx*o+px*(c.s-0.5); P.z=f.y+0.5+f.dy*o+pz*(c.s-0.5); P.y=f.lo+c.h; P.face=Math.atan2(f.dx,f.dy); J.lx=P.x; J.lz=P.z; J.on=false; J.h=0; }
+  function climbTry(mx,mz){ if(J.on||CL) return; const x=Math.floor(P.x), y=Math.floor(P.z), ml=Math.hypot(mx,mz)||1;
+    for(let d=0;d<4;d++){ const [dx,dy]=CLD[d]; if((mx*dx+mz*dy)/ml<0.7) continue; const f=L.climbAt(x,y,d); if(!f) continue;
+      const toEdge=dx>0?x+1-P.x:dx<0?P.x-x:dy>0?y+1-P.z:P.z-y; if(toEdge>0.4) continue;
+      const along=dx?P.z-y:P.x-x; CL={f,h:0.12,s:Math.min(0.85,Math.max(0.15,dx?(dx>0?along:along):along)),pull:-1}; if(!GAME.S.climbTip){ GAME.S.climbTip=true; UI.toast('🧗 You take hold. Push to climb, sideways to shimmy, jump to let go.',2800); } clPlace(); return; } }
+  function climbLetGo(){ const f=CL.f; CL=null; J.on=true; J.fall=true; J.v=1.2; J.h=0; J.fallT=0; J.peak=P.y; J.fvx=-f.dx*1.4; J.fvz=-f.dy*1.4; }
+  function climbStep(dt,ix,iz){ const c=CL, f=c.f;
+    if(c.pull>=0){ c.pull+=dt/0.6; const u=Math.min(1,c.pull), H=f.hi-f.lo; if(u<0.6){ c.h=H-0.3+(0.35)*(u/0.6); clPlace(); }
+      else { const v=(u-0.6)/0.4; P.y=f.hi; P.x=f.x+0.5+f.dx*(0.32+0.55*v)+(-f.dy)*(c.s-0.5); P.z=f.y+0.5+f.dy*(0.32+0.55*v)+f.dx*(c.s-0.5); J.lx=P.x; J.lz=P.z; }
+      K.climbRate=1; if(u>=1){ CL=null; P.y=f.hi; } return; }
+    const sn=Math.sin(yaw), cs=Math.cos(yaw), mx=ix*cs+iz*sn, mz=-ix*sn+iz*cs, up=mx*f.dx+mz*f.dy, side=mx*(-f.dy)+mz*f.dx, H=f.hi-f.lo;
+    K.climbRate=Math.min(1,Math.hypot(up,side)*1.4)+0.05;
+    c.h+=up*1.0*dt*(up>0?1:1.3);
+    if(c.h<=0&&up<-0.2){ CL=null; P.y=f.lo; P.x=f.x+0.5+f.dx*0.1+(-f.dy)*(c.s-0.5); P.z=f.y+0.5+f.dy*0.1+f.dx*(c.s-0.5); J.lx=P.x; J.lz=P.z; return; }
+    c.h=Math.max(0,c.h);
+    if(c.h>=H-0.3){ c.h=H-0.3; if(up>0.3){ c.pull=0; if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('stairStep'); }catch(_){} } }
+    c.s+=side*0.85*dt;
+    if(c.s>0.9||c.s<0.1){ const sg=c.s>0.9?1:-1, f2=L.climbAt(f.x+(-f.dy)*sg,f.y+f.dx*sg,f.d), y0=f.lo+c.h;
+      if(f2&&y0>=f2.lo-0.05&&y0<=f2.hi-0.25){ c.f=f2; c.s-=sg; c.h=y0-f2.lo; } else c.s=sg>0?0.9:0.1; }
+    clPlace(); }
+  // 'Climb down' from the top of a marked face
+  function climbDownSpot(){ if(!L.climbAt||L._clSpot) return; const sp={x:0,z:0,r:0.7,label:'Climb down',who:'A marked face',f:null,hide:()=>!sp.f||!!CL||J.on,
+      action:()=>{ const f=sp.f; if(!f) return; CL={f,h:f.hi-f.lo-0.3,s:0.5,pull:-1}; const along=f.dx?P.z-f.y:P.x-f.x; CL.s=Math.min(0.85,Math.max(0.15,along)); clPlace(); }}; L._clSpot=sp; L.spots.push(sp); }
+  function climbDownScan(){ const sp=L._clSpot; if(!sp) return; sp.f=null; if(CL||J.on||K.swimming||(L.mounted&&L.mounted())) return; const x=Math.floor(P.x), y=Math.floor(P.z);
+    for(let d=0;d<4;d++){ const [dx,dy]=CLD[d], f=L.climbAt(x-dx,y-dy,d); if(!f) continue; const toEdge=dx>0?P.x-x:dx<0?x+1-P.x:dy>0?P.z-y:y+1-P.z; if(toEdge>0.45) continue; sp.f=f; sp.x=P.x; sp.z=P.z; return; } }
+  // the marks on the faces near you: white paint-dabs in a zigzag up the rock, or vines (strands and leaves) — rebuilt as you go
+  function climbMarks(){ if(!L.climbsNear) return; const c=L._clMk||(L._clMk={cx:-999,cz:-999,g:null}); if(Math.hypot(P.x-c.cx,P.z-c.cz)<7) return; c.cx=P.x; c.cz=P.z;
+    if(c.g){ L.scene.remove(c.g); c.g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); } const g=new THREE.Group(); c.g=g; L.scene.add(g);
+    const fs=L.climbsNear(P.x,P.z,30), dab=[], strand=[], leaf=[], M4=new THREE.Matrix4(), Q=new THREE.Quaternion(), E3=new THREE.Euler(), V=new THREE.Vector3(), Sc=new THREE.Vector3();
+    const fo=(f,y)=>L.faceOut?L.faceOut(f,y):0.02;
+    for(const f of fs){ const bx=f.x+0.5+f.dx*0.5, bz=f.y+0.5+f.dy*0.5, px=-f.dy, pz=f.dx, ry=Math.atan2(f.dx,f.dy), H=f.hi-f.lo;
+      if(f.vine){ for(let i=0;i<3;i++){ const o=(i-1)*0.3+(hsh(f.x*3+i,f.y*7)-0.5)*0.12; const so=fo(f,f.hi); strand.push([bx+px*o-f.dx*so,f.lo,bz+pz*o-f.dy*so,H,ry]); for(let j=0;j<Math.ceil(H/0.22);j++){ const yy=f.lo+0.1+j*0.22, w=Math.sin(yy*3+i)*0.06, e=fo(f,yy)+0.01; leaf.push([bx+px*(o+w)-f.dx*e,yy,bz+pz*(o+w)-f.dy*e,ry+(hsh(j,i+f.x)-0.5)*1.5]); } } }
+      else for(let j=0;j<Math.ceil(H/0.42);j++){ const yy=f.lo+0.22+j*0.42; if(yy>f.hi-0.1) break; const o=(j%2?0.16:-0.16)+(hsh(f.x+j,f.y)-0.5)*0.08; const e=fo(f,yy)+0.005; dab.push([bx+px*o-f.dx*e,yy,bz+pz*o-f.dy*e,ry]); } }
+    const inst=(geo,mat,list,set)=>{ if(!list.length) return; const m=new THREE.InstancedMesh(geo,mat,list.length); list.forEach((a,i)=>{ set(a); m.setMatrixAt(i,M4.compose(V,Q,Sc)); }); m.instanceMatrix.needsUpdate=true; m.frustumCulled=false; g.add(m); };
+    inst(new THREE.SphereGeometry(0.07,8,5),new THREE.MeshLambertMaterial({color:0xf2efe6}),dab,a=>{ V.set(a[0],a[1],a[2]); Q.setFromEuler(E3.set(0,a[3],0)); Sc.set(1,0.7,0.25); });
+    inst(new THREE.CylinderGeometry(0.018,0.024,1,5).translate(0,0.5,0),new THREE.MeshLambertMaterial({color:0x4a6a2a}),strand,a=>{ V.set(a[0],a[1],a[2]); Q.setFromEuler(E3.set(0,a[4],0)); Sc.set(1,a[3],1); });
+    inst(new THREE.CircleGeometry(0.07,5),new THREE.MeshLambertMaterial({color:0x5a9a3a,side:THREE.DoubleSide}),leaf,a=>{ V.set(a[0],a[1],a[2]); Q.setFromEuler(E3.set(0.3,a[3],0)); Sc.set(1,1.4,1); }); }
   function swimRing(L,P,t){ if(!L._ring){ const m=new THREE.Mesh(new THREE.RingGeometry(0.17,0.23,28),new THREE.MeshBasicMaterial({color:0xe8f6ff,transparent:true,opacity:0.5,depthWrite:false})); m.rotation.x=-Math.PI/2; L._ring=m; L.scene.add(m); }
     const r=L._ring, u=(t*0.9)%1; r.visible=true; r.position.set(P.x,-0.28,P.z); r.scale.setScalar(0.7+u*1.3); r.material.opacity=0.55*(1-u); }
-  function jump(){ if(J.on||holdT>0||convo||busy||UI.open||(MENU&&MENU.open)||!L||L.custom||L.noJump) return; if(L.mounted&&L.mounted()) return; if(L.driving&&L.driving()) return;
+  function jump(){ if(CL){ climbLetGo(); return; } if(J.on||holdT>0||convo||busy||UI.open||(MENU&&MENU.open)||!L||L.custom||L.noJump) return; if(L.mounted&&L.mounted()) return; if(L.driving&&L.driving()) return;
     if(typeof COMBAT!=='undefined'&&(COMBAT.pl.leap||COMBAT.pl.dashing>0)) return; if(K.swimming){ if(!(K._under>0)&&!(K._underCD>0)){ K._under=1.5; K._underT=0; ripple(L,P.x,P.z,0.8); if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('splash'); }catch(_){} } return; } J.on=true; J.v=4.9; J.h=Math.max(J.h,0.001); if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('step'); }catch(_){} }
   { const jb=document.createElement('button'); jb.id='jumpBtn'; jb.className='act'; jb.textContent='⤴'; jb.setAttribute('aria-label','Jump');
     jb.style.cssText='right:calc(104px + env(safe-area-inset-right,0px));bottom:calc(152px + env(safe-area-inset-bottom,0px));width:56px;height:56px;font-size:22px';
@@ -282,7 +324,8 @@ const ENGINE=(function(){
     if(holdT>0) holdT-=dt; const hold=holdT>0;   // ENGINE.hold(s): sat in a chair and the like — no walking, swinging or guarding
     if(typeof COMBAT!=='undefined') COMBAT.frame(dt,!!(convo||busy||paused||hold));
     const l=(convo||busy||paused||hold)?0:Math.hypot(ix,iz);
-    if(l>0.08){ const onFoot=!(L.mounted&&L.mounted())&&!(L.driving&&L.driving()), sp=(L.speed||4.3)*(onFoot?FOOT_PACE(L,ps)*PACE.mult(L):1)*(GAME.fx.swift?1.3:1)*(L.speedMult?L.speedMult():1)*(K.swimming?(K._under>0?1.05:0.58):1)*(L.combat?(COMBAT.moveMul?COMBAT.moveMul():COMBAT.pl.blocking?0.6:1):1), s=Math.min(1,l)*sp*dt/l, sn=Math.sin(yaw), cs=Math.cos(yaw), mx=(ix*cs+iz*sn)*s, mz=(-ix*sn+iz*cs)*s;
+    K.climbing=!!CL; if(CL) climbStep(dt,(convo||busy||paused||hold)?0:ix,(convo||busy||paused||hold)?0:iz);
+    else if(l>0.08){ const onFoot=!(L.mounted&&L.mounted())&&!(L.driving&&L.driving()), sp=(L.speed||4.3)*(onFoot?FOOT_PACE(L,ps)*PACE.mult(L):1)*(GAME.fx.swift?1.3:1)*(L.speedMult?L.speedMult():1)*(K.swimming?(K._under>0?1.05:0.58):1)*(L.combat?(COMBAT.moveMul?COMBAT.moveMul():COMBAT.pl.blocking?0.6:1):1), s=Math.min(1,l)*sp*dt/l, sn=Math.sin(yaw), cs=Math.cos(yaw), mx=(ix*cs+iz*sn)*s, mz=(-ix*sn+iz*cs)*s;
       const okX=L.canMove(P.x,P.z,P.x+mx,P.z)&&!blocked(P.x+mx,P.z); if(okX) P.x+=mx; const okZ=L.canMove(P.x,P.z,P.x,P.z+mz)&&!blocked(P.x,P.z+mz); if(okZ) P.z+=mz;
       // corner help: pushing into a wall beside an opening slides you onto the opening's line, so a one-tile
       // corridor can be entered without lining up by hand
@@ -292,7 +335,7 @@ const ENGINE=(function(){
         if(!okZ&&Math.abs(mz)>=Math.abs(mx)*0.5&&Math.abs(mz)>1e-4){ for(const c of [Math.floor(P.x)+0.5,Math.floor(P.x)+(P.x%1<0.5?-0.5:1.5)]){ const dx=c-P.x; if(Math.abs(dx)>0.62) continue;
             if(L.canMove(c,P.z,c,P.z+Math.sign(mz)*0.3)){ const st=Math.sign(dx)*Math.min(Math.abs(dx),sl); if(L.canMove(P.x,P.z,P.x+st,P.z)){ P.x+=st; break; } } } } }
       let d=Math.atan2(mx,mz)-P.face; d=Math.atan2(Math.sin(d),Math.cos(d)); P.face+=d*Math.min(1,dt*12);
-      mvx=mx; mvz=mz; }
+      mvx=mx; mvz=mz; if(onFoot&&!K.swimming&&L.climbAt) climbTry(mx,mz); }
     // walk into a door to go through it (no button): a doorway spot with .auto=[dx,dz] (or 'any') fires when you're on it and
     //  pushing that way. It arms once you've stepped clear of it, or stood a moment not pushing through it — so the door you
     //  arrive by never throws you straight back, yet turning round in the doorway takes you out again
@@ -300,7 +343,7 @@ const ENGINE=(function(){
       for(const q of L.spots){ if(!q.auto||(q.hide&&q.hide())) continue; const dd=Math.hypot(q.x-P.x,q.z-P.z), ar=q.ar||0.6, push=moving&&(q.auto==='any'||(mvx*q.auto[0]+mvz*q.auto[1])/ml>0.55);
         if(!q._armed){ if(!q._t0) q._t0=now; if(dd>ar+0.45||(now-q._t0>650&&!push)) q._armed=true; continue; }
         if(dd<ar&&push){ q._armed=false; q._t0=now; if(q.action) q.action(q); else if(q.lines) speak(q.who,q.lines); break; } } }
-    const gy=L.ground(P.x,P.z); if(Math.hypot(P.x-J.lx,P.z-J.lz)>1.5){ J.on=false; J.h=0; J.v=0; P.y=gy; } J.lx=P.x; J.lz=P.z;   // set down somewhere new: no falling from where you were
+    const gy=CL?P.y:L.ground(P.x,P.z); if(Math.hypot(P.x-J.lx,P.z-J.lz)>1.5){ J.on=false; J.h=0; J.v=0; P.y=gy; } J.lx=P.x; J.lz=P.z;   // set down somewhere new: no falling from where you were
     if(J.on&&J.fall&&J.fvx!==undefined){ const nx=P.x+J.fvx*dt, nz=P.z+J.fvz*dt; if(!L.canMove||L.canMove(P.x,P.z,nx,nz)){ P.x=nx; P.z=nz; J.lx=P.x; J.lz=P.z; } else { J.fvx*=0.3; J.fvz*=0.3; } J.fvx*=Math.max(0,1-dt*1.2); J.fvz*=Math.max(0,1-dt*1.2); }
     { const over=J.on&&J.fall&&L.swimAt&&L.swimAt(Math.floor(P.x),Math.floor(P.z))&&(P.y+J.h-(L.swimY||-0.58))>1.4&&!(L.mounted&&L.mounted());   // V331: a long fall over deep water: he dives
       if(over&&!K.diving){ K.diving=true; K._diveT=0; } if(K.diving){ K._diveT+=dt; if(!J.on||!J.fall) K.diving=false; } }
@@ -325,6 +368,7 @@ const ENGINE=(function(){
     //  too rough to swim: the current carries him back to where he last stood on land
     { const tx=Math.floor(P.x), tz=Math.floor(P.z), sw=!!(L.swimAt&&L.swimAt(tx,tz)&&!(L.swimOK&&!L.swimOK())&&!J.on&&P.y<(L.swimY||-0.58)+0.2);
       if(sw&&!K.swimming){ if(K.sheathe) try{ K.sheathe(); }catch(_){} if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('splash'); }catch(_){} if(!GAME.S.swimTip){ GAME.S.swimTip=true; UI.toast('🌊 Deep water — you swim. Slower than walking, and no blade in your hand.',2600); } }
+      if(L.climbAt&&!L.custom){ climbDownSpot(); climbDownScan(); if((L._clMkT=(L._clMkT||0)-dt)<=0){ L._clMkT=0.5; climbMarks(); } }
       if(!L.ripple) L.ripple=(x,z,k)=>ripple(L,x,z,k);   // (V334: for the water's creatures)
       K.swimming=sw; if(sw) swimRing(L,P,t); else if(L._ring) L._ring.visible=false;
       // V333: under the surface for a breath (jump while swimming): faster, out of the swell, bubbles rising; then up again with a splash
@@ -340,7 +384,7 @@ const ENGINE=(function(){
         tickRipples(L,dt); }
       if(!sw&&!J.on&&!L.custom&&L.T&&L.swimAt){ const tt=L.T(tx,tz); if(tt!==3&&tt!==21&&tt!==29) L._safe={x:P.x,z:P.z};
         else if(tt===3&&!L.swimAt(tx,tz)&&!(L.mounted&&L.mounted())&&!(L.driving&&L.driving())&&L._safe&&!(L.flying&&L.flying())){ P.x=L._safe.x; P.z=L._safe.z; P.y=L.ground(P.x,P.z); UI.toast('🌊 The water is too rough out there — the current carries you back to the shore.',2600); } } }
-    K.animate(dt,hold&&holdMode?holdMode:K.diving?'dive':K._under>0?'under':K.swimming?'swim':l>0.08?'walk':'idle',Math.min(1,l)/ps);
+    K.animate(dt,CL?'climb':hold&&holdMode?holdMode:K.diving?'dive':K._under>0?'under':K.swimming?'swim':l>0.08?'walk':'idle',Math.min(1,l)/ps);
     if(typeof ARMOR!=='undefined'&&ARMOR.tick) ARMOR.tick(K);   /* V245: cloth kept out of the body */ K.position.set(P.x,P.y+J.h+(typeof COMBAT!=='undefined'?COMBAT.pl.jumpY*ps:0)+(K._bob||0)-(K._under>0?0.3*Math.min(1,K._underT*4,K._under*4):0),P.z); K.falling=J.on&&J.fall&&!K.diving?J.fallT:0; if(J.on&&!K.diving) K.air=Math.max(K.air||0,J.fall?1:Math.min(1,J.h*1.4+0.25)); else if(K.diving) K.air=0; else if(!L.combat) K.air=0; K.rotation.y=P.face+(K.spinA||0);   // (small legs step faster to cover the same ground)
     if(typeof DIALOGUE!=='undefined'&&(++presT%20)===0) L.folk.forEach(f=>{ if(!f.key||f.R) return; const on=DIALOGUE.present(f.key);   /* V286: the day's routine (routine.js) shows and hides the townsfolk it walks home */   // who the story has here now
       if(!on&&!f._phide){ f._phide=true; f.g.visible=false; f.mute=true; f.ghost=true; } else if(on&&f._phide){ f._phide=false; f.g.visible=true; f.mute=false; f.ghost=false; } });

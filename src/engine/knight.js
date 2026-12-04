@@ -554,7 +554,7 @@ function buildKnight(){
     // V156: climbing a ladder — facing the rungs, hands up over the head reaching rung over rung, knees lifting in turn
     if(mode==='climb'){   // V213: hand over hand — one arm reaches high while the other pulls down past the shoulder, the opposite knee drives up, and the body
       //  rises on each pull and settles between, leaning into the ladder and rocking a little side to side; he looks up to where he's going
-      const ph=t*6.2, c=Math.sin(ph), c2=Math.cos(ph), up=Math.max(0,c), dn=Math.max(0,-c), pull=Math.abs(Math.sin(ph));
+      K._clPh=(K._clPh||0)+dt*6.2*(K.climbRate===undefined?1:K.climbRate); const ph=K._clPh, c=Math.sin(ph), c2=Math.cos(ph), up=Math.max(0,c), dn=Math.max(0,-c), pull=Math.abs(Math.sin(ph));   /* V335: the stroke follows how fast he climbs */
       hips.position.set(c*0.035,K.hipY-0.05+pull*0.06,0.05); hips.rotation.set(0.1,c*0.07,-c*0.06);
       L.hip.rotation.set(-0.45-0.95*up,0,0.07); L.knee.rotation.x=0.55+1.15*up; R.hip.rotation.set(-0.45-0.95*dn,0,-0.07); R.knee.rotation.x=0.55+1.15*dn;
       torso.rotation.set(-0.16,-c*0.1,c*0.05); head.rotation.set(-0.5,c*0.08,0);

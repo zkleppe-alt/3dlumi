@@ -273,7 +273,7 @@ const COMBAT=(function(){
       const inR=tg&&Math.hypot(tg.x-p.x,tg.z-p.z)<=R+1.5, col=!tg?'rgba(255,255,255,.7)':k>=1&&inR?'#ffd84a':inR?'#ffffff':'#9aa4b4';
       showRet(on&&(now()-pl.draw.t0)>90,(_v3.x+1)/2*innerWidth,(1-_v3.y)/2*innerHeight,k,col,false); }
     if(pl.draw&&pl.draw.rel&&(now()-pl.draw.t0)/1000>=DRAW.min) loose(); }
-  function attack(){ const c=A(); if(!c) return; if(ENGINE.K&&ENGINE.K.swimming) return;   /* V330: no blade in the water */ if(bowOn()){ if(!pl.draw&&pl.dashing<=0) drawStart(); return; } if(pl.swing>0||pl.dashing>0){ if(pl.swing<=Math.max(10,pl.swingDur*0.6)||pl.dashing>0) pl.buf=20; return; }
+  function attack(){ const c=A(); if(!c) return; if(ENGINE.K&&(ENGINE.K.swimming||ENGINE.K.climbing)) return;   /* V330: no blade in the water */ if(bowOn()){ if(!pl.draw&&pl.dashing<=0) drawStart(); return; } if(pl.swing>0||pl.dashing>0){ if(pl.swing<=Math.max(10,pl.swingDur*0.6)||pl.dashing>0) pl.buf=20; return; }
     if(pl.comboT<=0) pl.combo=0; pl.combo++; pl.comboT=60; if(c.cfg.onSwing) c.cfg.onSwing();
     if(pl.combo>=3){ pl.combo=0; special(); return; }
     // V92: the blow lands when the blade actually arrives (the arm's strike, ~30-36% through the cut), and the next swing
@@ -356,7 +356,7 @@ const COMBAT=(function(){
   function dust(x,z){ const c=A(), gy=ENGINE.level.ground(x,z), ps=Math.max(0.5,VIEWMODE.ps(ENGINE.level)); for(let i=0;i<14;i++){ const m=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.14,0.14),flat(i%3?0xb8a888:0x8a7a62)); const a=i/14*6.283; m.position.set(x+Math.cos(a)*0.3,gy+0.1,z+Math.sin(a)*0.3); c.fx.add(m);
       c.rings.push({m,t:0,max:0,bit:{vx:Math.cos(a)*3.2*ps,vy:1.8+Math.random()*1.5,vz:Math.sin(a)*3.2*ps,dust:1}}); } }
   // Ⓑ: hold to guard, tap twice to dodge
-  function bDown(){ if(!A()||(ENGINE.K&&ENGINE.K.swimming)) return; const t=now(); if(t-pl.lastTap<300){ pl.lastTap=0; dodge(); return; } pl.bDown=true; pl.bAt=t; }
+  function bDown(){ if(!A()||(ENGINE.K&&(ENGINE.K.swimming||ENGINE.K.climbing))) return; const t=now(); if(t-pl.lastTap<300){ pl.lastTap=0; dodge(); return; } pl.bDown=true; pl.bAt=t; }
   function bUp(){ if(!pl.bDown) return; pl.bDown=false; pl.blocking=false; if(now()-pl.bAt<170) pl.lastTap=now(); }
   // a dodge goes the way you're pushing (dir, from the keys or stick) — or, with nothing pushed, hops back from what you face
   // V90: the roll bursts out fast and eases off (about two and a half tiles), and it can cut short the follow-through of a swing

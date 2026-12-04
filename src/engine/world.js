@@ -1182,6 +1182,25 @@ function buildWorld(WD,opt){
       if(t>bestN){ bestN=t; best=n; } }
     for(let k=0;k<N;k++) if(lab[k]===best) MAINC[k]=1; } return MAINC; };   // (built on first use: the forest's walk-test needs tables made further on)
   lv.dropOK=(x,y)=>inB(x,y)&&!!mainc()[y*W+x];
+  // V335: CLIMBING — every rise of 1.2 or more between two pieces of the realm's main ground (not a stair, not a house) is a
+  //  face; runs of them along the same line are routes. Some are marked to be climbed: white paint-dabs on rock, vines on
+  //  masonry and in green country — every one on Crystalpeak, Hellgate and the wild plateaus, about two in five elsewhere.
+  //  CLF: key (k*4+d) → {x,y,d,dx,dy,lo,hi,vine,run}; d is the side the face is on (0 +x, 1 −x, 2 +y, 3 −y), seen from the low tile.
+  let CLF=null; const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
+  const climbs=()=>{ if(CLF) return CLF; CLF=new Map(); if(opt.land) return CLF; const M=mainc();
+    const face=(x,y,d)=>{ const [dx,dy]=DIRS[d], X=x+dx, Y=y+dy; if(!inB(X,Y)||!M[y*W+x]||!M[Y*W+X]) return null; const ta=T(x,y), tb=T(X,Y);
+      if(STAIRS.has(ta)||STAIRS.has(tb)||bAt.has(y*W+x)||bAt.has(Y*W+X)||ta===3||ta===20||ta===21) return null; const lo=ground(x+0.5,y+0.5), hi=ground(X+0.5,Y+0.5); if(hi-lo<1.2||hi-lo>18) return null; return {lo,hi}; };
+    for(let y=1;y<H-1;y++) for(let x=1;x<W-1;x++) for(let d=0;d<4;d++){ const f=face(x,y,d); if(f) CLF.set((y*W+x)*4+d,Object.assign({x,y,d,dx:DIRS[d][0],dy:DIRS[d][1]},f)); }
+    // runs along the face: neighbours across the line with the same side
+    let run=0; const seen=new Set(); for(const [k,f] of CLF){ if(seen.has(k)) continue; run++; const st=[f]; seen.add(k); const mem=[];
+      while(st.length){ const g=st.pop(); mem.push(g); g.run=run; const px=g.dy?1:0, py=g.dx?1:0; for(const s of [-1,1]){ const k2=((g.y+py*s)*W+g.x+px*s)*4+g.d, h=CLF.get(k2); if(h&&!seen.has(k2)){ seen.add(k2); st.push(h); } } }
+      const r0=mem[0], hg=inHG(r0.x,r0.y), cp=inCP(r0.x,r0.y), mark=hg||cp||hsh(run*7,run*13)<0.42, vine=hg||(BIO&&[1,5,9].includes(bio(r0.x,r0.y)))||hsh(run*3,run*5)<0.25;
+      mem.forEach(g=>{ g.mark=mark; g.vine=vine; }); }
+    return CLF; };
+  // how far the face stands out from the tile edge at height y (Crystalpeak's living rock leans out to a scree foot)
+  lv.faceOut=(f,y)=>{ if(!(typeof LOOK2!=='undefined'&&LOOK2&&inCP(f.x,f.y)&&!inHG(f.x,f.y))) return 0.02; const Hh=f.hi-f.lo, t=Math.min(1,Math.max(0,(y-f.lo)/Hh)), lean=Math.min(0.42,0.16+Hh*0.07); return lean*(1-t)*(1-t)*1.15+0.15; };
+  lv.climbAt=(x,y,d)=>{ const f=climbs().get((y*W+x)*4+d); return f&&f.mark?f:null; };
+  lv.climbsNear=(cx,cz,r)=>{ const out=[]; for(const f of climbs().values()) if(f.mark&&Math.abs(f.x-cx)<r&&Math.abs(f.y-cz)<r) out.push(f); return out; };
   lv.swimAt=(x,y)=>inB(x,y)&&!!SWM[y*W+x]; lv.swimY=SWY; lv.swimOK=()=>!(lv.mounted&&lv.mounted())&&!(lv.driving&&lv.driving());
   function ground(fx,fz){ const x=Math.floor(fx), y=Math.floor(fz); if(!inB(x,y)) return -0.35; const t=T(x,y), e=E(x,y);
     if(t===3) return SWM[y*W+x]?SWY:-0.35; if(t===20||t===21) return opt.land?-0.05:-0.42;   /* V332: wading in see-through shallows, the bed under your feet */ if(t===24&&!opt.land) return e*TIER*LIFT(x,y)-0.4;   // waist-deep in the hot spring

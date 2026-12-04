@@ -14,9 +14,11 @@
 const WATERLIFE=(function(){
   const rnd=Math.random, pick=a=>a[Math.floor(rnd()*a.length)], TAU=Math.PI*2, SURF=-0.3;
   const mats={}; const mt2=(c,o)=>{ const k=c+':'+(o?JSON.stringify(o):''); return mats[k]||(mats[k]=new THREE.MeshLambertMaterial(Object.assign({color:c},o||{}))); };
-  const box=(w,h,d,c,x,y,z,p)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mt2(c)); m.position.set(x,y,z); p.add(m); return m; };
-  const ball=(r,c,x,y,z,p,ws,hs)=>{ const m=new THREE.Mesh(new THREE.SphereGeometry(r,ws||7,hs||5),mt2(c)); m.position.set(x,y,z); p.add(m); return m; };
-  const cone=(r,h,c,x,y,z,p,s)=>{ const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,s||5),mt2(c)); m.position.set(x,y,z); p.add(m); return m; };
+  // (every shape is made once and shared — creatures come and go all day, and nothing they leave behind needs freeing)
+  const geos={}; const geo=(k,mk)=>geos[k]||(geos[k]=mk());
+  const box=(w,h,d,c,x,y,z,p)=>{ const m=new THREE.Mesh(geo('b'+w+','+h+','+d,()=>new THREE.BoxGeometry(w,h,d)),mt2(c)); m.position.set(x,y,z); p.add(m); return m; };
+  const ball=(r,c,x,y,z,p,ws,hs)=>{ const m=new THREE.Mesh(geo('s'+r+','+ws+','+hs,()=>new THREE.SphereGeometry(r,ws||7,hs||5)),mt2(c)); m.position.set(x,y,z); p.add(m); return m; };
+  const cone=(r,h,c,x,y,z,p,s)=>{ const m=new THREE.Mesh(geo('c'+r+','+h+','+s,()=>new THREE.ConeGeometry(r,h,s||5)),mt2(c)); m.position.set(x,y,z); p.add(m); return m; };
 
   // ── the models (small, a handful of shapes each; they face +z) ──
   function fish(kind,big){ const g=new THREE.Group(), C={1:[0x9ab8d0,0x4a6a8a],2:[0x9a8462,0x5a4a32],3:[pick([0xf08a2a,0xf2c040,0xe8e0d0]),0x9a4a1a],4:[0xb8c4c8,0x5a6a72]}[kind]||[0xaaaaaa,0x666666];
@@ -32,14 +34,14 @@ const WATERLIFE=(function(){
     [-1,1].forEach(sd=>{ ball(0.014,c,sd*0.025,0.07,0.035,g,5,4); ball(0.007,0x1a1a10,sd*0.028,0.078,0.043,g,4,3); const lg=ball(0.022,c,sd*0.04,0.02,-0.03,g,5,4); lg.scale.set(0.8,0.6,1.6); });
     return g; }
   function dragonfly(){ const g=new THREE.Group(), c=pick([0x2a8ac8,0x3aa878,0xc84a3a]); const b=box(0.008,0.008,0.09,c,0,0,0,g); ball(0.012,c,0,0,0.05,g,5,4);
-    const wm=new THREE.MeshBasicMaterial({color:0xe8f4ff,transparent:true,opacity:0.45,side:THREE.DoubleSide,depthWrite:false}); const wings=[];
-    [-1,1].forEach(sd=>[0.02,0.0].forEach(z=>{ const w=new THREE.Mesh(new THREE.PlaneGeometry(0.06,0.014),wm); w.rotation.x=-Math.PI/2; w.position.set(sd*0.032,0.004,z); g.add(w); wings.push(w); }));
+    const wm=mats.wing||(mats.wing=new THREE.MeshBasicMaterial({color:0xe8f4ff,transparent:true,opacity:0.45,side:THREE.DoubleSide,depthWrite:false})); const wings=[];
+    [-1,1].forEach(sd=>[0.02,0.0].forEach(z=>{ const w=new THREE.Mesh(geo('wing',()=>new THREE.PlaneGeometry(0.06,0.014)),wm); w.rotation.x=-Math.PI/2; w.position.set(sd*0.032,0.004,z); g.add(w); wings.push(w); }));
     g.userData.wings=wings; return g; }
   function duck(young){ const g=new THREE.Group(), s=young?0.5:1, drake=!young&&rnd()<0.5, body=young?0xc8b070:drake?0x8a7a6a:0x8a6a48;
     const b=ball(0.07*s,body,0,0.03*s,0,g,8,6); b.scale.set(0.9,0.7,1.4); const hd=ball(0.04*s,young?0xc8b070:drake?0x2a6a3a:0x7a5a3a,0,0.1*s,0.08*s,g,7,5);
     const bk=box(0.025*s,0.012*s,0.045*s,0xd8a040,0,0.095*s,0.125*s,g); const tl=cone(0.03*s,0.06*s,body,0,0.05*s,-0.1*s,g,4); tl.rotation.x=-1.9; return g; }
   function swan(){ const g=new THREE.Group(), w=0xf6f4ee; const b=ball(0.12,w,0,0.05,0,g,9,6); b.scale.set(0.85,0.6,1.5);
-    const n1=new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.026,0.2,6),mt2(w)); n1.position.set(0,0.16,0.14); n1.rotation.x=0.25; g.add(n1);
+    const n1=new THREE.Mesh(geo('neck',()=>new THREE.CylinderGeometry(0.018,0.026,0.2,6)),mt2(w)); n1.position.set(0,0.16,0.14); n1.rotation.x=0.25; g.add(n1);
     ball(0.035,w,0,0.27,0.17,g,7,5); const bk=box(0.022,0.016,0.06,0xd86a2a,0,0.265,0.21,g); bk.rotation.x=0.4; box(0.01,0.01,0.012,0x1a1a1a,0,0.27,0.185,g);
     [-1,1].forEach(sd=>{ const wg=ball(0.08,0xeeeae0,sd*0.07,0.09,-0.02,g,7,5); wg.scale.set(0.4,0.5,1.4); wg.rotation.x=0.25; }); return g; }
   function dolphin(){ const g=new THREE.Group(), c=0x5a6a7a, u=0xc8d0d8; const b=ball(0.16,c,0,0,0,g,10,7); b.scale.set(0.75,0.75,3.0); const be=ball(0.13,u,0,-0.04,0.05,g,8,6); be.scale.set(0.7,0.55,2.6);
@@ -117,8 +119,8 @@ const WATERLIFE=(function(){
         if(u<0.35&&!q.sp){ q.sp=1; if(world.ripple) world.ripple(q.g.position.x,q.g.position.z,0.9); } if(u>0.35&&q.sp){ q.sp=0; if(world.ripple) world.ripple(q.g.position.x,q.g.position.z,1.0); } }); }
     let whaleT=40+rnd()*60;
     function whaleSpawn(){ const s=spot(26,44,(x,y)=>{ for(const [a,b] of [[0,0],[4,0],[-4,0],[0,4],[0,-4]]) if(WKd(x+a,y+b)!==1||T(x+a,y+b)!==3||(world.swimAt&&world.swimAt(x+a,y+b))) return false; return true; },50); if(!s) return;
-      const g=whale(), sp=new THREE.Group(); const spm=new THREE.MeshBasicMaterial({color:0xf2f8ff,transparent:true,opacity:0.7,depthWrite:false});
-      for(let i=0;i<10;i++){ const b=new THREE.Mesh(new THREE.SphereGeometry(0.12,6,4),spm); b.userData.v=[(rnd()-0.5)*0.4,1.6+rnd()*0.8,(rnd()-0.5)*0.4]; sp.add(b); }
+      const g=whale(), sp=new THREE.Group(); const spm=new THREE.MeshBasicMaterial({color:0xf2f8ff,transparent:true,opacity:0.7,depthWrite:false}); const spg=geo('spout',()=>new THREE.SphereGeometry(0.12,6,4));
+      for(let i=0;i<10;i++){ const b=new THREE.Mesh(spg,spm); b.userData.v=[(rnd()-0.5)*0.4,1.6+rnd()*0.8,(rnd()-0.5)*0.4]; sp.add(b); }
       scene.add(sp); add({k:'whale',g,x:s[0],z:s[1],h:rnd()*TAU,u:0,spout:sp,parts:[{g:sp}]}); }
     function tickWhale(o,dt,t){ o.u+=dt/9; const u=o.u; if(u>=1){ kill(o); return; } const rise=Math.sin(Math.min(1,u)*Math.PI);
       o.x+=Math.sin(o.h)*0.6*dt; o.z+=Math.cos(o.h)*0.6*dt; o.g.position.set(o.x,SURF-0.75+rise*0.6,o.z); o.g.rotation.set(-0.12+u*0.24,o.h,0);

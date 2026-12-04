@@ -6,7 +6,7 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* V229: an installable web app — play offline, in its own window (sw.js); only where it is served over the web.
    V282: installed (its own window), it keeps the version you have until you choose to update, like the desktop launcher. */
-window.KLK_VER='V333';
+window.KLK_VER='V335';
 try{ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search))) addEventListener('load',async()=>{
   try{ const reg=await navigator.serviceWorker.register('sw.js'); const app=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
     if(!app) return; await navigator.serviceWorker.ready; const sw=navigator.serviceWorker.controller||reg.active; if(!sw) return; sw.postMessage({pin:true});
@@ -2946,7 +2946,7 @@ function buildKnight(){
     // V156: climbing a ladder — facing the rungs, hands up over the head reaching rung over rung, knees lifting in turn
     if(mode==='climb'){   // V213: hand over hand — one arm reaches high while the other pulls down past the shoulder, the opposite knee drives up, and the body
       //  rises on each pull and settles between, leaning into the ladder and rocking a little side to side; he looks up to where he's going
-      const ph=t*6.2, c=Math.sin(ph), c2=Math.cos(ph), up=Math.max(0,c), dn=Math.max(0,-c), pull=Math.abs(Math.sin(ph));
+      K._clPh=(K._clPh||0)+dt*6.2*(K.climbRate===undefined?1:K.climbRate); const ph=K._clPh, c=Math.sin(ph), c2=Math.cos(ph), up=Math.max(0,c), dn=Math.max(0,-c), pull=Math.abs(Math.sin(ph));   /* V335: the stroke follows how fast he climbs */
       hips.position.set(c*0.035,K.hipY-0.05+pull*0.06,0.05); hips.rotation.set(0.1,c*0.07,-c*0.06);
       L.hip.rotation.set(-0.45-0.95*up,0,0.07); L.knee.rotation.x=0.55+1.15*up; R.hip.rotation.set(-0.45-0.95*dn,0,-0.07); R.knee.rotation.x=0.55+1.15*dn;
       torso.rotation.set(-0.16,-c*0.1,c*0.05); head.rotation.set(-0.5,c*0.08,0);
@@ -4978,9 +4978,51 @@ const ENGINE=(function(){
   function kick(L,P){ const m=L._kickM||(L._kickM=new THREE.MeshBasicMaterial({color:0xf4fbff,transparent:true,opacity:0.8,depthWrite:false})), g=L._kickG||(L._kickG=new THREE.SphereGeometry(0.03,5,3));
     for(let i=0;i<4;i++){ const s=new THREE.Mesh(g,m), a=P.face+(Math.random()-0.5)*1.6; s.position.set(P.x+Math.sin(a)*0.1,-0.29,P.z+Math.cos(a)*0.1); L.scene.add(s); let vy=1.0+Math.random()*0.8, vx=Math.sin(a)*0.5, vz=Math.cos(a)*0.5, life=0;
       const st=()=>{ life+=0.016; vy-=9*0.016; s.position.x+=vx*0.016; s.position.z+=vz*0.016; s.position.y+=vy*0.016; if(life<0.5&&s.position.y>-0.3) requestAnimationFrame(st); else L.scene.remove(s); }; requestAnimationFrame(st); } }
+  // ── V335: CLIMBING. Walk into a marked face (paint-dabs or vines; world.js lv.climbAt) and he takes hold. Push into it to
+  //  climb, away to climb down, sideways to shimmy along the route (onto the next marked tile of the same face); at the top
+  //  he pulls himself up; at the foot he steps off; jump lets go (a fall, with its usual hurt). No stamina. From the top of a
+  //  marked face, 'Climb down' takes hold of it from above. ──
+  let CL=null; const CLD=[[1,0],[-1,0],[0,1],[0,-1]];
+  function clPlace(){ const c=CL, f=c.f, px=-f.dy, pz=f.dx, o=0.5-0.18-(L.faceOut?L.faceOut(f,f.lo+c.h+0.3):0.02); P.x=f.x+0.5+f.dx*o+px*(c.s-0.5); P.z=f.y+0.5+f.dy*o+pz*(c.s-0.5); P.y=f.lo+c.h; P.face=Math.atan2(f.dx,f.dy); J.lx=P.x; J.lz=P.z; J.on=false; J.h=0; }
+  function climbTry(mx,mz){ if(J.on||CL) return; const x=Math.floor(P.x), y=Math.floor(P.z), ml=Math.hypot(mx,mz)||1;
+    for(let d=0;d<4;d++){ const [dx,dy]=CLD[d]; if((mx*dx+mz*dy)/ml<0.7) continue; const f=L.climbAt(x,y,d); if(!f) continue;
+      const toEdge=dx>0?x+1-P.x:dx<0?P.x-x:dy>0?y+1-P.z:P.z-y; if(toEdge>0.4) continue;
+      const along=dx?P.z-y:P.x-x; CL={f,h:0.12,s:Math.min(0.85,Math.max(0.15,dx?(dx>0?along:along):along)),pull:-1}; if(!GAME.S.climbTip){ GAME.S.climbTip=true; UI.toast('🧗 You take hold. Push to climb, sideways to shimmy, jump to let go.',2800); } clPlace(); return; } }
+  function climbLetGo(){ const f=CL.f; CL=null; J.on=true; J.fall=true; J.v=1.2; J.h=0; J.fallT=0; J.peak=P.y; J.fvx=-f.dx*1.4; J.fvz=-f.dy*1.4; }
+  function climbStep(dt,ix,iz){ const c=CL, f=c.f;
+    if(c.pull>=0){ c.pull+=dt/0.6; const u=Math.min(1,c.pull), H=f.hi-f.lo; if(u<0.6){ c.h=H-0.3+(0.35)*(u/0.6); clPlace(); }
+      else { const v=(u-0.6)/0.4; P.y=f.hi; P.x=f.x+0.5+f.dx*(0.32+0.55*v)+(-f.dy)*(c.s-0.5); P.z=f.y+0.5+f.dy*(0.32+0.55*v)+f.dx*(c.s-0.5); J.lx=P.x; J.lz=P.z; }
+      K.climbRate=1; if(u>=1){ CL=null; P.y=f.hi; } return; }
+    const sn=Math.sin(yaw), cs=Math.cos(yaw), mx=ix*cs+iz*sn, mz=-ix*sn+iz*cs, up=mx*f.dx+mz*f.dy, side=mx*(-f.dy)+mz*f.dx, H=f.hi-f.lo;
+    K.climbRate=Math.min(1,Math.hypot(up,side)*1.4)+0.05;
+    c.h+=up*1.0*dt*(up>0?1:1.3);
+    if(c.h<=0&&up<-0.2){ CL=null; P.y=f.lo; P.x=f.x+0.5+f.dx*0.1+(-f.dy)*(c.s-0.5); P.z=f.y+0.5+f.dy*0.1+f.dx*(c.s-0.5); J.lx=P.x; J.lz=P.z; return; }
+    c.h=Math.max(0,c.h);
+    if(c.h>=H-0.3){ c.h=H-0.3; if(up>0.3){ c.pull=0; if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('stairStep'); }catch(_){} } }
+    c.s+=side*0.85*dt;
+    if(c.s>0.9||c.s<0.1){ const sg=c.s>0.9?1:-1, f2=L.climbAt(f.x+(-f.dy)*sg,f.y+f.dx*sg,f.d), y0=f.lo+c.h;
+      if(f2&&y0>=f2.lo-0.05&&y0<=f2.hi-0.25){ c.f=f2; c.s-=sg; c.h=y0-f2.lo; } else c.s=sg>0?0.9:0.1; }
+    clPlace(); }
+  // 'Climb down' from the top of a marked face
+  function climbDownSpot(){ if(!L.climbAt||L._clSpot) return; const sp={x:0,z:0,r:0.7,label:'Climb down',who:'A marked face',f:null,hide:()=>!sp.f||!!CL||J.on,
+      action:()=>{ const f=sp.f; if(!f) return; CL={f,h:f.hi-f.lo-0.3,s:0.5,pull:-1}; const along=f.dx?P.z-f.y:P.x-f.x; CL.s=Math.min(0.85,Math.max(0.15,along)); clPlace(); }}; L._clSpot=sp; L.spots.push(sp); }
+  function climbDownScan(){ const sp=L._clSpot; if(!sp) return; sp.f=null; if(CL||J.on||K.swimming||(L.mounted&&L.mounted())) return; const x=Math.floor(P.x), y=Math.floor(P.z);
+    for(let d=0;d<4;d++){ const [dx,dy]=CLD[d], f=L.climbAt(x-dx,y-dy,d); if(!f) continue; const toEdge=dx>0?P.x-x:dx<0?x+1-P.x:dy>0?P.z-y:y+1-P.z; if(toEdge>0.45) continue; sp.f=f; sp.x=P.x; sp.z=P.z; return; } }
+  // the marks on the faces near you: white paint-dabs in a zigzag up the rock, or vines (strands and leaves) — rebuilt as you go
+  function climbMarks(){ if(!L.climbsNear) return; const c=L._clMk||(L._clMk={cx:-999,cz:-999,g:null}); if(Math.hypot(P.x-c.cx,P.z-c.cz)<7) return; c.cx=P.x; c.cz=P.z;
+    if(c.g){ L.scene.remove(c.g); c.g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); } const g=new THREE.Group(); c.g=g; L.scene.add(g);
+    const fs=L.climbsNear(P.x,P.z,30), dab=[], strand=[], leaf=[], M4=new THREE.Matrix4(), Q=new THREE.Quaternion(), E3=new THREE.Euler(), V=new THREE.Vector3(), Sc=new THREE.Vector3();
+    const fo=(f,y)=>L.faceOut?L.faceOut(f,y):0.02;
+    for(const f of fs){ const bx=f.x+0.5+f.dx*0.5, bz=f.y+0.5+f.dy*0.5, px=-f.dy, pz=f.dx, ry=Math.atan2(f.dx,f.dy), H=f.hi-f.lo;
+      if(f.vine){ for(let i=0;i<3;i++){ const o=(i-1)*0.3+(hsh(f.x*3+i,f.y*7)-0.5)*0.12; const so=fo(f,f.hi); strand.push([bx+px*o-f.dx*so,f.lo,bz+pz*o-f.dy*so,H,ry]); for(let j=0;j<Math.ceil(H/0.22);j++){ const yy=f.lo+0.1+j*0.22, w=Math.sin(yy*3+i)*0.06, e=fo(f,yy)+0.01; leaf.push([bx+px*(o+w)-f.dx*e,yy,bz+pz*(o+w)-f.dy*e,ry+(hsh(j,i+f.x)-0.5)*1.5]); } } }
+      else for(let j=0;j<Math.ceil(H/0.42);j++){ const yy=f.lo+0.22+j*0.42; if(yy>f.hi-0.1) break; const o=(j%2?0.16:-0.16)+(hsh(f.x+j,f.y)-0.5)*0.08; const e=fo(f,yy)+0.005; dab.push([bx+px*o-f.dx*e,yy,bz+pz*o-f.dy*e,ry]); } }
+    const inst=(geo,mat,list,set)=>{ if(!list.length) return; const m=new THREE.InstancedMesh(geo,mat,list.length); list.forEach((a,i)=>{ set(a); m.setMatrixAt(i,M4.compose(V,Q,Sc)); }); m.instanceMatrix.needsUpdate=true; m.frustumCulled=false; g.add(m); };
+    inst(new THREE.SphereGeometry(0.07,8,5),new THREE.MeshLambertMaterial({color:0xf2efe6}),dab,a=>{ V.set(a[0],a[1],a[2]); Q.setFromEuler(E3.set(0,a[3],0)); Sc.set(1,0.7,0.25); });
+    inst(new THREE.CylinderGeometry(0.018,0.024,1,5).translate(0,0.5,0),new THREE.MeshLambertMaterial({color:0x4a6a2a}),strand,a=>{ V.set(a[0],a[1],a[2]); Q.setFromEuler(E3.set(0,a[4],0)); Sc.set(1,a[3],1); });
+    inst(new THREE.CircleGeometry(0.07,5),new THREE.MeshLambertMaterial({color:0x5a9a3a,side:THREE.DoubleSide}),leaf,a=>{ V.set(a[0],a[1],a[2]); Q.setFromEuler(E3.set(0.3,a[3],0)); Sc.set(1,1.4,1); }); }
   function swimRing(L,P,t){ if(!L._ring){ const m=new THREE.Mesh(new THREE.RingGeometry(0.17,0.23,28),new THREE.MeshBasicMaterial({color:0xe8f6ff,transparent:true,opacity:0.5,depthWrite:false})); m.rotation.x=-Math.PI/2; L._ring=m; L.scene.add(m); }
     const r=L._ring, u=(t*0.9)%1; r.visible=true; r.position.set(P.x,-0.28,P.z); r.scale.setScalar(0.7+u*1.3); r.material.opacity=0.55*(1-u); }
-  function jump(){ if(J.on||holdT>0||convo||busy||UI.open||(MENU&&MENU.open)||!L||L.custom||L.noJump) return; if(L.mounted&&L.mounted()) return; if(L.driving&&L.driving()) return;
+  function jump(){ if(CL){ climbLetGo(); return; } if(J.on||holdT>0||convo||busy||UI.open||(MENU&&MENU.open)||!L||L.custom||L.noJump) return; if(L.mounted&&L.mounted()) return; if(L.driving&&L.driving()) return;
     if(typeof COMBAT!=='undefined'&&(COMBAT.pl.leap||COMBAT.pl.dashing>0)) return; if(K.swimming){ if(!(K._under>0)&&!(K._underCD>0)){ K._under=1.5; K._underT=0; ripple(L,P.x,P.z,0.8); if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('splash'); }catch(_){} } return; } J.on=true; J.v=4.9; J.h=Math.max(J.h,0.001); if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('step'); }catch(_){} }
   { const jb=document.createElement('button'); jb.id='jumpBtn'; jb.className='act'; jb.textContent='⤴'; jb.setAttribute('aria-label','Jump');
     jb.style.cssText='right:calc(104px + env(safe-area-inset-right,0px));bottom:calc(152px + env(safe-area-inset-bottom,0px));width:56px;height:56px;font-size:22px';
@@ -5082,7 +5124,8 @@ const ENGINE=(function(){
     if(holdT>0) holdT-=dt; const hold=holdT>0;   // ENGINE.hold(s): sat in a chair and the like — no walking, swinging or guarding
     if(typeof COMBAT!=='undefined') COMBAT.frame(dt,!!(convo||busy||paused||hold));
     const l=(convo||busy||paused||hold)?0:Math.hypot(ix,iz);
-    if(l>0.08){ const onFoot=!(L.mounted&&L.mounted())&&!(L.driving&&L.driving()), sp=(L.speed||4.3)*(onFoot?FOOT_PACE(L,ps)*PACE.mult(L):1)*(GAME.fx.swift?1.3:1)*(L.speedMult?L.speedMult():1)*(K.swimming?(K._under>0?1.05:0.58):1)*(L.combat?(COMBAT.moveMul?COMBAT.moveMul():COMBAT.pl.blocking?0.6:1):1), s=Math.min(1,l)*sp*dt/l, sn=Math.sin(yaw), cs=Math.cos(yaw), mx=(ix*cs+iz*sn)*s, mz=(-ix*sn+iz*cs)*s;
+    K.climbing=!!CL; if(CL) climbStep(dt,(convo||busy||paused||hold)?0:ix,(convo||busy||paused||hold)?0:iz);
+    else if(l>0.08){ const onFoot=!(L.mounted&&L.mounted())&&!(L.driving&&L.driving()), sp=(L.speed||4.3)*(onFoot?FOOT_PACE(L,ps)*PACE.mult(L):1)*(GAME.fx.swift?1.3:1)*(L.speedMult?L.speedMult():1)*(K.swimming?(K._under>0?1.05:0.58):1)*(L.combat?(COMBAT.moveMul?COMBAT.moveMul():COMBAT.pl.blocking?0.6:1):1), s=Math.min(1,l)*sp*dt/l, sn=Math.sin(yaw), cs=Math.cos(yaw), mx=(ix*cs+iz*sn)*s, mz=(-ix*sn+iz*cs)*s;
       const okX=L.canMove(P.x,P.z,P.x+mx,P.z)&&!blocked(P.x+mx,P.z); if(okX) P.x+=mx; const okZ=L.canMove(P.x,P.z,P.x,P.z+mz)&&!blocked(P.x,P.z+mz); if(okZ) P.z+=mz;
       // corner help: pushing into a wall beside an opening slides you onto the opening's line, so a one-tile
       // corridor can be entered without lining up by hand
@@ -5092,7 +5135,7 @@ const ENGINE=(function(){
         if(!okZ&&Math.abs(mz)>=Math.abs(mx)*0.5&&Math.abs(mz)>1e-4){ for(const c of [Math.floor(P.x)+0.5,Math.floor(P.x)+(P.x%1<0.5?-0.5:1.5)]){ const dx=c-P.x; if(Math.abs(dx)>0.62) continue;
             if(L.canMove(c,P.z,c,P.z+Math.sign(mz)*0.3)){ const st=Math.sign(dx)*Math.min(Math.abs(dx),sl); if(L.canMove(P.x,P.z,P.x+st,P.z)){ P.x+=st; break; } } } } }
       let d=Math.atan2(mx,mz)-P.face; d=Math.atan2(Math.sin(d),Math.cos(d)); P.face+=d*Math.min(1,dt*12);
-      mvx=mx; mvz=mz; }
+      mvx=mx; mvz=mz; if(onFoot&&!K.swimming&&L.climbAt) climbTry(mx,mz); }
     // walk into a door to go through it (no button): a doorway spot with .auto=[dx,dz] (or 'any') fires when you're on it and
     //  pushing that way. It arms once you've stepped clear of it, or stood a moment not pushing through it — so the door you
     //  arrive by never throws you straight back, yet turning round in the doorway takes you out again
@@ -5100,7 +5143,7 @@ const ENGINE=(function(){
       for(const q of L.spots){ if(!q.auto||(q.hide&&q.hide())) continue; const dd=Math.hypot(q.x-P.x,q.z-P.z), ar=q.ar||0.6, push=moving&&(q.auto==='any'||(mvx*q.auto[0]+mvz*q.auto[1])/ml>0.55);
         if(!q._armed){ if(!q._t0) q._t0=now; if(dd>ar+0.45||(now-q._t0>650&&!push)) q._armed=true; continue; }
         if(dd<ar&&push){ q._armed=false; q._t0=now; if(q.action) q.action(q); else if(q.lines) speak(q.who,q.lines); break; } } }
-    const gy=L.ground(P.x,P.z); if(Math.hypot(P.x-J.lx,P.z-J.lz)>1.5){ J.on=false; J.h=0; J.v=0; P.y=gy; } J.lx=P.x; J.lz=P.z;   // set down somewhere new: no falling from where you were
+    const gy=CL?P.y:L.ground(P.x,P.z); if(Math.hypot(P.x-J.lx,P.z-J.lz)>1.5){ J.on=false; J.h=0; J.v=0; P.y=gy; } J.lx=P.x; J.lz=P.z;   // set down somewhere new: no falling from where you were
     if(J.on&&J.fall&&J.fvx!==undefined){ const nx=P.x+J.fvx*dt, nz=P.z+J.fvz*dt; if(!L.canMove||L.canMove(P.x,P.z,nx,nz)){ P.x=nx; P.z=nz; J.lx=P.x; J.lz=P.z; } else { J.fvx*=0.3; J.fvz*=0.3; } J.fvx*=Math.max(0,1-dt*1.2); J.fvz*=Math.max(0,1-dt*1.2); }
     { const over=J.on&&J.fall&&L.swimAt&&L.swimAt(Math.floor(P.x),Math.floor(P.z))&&(P.y+J.h-(L.swimY||-0.58))>1.4&&!(L.mounted&&L.mounted());   // V331: a long fall over deep water: he dives
       if(over&&!K.diving){ K.diving=true; K._diveT=0; } if(K.diving){ K._diveT+=dt; if(!J.on||!J.fall) K.diving=false; } }
@@ -5125,6 +5168,8 @@ const ENGINE=(function(){
     //  too rough to swim: the current carries him back to where he last stood on land
     { const tx=Math.floor(P.x), tz=Math.floor(P.z), sw=!!(L.swimAt&&L.swimAt(tx,tz)&&!(L.swimOK&&!L.swimOK())&&!J.on&&P.y<(L.swimY||-0.58)+0.2);
       if(sw&&!K.swimming){ if(K.sheathe) try{ K.sheathe(); }catch(_){} if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('splash'); }catch(_){} if(!GAME.S.swimTip){ GAME.S.swimTip=true; UI.toast('🌊 Deep water — you swim. Slower than walking, and no blade in your hand.',2600); } }
+      if(L.climbAt&&!L.custom){ climbDownSpot(); climbDownScan(); if((L._clMkT=(L._clMkT||0)-dt)<=0){ L._clMkT=0.5; climbMarks(); } }
+      if(!L.ripple) L.ripple=(x,z,k)=>ripple(L,x,z,k);   // (V334: for the water's creatures)
       K.swimming=sw; if(sw) swimRing(L,P,t); else if(L._ring) L._ring.visible=false;
       // V333: under the surface for a breath (jump while swimming): faster, out of the swell, bubbles rising; then up again with a splash
       if(K._underCD>0) K._underCD-=dt; if(K._under>0){ if(!sw){ K._under=0; } else { K._under-=dt; K._underT+=dt; if(Math.random()<dt*14) bubble(L,P); if(K._under<=0){ K._underCD=0.8; splash(L,P,0.5); } } }
@@ -5139,7 +5184,7 @@ const ENGINE=(function(){
         tickRipples(L,dt); }
       if(!sw&&!J.on&&!L.custom&&L.T&&L.swimAt){ const tt=L.T(tx,tz); if(tt!==3&&tt!==21&&tt!==29) L._safe={x:P.x,z:P.z};
         else if(tt===3&&!L.swimAt(tx,tz)&&!(L.mounted&&L.mounted())&&!(L.driving&&L.driving())&&L._safe&&!(L.flying&&L.flying())){ P.x=L._safe.x; P.z=L._safe.z; P.y=L.ground(P.x,P.z); UI.toast('🌊 The water is too rough out there — the current carries you back to the shore.',2600); } } }
-    K.animate(dt,hold&&holdMode?holdMode:K.diving?'dive':K._under>0?'under':K.swimming?'swim':l>0.08?'walk':'idle',Math.min(1,l)/ps);
+    K.animate(dt,CL?'climb':hold&&holdMode?holdMode:K.diving?'dive':K._under>0?'under':K.swimming?'swim':l>0.08?'walk':'idle',Math.min(1,l)/ps);
     if(typeof ARMOR!=='undefined'&&ARMOR.tick) ARMOR.tick(K);   /* V245: cloth kept out of the body */ K.position.set(P.x,P.y+J.h+(typeof COMBAT!=='undefined'?COMBAT.pl.jumpY*ps:0)+(K._bob||0)-(K._under>0?0.3*Math.min(1,K._underT*4,K._under*4):0),P.z); K.falling=J.on&&J.fall&&!K.diving?J.fallT:0; if(J.on&&!K.diving) K.air=Math.max(K.air||0,J.fall?1:Math.min(1,J.h*1.4+0.25)); else if(K.diving) K.air=0; else if(!L.combat) K.air=0; K.rotation.y=P.face+(K.spinA||0);   // (small legs step faster to cover the same ground)
     if(typeof DIALOGUE!=='undefined'&&(++presT%20)===0) L.folk.forEach(f=>{ if(!f.key||f.R) return; const on=DIALOGUE.present(f.key);   /* V286: the day's routine (routine.js) shows and hides the townsfolk it walks home */   // who the story has here now
       if(!on&&!f._phide){ f._phide=true; f.g.visible=false; f.mute=true; f.ghost=true; } else if(on&&f._phide){ f._phide=false; f.g.visible=true; f.mute=false; f.ghost=false; } });
@@ -10135,6 +10180,25 @@ function buildWorld(WD,opt){
       if(t>bestN){ bestN=t; best=n; } }
     for(let k=0;k<N;k++) if(lab[k]===best) MAINC[k]=1; } return MAINC; };   // (built on first use: the forest's walk-test needs tables made further on)
   lv.dropOK=(x,y)=>inB(x,y)&&!!mainc()[y*W+x];
+  // V335: CLIMBING — every rise of 1.2 or more between two pieces of the realm's main ground (not a stair, not a house) is a
+  //  face; runs of them along the same line are routes. Some are marked to be climbed: white paint-dabs on rock, vines on
+  //  masonry and in green country — every one on Crystalpeak, Hellgate and the wild plateaus, about two in five elsewhere.
+  //  CLF: key (k*4+d) → {x,y,d,dx,dy,lo,hi,vine,run}; d is the side the face is on (0 +x, 1 −x, 2 +y, 3 −y), seen from the low tile.
+  let CLF=null; const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
+  const climbs=()=>{ if(CLF) return CLF; CLF=new Map(); if(opt.land) return CLF; const M=mainc();
+    const face=(x,y,d)=>{ const [dx,dy]=DIRS[d], X=x+dx, Y=y+dy; if(!inB(X,Y)||!M[y*W+x]||!M[Y*W+X]) return null; const ta=T(x,y), tb=T(X,Y);
+      if(STAIRS.has(ta)||STAIRS.has(tb)||bAt.has(y*W+x)||bAt.has(Y*W+X)||ta===3||ta===20||ta===21) return null; const lo=ground(x+0.5,y+0.5), hi=ground(X+0.5,Y+0.5); if(hi-lo<1.2||hi-lo>18) return null; return {lo,hi}; };
+    for(let y=1;y<H-1;y++) for(let x=1;x<W-1;x++) for(let d=0;d<4;d++){ const f=face(x,y,d); if(f) CLF.set((y*W+x)*4+d,Object.assign({x,y,d,dx:DIRS[d][0],dy:DIRS[d][1]},f)); }
+    // runs along the face: neighbours across the line with the same side
+    let run=0; const seen=new Set(); for(const [k,f] of CLF){ if(seen.has(k)) continue; run++; const st=[f]; seen.add(k); const mem=[];
+      while(st.length){ const g=st.pop(); mem.push(g); g.run=run; const px=g.dy?1:0, py=g.dx?1:0; for(const s of [-1,1]){ const k2=((g.y+py*s)*W+g.x+px*s)*4+g.d, h=CLF.get(k2); if(h&&!seen.has(k2)){ seen.add(k2); st.push(h); } } }
+      const r0=mem[0], hg=inHG(r0.x,r0.y), cp=inCP(r0.x,r0.y), mark=hg||cp||hsh(run*7,run*13)<0.42, vine=hg||(BIO&&[1,5,9].includes(bio(r0.x,r0.y)))||hsh(run*3,run*5)<0.25;
+      mem.forEach(g=>{ g.mark=mark; g.vine=vine; }); }
+    return CLF; };
+  // how far the face stands out from the tile edge at height y (Crystalpeak's living rock leans out to a scree foot)
+  lv.faceOut=(f,y)=>{ if(!(typeof LOOK2!=='undefined'&&LOOK2&&inCP(f.x,f.y)&&!inHG(f.x,f.y))) return 0.02; const Hh=f.hi-f.lo, t=Math.min(1,Math.max(0,(y-f.lo)/Hh)), lean=Math.min(0.42,0.16+Hh*0.07); return lean*(1-t)*(1-t)*1.15+0.15; };
+  lv.climbAt=(x,y,d)=>{ const f=climbs().get((y*W+x)*4+d); return f&&f.mark?f:null; };
+  lv.climbsNear=(cx,cz,r)=>{ const out=[]; for(const f of climbs().values()) if(f.mark&&Math.abs(f.x-cx)<r&&Math.abs(f.y-cz)<r) out.push(f); return out; };
   lv.swimAt=(x,y)=>inB(x,y)&&!!SWM[y*W+x]; lv.swimY=SWY; lv.swimOK=()=>!(lv.mounted&&lv.mounted())&&!(lv.driving&&lv.driving());
   function ground(fx,fz){ const x=Math.floor(fx), y=Math.floor(fz); if(!inB(x,y)) return -0.35; const t=T(x,y), e=E(x,y);
     if(t===3) return SWM[y*W+x]?SWY:-0.35; if(t===20||t===21) return opt.land?-0.05:-0.42;   /* V332: wading in see-through shallows, the bed under your feet */ if(t===24&&!opt.land) return e*TIER*LIFT(x,y)-0.4;   // waist-deep in the hot spring
@@ -12913,7 +12977,7 @@ const COMBAT=(function(){
       const inR=tg&&Math.hypot(tg.x-p.x,tg.z-p.z)<=R+1.5, col=!tg?'rgba(255,255,255,.7)':k>=1&&inR?'#ffd84a':inR?'#ffffff':'#9aa4b4';
       showRet(on&&(now()-pl.draw.t0)>90,(_v3.x+1)/2*innerWidth,(1-_v3.y)/2*innerHeight,k,col,false); }
     if(pl.draw&&pl.draw.rel&&(now()-pl.draw.t0)/1000>=DRAW.min) loose(); }
-  function attack(){ const c=A(); if(!c) return; if(ENGINE.K&&ENGINE.K.swimming) return;   /* V330: no blade in the water */ if(bowOn()){ if(!pl.draw&&pl.dashing<=0) drawStart(); return; } if(pl.swing>0||pl.dashing>0){ if(pl.swing<=Math.max(10,pl.swingDur*0.6)||pl.dashing>0) pl.buf=20; return; }
+  function attack(){ const c=A(); if(!c) return; if(ENGINE.K&&(ENGINE.K.swimming||ENGINE.K.climbing)) return;   /* V330: no blade in the water */ if(bowOn()){ if(!pl.draw&&pl.dashing<=0) drawStart(); return; } if(pl.swing>0||pl.dashing>0){ if(pl.swing<=Math.max(10,pl.swingDur*0.6)||pl.dashing>0) pl.buf=20; return; }
     if(pl.comboT<=0) pl.combo=0; pl.combo++; pl.comboT=60; if(c.cfg.onSwing) c.cfg.onSwing();
     if(pl.combo>=3){ pl.combo=0; special(); return; }
     // V92: the blow lands when the blade actually arrives (the arm's strike, ~30-36% through the cut), and the next swing
@@ -12996,7 +13060,7 @@ const COMBAT=(function(){
   function dust(x,z){ const c=A(), gy=ENGINE.level.ground(x,z), ps=Math.max(0.5,VIEWMODE.ps(ENGINE.level)); for(let i=0;i<14;i++){ const m=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.14,0.14),flat(i%3?0xb8a888:0x8a7a62)); const a=i/14*6.283; m.position.set(x+Math.cos(a)*0.3,gy+0.1,z+Math.sin(a)*0.3); c.fx.add(m);
       c.rings.push({m,t:0,max:0,bit:{vx:Math.cos(a)*3.2*ps,vy:1.8+Math.random()*1.5,vz:Math.sin(a)*3.2*ps,dust:1}}); } }
   // Ⓑ: hold to guard, tap twice to dodge
-  function bDown(){ if(!A()||(ENGINE.K&&ENGINE.K.swimming)) return; const t=now(); if(t-pl.lastTap<300){ pl.lastTap=0; dodge(); return; } pl.bDown=true; pl.bAt=t; }
+  function bDown(){ if(!A()||(ENGINE.K&&(ENGINE.K.swimming||ENGINE.K.climbing))) return; const t=now(); if(t-pl.lastTap<300){ pl.lastTap=0; dodge(); return; } pl.bDown=true; pl.bAt=t; }
   function bUp(){ if(!pl.bDown) return; pl.bDown=false; pl.blocking=false; if(now()-pl.bAt<170) pl.lastTap=now(); }
   // a dodge goes the way you're pushing (dir, from the keys or stick) — or, with nothing pushed, hops back from what you face
   // V90: the roll bursts out fast and eases off (about two and a half tiles), and it can cut short the follow-through of a swing
@@ -26032,6 +26096,151 @@ const WOODLIFE=(function(){
   return {attach};
 })();
 
+// ── engine/waterlife.js ──
+// ════════════════════════════════════════════════════════════════
+//  THE LIVING WATER (V334). The realm's waters are lived in, each after its kind (world.waterKind: 1 sea, 2 river,
+//  3 pond, 4 lake):
+//   · FISH, in little schools under the surface, seen through the clear water: silver-blue in the sea, brown trout in
+//     the rivers (heads into the current), gold and orange carp in the ponds, silver in the lakes; now and then a big
+//     one cruising alone in deep water. Come near — wading, swimming, or right at the bank — and they dart away.
+//   · BY THE SHORE: crabs scuttling sideways on the beaches (into the water if you come close); frogs sitting on pond
+//     and lake banks that plop in when you near them; dragonflies darting over still and running water; ducks paddling
+//     on ponds and lakes with their ducklings behind; a pair of swans gliding on a lake.
+//   · OUT AT SEA: a pod of dolphins leaping in arcs beyond the swimming water, and now and then a whale's long back
+//     rolling out of the sea with a spout.
+//  Spawned a little way off as you go and let go when you're far, like the woods' beasts. WATERLIFE.attach(world).
+// ════════════════════════════════════════════════════════════════
+const WATERLIFE=(function(){
+  const rnd=Math.random, pick=a=>a[Math.floor(rnd()*a.length)], TAU=Math.PI*2, SURF=-0.3;
+  const mats={}; const mt2=(c,o)=>{ const k=c+':'+(o?JSON.stringify(o):''); return mats[k]||(mats[k]=new THREE.MeshLambertMaterial(Object.assign({color:c},o||{}))); };
+  // (every shape is made once and shared — creatures come and go all day, and nothing they leave behind needs freeing)
+  const geos={}; const geo=(k,mk)=>geos[k]||(geos[k]=mk());
+  const box=(w,h,d,c,x,y,z,p)=>{ const m=new THREE.Mesh(geo('b'+w+','+h+','+d,()=>new THREE.BoxGeometry(w,h,d)),mt2(c)); m.position.set(x,y,z); p.add(m); return m; };
+  const ball=(r,c,x,y,z,p,ws,hs)=>{ const m=new THREE.Mesh(geo('s'+r+','+ws+','+hs,()=>new THREE.SphereGeometry(r,ws||7,hs||5)),mt2(c)); m.position.set(x,y,z); p.add(m); return m; };
+  const cone=(r,h,c,x,y,z,p,s)=>{ const m=new THREE.Mesh(geo('c'+r+','+h+','+s,()=>new THREE.ConeGeometry(r,h,s||5)),mt2(c)); m.position.set(x,y,z); p.add(m); return m; };
+
+  // ── the models (small, a handful of shapes each; they face +z) ──
+  function fish(kind,big){ const g=new THREE.Group(), C={1:[0x9ab8d0,0x4a6a8a],2:[0x9a8462,0x5a4a32],3:[pick([0xf08a2a,0xf2c040,0xe8e0d0]),0x9a4a1a],4:[0xb8c4c8,0x5a6a72]}[kind]||[0xaaaaaa,0x666666];
+    const s=big?2.6:1, b=ball(0.05*s,C[0],0,0,0,g,7,5); b.scale.set(0.55,0.7,2.0); const back=ball(0.035*s,C[1],0,0.022*s,0.01*s,g,6,4); back.scale.set(0.5,0.4,2.2);
+    const tail=new THREE.Group(); tail.position.z=-0.09*s; g.add(tail); const tf=cone(0.035*s,0.06*s,C[1],0,0,-0.02*s,tail,4); tf.rotation.x=Math.PI/2; tf.scale.set(0.25,1,1.2);
+    if(kind===3&&rnd()<0.5) ball(0.018*s,0xffffff,0.006*s,0.02*s,0.03*s,g,5,4);   // a carp's patch
+    g.userData.tail=tail; return g; }
+  function crab(){ const g=new THREE.Group(), c=pick([0xc8502a,0xb8642a,0xd0783a]); const b=ball(0.05,c,0,0.03,0,g,7,4); b.scale.set(1.4,0.55,1);
+    [-1,1].forEach(sd=>{ for(let i=0;i<3;i++){ const l=box(0.006,0.006,0.06,c,sd*0.06,0.02,-0.02+i*0.022,g); l.rotation.y=sd*1.2; l.rotation.z=sd*0.5; }
+      const cl=ball(0.02,c,sd*0.05,0.04,0.055,g,5,4); cl.scale.set(1,0.7,1.3); ball(0.008,0x1a1a1a,sd*0.015,0.06,0.03,g,4,3); });
+    return g; }
+  function frog(){ const g=new THREE.Group(), c=pick([0x5a8a3a,0x6a9a40,0x4a7a3a]); const b=ball(0.045,c,0,0.035,0,g,7,5); b.scale.set(1,0.75,1.25); ball(0.03,0xd8d0a0,0,0.025,0.02,g,6,4).scale.set(1,0.6,1.2);
+    [-1,1].forEach(sd=>{ ball(0.014,c,sd*0.025,0.07,0.035,g,5,4); ball(0.007,0x1a1a10,sd*0.028,0.078,0.043,g,4,3); const lg=ball(0.022,c,sd*0.04,0.02,-0.03,g,5,4); lg.scale.set(0.8,0.6,1.6); });
+    return g; }
+  function dragonfly(){ const g=new THREE.Group(), c=pick([0x2a8ac8,0x3aa878,0xc84a3a]); const b=box(0.008,0.008,0.09,c,0,0,0,g); ball(0.012,c,0,0,0.05,g,5,4);
+    const wm=mats.wing||(mats.wing=new THREE.MeshBasicMaterial({color:0xe8f4ff,transparent:true,opacity:0.45,side:THREE.DoubleSide,depthWrite:false})); const wings=[];
+    [-1,1].forEach(sd=>[0.02,0.0].forEach(z=>{ const w=new THREE.Mesh(geo('wing',()=>new THREE.PlaneGeometry(0.06,0.014)),wm); w.rotation.x=-Math.PI/2; w.position.set(sd*0.032,0.004,z); g.add(w); wings.push(w); }));
+    g.userData.wings=wings; return g; }
+  function duck(young){ const g=new THREE.Group(), s=young?0.5:1, drake=!young&&rnd()<0.5, body=young?0xc8b070:drake?0x8a7a6a:0x8a6a48;
+    const b=ball(0.07*s,body,0,0.03*s,0,g,8,6); b.scale.set(0.9,0.7,1.4); const hd=ball(0.04*s,young?0xc8b070:drake?0x2a6a3a:0x7a5a3a,0,0.1*s,0.08*s,g,7,5);
+    const bk=box(0.025*s,0.012*s,0.045*s,0xd8a040,0,0.095*s,0.125*s,g); const tl=cone(0.03*s,0.06*s,body,0,0.05*s,-0.1*s,g,4); tl.rotation.x=-1.9; return g; }
+  function swan(){ const g=new THREE.Group(), w=0xf6f4ee; const b=ball(0.12,w,0,0.05,0,g,9,6); b.scale.set(0.85,0.6,1.5);
+    const n1=new THREE.Mesh(geo('neck',()=>new THREE.CylinderGeometry(0.018,0.026,0.2,6)),mt2(w)); n1.position.set(0,0.16,0.14); n1.rotation.x=0.25; g.add(n1);
+    ball(0.035,w,0,0.27,0.17,g,7,5); const bk=box(0.022,0.016,0.06,0xd86a2a,0,0.265,0.21,g); bk.rotation.x=0.4; box(0.01,0.01,0.012,0x1a1a1a,0,0.27,0.185,g);
+    [-1,1].forEach(sd=>{ const wg=ball(0.08,0xeeeae0,sd*0.07,0.09,-0.02,g,7,5); wg.scale.set(0.4,0.5,1.4); wg.rotation.x=0.25; }); return g; }
+  function dolphin(){ const g=new THREE.Group(), c=0x5a6a7a, u=0xc8d0d8; const b=ball(0.16,c,0,0,0,g,10,7); b.scale.set(0.75,0.75,3.0); const be=ball(0.13,u,0,-0.04,0.05,g,8,6); be.scale.set(0.7,0.55,2.6);
+    const sn=cone(0.05,0.16,c,0,-0.01,0.55,g,6); sn.rotation.x=Math.PI/2; const fin=cone(0.06,0.16,c,0,0.14,-0.02,g,4); fin.rotation.x=-0.5; fin.scale.set(0.3,1,1);
+    const fl=box(0.3,0.015,0.1,c,0,0,-0.52,g); [-1,1].forEach(sd=>{ const p=box(0.12,0.01,0.06,c,sd*0.12,-0.06,0.15,g); p.rotation.z=sd*0.5; }); return g; }
+  function whale(){ const g=new THREE.Group(), c=0x3a4652; const b=ball(0.7,c,0,0,0,g,12,8); b.scale.set(1,0.7,3.4); const fin=cone(0.25,0.4,c,0,0.5,-1.0,g,4); fin.scale.set(0.25,1,1); fin.rotation.x=-0.6;
+    const fl=new THREE.Group(); fl.position.z=-2.5; g.add(fl); box(1.6,0.05,0.4,c,0,0,-0.1,fl); return g; }
+
+  function attach(world){
+    if(world.id!=='world'||!world.waterKind) return null;
+    const scene=world.scene, T=world.T, W=world.W, H=world.H, WKd=(x,y)=>world.waterKind(x,y), P=()=>ENGINE.P;
+    const inB=(x,y)=>x>=1&&y>=1&&x<W-1&&y<H-1;
+    const water=(x,z)=>{ const a=Math.floor(x), b=Math.floor(z); return inB(a,b)?WKd(a,b):0; };
+    const bedY=(x,z)=>{ const a=Math.floor(x), b=Math.floor(z); if(!inB(a,b)) return -1.6; const t=T(a,b); return t===20?-0.45:t===21?-0.55:t===29?-0.5:world.swimAt&&world.swimAt(a,b)?-0.98:-1.4; };
+    const night=()=>(typeof DAYNIGHT!=='undefined')?(DAYNIGHT.state().night||0):0;
+    const fright=(x,z,r)=>{ const p=P(); return Math.hypot(p.x-x,p.z-z)<r; };
+    // find a spot within [r0,r1] of the knight that passes ok(x,y)
+    const spot=(r0,r1,ok,tries)=>{ const p=P(); for(let i=0;i<(tries||24);i++){ const a=rnd()*TAU, r=r0+rnd()*(r1-r0), x=p.x+Math.cos(a)*r, z=p.z+Math.sin(a)*r; if(ok(Math.floor(x),Math.floor(z))) return [Math.floor(x)+0.2+rnd()*0.6,Math.floor(z)+0.2+rnd()*0.6]; } return null; };
+    const live=[]; const add=(o)=>{ scene.add(o.g); live.push(o); return o; };
+    const kill=o=>{ scene.remove(o.g); (o.parts||[]).forEach(q=>scene.remove(q.g)); o.dead=true; };
+    const count=k=>live.filter(o=>o.k===k&&!o.dead).length;
+
+    // ── a school of fish ──
+    function school(){ const s=spot(5,18,(x,y)=>{ const k=WKd(x,y); return k&&(T(x,y)!==20||k!==1||rnd()<0.5); }); if(!s) return; const kind=water(s[0],s[1]);
+      const big=(kind===1||kind===4)&&world.swimAt&&!world.swimAt(Math.floor(s[0]),Math.floor(s[1]))?false:rnd()<0.18, n=big?1:5+Math.floor(rnd()*5);
+      const o={k:'school',kind,x:s[0],z:s[1],h:rnd()*TAU,sp:0.4,parts:[],g:new THREE.Group(),flee:0};
+      for(let i=0;i<n;i++){ const f=fish(kind,big); f.position.set(0,0,0); o.parts.push({g:f,ox:(rnd()-0.5)*0.6,oz:(rnd()-0.5)*0.6,ph:rnd()*TAU}); scene.add(f); }
+      add(o); }
+    function tickSchool(o,dt,t){ const p=P(), d=Math.hypot(p.x-o.x,p.z-o.z), near=d<2.6&&(ENGINE.K.swimming||Math.abs(p.y-SURF)<0.6);
+      if(near&&o.flee<=0){ o.flee=1.2; o.h=Math.atan2(o.x-p.x,o.z-p.z); }
+      if(o.kind===2&&world.flowAt){ const f=world.flowAt(Math.floor(o.x),Math.floor(o.z)); if(f&&o.flee<=0){ const want=Math.atan2(-f[0],-f[1]), df=((want-o.h)%TAU+TAU*1.5)%TAU-Math.PI; o.h+=df*Math.min(1,dt*1.5); } }   // trout hold their heads into the current
+      else if(o.flee<=0) o.h+=Math.sin(t*0.3+o.x)*dt*0.8;
+      const sp=o.flee>0?2.4:(o.kind===2?0.15:0.35); o.flee-=dt; const nx=o.x+Math.sin(o.h)*sp*dt, nz=o.z+Math.cos(o.h)*sp*dt;
+      if(water(nx,nz)&&bedY(nx,nz)<-0.4){ o.x=nx; o.z=nz; } else o.h+=Math.PI*(0.5+rnd()*0.5);
+      const by=bedY(o.x,o.z), y0=Math.max(by+0.07,-0.46), y1=-0.36;
+      o.parts.forEach((q,i)=>{ const wob=Math.sin(t*2+q.ph), x=o.x+q.ox+Math.sin(t*0.7+q.ph)*0.1, z=o.z+q.oz+Math.cos(t*0.6+q.ph)*0.1;
+        q.g.position.set(x,Math.min(y1,y0+(0.5+0.5*Math.sin(t*0.5+q.ph))*(y1-y0)),z); q.g.rotation.y=o.h+wob*0.12; if(q.g.userData.tail) q.g.userData.tail.rotation.y=Math.sin(t*(o.flee>0?22:8)+q.ph)*0.5; }); }
+    // ── crabs on the beaches ──
+    function crabSpawn(){ const s=spot(4,14,(x,y)=>{ const t=T(x,y); if(t!==19&&!(t===0&&world.desert&&false)) return false; for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[2,0],[0,2],[-2,0],[0,-2]]) if(WKd(x+a,y+b)===1) return true; return false; }); if(!s) return;
+      const g=crab(); add({k:'crab',g,x:s[0],z:s[1],h:rnd()*TAU,t:0,go:0}); }
+    function tickCrab(o,dt,t){ if(o.flee===undefined) o.flee=0; const p=P(); if(Math.hypot(p.x-o.x,p.z-o.z)<1.8&&!o.flee){ o.flee=1; o.h=Math.atan2(o.x-p.x,o.z-p.z); }
+      o.t-=dt; if(o.t<=0&&!o.flee){ o.t=1+rnd()*3; o.go=rnd()<0.5?0:1; o.h=rnd()*TAU; }
+      const sp=o.flee?1.4:o.go?0.25:0; const nx=o.x+Math.cos(o.h)*sp*dt, nz=o.z-Math.sin(o.h)*sp*dt;   // sideways
+      if(water(nx,nz)===1&&o.flee){ kill(o); return; } if(world.walkTile(Math.floor(nx),Math.floor(nz))||water(nx,nz)){ o.x=nx; o.z=nz; } else o.h+=Math.PI;
+      o.g.position.set(o.x,world.ground(o.x,o.z),o.z); o.g.rotation.y=o.h; }
+    // ── frogs on the banks of ponds and lakes ──
+    function frogSpawn(){ const s=spot(4,14,(x,y)=>{ if(!world.walkTile(x,y)||WKd(x,y)) return false; for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){ const k=WKd(x+a,y+b); if(k===3||k===4) return true; } return false; }); if(!s) return;
+      add({k:'frog',g:frog(),x:s[0],z:s[1],h:rnd()*TAU,hop:0}); }
+    function tickFrog(o,dt,t){ const p=P(); if(!o.hop&&Math.hypot(p.x-o.x,p.z-o.z)<1.5){ o.hop=0.01; let best=null; for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){ if(water(o.x+a*0.8,o.z+b*0.8)){ best=[a,b]; break; } } o.dir=best||[Math.sin(o.h),Math.cos(o.h)]; o.x0=o.x; o.z0=o.z; }
+      if(o.hop){ o.hop+=dt*1.8; const u=Math.min(1,o.hop); o.x=o.x0+o.dir[0]*0.8*u; o.z=o.z0+o.dir[1]*0.8*u; const gy=water(o.x,o.z)?SURF:world.ground(o.x,o.z); o.g.position.set(o.x,gy+Math.sin(u*Math.PI)*0.25,o.z); o.g.rotation.y=Math.atan2(o.dir[0],o.dir[1]);
+        if(u>=1){ if(world.ripple) world.ripple(o.x,o.z,0.4); kill(o); } return; }
+      o.g.position.set(o.x,world.ground(o.x,o.z),o.z); o.g.rotation.y=o.h; o.g.scale.y=1+Math.sin(t*3+o.x)*0.04; }   // a throat that breathes
+    // ── dragonflies over the water ──
+    function flySpawn(){ const s=spot(3,12,(x,y)=>{ const k=WKd(x,y); return k===2||k===3||k===4; }); if(!s) return; add({k:'fly',g:dragonfly(),x:s[0],z:s[1],cx:s[0],cz:s[1],tx:s[0],tz:s[1],t:0,y:0.1}); }
+    function tickFly(o,dt,t){ o.t-=dt; if(o.t<=0){ o.t=0.4+rnd()*1.4; o.tx=o.cx+(rnd()-0.5)*3; o.tz=o.cz+(rnd()-0.5)*3; if(fright(o.x,o.z,1.2)){ o.tx=o.x+(o.x-P().x)*2; o.tz=o.z+(o.z-P().z)*2; } }
+      const k=Math.min(1,dt*4); o.x+=(o.tx-o.x)*k; o.z+=(o.tz-o.z)*k; o.g.position.set(o.x,SURF+0.25+Math.sin(t*2+o.cx)*0.1,o.z); o.g.rotation.y=Math.atan2(o.tx-o.x,o.tz-o.z);
+      o.g.userData.wings.forEach((w,i)=>{ w.rotation.z=Math.sin(t*60+i)*0.5; }); }
+    // ── ducks (a mother and ducklings) and swans ──
+    function duckSpawn(swans){ const s=spot(6,18,(x,y)=>{ const k=WKd(x,y); if(swans?k!==4:!(k===3||k===4)) return false; return world.swimAt&&world.swimAt(x,y)||T(x,y)===3; }); if(!s) return;
+      const o={k:swans?'swan':'duck',x:s[0],z:s[1],h:rnd()*TAU,t:0,parts:[],g:new THREE.Group()};
+      const n=swans?2:1+Math.floor(rnd()*4); for(let i=0;i<n;i++){ const m=swans?swan():duck(i>0); scene.add(m); o.parts.push({g:m,lag:i*(swans?0.5:0.32)}); } o.trail=[]; add(o); }
+    function tickDuck(o,dt,t){ o.t-=dt; if(o.t<=0){ o.t=2+rnd()*4; o.h+=(rnd()-0.5)*1.6; } if(fright(o.x,o.z,2.2)) o.h=Math.atan2(o.x-P().x,o.z-P().z);
+      const sp=fright(o.x,o.z,2.2)?0.7:0.22, nx=o.x+Math.sin(o.h)*sp*dt, nz=o.z+Math.cos(o.h)*sp*dt; const k=water(nx,nz);
+      if(k&&(world.swimAt&&world.swimAt(Math.floor(nx),Math.floor(nz))||T(Math.floor(nx),Math.floor(nz))===3)){ o.x=nx; o.z=nz; } else o.h+=Math.PI*0.6;
+      o.trail.unshift([o.x,o.z,o.h]); if(o.trail.length>120) o.trail.length=120;
+      o.parts.forEach((q,i)=>{ const j=Math.min(o.trail.length-1,Math.round(q.lag/Math.max(0.016,dt))), tr=o.trail[j]; q.g.position.set(tr[0],SURF-0.02+Math.sin(t*1.5+i)*0.008,tr[1]); q.g.rotation.y=tr[2]; });
+      if(rnd()<dt*1.5&&world.ripple) world.ripple(o.x,o.z,0.35); }
+    // ── out at sea: dolphins and the whale ──
+    function podSpawn(){ const s=spot(16,32,(x,y)=>WKd(x,y)===1&&!(world.swimAt&&world.swimAt(x,y))&&T(x,y)===3&&WKd(x+3,y)===1&&WKd(x-3,y)===1&&WKd(x,y+3)===1&&WKd(x,y-3)===1,40); if(!s) return;
+      const o={k:'pod',x:s[0],z:s[1],h:rnd()*TAU,parts:[],g:new THREE.Group()}; const n=2+Math.floor(rnd()*3); for(let i=0;i<n;i++){ const d=dolphin(); scene.add(d); o.parts.push({g:d,ox:(rnd()-0.5)*2.4,oz:(rnd()-0.5)*2.4,ph:rnd()*TAU,per:2.6+rnd()*1.4}); } add(o); }
+    function tickPod(o,dt,t){ const nx=o.x+Math.sin(o.h)*1.3*dt, nz=o.z+Math.cos(o.h)*1.3*dt; if(water(nx,nz)===1&&T(Math.floor(nx),Math.floor(nz))===3){ o.x=nx; o.z=nz; } else o.h+=Math.PI*0.7;
+      o.h+=Math.sin(t*0.2)*dt*0.1;
+      o.parts.forEach(q=>{ const u=((t+q.ph)%q.per)/q.per, arc=u<0.35?Math.sin(u/0.35*Math.PI):0, x=o.x+q.ox, z=o.z+q.oz;
+        q.g.position.set(x+Math.sin(o.h)*(u*1.2),SURF-0.35+arc*0.95,z+Math.cos(o.h)*(u*1.2)); q.g.rotation.set(-Math.cos(u/0.35*Math.PI)*0.9*(u<0.35?1:0),o.h,0); q.g.visible=u<0.38;
+        if(u<0.35&&!q.sp){ q.sp=1; if(world.ripple) world.ripple(q.g.position.x,q.g.position.z,0.9); } if(u>0.35&&q.sp){ q.sp=0; if(world.ripple) world.ripple(q.g.position.x,q.g.position.z,1.0); } }); }
+    let whaleT=40+rnd()*60;
+    function whaleSpawn(){ const s=spot(26,44,(x,y)=>{ for(const [a,b] of [[0,0],[4,0],[-4,0],[0,4],[0,-4]]) if(WKd(x+a,y+b)!==1||T(x+a,y+b)!==3||(world.swimAt&&world.swimAt(x+a,y+b))) return false; return true; },50); if(!s) return;
+      const g=whale(), sp=new THREE.Group(); const spm=new THREE.MeshBasicMaterial({color:0xf2f8ff,transparent:true,opacity:0.7,depthWrite:false}); const spg=geo('spout',()=>new THREE.SphereGeometry(0.12,6,4));
+      for(let i=0;i<10;i++){ const b=new THREE.Mesh(spg,spm); b.userData.v=[(rnd()-0.5)*0.4,1.6+rnd()*0.8,(rnd()-0.5)*0.4]; sp.add(b); }
+      scene.add(sp); add({k:'whale',g,x:s[0],z:s[1],h:rnd()*TAU,u:0,spout:sp,parts:[{g:sp}]}); }
+    function tickWhale(o,dt,t){ o.u+=dt/9; const u=o.u; if(u>=1){ kill(o); return; } const rise=Math.sin(Math.min(1,u)*Math.PI);
+      o.x+=Math.sin(o.h)*0.6*dt; o.z+=Math.cos(o.h)*0.6*dt; o.g.position.set(o.x,SURF-0.75+rise*0.6,o.z); o.g.rotation.set(-0.12+u*0.24,o.h,0);
+      const sp=o.spout; sp.visible=u>0.25&&u<0.45; if(sp.visible){ const v=(u-0.25)/0.2; sp.position.set(o.x+Math.sin(o.h)*1.2,SURF,o.z+Math.cos(o.h)*1.2); sp.children.forEach(b=>{ const w=b.userData.v; b.position.set(w[0]*v*2,w[1]*v*1.5-2*v*v,w[2]*v*2); b.scale.setScalar(1+v*2); }); sp.children[0].material.opacity=0.7*(1-v); } }
+
+    const TICK={school:tickSchool,crab:tickCrab,frog:tickFrog,fly:tickFly,duck:tickDuck,swan:tickDuck,pod:tickPod,whale:tickWhale};
+    let lastT=0, every=0;
+    world.anim.push(t=>{ if(ENGINE.level!==world){ return; } const tn=performance.now()/1000, dt=lastT?Math.min(0.1,tn-lastT):0.016; lastT=tn; const p=P();
+      // let go of anything far away
+      for(const o of live){ if(o.dead) continue; const far=o.k==='pod'||o.k==='whale'?60:30; if(Math.hypot(o.x-p.x,o.z-p.z)>far) kill(o); }
+      for(let i=live.length-1;i>=0;i--) if(live[i].dead) live.splice(i,1);
+      every-=dt; if(every<=0){ every=0.7; const n=night();
+        if(count('school')<6) school(); if(count('crab')<4&&n<0.6) crabSpawn(); if(count('frog')<4) frogSpawn(); if(count('fly')<5&&n<0.4) flySpawn();
+        if(count('duck')<2&&n<0.5) duckSpawn(false); if(count('swan')<1&&n<0.5&&rnd()<0.3) duckSpawn(true); if(count('pod')<1&&rnd()<0.08) podSpawn();
+        whaleT-=0.7; if(whaleT<=0&&count('whale')<1){ whaleT=70+rnd()*80; whaleSpawn(); } }
+      for(const o of live){ if(!o.dead) TICK[o.k](o,dt,t); } });
+    return { live, _spawn:{school,crabSpawn,frogSpawn,flySpawn,duckSpawn,podSpawn,whaleSpawn} };
+  }
+  return {attach};
+})();
+
 // ── engine/sneak.js ──
 // ════════════════════════════════════════════════════════════════
 //  SNEAK (V144) — the demon camps. Out in the wild country, away from the towns and the roads, a few bands of demons have
@@ -31210,6 +31419,7 @@ const NIGHTLIFE=(()=>{
   if(typeof WEATHER!=='undefined') world.weather=WEATHER.attach(world);
   if(typeof ROADLIFE!=='undefined') world.roadlife=ROADLIFE.attach(world);
   if(typeof WOODLIFE!=='undefined') world.woodlife=WOODLIFE.attach(world);   // V230: the living woods
+  if(typeof WATERLIFE!=='undefined') world.waterlife=WATERLIFE.attach(world);   // V334: the living water
   if(typeof SNEAK!=='undefined') world.sneak=SNEAK.attach(world);
   if(typeof CATACOMB!=='undefined') Object.keys(CATACOMB.LV).map(Number).forEach(t=>{ if(CHAPELS[t]){ const r=CATACOMB.attach(world,{town:t,door:chapelDoor(t),near:t===4?WD.buildings.find(b=>b.id==='dh_bazaar'):t===7?WD.buildings.find(b=>b.id==='sg_keep'):null,td:CHAPELS[t].td,C:CHAPELS[t],tint:WD.generalTints[t],cleansed:q=>cleansed(q),nave:()=>chapel(t).enterTop()}); if(t===0) world.cata=r; } });
   if(typeof SIDEQ!=='undefined') SIDEQ.world(world,{cleansed:q=>cleansed(q)});
