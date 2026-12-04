@@ -64,7 +64,8 @@ const COMBAT=(function(){
   // a demon: a hunched, horned brute on goat's legs, bat wings that beat, claws, a spade-tipped tail; its body baked into one
   //  mesh (its own material, so a hit can flash it white) with the wings apart so they can move
   const NIGHT_AURA=new THREE.MeshBasicMaterial({color:0x7a2ad0,transparent:true,opacity:0.32,depthWrite:false,blending:THREE.AdditiveBlending});
-  function demonModel(level,form,boss,tint,night,kind){ if(typeof DEMONS!=='undefined'&&!(typeof LOOK2!=='undefined'&&!LOOK2)) return DEMONS.make(kind||['pounce','claw','brute',(level||1)>=5?'spit':'claw'][(form||0)%4],level,{night,tint,boss});   /* V176: each kind its own shape */
+  function demonModel(level,form,boss,tint,night,kind){ const K0=kind||['pounce','claw','brute',(level||1)>=5?'spit':'claw'][(form||0)%4]; if(typeof DEMONS2!=='undefined'&&DEMONS2.ready()){ const g2=DEMONS2.make(K0,level,{night,tint,boss}); if(g2) return g2; }   /* V329: the rigged ones */
+    if(typeof DEMONS!=='undefined'&&!(typeof LOOK2!=='undefined'&&!LOOK2)) return DEMONS.make(kind||['pounce','claw','brute',(level||1)>=5?'spit':'claw'][(form||0)%4],level,{night,tint,boss});   /* V176: each kind its own shape */
     return demonModelOld(level,form,boss,tint,night); }
   function demonModelOld(level,form,boss,tint,night){ const NF=night==null?-1:night%4, g=new THREE.Group(), base=NF>=0?new THREE.Color(0x4a1258):tint?new THREE.Color(tint).multiplyScalar(0.55):new THREE.Color([0x4a2a5a,0x5a2a3a,0x3a2a4a,0x2a2a3a][form%4]),
       bodyM=new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:14,specular:0x221122}), wingM=new THREE.MeshPhongMaterial({color:NF>=0?0x2a0838:0x1a1020,flatShading:true,side:THREE.DoubleSide,shininess:4}), mats=[bodyM,wingM];
@@ -172,14 +173,14 @@ const COMBAT=(function(){
     if(!d.boss&&!d.custom&&!d.ai&&d.hp>0&&knock>=(styleOf(d)==='brute'?10:8)&&!(d.down>0)){ d.down=48; d.lunge=0; d.stag=0; pop(d.x,ENGINE.level.ground(d.x,d.z)+1.2,d.z,'Down!','#ffc89a'); }   /* V146: a heavy blow knocks it off its feet */
     pop(d.x,ENGINE.level.ground(d.x,d.z)+(d.boss?2.6:1.6),d.z,crit?dmg+'!':String(dmg),crit?'#ffd84a':'#fff');
     const m=dist||1; d.kdx=vx/m*knock*PX; d.kdz=vz/m*knock*PX; d.knock=8;
-    if(d.hp<=0){ d.alive=false; d.dying=18; deathBurst(d); SFX.play(d.boss?'bossRoar':'demonDie'); if(d.bf&&typeof BOSSFIGHT!=='undefined') BOSSFIGHT.end(d); const g=Math.max(1,Math.round((2+d.level)*S().goldMult));
+    if(d.hp<=0){ d.alive=false; d.dying=d.g&&d.g.userData.rigged?48:18; deathBurst(d); SFX.play(d.boss?'bossRoar':'demonDie'); if(d.bf&&typeof BOSSFIGHT!=='undefined') BOSSFIGHT.end(d); const g=Math.max(1,Math.round((2+d.level)*S().goldMult));
       const r=GAME.gainXp(d.xp||5); GAME.addGold(g); if(r.up) UI.toast(`Level ${S().level}! A skill point to spend.`,2400);
       if(c.cfg.onKill) c.cfg.onKill(d); } hud(); }
   /* V169: a blow from someone else's hand (the realm's guards): it hurts and staggers, but the knight earns nothing by it */
   function hitBy(d,dmg,fx,fz){ if(!d||!d.alive) return; dmg=Math.max(1,Math.round(dmg)); d.hp-=dmg; d.hurt=8; d.flash=5; d.squash=1; spark(d,false); const p=P(), near=Math.hypot(p.x-d.x,p.z-d.z)<16;
     if(near){ SFX.play('hit',false); pop(d.x,ENGINE.level.ground(d.x,d.z)+1.6,d.z,String(dmg),'#c8d8ff'); }
     const vx=d.x-fx, vz=d.z-fz, m=Math.hypot(vx,vz)||1; d.kdx=vx/m*3*PX; d.kdz=vz/m*3*PX; d.knock=4;
-    if(d.hp<=0){ d.alive=false; d.dying=18; d.byGuard=true; deathBurst(d); if(near) SFX.play('demonDie'); const c=A(); if(c&&c.cfg.onKill) c.cfg.onKill(d); } }
+    if(d.hp<=0){ d.alive=false; d.dying=d.g&&d.g.userData.rigged?48:18; d.byGuard=true; deathBurst(d); if(near) SFX.play('demonDie'); const c=A(); if(c&&c.cfg.onKill) c.cfg.onKill(d); } }
   // a foe struck down: a burst of light, a ring of dust, and its spirit rising away
   function deathBurst(d){ const c=A(); if(!c) return; spark(d,true); spark(d,false); dust(d.x,d.z); const gy=ENGINE.level.ground(d.x,d.z), ps=Math.max(0.5,VIEWMODE.ps(ENGINE.level));
     for(let i=0;i<(d.boss?16:7);i++){ const m=new THREE.Mesh(new THREE.SphereGeometry(0.07+Math.random()*0.06,6,4),glow(i%3?0xe8d8ff:0xffffff)); m.position.set(d.x+(Math.random()-0.5)*0.4,gy+0.6*ps,d.z+(Math.random()-0.5)*0.4); c.fx.add(m);
@@ -612,18 +613,19 @@ const COMBAT=(function(){
     ENGINE.K.guarding=pl.blocking; ENGINE.K.dash=pl.dashing>0?Math.min(1,pl.dashing/4):Math.max(0,(ENGINE.K.dash||0)-0.15); ENGINE.K.air=pl.jumpY||0; ENGINE.K.raise=pl.leap&&pl.leapT<12?1:0; drawLock(ENGINE.level);
     const lv=ENGINE.level, cam=ENGINE.cam, t=now()/1000; let boss=null;
     c.foes.forEach(d=>{ const g=d.g; if(!d.alive&&d.dying<=0){ if(g.parent){ g.parent.remove(g); } return; }
-      const gy=lv.ground(d.x,d.z); g.position.set(d.x,gy+(d.boss?(d.alt||0)+(d.alt>0.5?Math.sin(t*3)*0.12:0):Math.abs(Math.sin(t*4+d.t))*0.06+0.05),d.z);
+      const gy=lv.ground(d.x,d.z), RG=!!g.userData.rigged; g.position.set(d.x,gy+(d.boss?(d.alt||0)+(d.alt>0.5?Math.sin(t*3)*0.12:0):RG?0:Math.abs(Math.sin(t*4+d.t))*0.06+0.05),d.z);   /* V329: a rigged demon stands on its feet (its gait does the bobbing) */
       if(d.face!==undefined){ let r=d.face-g.rotation.y; r=Math.atan2(Math.sin(r),Math.cos(r)); g.rotation.y+=r*Math.min(1,dt*8); }
       const tell=d.lunge===1, late=tell&&d.lt<=6, mats=g.userData.mats||[]; mats.forEach(m=>m.emissive&&m.emissive.setHex(d.flash>0?0xffffff:d.hurt>0?0x884444:late?0xff2a10:tell?(Math.floor(t*14)%2?0xaa1010:0x440808):d.stag>0?(Math.floor(t*10)%2?0x6a5200:0x2a2000):(d.boss&&d.state==='telegraph'?0x441122:d.boss&&d.pose==='wind'?0x1c0a0c:d.boss&&(d.state==='stunned'||d.bfOpen)?(Math.floor(t*8)%2?0x5a4a00:0x1a1400):0)));   /* V146: the last beat of a wind-up burns bright — guard now; a reeling demon glints gold */
       if(d.flash>0&&!paused&&hitStop<=0) d.flash--;
       { const s0=g.userData.s0b||(g.userData.s0b=g.scale.x); if(d.alive&&!d.boss){ d.squash=Math.max(0,(d.squash||0)-dt*6); const sty=styleOf(d), up=tell?1-d.lt/Math.max(1,d.lt0||18):0, sq=d.squash||0, cr=tell&&sty!=='brute'?0.12:0, gr=sty==='brute'?(tell?up*0.18:d.lunge===2?0.1:0):0; g.scale.set(s0*(1+sq*0.25+cr*0.5),s0*(1-sq*0.3-cr+gr),s0*(1+sq*0.25+cr*0.5));
-          if(sty==='brute'&&tell) g.rotation.x=-0.5*up; else if(sty==='brute'&&d.lunge===2) g.rotation.x=0.55; else if(sty==='claw'&&tell) g.rotation.x=-0.3*up; else if(sty==='claw'&&d.lunge===2){ g.rotation.x=0.25; g.rotation.z=Math.sin(d.lt*0.7)*0.4; } else if(d.lunge===2) g.rotation.x=0.35; else if(d.stag>0) g.rotation.x=-0.3+Math.sin(t*9)*0.12; else g.rotation.x=d.knock>0?-0.42*(d.knock/8):0;
-          if(!(sty==='claw'&&d.lunge===2)&&!d.asleep&&!(d.down>0)&&!d._lay) g.rotation.z=0; if(d.down>0){ g.rotation.z+=(1.35-g.rotation.z)*Math.min(1,dt*10); d._lay=true; } }   /* V146: each kind winds up its own way — the brute heaves up tall, the clawer rears and rakes; knocked down, it lies there */ }   /* a struck foe staggers back */
-      if(d.asleep){ g.rotation.z=1.35; g.position.y=gy+0.12+Math.sin(t*1.3+d.t)*0.015; } else if(d._lay&&!(d.down>0)){ g.rotation.z*=0.8; if(Math.abs(g.rotation.z)<0.01){ g.rotation.z=0; d._lay=false; } }
+          if(RG){ g.rotation.x=0; g.rotation.z=0; } else { if(sty==='brute'&&tell) g.rotation.x=-0.5*up; else if(sty==='brute'&&d.lunge===2) g.rotation.x=0.55; else if(sty==='claw'&&tell) g.rotation.x=-0.3*up; else if(sty==='claw'&&d.lunge===2){ g.rotation.x=0.25; g.rotation.z=Math.sin(d.lt*0.7)*0.4; } else if(d.lunge===2) g.rotation.x=0.35; else if(d.stag>0) g.rotation.x=-0.3+Math.sin(t*9)*0.12; else g.rotation.x=d.knock>0?-0.42*(d.knock/8):0;
+          if(!(sty==='claw'&&d.lunge===2)&&!d.asleep&&!(d.down>0)&&!d._lay) g.rotation.z=0; if(d.down>0){ g.rotation.z+=(1.35-g.rotation.z)*Math.min(1,dt*10); d._lay=true; } } }   /* V146: each kind winds up its own way — the brute heaves up tall, the clawer rears and rakes; knocked down, it lies there */ }   /* a struck foe staggers back */
+      if(d.asleep&&RG){ g.position.y=gy; } else if(d.asleep){ g.rotation.z=1.35; g.position.y=gy+0.12+Math.sin(t*1.3+d.t)*0.015; } else if(d._lay&&!(d.down>0)){ g.rotation.z*=0.8; if(Math.abs(g.rotation.z)<0.01){ g.rotation.z=0; d._lay=false; } }
       if(d.asleep) d._lay=true;
       if(g.w1){ g.w1.rotation.y=Math.sin(t*12+d.t)*0.4; g['w-1'].rotation.y=-Math.sin(t*12+d.t)*0.4; }
-      if(g.animate) g.animate(dt,d.state==='charge'||d.walking?'walk':'idle',1);
-      if(!d.alive){ const k=d.dying/18; g.rotation.y+=dt*14*(1-k); g.scale.setScalar((g.userData.s0b||g.scale.x)*Math.max(0.05,k)); g.position.y-=(1-k)*0.4; }
+      if(g.animate) g.animate(dt,d.state==='charge'||d.walking?'walk':'idle',1,d);
+      if(!d.alive&&RG){ const k=d.dying/48; g.scale.setScalar((g.userData.s0b||g.scale.x)*Math.max(0.05,Math.min(1,k*2.2))); g.position.y-=(1-k)*0.12; }   /* V329: it falls over, then fades away */
+      else if(!d.alive){ const k=d.dying/18; g.rotation.y+=dt*14*(1-k); g.scale.setScalar((g.userData.s0b||g.scale.x)*Math.max(0.05,k)); g.position.y-=(1-k)*0.4; }
       d.bar.visible=d.alive&&!d.boss&&d.hp<d.maxHp; if(d.bar.visible){ g.updateMatrixWorld(); d.bar.lookAt(cam.position); d.bar.fg.scale.x=Math.max(0.01,d.hp/d.maxHp); d.bar.fg.position.x=-(1-d.hp/d.maxHp)*0.39; }
       if(d.boss&&d.alive){ boss=d; d.tel.position.set(d.x,gy+0.05,d.z); d.tel.material.opacity=d.state==='telegraph'?0.35+0.45*(1-d.telegraph/Math.max(1,d.telMax)):0; d.tel.scale.setScalar(d.state==='telegraph'?1+(1-d.telegraph/Math.max(1,d.telMax))*0.8:1);
         d.slamM.visible=!!d.ring; if(d.ring){ d.slamM.position.set(d.anchorx,gy+0.08,d.anchorz); d.slamM.scale.setScalar(Math.max(0.05,d.ringR)); d.slamM.material.color.setHex(d.wave?0x6ad8ff:0xffb0c0); }
@@ -632,7 +634,7 @@ const COMBAT=(function(){
         if(d.shadowM){ const a=d.alt||0; d.shadowM.visible=a>0.15; if(a>0.15){ d.shadowM.position.set(d.x,gy+0.04,d.z); d.shadowM.scale.setScalar(Math.max(0.5,1.3-a*0.12)); d.shadowM.material.opacity=Math.max(0.15,0.42-a*0.04); } }
         if(g.w1&&d.alt>0.3){ g.w1.rotation.y=Math.sin(t*16)*0.8; g['w-1'].rotation.y=-Math.sin(t*16)*0.8; } }
       else if(d.boss){ d.tel.visible=false; d.slamM.visible=false; if(d.bandM) d.bandM.visible=false; if(d.markM) d.markM.visible=false; if(d.shadowM) d.shadowM.visible=false; } });
-    c.adds.forEach(a=>{ a.g.position.set(a.x,lv.ground(a.x,a.z),a.z); if(a.g.animate){ a.g.animate(dt,a.moving||a.walking?'walk':'idle',1); a.g.rotation.y=a.walking?Math.atan2(ENGINE.P.x-a.x,ENGINE.P.z-a.z):ENGINE.P.face; } else a.g.rotation.y=Math.atan2(ENGINE.P.x-a.x,ENGINE.P.z-a.z); });
+    c.adds.forEach(a=>{ a.g.position.set(a.x,lv.ground(a.x,a.z),a.z); if(a.g.animate){ a.g.animate(dt,a.moving||a.walking?'walk':'idle',1,a); a.g.rotation.y=a.walking?Math.atan2(ENGINE.P.x-a.x,ENGINE.P.z-a.z):ENGINE.P.face; } else a.g.rotation.y=Math.atan2(ENGINE.P.x-a.x,ENGINE.P.z-a.z); });
     c.shots.forEach(s=>s.m.position.set(s.x,lv.ground(s.x,s.z)+0.9,s.z));
     c.arrows.forEach(s=>{ const ps=Math.max(0.8,VIEWMODE.ps(lv));   /* V235: drawn a little larger, so a shot can be followed */
       if(s.stuck){ const k=s.stuck, sc=ps*Math.min(1,k.t/20); s.m.scale.setScalar(Math.max(0.001,sc)); s.m.children.forEach(o=>{ if(o.material&&o.material.transparent) o.visible=false; });   /* V236/V237: lodged — in the foe, the ground, a wall or a tree; it shrinks away only at the very end */

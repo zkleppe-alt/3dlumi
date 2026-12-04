@@ -1775,3 +1775,42 @@ Zak: "Let's do them! I'll check when I can." One generator per dungeon (all use 
 - **Cracked walls in a raised wall row stood at 0**, so a smashed one was a pit you couldn't climb out of (Crystalpeak, Stormgate, Hellgate). Their cells' raised rect now includes the wall row.
 - **Trap check:** `gtrap.py` copes with a level that has no ladders.
 - **Trap check results**, each run in four states (as you enter; doors open; doors, gates, smashed walls, low tide and the heart open; cleansed): 0 traps for Thornwood, Dusthaven, Crystalpeak, Ashfield, Stormgate, Shadowmere and Hellgate.
+
+## V329 — the demons remade after Breath of the Wild's monsters, rigged and animated
+Zak's choices: BotW monsters; keep the four kinds; rigged and animated. He saw two mockups. After the first he asked for "a little bit more detail (eyes, drops, things that add character)" and for the Gorger to be "more of a jumping frog/slug creature".
+- **tools/sculpt_demons2.py** (new; needs bpy, installed here with `pip install bpy`):
+  - Each kind's hide is a signed-distance field, smooth-unioned, run through marching cubes, then smoothed and thinned in Blender to about 9–11k triangles.
+  - It's painted in broad colour: back, a lighter belly, dark bands over the back (`marks`), and pale scars (`scar`). Ambient occlusion is baked in.
+  - **Skinned.** Every flesh part and every hard part names its bone. A vertex takes the bones of the parts it grew from: its weight to each part is `1 − (d/(r·1.9))`, raised to 2.5, top four kept, normalised.
+  - The bones (`bones: [name, parent, rest position]`) go out with the mesh.
+  - New hard parts: `torus` (collars, bracelets, a nose ring, chain links), `orb` (skull charms, warts, nostrils), `slab` (cloth with a ragged hem).
+  - The eyes are moved out onto the skin along the line from the head's middle; they had been buried inside the head.
+  - Output: `data/models/demon_models2.js` (`DEMON2_DATA`, about 1.3 MB), loaded in shell.html after demon_models.js.
+- **The four:**
+
+| Kind | Body | Details |
+|---|---|---|
+| Hound | big-headed jackal-wolf: mane of spines, swept horns, fangs from the underjaw, spiked tail | spiked iron collar with a snapped chain, nostrils, scars, drool |
+| Raker | lanky and stooped: long back-swept horns, underbite, bone sickles, shoulder spurs, ragged wings | cord necklace with a skull and fangs, belted loincloth, bone bracelets, scars, drool |
+| Ogre | huge back and belly, bull's neck, horned and tusked head, boulder fists, stone plates | gold nose ring, rope belt and hide loincloth, broken shackle and chain, warts, scar, fire in its mouth dripping |
+| Gorger | now a leaping frog-slug: squat on great folded hind legs, long webbed feet, wide head with eyes bulging on top, throat-sac under the chin, slug's tail and foot, a ridge of soft frills, glowing spots, warts; no wings | glowing slime drips |
+
+- **engine/demons2.js** (new; `DEMONS2.make`, built after demons.js):
+  - A `THREE.SkinnedMesh` on a bone hierarchy at rest. Toon material with `skinning: true`, its colour lifted for night forms or tints.
+  - Eyes: a glowing iris, a black slit pupil, a white glint and a halo, all on the head bone.
+  - Drips: a strand and a drop. Saliva is a glossy translucent material; embers and slime glow.
+  - Glows and the old wing builder hang off their bones.
+  - Night forms: the aura, the Loomer's third eye, the Watcher's eyes and the Husk's sores.
+- **The animator** (`ANIM`): procedural, so the wind-up follows the fight's own count. Each frame the bones go back to rest and a pose is laid over them. The pose comes from the real ground speed and from the foe: `lunge` 1 is the wind-up (progress `1 − lt/lt0`), 2 the blow, 3 open; then `hurt`, `stag`, `down`, `asleep` and dying.
+  - **Hound:** trot (diagonal pairs) and gallop (paired, spine flexing); panting; tail wag; crouch then spring; jaw.
+  - **Raker:** stooped lope with arms swinging; rearing with sickles up, then a two-handed rake; swaying head.
+  - **Ogre:** a heavy lumber, rolling side to side; belly breathing; fists overhead then the slam (knees give, hips drop); a head shake now and then; topples backwards.
+  - **Gorger:** hops (crouch, launch, tuck, squash on landing); the sac pulses; sucks in with the sac swelling, then lunges and spits; splats flat when hit.
+  - **All:** look at you (head and neck turn, clamped), blink (eyes shut while down, dead or badly hit), flinch, reel, lie on their side when knocked down or asleep, and fall over when dying. Drips swing.
+- **combat.js:**
+  - `demonModel` uses `DEMONS2` when its data has loaded, else the V176 ones.
+  - `g.animate(dt, mode, 1, foe)`; adds pass themselves too.
+  - A rigged demon stands on the ground (no hover bob).
+  - Its whole-body tilts and side-roll are skipped (the rig does those).
+  - Dying lasts 48 steps (was 18): it falls over, then shrinks away.
+- Seen: every state for all four in a lineup (idle, walk, run, wind-up, blow, open, hurt, reel, down, die). Live fights in Saltmere's and Thornwood's halls: no page errors. Not seen: the motion at full speed, and how it feels to fight them.
