@@ -148,8 +148,10 @@ const ENGINE=(function(){
   addEventListener('keyup',e=>{ const k=e.key.toLowerCase(); keys[k]=0; if(k===' '&&typeof COMBAT!=='undefined') COMBAT.chargeRelease(); const b=keyBtn[k]; if(b) held[b]=false; if(b==='B'&&typeof COMBAT!=='undefined') COMBAT.bUp(); });
   // ── the jump: a hop up and over — onto a ledge a little higher than you, down off any height ──
   const J={h:0,v:0,on:false,lx:0,lz:0};
+  function swimRing(L,P,t){ if(!L._ring){ const m=new THREE.Mesh(new THREE.RingGeometry(0.17,0.23,28),new THREE.MeshBasicMaterial({color:0xe8f6ff,transparent:true,opacity:0.5,depthWrite:false})); m.rotation.x=-Math.PI/2; L._ring=m; L.scene.add(m); }
+    const r=L._ring, u=(t*0.9)%1; r.visible=true; r.position.set(P.x,-0.28,P.z); r.scale.setScalar(0.7+u*1.3); r.material.opacity=0.55*(1-u); }
   function jump(){ if(J.on||holdT>0||convo||busy||UI.open||(MENU&&MENU.open)||!L||L.custom||L.noJump) return; if(L.mounted&&L.mounted()) return; if(L.driving&&L.driving()) return;
-    if(typeof COMBAT!=='undefined'&&(COMBAT.pl.leap||COMBAT.pl.dashing>0)) return; J.on=true; J.v=4.9; J.h=Math.max(J.h,0.001); if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('step'); }catch(_){} }
+    if(typeof COMBAT!=='undefined'&&(COMBAT.pl.leap||COMBAT.pl.dashing>0)) return; if(K.swimming) return; J.on=true; J.v=4.9; J.h=Math.max(J.h,0.001); if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('step'); }catch(_){} }
   { const jb=document.createElement('button'); jb.id='jumpBtn'; jb.className='act'; jb.textContent='⤴'; jb.setAttribute('aria-label','Jump');
     jb.style.cssText='right:calc(104px + env(safe-area-inset-right,0px));bottom:calc(152px + env(safe-area-inset-bottom,0px));width:56px;height:56px;font-size:22px';
     jb.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); jump(); }); document.body.appendChild(jb); }
@@ -250,7 +252,7 @@ const ENGINE=(function(){
     if(holdT>0) holdT-=dt; const hold=holdT>0;   // ENGINE.hold(s): sat in a chair and the like — no walking, swinging or guarding
     if(typeof COMBAT!=='undefined') COMBAT.frame(dt,!!(convo||busy||paused||hold));
     const l=(convo||busy||paused||hold)?0:Math.hypot(ix,iz);
-    if(l>0.08){ const onFoot=!(L.mounted&&L.mounted())&&!(L.driving&&L.driving()), sp=(L.speed||4.3)*(onFoot?FOOT_PACE(L,ps)*PACE.mult(L):1)*(GAME.fx.swift?1.3:1)*(L.speedMult?L.speedMult():1)*(L.combat?(COMBAT.moveMul?COMBAT.moveMul():COMBAT.pl.blocking?0.6:1):1), s=Math.min(1,l)*sp*dt/l, sn=Math.sin(yaw), cs=Math.cos(yaw), mx=(ix*cs+iz*sn)*s, mz=(-ix*sn+iz*cs)*s;
+    if(l>0.08){ const onFoot=!(L.mounted&&L.mounted())&&!(L.driving&&L.driving()), sp=(L.speed||4.3)*(onFoot?FOOT_PACE(L,ps)*PACE.mult(L):1)*(GAME.fx.swift?1.3:1)*(L.speedMult?L.speedMult():1)*(K.swimming?0.58:1)*(L.combat?(COMBAT.moveMul?COMBAT.moveMul():COMBAT.pl.blocking?0.6:1):1), s=Math.min(1,l)*sp*dt/l, sn=Math.sin(yaw), cs=Math.cos(yaw), mx=(ix*cs+iz*sn)*s, mz=(-ix*sn+iz*cs)*s;
       const okX=L.canMove(P.x,P.z,P.x+mx,P.z)&&!blocked(P.x+mx,P.z); if(okX) P.x+=mx; const okZ=L.canMove(P.x,P.z,P.x,P.z+mz)&&!blocked(P.x,P.z+mz); if(okZ) P.z+=mz;
       // corner help: pushing into a wall beside an opening slides you onto the opening's line, so a one-tile
       // corridor can be entered without lining up by hand
@@ -287,7 +289,14 @@ const ENGINE=(function(){
         if(!lookV.y){ let dy=(want+Math.PI)-yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); yaw+=dy*Math.min(1,dt*5); } } }
     if(fpOK()&&!(L.mounted&&L.mounted())&&!(L.driving&&L.driving())&&!(convo||busy||paused)&&!(typeof COMBAT!=='undefined'&&COMBAT.pl&&COMBAT.pl.dashing>0)){ let d=(yaw+Math.PI)-P.face; d=Math.atan2(Math.sin(d),Math.cos(d)); P.face+=d*Math.min(1,dt*18); }   /* V237: in first person he faces where you look */
     K.fp=fpMix>0.5;
-    K.animate(dt,hold&&holdMode?holdMode:l>0.08?'walk':'idle',Math.min(1,l)/ps);
+    // V330: in the water — swimming (the weapon put up, a splash going in, rings on the water round him); and never left in water
+    //  too rough to swim: the current carries him back to where he last stood on land
+    { const tx=Math.floor(P.x), tz=Math.floor(P.z), sw=!!(L.swimAt&&L.swimAt(tx,tz)&&!(L.swimOK&&!L.swimOK())&&!J.on&&P.y<(L.swimY||-0.58)+0.2);
+      if(sw&&!K.swimming){ if(K.sheathe) try{ K.sheathe(); }catch(_){} if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('splash'); }catch(_){} if(!GAME.S.swimTip){ GAME.S.swimTip=true; UI.toast('🌊 Deep water — you swim. Slower than walking, and no blade in your hand.',2600); } }
+      K.swimming=sw; if(sw) swimRing(L,P,t); else if(L._ring) L._ring.visible=false;
+      if(!sw&&!J.on&&!L.custom&&L.T&&L.swimAt){ const tt=L.T(tx,tz); if(tt!==3&&tt!==21&&tt!==29) L._safe={x:P.x,z:P.z};
+        else if(tt===3&&!L.swimAt(tx,tz)&&!(L.mounted&&L.mounted())&&!(L.driving&&L.driving())&&L._safe&&!(L.flying&&L.flying())){ P.x=L._safe.x; P.z=L._safe.z; P.y=L.ground(P.x,P.z); UI.toast('🌊 The water is too rough out there — the current carries you back to the shore.',2600); } } }
+    K.animate(dt,hold&&holdMode?holdMode:K.swimming?'swim':l>0.08?'walk':'idle',Math.min(1,l)/ps);
     if(typeof ARMOR!=='undefined'&&ARMOR.tick) ARMOR.tick(K);   /* V245: cloth kept out of the body */ K.position.set(P.x,P.y+J.h+(typeof COMBAT!=='undefined'?COMBAT.pl.jumpY*ps:0),P.z); K.falling=J.on&&J.fall?J.fallT:0; if(J.on) K.air=Math.max(K.air||0,J.fall?1:Math.min(1,J.h*1.4+0.25)); else if(!L.combat) K.air=0; K.rotation.y=P.face+(K.spinA||0);   // (small legs step faster to cover the same ground)
     if(typeof DIALOGUE!=='undefined'&&(++presT%20)===0) L.folk.forEach(f=>{ if(!f.key||f.R) return; const on=DIALOGUE.present(f.key);   /* V286: the day's routine (routine.js) shows and hides the townsfolk it walks home */   // who the story has here now
       if(!on&&!f._phide){ f._phide=true; f.g.visible=false; f.mute=true; f.ghost=true; } else if(on&&f._phide){ f._phide=false; f.g.visible=true; f.mute=false; f.ghost=false; } });

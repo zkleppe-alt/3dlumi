@@ -1814,3 +1814,29 @@ Zak's choices: BotW monsters; keep the four kinds; rigged and animated. He saw t
   - Its whole-body tilts and side-roll are skipped (the rig does those).
   - Dying lasts 48 steps (was 18): it falls over, then shrinks away.
 - Seen: every state for all four in a lineup (idle, walk, run, wind-up, blow, open, hurt, reel, down, die). Live fights in Saltmere's and Thornwood's halls: no page errors. Not seen: the motion at full speed, and how it feels to fight them.
+
+## V330 — swimming; wide rivers run deep
+- **tools/rivers.py** (new; biomes.py runs it last; guarded by `WD._rivers`):
+  - Inland tile 20 more than 4 water-tiles from the open sea, with all 8 neighbours water, becomes tile 3 (2059 tiles). Banks stay 20.
+  - Left alone: fords, stones, bellFord, bridges, piers, wildways, ferries, catacomb mouths, decor and building margins.
+  - Connectivity is checked before and after; a cut-off piece of 6+ tiles gets a stone bridge (`treetops.bridges`, `stone:1, river:1`) over its narrowest crossing. 4 bridges.
+  - `WD.noswim` = rough-water discs (the islet nooks, the North Water islet, the drowned ford, the Gull Head and its arch).
+  - Repaints the menu map.
+- **world.js:**
+  - `SWM`: tile 3 within 3 tiles of land (BFS) and not in a noswim disc is swimmable.
+  - `ground()` there is `SWY` (−0.58).
+  - `canMove` lets the knight into swim tiles (not mounted or driving) and out onto a bank no more than 0.75 above the water.
+  - `lv.swimAt` / `swimY` / `swimOK`.
+  - The sea plane is `frustumCulled=false`. cullFar went by its middle and hid it far from the map's centre: that was the pale gap in far inland water.
+- **core.js:**
+  - `K.swimming` while on a swim tile and low in the water.
+  - Pose `'swim'`; speed ×0.58; no jump.
+  - Going in: sheathes, plays a splash, shows a one-time tip.
+  - A ripple ring round him.
+  - `L._safe` remembers the last land; on unswimmable tile 3 (not mounted, driving or flying) the current carries him back.
+- **knight.js:**
+  - `'swim'` mode: breaststroke blended with treading by speed, hips set so the water is at the shoulders, cape trailing.
+  - `'swim'` is added to the weapon/shield-hold exclusions.
+- **combat.js:** no attack or guard while swimming.
+- **pets.js:** a pet sits low in deep water.
+- Seen: swimming in Hearthvale's millrace and treading water there; all 4 bridges; the rough-sea rescue; coast and lake water before and after (the pale gaps were in the old build).

@@ -857,7 +857,7 @@ function buildWorld(WD,opt){
       const t=performance.now()/1000; clouds.forEach(c=>{ const u=c.userData, a=u.a+t*0.004; c.position.set(cam.position.x+Math.sin(a)*u.r,u.h,cam.position.z+Math.cos(a)*u.r); c.material.color.copy(bg).lerp(new THREE.Color(0xffffff),0.75); }); };
     lv.anim.push(()=>{ sun.intensity*=1.12; sun.color.lerp(new THREE.Color(0xffe0b0),0.15); });
   }
-  const sea=new THREE.Mesh(new THREE.PlaneGeometry(W+300,H+300),detailify(new THREE.MeshPhongMaterial({color:0x2f6f9c,shininess:50,specular:0x2a4a66}))); sea.rotation.x=-Math.PI/2; sea.position.set(W/2,-0.3,H/2); sea.receiveShadow=true; scene.add(sea); lv.sea=sea; lv.hemi=hemi; lv.sunLight=sun;
+  const sea=new THREE.Mesh(new THREE.PlaneGeometry(W+300,H+300),detailify(new THREE.MeshPhongMaterial({color:0x2f6f9c,shininess:50,specular:0x2a4a66}))); sea.rotation.x=-Math.PI/2; sea.position.set(W/2,-0.3,H/2); sea.receiveShadow=true; sea.frustumCulled=false; scene.add(sea);   /* V330: the sea is never "far" (cullFar went by its middle) */ lv.sea=sea; lv.hemi=hemi; lv.sunLight=sun;
   /* V136: THE WATER, for the High and Ultra tiers (uSQ: 0 on Low/Medium, which keep the old look): the surface carries real
      waves — its normal tipped by layered swells, so the sun glints off their faces — the far water takes the sky's colour
      as you look across it (fresnel), and foam laps along every shore, breathing in and out with the swell. The shore map is
@@ -1088,8 +1088,18 @@ function buildWorld(WD,opt){
   lv.roll=roll;
   // stairs ramp across each pair so the knight walks up rather than popping
   const SD=stairMap(W,H,T,E,(x,y)=>WK(x,y)&&T(x,y)!==5);
+  // V330: SWIMMING — the knight swims in deep water near land: wide rivers, the hearts of ponds and lakes, along the shore
+  //  (up to three tiles out). Further out the sea is too rough, and so are the waters round the hidden islets, the drowned
+  //  ford and the Gull Head (WD.noswim [x,y,r]) — their own crossings still matter. Swimming, he floats chest-deep (SWY).
+  const SWM=new Uint8Array(W*H), SWY=-0.58;
+  if(!opt.land){ const dd=new Int8Array(W*H).fill(-1), q=[]; const isW=(t)=>t===3||t===20||t===21||t===29;
+    for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const k=y*W+x; if(!isW(A[k])){ dd[k]=0; q.push(k); } }
+    for(let h=0;h<q.length;h++){ const k=q[h], x=k%W, y=(k-x)/W; if(dd[k]>=3) continue; for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){ const X=x+a, Y=y+b; if(!inB(X,Y)) continue; const k2=Y*W+X; if(dd[k2]<0&&isW(A[k2])){ dd[k2]=dd[k]+1; q.push(k2); } } }
+    for(let k=0;k<W*H;k++) if(A[k]===3&&dd[k]>0) SWM[k]=1;
+    (WD.noswim||[]).forEach(([cx,cy,r])=>{ for(let y=Math.max(0,cy-r);y<=Math.min(H-1,cy+r);y++) for(let x=Math.max(0,cx-r);x<=Math.min(W-1,cx+r);x++) if(Math.hypot(x-cx,y-cy)<=r) SWM[y*W+x]=0; }); }
+  lv.swimAt=(x,y)=>inB(x,y)&&!!SWM[y*W+x]; lv.swimY=SWY; lv.swimOK=()=>!(lv.mounted&&lv.mounted())&&!(lv.driving&&lv.driving());
   function ground(fx,fz){ const x=Math.floor(fx), y=Math.floor(fz); if(!inB(x,y)) return -0.35; const t=T(x,y), e=E(x,y);
-    if(t===3) return -0.35; if(t===20||t===21) return -0.05; if(t===24&&!opt.land) return e*TIER*LIFT(x,y)-0.4;   // waist-deep in the hot spring
+    if(t===3) return SWM[y*W+x]?SWY:-0.35; if(t===20||t===21) return -0.05; if(t===24&&!opt.land) return e*TIER*LIFT(x,y)-0.4;   // waist-deep in the hot spring
     if(TALLW&&t===1&&RK[y*W+x]&&FWB(y*W+x)){ const gx=fx*2, gz=fz*2, i=Math.floor(gx), j=Math.floor(gz), u=gx-i, v=gz-j;   // V225: on the wood's rise, the relief's own skin
       return (reliefV0(i,j)*(1-u)+reliefV0(i+1,j)*u)*(1-v)+(reliefV0(i,j+1)*(1-u)+reliefV0(i+1,j+1)*u)*v; }
     const d=SD.get(y*W+x), TL=TIER*LIFT(x,y); if(!d||MS[y*W+x]) return e*TL+0.02;   // (on Tabor the stairs are part of the one slope)
@@ -1097,7 +1107,8 @@ function buildWorld(WD,opt){
     return e*TL+0.02+TL*(d.lo+(d.hi-d.lo)*s); }
   lv.ground=ROLL?(fx,fz)=>ground(fx,fz)+roll(fx,fz):ground;
   lv.canMove=(fx,fz,tx,tz)=>{ const ax=Math.floor(fx),ay=Math.floor(fz),bx=Math.floor(tx),by=Math.floor(tz);
-    if(!FWK(bx,by)) return false;
+    if(!FWK(bx,by)){ if(SWM[by*W+bx]&&lv.swimOK&&lv.swimOK()&&lv.barrierAt(bx,by)<0) return true; return false; }   /* V330: into deep water: he swims (on foot only) */
+    if(SWM[ay*W+ax]&&!(ax===bx&&ay===by)){ const up=ground(tx,tz)+roll(tx,tz)-(-0.3); return up<=0.75; }   /* V330: out of the water onto a low bank (a high one he can't climb out onto) */
     if(TALLW) for(let j=-1;j<=1;j++) for(let i=-1;i<=1;i++){ const tr=trunkAt(bx+i,by+j); if(tr){ const d1=Math.hypot(tx-tr.x,tz-tr.z); if(d1<tr.r+0.1&&d1<Math.hypot(fx-tr.x,fz-tr.z)) return false; } }   // V225: a trunk
     if(ax===bx&&ay===by) return true;
     if(TALLW&&(T(bx,by)===1||T(ax,ay)===1)&&lv.barrierAt(bx,by)<0){ const up=lv.ground(tx,tz)-lv.ground(fx,fz), dd=Math.hypot(tx-fx,tz-fz)||1; if(!STAIRS.has(T(bx,by))&&!STAIRS.has(T(ax,ay))) return up/dd<=1.0||up<0.06; }   // V225: the forest floor: walk any slope you could climb, step down anywhere

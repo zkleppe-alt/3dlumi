@@ -76,7 +76,7 @@ const PETS3D=(function(){ let m=null, key='', st={x:0,z:0,face:0}, lvId=null; co
     if(st.dartT>0){ st.dartT-=dt; tx=st.dx; tz=st.dz; fast=1; }   /* V185: darting in to strike (petfight.js) */
     const d=Math.hypot(tx-st.x,tz-st.z);
     const moving=d>0.15; if(moving){ const k=Math.min(1,dt*(fast?11:d>3?6:3)); st.x+=(tx-st.x)*k; st.z+=(tz-st.z)*k; st.face=Math.atan2(tx-st.x,tz-st.z)||st.face; } else { let a=P.face-st.face; a=Math.atan2(Math.sin(a),Math.cos(a)); st.face+=a*dt*2; }
-    const y=lv.ground?lv.ground(st.x,st.z):0; m.position.set(st.x,y,st.z); m.rotation.y=st.face; m.userData.animate(t,moving); }
+    const y=(lv.ground?lv.ground(st.x,st.z):0)+(lv.swimAt&&lv.swimAt(Math.floor(st.x),Math.floor(st.z))?-0.12:0);   /* V330: a pet in deep water swims, its back awash */ m.position.set(st.x,y,st.z); m.rotation.y=st.face; m.userData.animate(t,moving); }
   function hide(on){ if(m) m.visible=!on; }
   return { place, tick, hide, dart(x,z,sec){ st.dx=x; st.dz=z; st.dartT=sec||0.4; }, get shown(){ return !!(m&&m.parent&&m.visible); }, at:()=>m?{x:st.x,z:st.z,face:st.face,scale:m.scale.x}:null, setAt(x,z,face){ st.x=x; st.z=z; if(face!==undefined) st.face=face; if(m){ m.position.x=x; m.position.z=z; m.rotation.y=st.face; } } };   /* V184: the mount and dismount hand the companion over where it stands */
 })();

@@ -1,5 +1,18 @@
 [
  {
+  "v": "V330",
+  "date": "2026-12-03",
+  "title": "Swimming, and rivers that run deep",
+  "notes": [
+   "The knight can swim. Step into deep water and he swims: a breaststroke when you move, treading water when you stop, with ripples spreading round him. He's slower in the water, puts his weapon away, and can't jump, swing or guard until he's back on land.",
+   "Wide rivers and the middles of ponds and lakes are now deep. Their banks and narrow streams are still shallow enough to wade. Fords, stepping-stones, piers and bridges all still work.",
+   "Four new stone bridges cross places the deeper water would otherwise have cut off.",
+   "Along the sea you can swim a little way out from the shore. Further out, and around the hidden islets, the North Water islet, the drowned ford and the Gull Head, the water is too rough. If you end up there, the current carries you back to the last place you stood on land.",
+   "Your pet swims alongside you.",
+   "Fixed: inland lakes and rivers far from the middle of the map sometimes showed a pale gap instead of water."
+  ]
+ },
+ {
   "v": "V329",
   "date": "2026-12-03",
   "title": "The demons, remade",
