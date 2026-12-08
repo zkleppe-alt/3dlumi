@@ -86,7 +86,7 @@ function forestLevels(D,spec){
   //   log-pile Miriam's hammer breaks; and, across the north-west ravine, a grove with a hammock in it.
   //   The trail through is always open; the tools open shortcuts, caves and the grove.
   // ════════════════════════════════════════════════════════════════
-  const HCH={'.':0,'#':1,'S':2,'N':8,'C':5,'d':6,'E':35,'R':78,'~':100,'=':101,'o':102,'X':103,'r':104,'B':105,'L':106,'^':107,'M':108,'h':109,'f':110,'T':111,'l':112,'H':113,',':114,'*':115,'a':116,'s':117,'w':118,'G':119,'g':120,'P':121,'V':122,'Q':123,'K':124};   /* V218: G a mossy log over a drop · g a gap to jump · P a rock pillar · V a scripture stone · Q a resting stone · K a keepsake chest */
+  const HCH={'.':0,'#':1,'S':2,'N':8,'C':5,'d':6,'E':35,'R':78,'~':100,'=':101,'o':102,'X':103,'r':104,'B':105,'L':106,'^':107,'M':108,'h':109,'f':110,'T':111,'l':112,'H':113,',':114,'*':115,'a':116,'s':117,'w':118,'G':119,'g':120,'P':121,'V':122,'Q':123,'K':124,'Z':125};   /* V338: Z the stone the sword stands in */   /* V218: G a mossy log over a drop · g a gap to jump · P a rock pillar · V a scripture stone · Q a resting stone · K a keepsake chest */
   // V218: THE HIDDEN PLACES — two nooks cut into the deep wood, off the main trail, each reached a different way and each
   //  holding the same three things: a stone with a verse cut in it, a place to sit (and a good place for the lyre), a keepsake.
   //   · the Mossy Span (east of the upper trail): a ravine with a great fallen log across it, green with moss — walk it
@@ -102,6 +102,19 @@ function forestLevels(D,spec){
     for(let y=126;y<=132;y++) for(let x=56;x<=62;x++) put(x,y,'X'); [[56,'g'],[57,'P'],[58,'P'],[59,'g'],[60,'P'],[61,'P'],[62,'g']].forEach(([x,c])=>put(x,129,c));
     disc(66,129,3,3); put(63,129,'.'); put(66,126,'V'); put(68,128,'Q'); put(65,132,'K');
     D.hand.rows=rows.map(r=>r.join('')); D.hand.nooks={span:{stone:[61,21],seat:[63,23],chest:[60,27],look:[56,24]},rocks:{stone:[66,126],seat:[68,128],chest:[65,132],look:[59,129]}}; }
+  // V338: THE SWORD GLADE — the third hidden place, and the farthest in: west of the middle trail, a ravine with a mossy log, then a
+  //  gorge with one rock stack to jump, and beyond them a still glade where light comes down through the canopy onto a stone. In the
+  //  stone stands the Sword of the Spirit. It will not come free until the Word is preached again at Stormgate (the eighth chapel).
+  if(D.hand&&!D.forestOpen&&!D.hand.glade){ const rows=D.hand.rows.map(r=>[...r]), put=(x,y,c)=>{ if(rows[y]&&rows[y][x]!==undefined) rows[y][x]=c; };
+    for(let x=22;x<=24;x++) put(x,45,'.'); for(let x=23;x<=24;x++){ put(x,44,'.'); put(x,46,'.'); }                  // a way in off the trail
+    for(let y=42;y<=48;y++) for(let x=19;x<=21;x++) put(x,y,'X'); for(let x=19;x<=21;x++) put(x,45,'G');               // the ravine and its log
+    for(let y=44;y<=46;y++) for(let x=17;x<=18;x++) put(x,y,'.');                                                       // a ledge between
+    for(let y=42;y<=48;y++) for(let x=14;x<=16;x++) put(x,y,'X'); put(16,45,'g'); put(15,45,'P'); put(14,45,'g');      // the gorge: jump, stack, jump
+    const cx=8, cy=45; for(let y=cy-5;y<=cy+5;y++) for(let x=cx-4;x<=cx+4;x++){ const u=(x-cx)/4.4, v=(y-cy)/5.4; if(u*u+v*v<=1) put(x,y,'.'); }
+    put(13,45,'.'); put(12,45,'.');
+    [[4,47],[5,47],[6,47],[5,48],[6,48]].forEach(([x,y])=>put(x,y,'~'));                                                 // the still pool
+    put(8,42,'Z'); put(11,43,'V'); put(11,47,'Q');
+    D.hand.rows=rows.map(r=>r.join('')); D.hand.glade={stone:[8,42],verse:[11,43],seat:[11,47],c:[8,45],look:[23,45]}; }
   if(D.hand&&!D.forestOpen){ D.forest=D.hand.rows.map(r=>[...r].map(c=>HCH[c]!==undefined?HCH[c]:0)); D.forestOpen=true; D.gates=null; }
   const FW=()=>{ const s=GAME.S; s.forestW=s.forestW||{smashed:{},axe:0,rock:0,pil:0,hammock:false,sat:false}; return s.forestW; };
   const hasCrookF=()=>{ const c=GAME.S.cata&&GAME.S.cata[0]; return !!(c&&c.staff)||(GAME.S.chapels||0)>=1; };
@@ -164,6 +177,77 @@ function forestLevels(D,spec){
           if(air<0.03&&ta!==undefined&&ta!==120&&!SOLID_F.has(ta)&&!(ta===103)){ P.x=Math.floor(ax)+0.5-fx*0.3; P.z=Math.floor(az)+0.5-fz*0.3; ENGINE.hold(0.35); if(typeof SFX!=='undefined') try{ SFX.play('step'); }catch(e){} }   /* V219: short of the far side — catch its rim and pull up onto it */
           else if(air<0.03&&safe){ P.x=safe[0]; P.z=safe[1]; ENGINE.hold(0.7); UI.toast('You miss your footing — catch the edge — and scramble back up.',1800); if(typeof SFX!=='undefined') try{ SFX.play('step'); }catch(e){} } }
         else if(air<0.03&&t!==undefined&&!SOLID_F.has(t)) safe=[P.x,P.z]; }); }
+    // ── V338: THE SWORD GLADE — the stone, the sword in it, the still pool, the verse, a place to sit; the fog does not come in ──
+    if(HD.glade){ const GL=HD.glade, [sx,sy]=GL.stone, gx=sx+0.5, gz=sy+0.5, mx=GL.c[0]+0.5, mz=GL.c[1]+0.5, MOSS=0x5f8f3a, MOSS2=0x7aa848, BLUE=0x7fd4ff;
+      const GS=()=>{ const s0=GAME.S; s0.aog=s0.aog||{}; return s0.aog; }, drawn=()=>!!GS().sword, ready=()=>(GAME.S.chapels||0)>=8;
+      const say1=(who,lines,then)=>ENGINE.speak(who,lines,null,then), jw=(t)=>{ if(typeof JOURNAL!=='undefined') JOURNAL.write(t,{place:'The Forest of Disillusionment'}); };
+      // the stone: a broad grey base, a cut block on it, moss down its north shoulder, letters cut in its south face
+      { const g=group(gx,0,gz,room); Cy(0.78,0.92,0.48,9,0x86837a,0,0,0,g); B(1.0,0.44,0.74,0x928f86,0,0.46,0,g); B(0.92,0.05,0.66,0x9e9a90,0,0.9,0,g);
+        B(0.8,0.3,0.22,MOSS,0,0.55,-0.32,g); B(0.5,0.12,0.4,MOSS2,-0.3,0.9,-0.2,g); for(let i=0;i<4;i++) B(0.62-(i%2)*0.14,0.025,0.02,0x55524c,0,0.55+i*0.07,0.375,g);
+        const lump=new THREE.Mesh(ROCKY_U,mt(0x7c796f)); lump.scale.set(0.9,0.7,0.8); lump.position.set(0.55,0,-0.35); g.add(lump); shade(g); }
+      // the sword: point down in the rock, the gold hilt set with jewels, the blade diamond blue, shimmering, lit from within
+      const sw=group(gx,0,gz,room), BASE=1.62; sw.position.y=BASE; sw.scale.setScalar(1.4);
+      if(typeof AOG!=='undefined'&&AOG.greek) [1,-1].forEach(sd=>{ const gw=AOG.greek('ΠΝΕΥΜΑ',0.34,0.024,{ink:'#ffe9a0',edge:'rgba(20,60,120,0.9)'}); gw.rotation.set(0,sd<0?Math.PI:0,-Math.PI/2); gw.position.set(0,-0.27,sd*0.0135); sw.add(gw); });   // V349: ΠΝΕΥΜΑ — spirit — down the blade, both faces
+      const jm=col=>new THREE.MeshPhongMaterial({color:col,emissive:new THREE.Color(col).multiplyScalar(0.45),shininess:120,specular:0xffffff,flatShading:true});
+      const goldM=new THREE.MeshPhongMaterial({color:0xe8b93a,shininess:90,specular:0xfff0c0,flatShading:true}), goldD=new THREE.MeshPhongMaterial({color:0xb8862a,shininess:60,flatShading:true});
+      const bladeM=new THREE.MeshPhongMaterial({color:0xcfeeff,emissive:new THREE.Color(BLUE).multiplyScalar(0.55),shininess:140,specular:0xffffff,flatShading:true});
+      const mesh=(geo,m,x,y,z)=>{ const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); sw.add(o); return o; };
+      { const bl=mesh(new THREE.CylinderGeometry(0.042,0.012,1.0,4),bladeM,0,-0.5,0); bl.rotation.y=Math.PI/4; bl.scale.z=0.28; bl.castShadow=true;   // the blade, going down into the stone
+        mesh(new THREE.BoxGeometry(0.02,0.9,0.004),new THREE.MeshBasicMaterial({color:0xe8f8ff}),0,-0.47,0.0);                                      // its fuller, a line of light
+        const q=mesh(new THREE.CylinderGeometry(0.022,0.022,0.36,6),goldM,0,0.02,0); q.rotation.z=Math.PI/2;                                      // the cross
+        [-1,1].forEach(sd=>{ const tip=mesh(new THREE.OctahedronGeometry(0.035),goldM,sd*0.19,0.035,0); tip.scale.set(1,1.3,1); });
+        mesh(new THREE.BoxGeometry(0.09,0.06,0.06),goldD,0,0.02,0);
+        mesh(new THREE.CylinderGeometry(0.024,0.026,0.2,8),goldM,0,0.14,0); for(let i=0;i<7;i++){ const r=mesh(new THREE.TorusGeometry(0.026,0.005,4,10),goldD,0,0.055+i*0.026,0); r.rotation.x=Math.PI/2; }   // the grip, bound in gold wire
+        mesh(new THREE.SphereGeometry(0.045,10,8),goldM,0,0.27,0);                                                                                  // the pommel
+        [1,-1].forEach(sd=>{ const j=mesh(new THREE.OctahedronGeometry(0.03),jm(0x2f6fff),0,0.02,sd*0.034); j.scale.set(0.9,1.3,0.6); });   // sapphires at the heart of the cross
+        mesh(new THREE.OctahedronGeometry(0.024),jm(0xd8203a),0.19,0.09,0); mesh(new THREE.OctahedronGeometry(0.024),jm(0x1fae5a),-0.19,0.09,0);   // a ruby, an emerald
+        [1,-1].forEach(sd=>mesh(new THREE.OctahedronGeometry(0.03),jm(0xe8f6ff),0,0.27,sd*0.038)); }                                               // the clear stone in the pommel
+      const halo=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.04,1.0,8,1,true),new THREE.MeshBasicMaterial({color:BLUE,transparent:true,opacity:0.3,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
+      halo.position.y=-0.5; halo.scale.z=0.45; sw.add(halo);
+      const swL=new THREE.PointLight(BLUE,1.1,6,1.5); swL.position.set(gx,1.2,gz+0.3); scene.add(swL);
+      const pool=disc0(room,1.3,BLUE,0.08); pool.position.set(gx,0.03,gz+0.6);
+      const N=22, mp=new Float32Array(N*3), mg=new THREE.BufferGeometry(); mg.setAttribute('position',new THREE.BufferAttribute(mp,3));
+      const motes=new THREE.Points(mg,new THREE.PointsMaterial({color:0xcff0ff,size:0.06,transparent:true,opacity:0.85,depthWrite:false,blending:THREE.AdditiveBlending})); room.add(motes);
+      const bloom=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshBasicMaterial({color:0xdff4ff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending})); bloom.position.set(gx,1.3,gz); bloom.visible=false; room.add(bloom);
+      // the light through the leaves, onto the stone; flowers round the glade; lily pads on the pool; pale stones where the way leaves the trail
+      { const beam=new THREE.Mesh(new THREE.ConeGeometry(2.2,8,12,1,true),new THREE.MeshBasicMaterial({color:0xfff2d8,transparent:true,opacity:0.08,depthWrite:false,side:THREE.DoubleSide,fog:false})); beam.position.set(gx,4,gz+0.4); room.add(beam);
+        const sun=new THREE.PointLight(0xfff0d0,0.9,10,1.4); sun.position.set(mx,3.2,mz); scene.add(sun);
+        for(let i=0;i<30;i++){ const a=hsh(i*5,i+3)*6.28, r=1.0+hsh(i,i*7)*3.6, fx=mx+Math.cos(a)*r, fz=mz+Math.sin(a)*r*1.15; if(at(Math.floor(fx),Math.floor(fz))!==0) continue;
+          Cy(0.012,0.012,0.22,4,0x4a7a34,fx,0,fz,room); const fl=new THREE.Mesh(new THREE.SphereGeometry(0.05,6,4),mt([0xfff4f0,0xcfe6ff,0xf2c14e,0xc8a0e8][i%4])); fl.position.set(fx,0.24,fz); room.add(fl); }
+        [[4.7,47.6],[6.2,48.3],[5.6,47.2]].forEach(([x,z],i)=>{ const lp=disc0(room,0.18,0x4f8a3a,0.95); lp.position.set(x,0.0,z); if(i===1){ const fl=new THREE.Mesh(new THREE.SphereGeometry(0.06,6,4),mt(0xfff4f0)); fl.position.set(x,0.05,z); room.add(fl); } });
+        const [lx,ly]=GL.look; for(let i=0;i<3;i++){ const m=Cy(0.1+i*0.02,0.13+i*0.02,0.1,6,0xe6e0d0,lx+0.5+i*0.5,0,ly+0.5+(i%2?0.34:-0.3),room); m.rotation.y=i; } }
+      // the fog draws back from the glade as you come in, and closes again behind you
+      const F0=scene.fog?[scene.fog.near,scene.fog.far]:null; let cut=null, t0=null;
+      an.push(t=>{ if(ENGINE.level!==lv) return; const P=ENGINE.P, d=Math.hypot(P.x-mx,P.z-mz), k=Math.max(0,Math.min(1,(9-d)/4));
+        if(F0){ scene.fog.near=F0[0]+k*22; scene.fog.far=F0[1]+k*40; }
+        const up=!drawn()||cut; sw.visible=!!up; halo.material.opacity=0.26+0.1*Math.sin(t*2.6)+0.06*Math.sin(t*7.1); swL.intensity=up?(1.0+0.25*Math.sin(t*2.6))*(cut?1+cut.u*3:1):0.25; pool.material.opacity=up?0.07+0.03*Math.sin(t*2.6):0.03;
+        for(let i=0;i<N;i++){ const ph=(t*0.25+i/N)%1; mp[i*3]=gx+Math.sin(i*2.3+t*0.6)*(0.35+0.25*ph); mp[i*3+1]=0.95+ph*1.9; mp[i*3+2]=gz+Math.cos(i*1.7+t*0.5)*(0.3+0.25*ph); } mg.attributes.position.needsUpdate=true; motes.visible=!!up;
+        if(cut){ if(t0===null) t0=t; const u=Math.min(1,(t-t0)/2.4); cut.u=u; const e=u*u*(3-2*u); sw.position.y=BASE+e*1.05; sw.rotation.y=e*Math.PI*2;
+          bloom.visible=true; bloom.scale.setScalar(0.3+e*3.2); bloom.material.opacity=Math.sin(u*Math.PI)*0.35;
+          if(u>=1&&!cut.done){ cut.done=true; finish(); } }
+        else { sw.position.y=BASE; sw.rotation.y=0; bloom.visible=false; } });
+      function finish(){ const G=GAME.S; GS().sword=1; G.ownedGear=G.ownedGear||{}; G.ownedGear.sword_spirit=true; if(G.equip&&G.equip.weapon!=='sword_spirit') GAME.wear('sword_spirit'); GAME.recalc&&GAME.recalc(); GAME.changed(); GAME.save();
+        setTimeout(()=>{ cut=null; t0=null; },300); if(typeof SFX!=='undefined') try{ SFX.play('levelUp'); }catch(e){}
+        say1('✨ The Sword of the Spirit',['It comes up out of the rock as if the rock had only been keeping it for you. Light runs down the blade, blue as deep water, and the jewels in the hilt catch the sun.',
+          '⚔ Sword of the Spirit — +34 attack, +12% critical. Radiant: its blows mend you, and its light shows the way in dark places.',
+          '“For the word of God is quick, and powerful, and sharper than any twoedged sword.” — Hebrews 4:12']);
+        jw('In a glade deep in the Forest of Disillusionment, past the mossy log and the rock in the gorge, I drew the Sword of the Spirit out of a stone. It is the first piece of the whole armour of God.'); }
+      function drawIt(){ const P=ENGINE.P; P.x=gx; P.z=gz+1.05; P.face=Math.PI; if(ENGINE.K.sheathe) ENGINE.K.sheathe(); ENGINE.hold(2.0,'kneel'); UI.toast('🙏 You kneel before the stone.',1800);
+        setTimeout(()=>{ ENGINE.hold(2.7); cut={u:0}; t0=null; UI.toast('You take the hilt in both hands…',1800); },2000); }
+      lv.spots.push({x:gx,z:gz+1.15,r:1.3,get label(){ return drawn()?'Read':ready()?'Draw':'Look'; },who:'A sword in the stone',action:()=>{ if(cut) return;
+        if(drawn()){ say1('The stone in the glade',['There is only a narrow slot in the rock now, its edges still bright.','“And take … the sword of the Spirit, which is the word of God.” — Ephesians 6:17']); return; }
+        const first=!GS().swordSeen; GS().swordSeen=1; GAME.save();
+        if(!ready()){ say1('A sword in the stone',['A sword stands in the rock, point down, a hand deep. The blade is blue as deep ice and it glows, though no sun reaches it here. The hilt is gold, set with jewels.',
+            'Cut into the stone beneath it: “And take … the sword of the Spirit, which is the word of God.” — Ephesians 6:17',
+            'You set both hands to the hilt and pull. It does not move.','(It will not come free while the Word goes unpreached. Come back when Stormgate is cleansed.)'],()=>{ if(first) jw('Deep in the Forest of Disillusionment there is a glade with a sword in a stone, blue and shining. It would not move for me. Not yet.'); });
+          return; }
+        say1('A sword in the stone',['Light comes down through the leaves and lies on the stone. The blade glows blue in it, and the jewels in the hilt are bright.',
+          'Cut into the stone: “And take … the sword of the Spirit, which is the word of God.” — Ephesians 6:17','You kneel before you reach for it.'],drawIt); }});
+      // the verse stone and the mossy seat
+      { const [vx,vy]=GL.verse, [qx,qy]=GL.seat;
+        lv.spots.push({x:vx+0.5,z:vy+0.5,r:1.4,label:'Read',who:'A standing stone',action:()=>say1('A standing stone',['“For the word of God is quick, and powerful, and sharper than any twoedged sword, piercing even to the dividing asunder of soul and spirit.”','— Hebrews 4:12, cut deep, the letters soft with moss.'],()=>{ if(!GS().swordV){ GS().swordV=1; GAME.save(); jw('In the glade of the sword a standing stone reads: For the word of God is quick, and powerful, and sharper than any twoedged sword. Hebrews 4:12.'); } })});
+        let resting=0; lv.spots.push({x:qx+0.5,z:qy+0.5,r:1.3,label:'Rest',who:'A mossy stone',action:()=>{ if(resting) return; const P=ENGINE.P; resting=1; P.x=qx+0.5; P.z=qy+0.5+0.55; P.face=Math.atan2(gx-P.x,gz-P.z); if(ENGINE.K.sheathe) ENGINE.K.sheathe(); ENGINE.hold(5,'sit'); UI.toast('🌿 You sit by the still water. The fog does not come in here.',2400);
+          setTimeout(()=>{ resting=0; const S0=GAME.S; S0.hp=S0.maxHp; ENGINE.hud(); GAME.save(); say1('A quiet place',['The water is so still it holds the sky. '+(drawn()?'Where the sword stood there is only the light now.':'Across it the blade glows blue in the stone.'),'(Rested: your strength is full.'+((typeof LYREBOOK!=='undefined'&&LYREBOOK.owned())?' A good place for the lyre — 🎵.)':')')]); },5000); }}); } }
     // ── rock, cave mouths ──
     const rocks=[]; for(let y=0;y<Hd;y++) for(let x=0;x<Wd;x++) if(D.forest[y][x]===107) rocks.push([x,y]);
     inst(rocks,ROCKY_U,null,([x,y],m,cc)=>{ const r=hsh(x*3,y); m.makeRotationY(r*6); m.scale(new THREE.Vector3(1.5,1.6+r*1.4,1.5)); m.setPosition(x+0.5,0,y+0.5); cc.setHex(0x6a665e).offsetHSL(0,0,(r-0.5)*0.1); },room);
@@ -323,7 +407,7 @@ function forestLevels(D,spec){
       return lv; }}); }
   if(D.hand){ caveLevel('A','The Rockfall Cave'); caveLevel('B','The Glow-worm Cave'); caveLevel('C','The Fox Hole'); }
   // ── the wood ──
-  const SOLID_F=new Set([1,78,5,77,100,103,104,105,106,107,109,110,111,112,117,118,120,122,123,124]);
+  const SOLID_F=new Set([1,78,5,77,100,103,104,105,106,107,109,110,111,112,117,118,120,122,123,124,125]);
   if(typeof DGEN!=='undefined'&&!D.forestOpen) DGEN.forest(D,9137);   // glades on broad trails, not a maze (dungeon_gen.js)
   // the two arches: the Ironhold road always at the head of the wood, the Saltmere road always at its foot. Each is the one way
   // through a wall of trees (77: the arch's piers), with the road running on out beyond it; the hollow gets a temple porch
@@ -378,7 +462,7 @@ function forestLevels(D,spec){
     if(D.hand) handForest(F);
     // mist drifting low between the trees
     for(let i=0;i<(D.hand?140:60);i++){ const m=new THREE.Mesh(new THREE.SphereGeometry(1.1,8,6),new THREE.MeshBasicMaterial({color:0xc8d8d0,transparent:true,opacity:0.12,depthWrite:false})); m.scale.set(1.8,0.35,1.4);
-      const bx=1+hsh(i,3)*(D.forest[0].length-2), bz=1+hsh(7,i)*(D.forest.length-2); m.position.set(bx,0.4,bz); room.add(m); an.push(t=>{ m.position.x=bx+Math.sin(t*0.2+i)*1.2; m.material.opacity=0.08+0.05*Math.sin(t*0.5+i); }); }
+      const bx=1+hsh(i,3)*(D.forest[0].length-2), bz=1+hsh(7,i)*(D.forest.length-2); if(D.hand&&D.hand.glade&&Math.hypot(bx-D.hand.glade.c[0],bz-D.hand.glade.c[1])<6) continue; m.position.set(bx,0.4,bz); room.add(m); an.push(t=>{ m.position.x=bx+Math.sin(t*0.2+i)*1.2; m.material.opacity=0.08+0.05*Math.sin(t*0.5+i); }); }
     // the two arches
     gate(room,an,GT.top.x+0.5,GT.top.y+0.5,0,'IRONHOLD','↑ the Ironhold road',0x7a2a2a);
     gate(room,an,GT.bot.x+0.5,GT.bot.y+0.5,Math.PI,'SALTMERE','↓ the road to the sea',0x2a5a8a);

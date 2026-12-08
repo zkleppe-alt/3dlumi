@@ -42,17 +42,23 @@ function chapelLevels(C,spec){
       motes.forEach(m=>{ const u=m.userData; if(t<u.d) return; m.position.y+=u.vy*(dt||0.016); u.a+=(dt||0.016)*1.5; m.position.x=P.x+Math.cos(u.a)*u.r; m.position.z=P.z+Math.sin(u.a)*u.r; m.material.opacity=Math.max(0,Math.min(1,(t-u.d)*2))*Math.max(0,1-m.position.y/3.2)*k; if(m.position.y>3) m.position.y=0; });
       if(t>=4.1){ L.anim.splice(L.anim.indexOf(tick),1); sc.remove(beam); sc.remove(lt); motes.forEach(m=>sc.remove(m)); done(); } };
     L.anim.push(tick); }
+  // the trust: the one truth this town was given to keep, and the charge its general hands on with the blessing
+  const trustHtml=()=>td.trust?`<div class="gm-sec">The trust of ${UI.esc(td.name)} · ${UI.esc(td.truth)}</div><p class="gm-q">${UI.esc(td.general)} lays a hand on your shoulder: <b>“${UI.esc(td.trust)}”</b></p>`:'';
+  function keepTrust(){ if(!td.trust||typeof LIBRARY==='undefined'||!LIBRARY.codexAdd) return; const X=SYS.TEN_TRUSTS;
+    if(X) LIBRARY.codexAdd(X.where,X.ref,X.text,{lore:1,quiet:1}); LIBRARY.codexAdd(`${td.name} · ${td.truth}`,`${td.general}’s charge`,td.trust,{quiet:1});
+    if(typeof JOURNAL!=='undefined') JOURNAL.write(`${td.general} gave me ${td.name}’s trust to carry: ${td.truth}. “${td.trust}”`,{place:td.name});
+    setTimeout(()=>UI.toast(`📖 ${td.general}’s charge is written into your codex`,2200),2900); }
   function trial(lv){ const t=C.trial, S=GAME.S, rw=SYS.EQUIP[C.reward];
     const ask=()=>UI.sheet({title:`${td.general}'s Trial`,wide:true,html:`<div class="gm-sec">${UI.esc(td.head)}</div><p class="gm-q">"Young knight, before I pass on my gift, answer rightly what you know of the faith I died defending."</p><p class="gm-q"><b>${UI.esc(t.q)}</b></p>`+
       t.o.map((o,i)=>`<button class="gm-item" data-act="${i}"><span>${String.fromCharCode(65+i)}. ${UI.esc(o)}</span></button>`).join('')+'<p class="gm-hint">Tap an answer.</p>',
       act:a=>{ const ok=+a===t.a;
         UI.sheet({title:`${td.general}'s Trial`,wide:true,html:`<div class="card${ok?'':' lost'}"><h3>${ok?'✓ Correct!':'✗ Not quite.'}</h3></div><p class="gm-q">${UI.esc(t.ex)}</p>`+
-          (ok?`<div class="gm-sec">Reward</div><div class="gm-item worn"><span>${rw.emoji} ${UI.esc(rw.name)}${C.aog?' · '+SYS.EQUIP[C.aog].emoji+' '+UI.esc(SYS.EQUIP[C.aog].name):''} · +2 skill points</span></div><button class="gm-btn" data-act="go">🙏 Receive the blessing &amp; cleanse the town</button>`
+          (ok?trustHtml()+`<div class="gm-sec">Reward</div><div class="gm-item worn"><span>${rw.emoji} ${UI.esc(rw.name)}${C.aog?' · '+SYS.EQUIP[C.aog].emoji+' '+UI.esc(SYS.EQUIP[C.aog].name):''} · +2 skill points</span></div><button class="gm-btn" data-act="go">🙏 Receive the blessing &amp; cleanse the town</button>`
               :`<button class="gm-btn" data-act="again">↻ Try again</button>`),
           act:b=>{ if(b==='again') ask(); else if(b==='go'){ S.ownedGear[C.reward]=true; if(C.aog) S.ownedGear[C.aog]=true; S.skillPoints+=2; S.chapels=Math.max(S.chapels,C.town+1); GAME.recalc(); S.hp=S.maxHp; GAME.changed(); GAME.save();
-            UI.close(); rite(()=>{ if(spec.onCleanse) spec.onCleanse(); leave(`🙏 ${td.general} blesses you! ${td.name} is cleansed. 📖 ${td.div} restored.`); }); } } }); } });
-    if(spec.trialDone&&spec.trialDone()){ UI.sheet({title:`${td.general}'s blessing`,wide:true,html:`<div class="gm-sec">${UI.esc(td.head)}</div><p class="gm-q">"You answered me below, in the light He gave you — and you broke my chains, and He gave me breath. Go with God, knight. I will hold the wall again.\"</p><div class="gm-item worn"><span>+2 skill points${C.aog?' · '+SYS.EQUIP[C.aog].emoji+' '+UI.esc(SYS.EQUIP[C.aog].name):''}</span></div><button class="gm-btn" data-act="go">🙏 Receive the blessing &amp; cleanse the town</button>`,
-      act:b=>{ if(b!=='go') return; S.ownedGear[C.reward]=true; if(C.aog) S.ownedGear[C.aog]=true; S.skillPoints+=2; S.chapels=Math.max(S.chapels,C.town+1); GAME.recalc(); S.hp=S.maxHp; GAME.changed(); GAME.save(); UI.close(); rite(()=>{ if(spec.onCleanse) spec.onCleanse(); leave(`🙏 ${td.general} blesses you! ${td.name} is cleansed. 📖 ${td.div} restored.`); }); } }); return; }
+            UI.close(); rite(()=>{ if(spec.onCleanse) spec.onCleanse(); leave(`🙏 ${td.general} blesses you! ${td.name} is cleansed. 📖 ${td.div} restored.`); keepTrust(); }); } } }); } });
+    if(spec.trialDone&&spec.trialDone()){ UI.sheet({title:`${td.general}'s blessing`,wide:true,html:`<div class="gm-sec">${UI.esc(td.head)}</div><p class="gm-q">"You answered me below, in the light He gave you — and you broke my chains, and He gave me breath. Go with God, knight. I will hold the wall again.\"</p>`+trustHtml()+`<div class="gm-item worn"><span>+2 skill points${C.aog?' · '+SYS.EQUIP[C.aog].emoji+' '+UI.esc(SYS.EQUIP[C.aog].name):''}</span></div><button class="gm-btn" data-act="go">🙏 Receive the blessing &amp; cleanse the town</button>`,
+      act:b=>{ if(b!=='go') return; S.ownedGear[C.reward]=true; if(C.aog) S.ownedGear[C.aog]=true; S.skillPoints+=2; S.chapels=Math.max(S.chapels,C.town+1); GAME.recalc(); S.hp=S.maxHp; GAME.changed(); GAME.save(); UI.close(); rite(()=>{ if(spec.onCleanse) spec.onCleanse(); leave(`🙏 ${td.general} blesses you! ${td.name} is cleansed. 📖 ${td.div} restored.`); keepTrust(); }); } }); return; }
     ask(); }
 
   // every open cell must be reachable from the way in. If a floor comes out of the generator in pieces,

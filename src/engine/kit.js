@@ -74,8 +74,8 @@ float _dn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mi
 float _dfbm(vec2 p){ return _dn(p)*0.55+_dn(p*2.13+7.1)*0.28+_dn(p*4.7+3.3)*0.17; }`;
 const DETAIL_TIME={value:0};   // the clock the water's ripples run on (core.js keeps it)
 const _DMODE={auto:0,roof:1,brick:2,plaster:3,plank:4};
-function detailify(mat,o){ o=Object.assign({amp:0.16,strata:0.1,grit:0.1,mode:'auto'},o||{}); if(mat.userData.detail) return mat; mat.userData.detail=true;
-  mat.onBeforeCompile=sh=>{ sh.uniforms.uDAmp={value:o.amp}; sh.uniforms.uDStr={value:o.strata}; sh.uniforms.uDGrit={value:o.grit}; sh.uniforms.uDMode={value:_DMODE[o.mode]||0}; sh.uniforms.uDT=DETAIL_TIME;
+function detailify(mat,o){ o=Object.assign({amp:0.16,strata:0.1,grit:0.1,mode:'auto',flora:0},o||{}); if(mat.userData.detail) return mat; mat.userData.detail=true;
+  mat.onBeforeCompile=sh=>{ sh.uniforms.uDAmp={value:o.amp}; sh.uniforms.uDStr={value:o.strata}; sh.uniforms.uDGrit={value:o.grit}; sh.uniforms.uDMode={value:_DMODE[o.mode]||0}; sh.uniforms.uDFlora={value:o.flora||0}; sh.uniforms.uDT=DETAIL_TIME;
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vDWP; varying vec3 vDWN;')
       .replace('#include <project_vertex>',`#include <project_vertex>
         vec4 _dw=vec4(transformed,1.0); vec3 _dnrm=objectNormal;
@@ -83,7 +83,7 @@ function detailify(mat,o){ o=Object.assign({amp:0.16,strata:0.1,grit:0.1,mode:'a
           _dw=instanceMatrix*_dw; _dnrm=mat3(instanceMatrix)*_dnrm;
         #endif
         vDWP=(modelMatrix*_dw).xyz; vDWN=normalize(mat3(modelMatrix)*_dnrm);`);
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vDWP; varying vec3 vDWN; uniform float uDAmp; uniform float uDStr; uniform float uDGrit; uniform int uDMode; uniform float uDT;'+_DETAIL_NOISE)
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vDWP; varying vec3 vDWN; uniform float uDAmp; uniform float uDStr; uniform float uDGrit; uniform int uDMode; uniform float uDT; uniform float uDFlora;'+_DETAIL_NOISE)
       .replace('#include <color_fragment>',`#include <color_fragment>
         { vec3 cc=diffuseColor.rgb; float mx=max(cc.r,max(cc.g,cc.b)), mn=min(cc.r,min(cc.g,cc.b)), sat=(mx-mn)/max(mx,0.001);
           float grass=step(cc.r*1.04,cc.g)*step(cc.b*1.04,cc.g)*step(0.18,sat), grey=(1.0-step(0.17,sat))*(1.0-step(0.8,mx)), wet=step(cc.r*1.15,cc.b)*step(cc.g*0.95,cc.b), snow=step(0.8,mx)*(1.0-step(0.2,sat));
@@ -99,13 +99,24 @@ function detailify(mat,o){ o=Object.assign({amp:0.16,strata:0.1,grit:0.1,mode:'a
             float cr=smoothstep(0.62,1.0,a*b)*(1.0-0.7*smoothstep(0.55,0.85,mx)), sw=_dfbm(w*0.35+vec2(uDT*0.04,-uDT*0.03))-0.5; k=1.0+sw*0.12+cr*0.07; diffuseColor.rgb+=vec3(0.035,0.05,0.055)*cr; }
           else if(wet>0.5){ k=1.0+m*0.06; }
           else if(snow>0.5&&up>0.5){ k=1.0+m*0.08+(_dn(q*5.0)-0.5)*0.04; }                                          // snow: barely a ripple
-          else if(up>0.5&&grass>0.5){ float b=_dfbm(q*6.0+vec2(3.1,1.7))-0.5, spk=step(0.93,_dh(floor(q*14.0))); k=1.0+m*uDAmp*2.4+b*0.12+spk*0.07; }     // sward: broad mottling, a fine grain, the odd bright blade
+          else if(up>0.5&&grass>0.5){ float b=_dfbm(q*6.0+vec2(3.1,1.7))-0.5, spk=step(0.93,_dh(floor(q*14.0))); k=1.0+m*uDAmp*2.4+b*0.12+spk*0.07;     // sward: broad mottling, a fine grain, the odd bright blade
+            if(uDFlora>0.5){ float big=_dfbm(vDWP.xz*0.045+vec2(5.2,1.3)), mid=_dfbm(vDWP.xz*0.23+vec2(1.7,8.4));   // V354: the meadow's hue drifts over tens of paces — sun-dried and warm, deep and cool — so no tile shows its square
+              diffuseColor.rgb*=mix(vec3(0.76,0.94,0.9),vec3(1.17,1.08,0.66),smoothstep(0.3,0.7,big)); k+=(mid-0.5)*0.28;
+              float dist=length(vDWP-cameraPosition); if(dist<26.0){ vec2 fc=vDWP.xz*1.7, fi=floor(fc), ff=fract(fc)-0.5; float pr=_dh(fi+17.0)+0.05*smoothstep(0.5,0.8,mid);   // wildflowers and clover, near you
+                if(pr>0.93){ vec2 o=vec2(_dh(fi+3.0),_dh(fi+9.0))-0.5, dv=ff-o*0.5; float d=length(dv), sel=_dh(fi+31.0), ang=atan(dv.y,dv.x)+sel*6.28, rr=0.1+0.035*cos(5.0*ang), pet=1.0-smoothstep(rr,rr+0.03,d), eye=1.0-smoothstep(0.025,0.045,d);
+                  vec3 fl=sel<0.4?vec3(0.98,0.97,0.9):sel<0.7?vec3(1.0,0.84,0.28):sel<0.88?vec3(0.72,0.58,0.98):vec3(0.98,0.55,0.62);
+                  float fade=1.0-smoothstep(15.0,24.0,dist); diffuseColor.rgb=mix(diffuseColor.rgb,mix(fl,vec3(1.0,0.85,0.3),eye*step(0.4,sel)*0.0+eye*(1.0-step(0.4,sel))),pet*fade*0.92); } } } }
           else if(up>0.5&&grey>0.5){ vec2 r=q*vec2(1.6,2.1); r.x+=step(1.0,mod(floor(r.y),2.0))*0.5; vec2 f=fract(r), id=floor(r);                    // flagstones, each its own shade, mortar between
-            float edge=min(min(f.x,1.0-f.x)*1.6,min(f.y,1.0-f.y)*2.1); k=(0.92+_dh(id)*0.14)*(1.0-0.22*(1.0-smoothstep(0.02,0.07,edge)))+m*uDAmp; }
-          else { float g=_dh(floor(q*9.0))-0.5, peb=step(0.955,_dh(floor(q*7.0+11.0))); k=1.0+m*uDAmp*2.0+g*uDGrit-peb*0.12; }                 // earth, sand, timber, rock: mottled grit and a pebble or two
+            float edge=min(min(f.x,1.0-f.x)*1.6,min(f.y,1.0-f.y)*2.1); k=(0.92+_dh(id)*0.14)*(1.0-0.22*(1.0-smoothstep(0.02,0.07,edge)))+m*uDAmp;
+            if(uDFlora>0.5){ float gn=smoothstep(0.03,0.15,sat)*step(cc.r,cc.g)*step(cc.b,cc.g), jt=1.0-smoothstep(0.02,0.08,edge), pch=smoothstep(0.45,0.85,_dn(q*1.4+3.0));   // V354: where paving meets turf, grass grows up the joints and over a stone or two
+              diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.34,0.52,0.2),gn*clamp(jt*0.9+pch*0.75,0.0,1.0)); diffuseColor.rgb*=0.97+0.06*vec3(_dh(id+2.0),_dh(id+5.0),_dh(id+9.0)); } }
+          else if(up<0.55&&uDMode==0){   // V354: a rock face — broad weathering, streaks running down it, a crack or two; smooth, not a grid of squares
+            float wv=_dfbm(q*0.9+vec2(2.3,7.1))-0.5, st=_dn(vec2(hz*2.6,vDWP.y*0.35))-0.5, cr=abs(_dn(q*vec2(1.3,2.4)+5.0)-0.5), crk=(1.0-smoothstep(0.006,0.022,cr))*smoothstep(0.45,0.7,_dn(q*0.45+1.7)), lich=smoothstep(0.62,0.8,_dfbm(q*1.6+9.0));
+            k=1.0+wv*0.32+st*0.2+(_dn(q*7.0)-0.5)*uDGrit*0.8-crk*0.28; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.92,1.05,0.82),lich*0.5); }
+          else { float g=_dn(q*9.0)-0.5, peb=step(0.955,_dh(floor(q*7.0+11.0)))*(1.0-smoothstep(0.25,0.45,length(fract(q*7.0+11.0)-0.5))); k=1.0+m*uDAmp*2.0+g*uDGrit*1.4-peb*0.14; }   // earth, sand, timber: mottled grit, a round pebble or two (V354: smooth, not blocky)
           if(uDMode==0&&up<0.1){ float c=abs(fract(vDWP.y*2.2)-0.5); k*=1.0-uDStr*smoothstep(0.42,0.5,c); k*=0.86+0.14*smoothstep(-0.3,0.7,fract(vDWP.y)); }  // courses on the sides, a touch darker low in each
           diffuseColor.rgb*=clamp(k,0.6,1.3); }`); };
-  mat.customProgramCacheKey=()=>'detail'+o.amp+'_'+o.strata+'_'+o.grit+'_'+o.mode; return mat; }
+  mat.customProgramCacheKey=()=>'detail'+o.amp+'_'+o.strata+'_'+o.grit+'_'+o.mode+'_'+(o.flora||0); return mat; }
 // a building material: flat-shaded like the rest, with a surface (roof shingles, dressed stone, plaster, planks)
 const _BM={}; function bmat(h,mode){ const k=h+':'+mode; return _BM[k]||(_BM[k]=detailify(new THREE.MeshPhongMaterial({color:h,flatShading:true,shininess:6,specular:0x111111}),{mode})); }
 // ── bake a static model: every plain flat-coloured part into one vertex-coloured mesh, the rest merged per material

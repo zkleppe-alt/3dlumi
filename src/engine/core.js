@@ -215,7 +215,7 @@ const ENGINE=(function(){
     const fo=(f,y)=>L.faceOut?L.faceOut(f,y):0.02;
     for(const f of fs){ const bx=f.x+0.5+f.dx*0.5, bz=f.y+0.5+f.dy*0.5, px=-f.dy, pz=f.dx, ry=Math.atan2(f.dx,f.dy), H=f.hi-f.lo;
       if(f.vine){ for(let i=0;i<3;i++){ const o=(i-1)*0.3+(hsh(f.x*3+i,f.y*7)-0.5)*0.12; const so=fo(f,f.hi); strand.push([bx+px*o-f.dx*so,f.lo,bz+pz*o-f.dy*so,H,ry]); for(let j=0;j<Math.ceil(H/0.22);j++){ const yy=f.lo+0.1+j*0.22, w=Math.sin(yy*3+i)*0.06, e=fo(f,yy)+0.01; leaf.push([bx+px*(o+w)-f.dx*e,yy,bz+pz*(o+w)-f.dy*e,ry+(hsh(j,i+f.x)-0.5)*1.5]); } } }
-      else for(let j=0;j<Math.ceil(H/0.42);j++){ const yy=f.lo+0.22+j*0.42; if(yy>f.hi-0.1) break; const o=(j%2?0.16:-0.16)+(hsh(f.x+j,f.y)-0.5)*0.08; const e=fo(f,yy)+0.005; dab.push([bx+px*o-f.dx*e,yy,bz+pz*o-f.dy*e,ry]); } }
+      /* V354: every cliff is climbable now, so the paint-dab holds are gone; vines stay as scenery */ }
     const inst=(geo,mat,list,set)=>{ if(!list.length) return; const m=new THREE.InstancedMesh(geo,mat,list.length); list.forEach((a,i)=>{ set(a); m.setMatrixAt(i,M4.compose(V,Q,Sc)); }); m.instanceMatrix.needsUpdate=true; m.frustumCulled=false; g.add(m); };
     inst(new THREE.SphereGeometry(0.07,8,5),new THREE.MeshLambertMaterial({color:0xf2efe6}),dab,a=>{ V.set(a[0],a[1],a[2]); Q.setFromEuler(E3.set(0,a[3],0)); Sc.set(1,0.7,0.25); });
     inst(new THREE.CylinderGeometry(0.018,0.024,1,5).translate(0,0.5,0),new THREE.MeshLambertMaterial({color:0x4a6a2a}),strand,a=>{ V.set(a[0],a[1],a[2]); Q.setFromEuler(E3.set(0,a[4],0)); Sc.set(1,a[3],1); });
@@ -325,7 +325,7 @@ const ENGINE=(function(){
     if(typeof COMBAT!=='undefined') COMBAT.frame(dt,!!(convo||busy||paused||hold));
     const l=(convo||busy||paused||hold)?0:Math.hypot(ix,iz);
     K.climbing=!!CL; if(CL) climbStep(dt,(convo||busy||paused||hold)?0:ix,(convo||busy||paused||hold)?0:iz);
-    else if(l>0.08){ const onFoot=!(L.mounted&&L.mounted())&&!(L.driving&&L.driving()), sp=(L.speed||4.3)*(onFoot?FOOT_PACE(L,ps)*PACE.mult(L):1)*(GAME.fx.swift?1.3:1)*(L.speedMult?L.speedMult():1)*(K.swimming?(K._under>0?1.05:0.58):1)*(L.combat?(COMBAT.moveMul?COMBAT.moveMul():COMBAT.pl.blocking?0.6:1):1), s=Math.min(1,l)*sp*dt/l, sn=Math.sin(yaw), cs=Math.cos(yaw), mx=(ix*cs+iz*sn)*s, mz=(-ix*sn+iz*cs)*s;
+    else if(l>0.08){ const onFoot=!(L.mounted&&L.mounted())&&!(L.driving&&L.driving()), sp=(L.speed||4.3)*(onFoot?FOOT_PACE(L,ps)*PACE.mult(L):1)*(GAME.fx.swift?1.3:1)*(onFoot&&GAME.S.equip&&SYS.EQUIP[GAME.S.equip.legs]&&SYS.EQUIP[GAME.S.equip.legs].swift?1+SYS.EQUIP[GAME.S.equip.legs].swift:1)   /* V339: the Shoes of the Gospel of Peace */*(L.speedMult?L.speedMult():1)*(K.swimming?(K._under>0?1.05:0.58):1)*(L.combat?(COMBAT.moveMul?COMBAT.moveMul():COMBAT.pl.blocking?0.6:1):1), s=Math.min(1,l)*sp*dt/l, sn=Math.sin(yaw), cs=Math.cos(yaw), mx=(ix*cs+iz*sn)*s, mz=(-ix*sn+iz*cs)*s;
       const okX=L.canMove(P.x,P.z,P.x+mx,P.z)&&!blocked(P.x+mx,P.z); if(okX) P.x+=mx; const okZ=L.canMove(P.x,P.z,P.x,P.z+mz)&&!blocked(P.x,P.z+mz); if(okZ) P.z+=mz;
       // corner help: pushing into a wall beside an opening slides you onto the opening's line, so a one-tile
       // corridor can be entered without lining up by hand

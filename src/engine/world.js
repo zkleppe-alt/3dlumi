@@ -1212,11 +1212,11 @@ function buildWorld(WD,opt){
     // runs along the face: neighbours across the line with the same side
     let run=0; const seen=new Set(); for(const [k,f] of CLF){ if(seen.has(k)) continue; run++; const st=[f]; seen.add(k); const mem=[];
       while(st.length){ const g=st.pop(); mem.push(g); g.run=run; const px=g.dy?1:0, py=g.dx?1:0; for(const s of [-1,1]){ const k2=((g.y+py*s)*W+g.x+px*s)*4+g.d, h=CLF.get(k2); if(h&&!seen.has(k2)){ seen.add(k2); st.push(h); } } }
-      const r0=mem[0], hg=inHG(r0.x,r0.y), cp=inCP(r0.x,r0.y), mark=hg||cp||hsh(run*7,run*13)<0.42, vine=hg||(BIO&&[1,5,9].includes(bio(r0.x,r0.y)))||hsh(run*3,run*5)<0.25;
+      const r0=mem[0], hg=inHG(r0.x,r0.y), cp=inCP(r0.x,r0.y), mark=true, vine=hg||(BIO&&[1,5,9].includes(bio(r0.x,r0.y)))||hsh(run*3,run*5)<0.25;
       mem.forEach(g=>{ g.mark=mark; g.vine=vine; }); }
     return CLF; };
   // how far the face stands out from the tile edge at height y (Crystalpeak's living rock leans out to a scree foot)
-  lv.faceOut=(f,y)=>{ if(!(typeof LOOK2!=='undefined'&&LOOK2&&inCP(f.x,f.y)&&!inHG(f.x,f.y))) return 0.02; const Hh=f.hi-f.lo, t=Math.min(1,Math.max(0,(y-f.lo)/Hh)), lean=Math.min(0.42,0.16+Hh*0.07); return lean*(1-t)*(1-t)*1.15+0.15; };
+  lv.faceOut=(f,y)=>{ const hx=f.x+f.dx, hy=f.y+f.dy, od=f.dx>0?1:f.dx<0?0:f.dy>0?3:2; if(!ROCKF.has((hy*W+hx)*4+od)&&!(typeof LOOK2!=='undefined'&&LOOK2&&inCP(f.x,f.y)&&!inHG(f.x,f.y))) return 0.02; const Hh=f.hi-f.lo, t=Math.min(1,Math.max(0,(y-f.lo)/Hh)), lean=Math.min(0.42,0.16+Hh*0.07); return lean*(1-t)*(1-t)*1.15+0.15; };
   lv.climbAt=(x,y,d)=>{ const f=climbs().get((y*W+x)*4+d); return f&&f.mark?f:null; };
   lv.climbsNear=(cx,cz,r)=>{ const out=[]; for(const f of climbs().values()) if(f.mark&&Math.abs(f.x-cx)<r&&Math.abs(f.y-cz)<r) out.push(f); return out; };
   lv.swimAt=(x,y)=>inB(x,y)&&!!SWM[y*W+x]; lv.swimY=SWY; lv.swimOK=()=>!(lv.mounted&&lv.mounted())&&!(lv.driving&&lv.driving());
@@ -1381,7 +1381,12 @@ function buildWorld(WD,opt){
   // ── the ground ── every whole-tile column of a chunk becomes one mesh: a top split in four whose colours run into the
   // neighbours at the same height (so a road wears into the grass, a square into its verges, with no seams between tiles),
   // and side faces only where the ground steps down, each band coloured by the column it belongs to
-  const groundMat=detailify(new THREE.MeshLambertMaterial({vertexColors:true})), _gc=new THREE.Color(), _gd=new THREE.Color();
+  /* V354: every natural drop is living rock now (Crystalpeak's was the first) — turf, sand and ash country alike; built ground
+     (paving, quays, stairs, houses) keeps its masonry. ROCKF remembers the faces drawn so, for the climb to hug them. */
+  const ROCKF=new Set(), NOTNAT=new Set([3,20,21,29,5,40,24]);
+  const natCell=(x,y,c)=>{ if(typeof LOOK2==='undefined'||!LOOK2||inHG(x,y)) return false; if(inCP(x,y)) return true; const t=T(x,y); if(STAIRS.has(t)||NOTNAT.has(t)||bAt.has(y*W+x)) return false;
+    if(!c) return true; const mx=Math.max(c[0],c[1],c[2]), mn=Math.min(c[0],c[1],c[2]); return (mx-mn)/Math.max(0.001,mx)>0.16; };
+  const groundMat=detailify(new THREE.MeshLambertMaterial({vertexColors:true}),{flora:1}), _gc=new THREE.Color(), _gd=new THREE.Color();
   function groundMesh(ch,cells,mcells){ if(!cells.size) return; const pos=[], col=[], nrm=[];
     [cells,mcells].forEach(M=>M.forEach(q=>{ q.segs.sort((a,b)=>a[1]-b[1]); const t=q.segs[q.segs.length-1]; q.top=t[1]; q.bot=q.segs[0][0]; _gc.setHex(t[2]); if(t[3]) _gc.offsetHSL(0,0,t[3]); q.c=[_gc.r,_gc.g,_gc.b]; if(inCP(q.x,q.y)&&!(HGB&&q.x>=HGB[0]&&q.x<HGB[2]&&q.y>=HGB[1]&&q.y<HGB[3])&&q.top>3.5&&T(q.x,q.y)!==24&&T(q.x,q.y)!==18){   /* V207: Hellgate's walls are stone, not snow */  const f=Math.min(1,Math.max(0,(q.top-3.5)/5.5)); q.c=[q.c[0]+(0.93-q.c[0])*f,q.c[1]+(0.95-q.c[1])*f,q.c[2]+(0.97-q.c[2])*f]; } }));   // the high ledges of Crystalpeak lie under snow
     const at=(x,y)=>cells.get(y*W+x)||mcells.get(y*W+x), same=(q,x,y)=>{ const n=at(x,y); return n&&Math.abs(n.top-q.top)<0.03?n:null; };
@@ -1428,14 +1433,15 @@ function buildWorld(WD,opt){
       const banked=(dx,dy)=>(bankOK&&wl(x+dx,y+dy)!==null&&h-wl(x+dx,y+dy)<0.45)||(W0&&!at(x+dx,y+dy)&&T(x+dx,y+dy)===3);
       for(const [dx,dy] of [[0,-1],[0,1],[-1,0],[1,0]]){ if(banked(dx,dy)||softEdge(x,y,dx,dy)) continue; const n=at(x+dx,y+dy), from=Math.max(n?n.top:q.bot,q.bot); if(from>=h-0.001) continue;
         const N=[dx,0,dy], a=dx?(dx>0?[x+1,y+1]:[x,y]):(dy>0?[x,y+1]:[x+1,y]), b=dx?(dx>0?[x+1,y]:[x,y+1]):(dy>0?[x+1,y+1]:[x,y]);
-        if(typeof LOOK2!=='undefined'&&LOOK2&&inCP(x,y)&&!inHG(x,y)&&h-from>0.5){   // V208: Crystalpeak's drops are living rock — a face that leans out to a foot of scree, cracked and bulging, streaked down its height, the turf of the ledge above hanging over its lip
+        if(h-from>0.5&&natCell(x,y,q.c)){ ROCKF.add(((y*W+x)*4+(dx>0?0:dx<0?1:dy>0?2:3)));   // V208: Crystalpeak's drops are living rock — a face that leans out to a foot of scree, cracked and bulging, streaked down its height, the turf of the ledge above hanging over its lip
           const tx=-dy, ty=dx, cont=sgn=>{ const m2=same(q,x+tx*sgn,y+ty*sgn); if(!m2) return 0; const lo=at(x+tx*sgn+dx,y+ty*sgn+dy); return (lo?lo.top:m2.bot)<h-0.5?1:0; };
           const ea=cont(1), eb=cont(-1);
           const NR=Math.max(2,Math.round((h-from)/0.55)), NC=3, Hh=h-from, lean=STAIRS.has(T(x+dx,y+dy))||T(x+dx,y+dy)===2?0.04:Math.min(0.42,0.16+Hh*0.07);
           const nz3=(X,Y,Z)=>Math.sin(X*2.3+Y*1.1+Math.sin(Z*1.7)*1.3)*0.5+Math.sin(Z*2.9-Y*1.9+Math.sin(X*1.3)*1.1)*0.35+Math.sin((X+Z)*4.7+Y*2.3)*0.15;
           const P=(u,r)=>{ const X=a[0]+(b[0]-a[0])*u, Z=a[1]+(b[1]-a[1])*u, t=r/NR, Y=from+Hh*t, end=Math.min(1,(u<0.5?(ea?1:u*3):(eb?1:(1-u)*3))), n=nz3(X,Y,Z);
             const push=end*((1-t)*(1-t)*lean*(0.7+0.5*hsh(Math.round(X*3)+x*0,Math.round(Z*3)))+(t>0&&t<1?n*0.13:t===0?Math.abs(n)*0.1:0)); return [X+dx*push,Y+(t>0&&t<1?n*0.07:0),Z+dy*push]; };
-          const top=q.c, rock=(X,Z,Y)=>{ const v=0.5+0.5*Math.sin(X*5.3+Math.sin(Z*4.1)*2.0+Z*3.7), g=0.47+0.1*v+0.05*hsh(Math.round(X*2),Math.round(Z*2)), warm=0.5+0.5*Math.sin(X*0.9+Z*0.7); return [g*(1.0+0.05*warm),g*0.985,g*(1.04-0.06*warm)]; };
+          const RT=inCP(x,y)?[1,1,1]:desert(x,y)?[1.5,1.2,0.86]:ashland(x,y)?[0.78,0.74,0.72]:[1.14,1.02,0.86];   /* V354: granite at the peak, sandstone in the desert, dark scoria in the ash, warm earth-rock under turf */
+          const top=q.c, rock=(X,Z,Y)=>{ const v=0.5+0.5*Math.sin(X*5.3+Math.sin(Z*4.1)*2.0+Z*3.7), g=0.47+0.1*v+0.05*hsh(Math.round(X*2),Math.round(Z*2)), warm=0.5+0.5*Math.sin(X*0.9+Z*0.7); return [g*(1.0+0.05*warm)*RT[0],g*0.985*RT[1],g*(1.04-0.06*warm)*RT[2]]; };
           for(let r=0;r<NR;r++) for(let u=0;u<NC;u++){ const p0=P(u/NC,r), p1=P((u+1)/NC,r), p2=P((u+1)/NC,r+1), p3=P(u/NC,r+1);
             const cf=(p,rr)=>{ const c=rock(p[0],p[2],p[1]), t=rr/NR; if(rr===NR) return mixc(c,top,0.85); if(rr===NR-1&&NR>2) return mixc(c,top,0.2); return [c[0]*(0.84+0.16*t),c[1]*(0.84+0.16*t),c[2]*(0.86+0.14*t)]; };
             if((r+u)&1){ tri(p0,p1,p2,cf(p0,r),cf(p1,r),cf(p2,r+1)); tri(p0,p2,p3,cf(p0,r),cf(p2,r+1),cf(p3,r+1)); } else { tri(p0,p1,p3,cf(p0,r),cf(p1,r),cf(p3,r+1)); tri(p1,p2,p3,cf(p1,r),cf(p2,r+1),cf(p3,r+1)); } }

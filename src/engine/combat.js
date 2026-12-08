@@ -318,7 +318,7 @@ const COMBAT=(function(){
     if(best){ const d=Math.hypot(best.x-p.x,best.z-p.z)-rad(best); dist=Math.max(0,Math.min(0.7,d-w.reach*0.55)); }
     const n=(hitAt||w.windup)+2; pl.lungeT=n; pl.lungeN=n; pl.lx=f.x*dist; pl.lz=f.z*dist; }   // spread over the wind-up, eased in and out
   // the arc of the cut, for a blink
-  function slash(type){ const c=A(), p=P(); if(!c) return; const w=SWING[type], art=SYS.WEAPON_ART&&SYS.WEAPON_ART[S().equip.weapon], col=art&&art.fam==='radiant'?0xffe890:type==='heavy'?0xffd0a0:0xeef4ff, ps=VIEWMODE.ps(ENGINE.level);
+  function slash(type){ const c=A(), p=P(); if(!c) return; const w=SWING[type], art=SYS.WEAPON_ART&&SYS.WEAPON_ART[S().equip.weapon], col=art&&art.fam==='radiant'?(art.trail?new THREE.Color(art.trail[0],art.trail[1],art.trail[2]).getHex():0xffe890):type==='heavy'?0xffd0a0:0xeef4ff, ps=VIEWMODE.ps(ENGINE.level);
     const m=new THREE.Mesh(new THREE.RingGeometry((w.reach+0.4)*0.45,(w.reach+0.9)*0.5,24,1,-w.half,w.half*2),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.75,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
     m.rotation.x=-Math.PI/2; m.rotation.z=Math.PI/2-p.face; m.position.set(p.x,ENGINE.level.ground(p.x,p.z)+0.9*Math.max(0.5,ps),p.z); m.scale.setScalar(Math.max(0.6,ps)*1.6); m.userData.op=0.14; m.visible=type==='heavy'; c.fx.add(m); c.rings.push({m,t:0,max:0,slash:1}); }   // V93: the big arc is gone (the blade's own trail shows the cut); a ghost of it stays for the heavy chop
   // a burst of sparks where the blow lands
@@ -431,6 +431,7 @@ const COMBAT=(function(){
       if(s.ref){ if(s.life>0) for(const d of c.foes){ if(!d.alive||(d.alt||0)>1.6) continue; const vx=d.x-s.x, vz=d.z-s.z, dd=Math.hypot(vx,vz); if(dd>(d.boss?1.0:0.6)) continue; s.life=0; let dmg=Math.max(2,Math.round(S().atk*1.4)); dmg=bossHitGate(d,dmg); if(dmg<0){ d.hurt=3; break; } hitFoe(d,dmg,true,vx,vz,dd||1,6); if(!d.boss&&d.alive){ d.stag=60; d.lunge=0; } break; } return; }
       if(s.life>0&&!s.nova&&Math.hypot(s.x-p.x,s.z-p.z)<0.62&&pl.iframes<=0&&parryNow()){ s.ref=true; s.vx*=-1.5; s.vz*=-1.5; s.life=120; if(s.m.material&&s.m.material.color) s.m.material.color.setHex(0xffe27a); parry(s.from&&s.from.alive?s.from:{x:s.x,z:s.z,level:1},false); if(s.from) s.from.stag=0; pop(p.x,ENGINE.level.ground(p.x,p.z)+2.4,p.z,'Sent back!','#ffe27a'); return; }
       if(s.life>0&&Math.hypot(s.x-p.x,s.z-p.z)<0.5){ s.life=0; const tl=cfg.townLvl||10; if(!s.nova&&typeof PETFIGHT!=='undefined'&&PETFIGHT.shotStop()){ pop(p.x,ENGINE.level.ground(p.x,p.z)+2.0,p.z,'Shell!','#8ad8ff'); return; }
+        if(!s.nova&&pl.blocking&&S().equip&&S().equip.shield==='shield_faith'){ blockSpark(); SFX.play('block'); pop(p.x,ENGINE.level.ground(p.x,p.z)+2.0,p.z,'Quenched!','#cfeaff'); return; }   /* V341: the Shield of Faith quenches the fiery darts (Ephesians 6:16) */
         if(s.dmg!==undefined){ if(s.nova){ if(s.burst===c._novaHit) return; c._novaHit=s.burst; } hurtFromBoss(s.dmg,s.nova); return; }   // a shot that carries its own blow
         if(!s.nova&&cfg.shotHit&&cfg.shotHit(s)) return;
         if(s.nova){ if(s.burst===c._novaHit) return; c._novaHit=s.burst; hurtFromBoss(12+tl*2.4,true); } else hurtFromBoss(4+tl*0.9); } });

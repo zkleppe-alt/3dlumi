@@ -23,6 +23,15 @@ const PAD=(function(){
   const save=()=>{ try{ localStorage.setItem('klk3d_pad',JSON.stringify({v:1,binds,opt})); }catch(e){} };
   const send=(type,key)=>{ const e=new KeyboardEvent(type,{key,bubbles:true,cancelable:true}); e._pad=true; dispatchEvent(e); };
   const press=key=>send('keydown',key), release=key=>send('keyup',key);
+  // V353: controller mode — the body wears .pad while the controller is what you're using: the touch buttons step aside,
+  // the menu shows LB/RB and LT/RT on its tabs, and a small Ⓐ prompt names the action in reach
+  let padMode=false, hintEl=null, hintT=0;
+  const setMode=on=>{ if(on===padMode) return; padMode=on; document.body.classList.toggle('pad',on); if(!on&&hintEl) hintEl.hidden=true; };
+  addEventListener('pointerdown',e=>{ if(e.isTrusted) setMode(false); },true);
+  addEventListener('keydown',e=>{ if(!e._pad&&e.isTrusted) setMode(false); },true);
+  function hint(){ if(!hintEl){ hintEl=document.createElement('div'); hintEl.id='padHint'; hintEl.hidden=true; document.body.appendChild(hintEl); }
+    const say=document.getElementById('say'), talk=document.getElementById('talk'), show=padMode&&!vis(say)&&!!talk&&!talk.hidden&&!document.body.classList.contains('mg')&&!panel();
+    const txt=show?('Ⓐ '+(talk.textContent||'Talk').trim()):''; if(hintEl.textContent!==txt) hintEl.textContent=txt; hintEl.hidden=!show; }
   addEventListener('gamepadconnected',e=>{ if(idx===null) idx=e.gamepad.index; UI.toast('🎮 Controller connected — '+(e.gamepad.mapping==='standard'?'ready to play · ☰ → Controller Controls to change the buttons':'(unrecognised layout: the sticks and Ⓐ Ⓑ Ⓧ Ⓨ may be swapped — ☰ → Controller Controls to set them)'),2800); if(open) draw(); });
   addEventListener('gamepaddisconnected',e=>{ if(e.gamepad.index===idx){ idx=null; zero(); UI.toast('🎮 Controller disconnected',1600); if(open) draw(); } });
   const zero=()=>{ const P=ENGINE.pad; if(P){ P.mx=P.mz=P.lx=P.ly=0; } Object.keys(held).forEach(k=>{ if(held[k]){ release(held[k]); held[k]=null; } }); };
@@ -67,6 +76,8 @@ const PAD=(function(){
     if(!gp){ for(const p of pads) if(p&&p.connected){ gp=p; idx=p.index; if(open) draw(); break; } } if(!gp){ return; }
     if(typeof LYRE!=='undefined'&&LYRE.on&&!listen&&!panel()){ if(!lyreWas){ zero(); lyreWas=true; } const bb=gp.buttons.map(x=>x.pressed||x.value>0.5); LYRE.pad(bb,prev); prev=bb; return; } lyreWas=false;   // V214: while the lyre is out, the buttons are its strings
     const b=i=>{ const x=gp.buttons[i]; return !!x&&(x.pressed||x.value>0.5); }, was=i=>!!prev[i], down=i=>b(i)&&!was(i);
+    if(!padMode&&(gp.buttons.some((x,i)=>b(i))||gp.axes.some(v=>Math.abs(v)>0.45))) setMode(true);
+    { const t=performance.now(); if(t-hintT>120){ hintT=t; hint(); } }
     // a slot waiting for its button: wait until everything is let go (the Ⓐ that chose the slot), then take the next press
     if(listen){ const any=gp.buttons.some((x,i)=>b(i)); if(!listen.armed){ if(!any) listen.armed=true; } else { for(let i=0;i<gp.buttons.length;i++) if(down(i)){ assign(i); break; } }
       prev=gp.buttons.map(x=>x.pressed||x.value>0.5); return; }
@@ -78,6 +89,7 @@ const PAD=(function(){
       let dx=(b(15)?1:0)-(b(14)?1:0), dy=(b(13)?1:0)-(b(12)?1:0); if(!dx&&!dy){ if(Math.abs(LX)>0.5) dx=Math.sign(LX); else if(Math.abs(LY)>0.5) dy=Math.sign(LY); }
       if((dx||dy)&&t-navAt>(navAt&&t-navAt<400?140:220)){ nav(root,dx,dy); navAt=t; } if(!dx&&!dy) navAt=0;
       if(Math.abs(RY)>0.2){ const sc=root.querySelector('#gmPane')||root.querySelector('[id^=sheet]:not(#sheetTitle):not(#sheetClose)')||root; sc.scrollTop+=RY*14; }
+      if(root.id==='gm'&&typeof MENU!=='undefined'&&MENU.step){ if(down(4)||down(5)){ setFocus(null); MENU.step(down(5)?1:-1); } if(down(6)||down(7)){ setFocus(null); MENU.subStep(down(7)?1:-1); } }
       if(down(0)){ if(focusEl&&root.contains(focusEl)) focusEl.click(); else nav(root,0,1); }
       if(down(1)){ setFocus(null); press('escape'); release('escape'); }
       if(E.menu===1){ setFocus(null); press('m'); release('m'); } }
@@ -91,5 +103,5 @@ const PAD=(function(){
       tap('lock','f'); tap('mount','r'); tap('sprint','sprint'); tap('crouch','crouch'); tap('potion','p'); tap('pet','g'); tap('surface','u'); tap('menu','m'); }
     prev=gp.buttons.map(x=>x.pressed||x.value>0.5); }
   requestAnimationFrame(poll);
-  return { get connected(){ return idx!==null; }, open:()=>{ msg=''; listen=null; draw(); }, binds:()=>binds };
+  return { get mode(){ return padMode; }, get connected(){ return idx!==null; }, open:()=>{ msg=''; listen=null; draw(); }, binds:()=>binds };
 })();

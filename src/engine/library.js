@@ -9,7 +9,7 @@
 //  LIBRARY → { open(town), codexAdd(where,ref,text), codexPages(), wardrobe(), owned(S,k) }
 // ════════════════════════════════════════════════════════════════
 function liveryOwned(S,k){ const L=SYS.LIVERIES[k]; if(!L) return false; if(k==='azure') return true;
-  const FL={stormward:S.stormward,fallen:S.fallenPlate,robby:S.robbysDemise,champion:S.championRobe,glory:S.ownedGear&&S.ownedGear.armor_michael,
+  const FL={stormward:S.stormward,fallen:S.fallenPlate,robby:S.robbysDemise,champion:S.championRobe,glory:(S.ownedGear&&SYS.AOG_SET.every(id=>S.ownedGear[id]))||S.livery==='glory',   /* V350: all six pieces found (a save already wearing it keeps it) */
     ranger:S.roadRogues&&S.roadRogues.jailed,deepwater:S.uw&&S.uw.livery,homecoming:S.homecoming};
   return L.flag?!!FL[L.flag]:(L.req>0&&(S.tradeSold||0)>=L.req); }
 const LIBRARY=(function(){
@@ -17,10 +17,10 @@ const LIBRARY=(function(){
   const strip=h=>String(h).replace(/<br\s*\/?>/g,'\n').replace(/<[^>]+>/g,'');
   // ── the codex ──
   const cx=()=>{ const S=GAME.S; return S.codex||(S.codex={seen:[]}); };
-  function codexAdd(where,ref,text){ if(!ref) return; const c=cx(); if(c.seen.some(e=>e.ref===ref)) return; c.seen.push({where:where||'',ref,text:text||''});
-    UI.toast(`📖 Written into your codex: ${ref}`,1800); GAME.save(); }
+  function codexAdd(where,ref,text,o){ if(!ref) return; o=o||{}; const c=cx(); if(c.seen.some(e=>e.ref===ref)) return; c.seen.push(Object.assign({where:where||'',ref,text:text||''},o.lore?{lore:1}:{}));
+    if(!o.quiet) UI.toast(`📖 Written into your codex: ${ref}`,1800); GAME.save(); }
   function codexPages(){ const c=cx(); if(!c.seen.length) return ['Empty shelves, and a good lamp. Every scripture you stand and read on the road will be written up here, in the order you met it.'];
-    return c.seen.map((e,i)=>`✧ ${e.ref}${e.where?' — '+e.where:''} (${i+1}/${c.seen.length})\n“${e.text}”`); }
+    return c.seen.map((e,i)=>`✧ ${e.ref}${e.where?' — '+e.where:''} (${i+1}/${c.seen.length})\n`+(e.lore?e.text:`“${e.text}”`)); }
   // ── the wardrobe glass ──
   function wardrobe(){ const S=GAME.S, all=Object.keys(SYS.LIVERIES), have=all.filter(k=>liveryOwned(S,k)), i=have.indexOf(S.livery), next=have[(i+1)%have.length];
     S.livery=next; GAME.changed(); GAME.save(); const L=SYS.LIVERIES[next], locked=all.filter(k=>!liveryOwned(S,k)&&k!=='deepwater');

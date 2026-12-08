@@ -3,18 +3,19 @@
 //  Same rows and wording as renderMenu() in index.html, working on the 3D save.
 // ════════════════════════════════════════════════════════════════
 const MENU=(function(){
-  const TABS=['Character','Gear','Items','Skills','Pet','Quests','Map','Home','System'];
+  const TABS=['Character','Gear','Items','Skills','Quests','Map','Home','System'];   // V353: the companion moved onto the Skills page
   const el=$('gm'), rail=$('gmRail'), pane=$('gmPane'), head=$('gmHead'); let tab=0, open=false, note='', sub=null;
   const E=UI.esc, pct=v=>Math.round(v*100)+'%';
   const row=(k,v,cls)=>`<div class="gm-stat ${cls||''}"><span>${k}</span><b>${v}</b></div>`;
   const sec=t=>`<div class="gm-sec">${t}</div>`;
   const statLine=e=>{ const p=[]; if(e.atk!==undefined&&e.slot==='weapon') p.push(`+${e.atk||0} atk`); else if(e.atk) p.push(`+${e.atk} atk`); if(e.def!==undefined||e.slot!=='weapon') p.push(`+${e.def||0} def`); if(e.maxHp) p.push(`+${e.maxHp} hp`); if(e.crit) p.push(`+${Math.round(e.crit*100)}% crit`); return p.join(' · '); };
-  const SLOT_NAMES={weapon:['🗡','Weapon'],shield:['🛡','Shield'],helm:['⛑','Helm'],body:['🦺','Breastplate'],legs:['🥾','Legs']};
+  const SLOT_NAMES={weapon:['🗡','Weapon'],shield:['🛡','Shield'],helm:['⛑','Helm'],body:['🦺','Breastplate'],belt:['🎗','Belt'],legs:['🥾','Legs']};
   const LOOK_IC={helm:'⛑',plume:'🪶',cowl:'🧣',tabard:'✝',belt:'🎗',skirt:'🎽',pauldrons:'🛡',arms:'💪',gauntlets:'🧤',legs:'🦵',sabatons:'🥾'};   // V245
   let invPick=null;
   const R={
-    Character(S){ let h=row('Level',S.level)+row('XP',`${S.xp} / ${S.xpNext}`)+row('❤ Max HP',S.maxHp)+row('⚔ Attack',S.atk)+row('🛡 Defense',S.def)+row('✦ Crit',pct(S.crit))
-        +row('🩹 Dmg Reduce',pct(S.dmgReduce))+row('🪙 Gold',S.gold)+row('★ Skill Points',S.skillPoints,'gold');
+    Character(S){ const tile=(ic,v,k,c)=>`<div class="ch-t ${c||''}"><i>${ic}</i><b>${v}</b><span>${k}</span></div>`;
+      let h=`<div class="ch-grid">`+tile('❤',S.maxHp,'Max health','hp')+tile('⚔',S.atk,'Attack','atk')+tile('🛡',S.def,'Defence','def')+tile('✦',pct(S.crit),'Critical')
+        +tile('🩹',pct(S.dmgReduce),'Damage reduced')+tile('🪙',S.gold,'Gold','gold')+tile('★',S.skillPoints,'Skill points',S.skillPoints>0?'gold':'')+tile('⛪',`${Math.min(10,S.chapels)}/10`,'Chapels cleansed')+`</div>`;
       h+=sec('Equipped'); for(const [s] of SYS.GEAR_SLOTS){ const e=SYS.EQUIP[S.equip[s]], [ic,nm]=SLOT_NAMES[s];
         h+=row(`${ic} ${nm}`, e&&!/^none/.test(S.equip[s])?E(e.name)+(s==='weapon'?` <span class="tag">[${e.type}]</span>`:''):(s==='body'&&e?E(e.name):'— none —'));
         if(s==='weapon') h+=row('✦ Combo Special','Ground Pound','gold'); }
@@ -33,7 +34,7 @@ const MENU=(function(){
       if(S.hasLamp) h+=sec('Carried')+row('🏮 Forester’s Lantern','lifts the fog of the deep wood');
       return h; },
     Skills(S){ return skills(S); },
-    Pet(S){ if(!S.pet){ let h='<p class="gm-intro">No companion walks with you yet. Choose one to raise — it grows as you level, and fights in the Grand Pet Tournament.</p>';
+    Companion(S){ if(!S.pet){ let h='<p class="gm-intro">No companion walks with you yet. Choose one to raise — it grows as you level, and fights in the Grand Pet Tournament.</p>';
         SYS.STARTER_PETS.forEach(id=>{ const L=SYS.PETS[id], f=L.forms[0]; h+=`<button class="gm-item" data-act="adopt:${id}"><span>${f.emoji} ${E(L.name)} <span class="ds">${E(f.name)} · ${E(L.focus)} · ${E(L.desc||'')}</span></span><i>choose</i></button>`; }); return h; }
       const L=SYS.PETS[S.pet.id], f=L.forms[S.pet.form], b=f.bonus||{}, parts=[]; if(b.atk)parts.push(`+${b.atk} atk`); if(b.def)parts.push(`+${b.def} def`); if(b.maxHp)parts.push(`+${b.maxHp} hp`); if(b.crit)parts.push(`+${Math.round(b.crit*100)}% crit`); if(b.healMult)parts.push(`+${Math.round(b.healMult*100)}% heal`); if(b.dmgReduce)parts.push(`${Math.round(b.dmgReduce*100)}% reduce`);
       let h=`<div class="gm-pet">${f.emoji}${S.pet.ribbon||''}</div><div class="gm-sec" style="text-align:center">${E(f.name)} (${E(L.name)})</div>${L.desc?`<p class="gm-intro">${E(L.desc)}</p>`:''}`+row('Companion bonus',parts.join(' · ')||'—');
@@ -44,8 +45,10 @@ const MENU=(function(){
       if(typeof PETLOOKS!=='undefined') h+=PETLOOKS.bardingRows(S);
       const C=SYS.PET_CMD&&SYS.PET_CMD[S.pet.id];
       if(C) h+=sec('In a fight')+`<p class="gm-intro">${E(SYS.PET_TREE[S.pet.id].style||'')} <b>${C.emoji} ${E(C.name)}</b>: press <b>G</b> (or the 🐾 button) — ready every ${typeof PETFIGHT!=='undefined'?PETFIGHT.cdOf():C.cd} s.</p>`;
-      return h+`<button class="gm-item" data-act="goskills"><span>✦ ${E(SYS.PET_TREE[S.pet.id].name)} <span class="ds">your companion’s skills — on the Skills page</span></span><i>open ▸</i></button>`; },
-    Quests(S){ const lv=ENGINE.level; const here=lv&&!lv.custom&&lv.zone?(lv.zone(ENGINE.P)||lv.name):(lv?lv.name:''), nx=SYS.TOWN_DATA[S.chapels];
+      return h+`<button class="gm-item" data-act="goskills"><span>✦ ${E(SYS.PET_TREE[S.pet.id].name)} <span class="ds">your companion’s skills</span></span><i>open ▸</i></button>`; },
+    Quests(S){ const bar=subBar([['list','📜 Quests'],['villages','🏘 Villages']],qSub,'qsub'); if(qSub==='villages') return bar+villages(S);
+      return bar+quests(S); },
+    QuestList(S){ const lv=ENGINE.level; const here=lv&&!lv.custom&&lv.zone?(lv.zone(ENGINE.P)||lv.name):(lv?lv.name:''), nx=SYS.TOWN_DATA[S.chapels];
       let h=(typeof JOURNAL!=='undefined'?`<button class="gm-item" data-act="journal"><span>📖 The Knight’s Journal <span class="ds">${JOURNAL.count()} page${JOURNAL.count()===1?'':'s'} · the quiet moments</span></span></button>`:'')+quest('⚔ The Journey',`You are in: <b>${E(String(here).split(' · ')[0])}</b>`)+(S.abaddonWon?quest('✓ The Shadow Over the Realm','Abaddon is fallen. The realm draws breath again.'):quest('⚔ The Shadow Over the Realm','Defeat Abaddon in Hellgate Citadel.'))
         +(()=>{ const hu=S.hunt; if(!S.abaddonWon) return ''; const n=hu?hu.remaining.reduce((a,b)=>a+b,0):0;
           if(hu&&hu.done) return quest('✓ The Demon Hunt','Complete. The roads are at peace.');
@@ -100,7 +103,7 @@ const MENU=(function(){
               h+=`<button class="gm-item" data-act="hood"><span>${hs.up?'🔼 Hood up':'🔽 Hood down'} <span class="ds">${hs.armoured?'with armour':'plain clothes'} · tap to put it ${hs.up?'down':'up'}${blocked?' · stays down under a helm':''}</span></span></button>`; } }
           h+='<p class="gm-hint">Each skill tree earns its own set as you climb it; the towns’ sets are sold at Ironhold’s Great Forge.</p>'; }
         h+='</div>'; }
-      const aog=GAME.aogWorn(); if(SYS.AOG_SET.some(id=>S.ownedGear[id])) h+=`<div class="inv-pick">${row('✝ Armor of God',`${aog} / ${SYS.AOG_SET.length} worn`+(aog===5?' — Stand firm':''))}</div>`;
+      const aog=GAME.aogWorn(); if(SYS.AOG_SET.some(id=>S.ownedGear[id])) h+=`<div class="inv-pick">${row('✝ Armor of God',`${aog} / ${SYS.AOG_SET.length} worn`+(aog===SYS.AOG_SET.length?' — Stand firm':''))}</div>`;
       // the Great Forge
       if(AR&&AR.shop==='pelts'&&AR.PELTS){ h+=`<div class="inv-pick">`+sec('🐾 Furs & pelts')+`<p class="gm-hint">Worn as your cowl, over whatever armour you wear. Tap one to try it on; buy to keep it. 🪙 ${S.gold}</p>`;
         AR.PELTS.forEach(pl=>{ const own=AR.owned(pl.id,'cowl'), wearing=AR.worn(ENGINE.K).cowl===pl.id;
@@ -145,8 +148,41 @@ const MENU=(function(){
       if(sub&&sub.startsWith('confirm:')){ const n=+sub.split(':')[1]; h+=`<p class="gm-hint">Slot ${n} is empty. Begin a brand-new journey there?</p><button class="gm-btn" data-act="newgame:${n}">Begin in Slot ${n}</button>`+(GAME.presets?Object.entries(GAME.presets).map(([k,p])=>`<button class="gm-btn" data-act="preset:${n}.${k}">${E(p.label)}</button>`).join(''):''); }
       return h+'<p class="gm-hint">Profiles live in this browser on this device. Back up with 📤 Export Save Code. Auto-saves when you leave a building or finish a contest.</p>'; }
   };
+  /* V353: the sub-page tabs (LT / RT on a controller), the quest cards, and the ten villages — each village's own deeds, counted */
+  let qSub='list', vTown=null;
+  const subBar=(items,cur,k)=>`<div class="sk-tabs" data-subbar><span class="gm-bump t" data-sub="-1">LT</span>${items.map(([v,l])=>`<button class="sk-tab ${cur===v?'sel':''}" data-act="${k}:${v}">${l}</button>`).join('')}<span class="gm-bump t" data-sub="1">RT</span></div>`;
+  const quests=S=>R.QuestList(S);
+  const AOG_AT={4:'shoes_peace',5:'breast_right',6:'shield_faith',8:'helm_salv',9:'belt_truth'};
+  const SQ_KIND={tomb:['🪦','A family tomb'],lost:['🔦','Someone lost below'],relic:['✦','A relic rumour']};
+  function townDeeds(S,i){ const t=SYS.TOWN_DATA[i], g=t.general.replace(/^General /,''), c=(S.cata||{})[i]||{}, seen=(S.codex&&S.codex.seen)||[], sq=S.sideq||{}, out=[];
+    const reach=i<=S.chapels;
+    out.push({grp:'chapel',ok:!!c.trial||i<S.chapels,t:`Find ${g}’s empty tomb below, and answer in the vision`});
+    out.push({grp:'chapel',ok:i<S.chapels,t:`Cleanse the chapel and free ${g}`});
+    (typeof SIDEQ!=='undefined'?SIDEQ.all():[]).filter(q=>q.town===i).forEach(q=>{ const s=sq[q.id]||0, K=SQ_KIND[q.kind]||['•','An errand'], who=(q.giver&&q.giver.name)||'a villager';
+      out.push({grp:'side',ok:s>=3,t:`${K[0]} ${K[1]} — ${who}`,st:s>=3?'done':s===2?'found — go back':s===1?'asked':reach?'not yet asked':''}); });
+    const ag=AOG_AT[i]; if(ag){ const own=!!(S.ownedGear&&S.ownedGear[ag]), e=SYS.EQUIP[ag]; out.push({grp:'aog',ok:own,t:own?`${e.emoji} ${e.name}`:'A piece of the whole armour rests somewhere near here'}); }
+    if(t.trust) out.push({grp:'lore',ok:seen.some(e=>e.ref===`${t.general}’s charge`),t:`Receive ${g}’s charge: ${t.truth}`});
+    const done=out.filter(d=>d.ok).length, chests=Object.values(c.chests||{}).filter(Boolean).length, verses=seen.filter(e=>e.where&&!e.lore&&e.where.indexOf(t.name)>=0).length;
+    return {t,g,i,list:out,done,total:out.length,p:out.length?done/out.length:0,chests,verses,reach,clean:i<S.chapels}; }
+  const ring=(p,sz)=>`<span class="vg-ring" style="--p:${Math.round(p*100)};--sz:${sz||46}px"><b>${Math.round(p*100)}%</b></span>`;
+  function villages(S){ const all=SYS.TOWN_DATA.map((t,i)=>townDeeds(S,i));
+    if(vTown!==null&&all[vTown]) return village(S,all[vTown]);
+    const sum=all.reduce((a,d)=>a+d.done,0), tot=all.reduce((a,d)=>a+d.total,0);
+    const set=(SYS.AOG_SET||[]).map(id=>{ const e=SYS.EQUIP[id], own=!!S.ownedGear[id]; return `<span class="vg-aog ${own?'on':''}" title="${E(e.name)}">${own?e.emoji:'·'}</span>`; }).join('');
+    let h=`<div class="vg-top">${ring(tot?sum/tot:0,58)}<div><div class="vg-h">The realm, village by village</div><div class="ds">${sum} of ${tot} deeds done · the whole armour: ${set}</div></div></div><div class="vg-grid">`;
+    all.forEach(d=>{ const pips=['chapel','side','aog','lore'].map(gk=>{ const L=d.list.filter(x=>x.grp===gk); return L.map(x=>`<i class="${x.ok?'on':''} ${gk}"></i>`).join(''); }).join('<em></em>');
+      h+=`<button class="vg-card ${d.clean?'clean':d.reach?'next':'far'} ${d.p>=1?'full':''}" data-act="vtown:${d.i}">${ring(d.p)}<span class="vg-n"><b>${E(d.t.name)}</b><span>${E(d.g)}${d.t.truth?' · '+E(d.t.truth):''}</span><span class="vg-pips">${pips}</span></span><span class="vg-st">${d.p>=1?'✓':d.clean?'cleansed':d.reach?'next':'bound'}</span></button>`; });
+    return h+`</div><p class="gm-hint">Each village counts its chapel and general, its villagers’ errands below, any piece of the Armour of God hidden near it, and the charge its general gives. Tap one to see what is left.</p>`; }
+  function village(S,d){ const G={chapel:'⛪ The chapel and its general',side:'🏘 The villagers’ errands',aog:'✦ The Armour of God',lore:'📖 The trust'};
+    let h=`<button class="gm-item vg-back" data-act="vtown:"><span>‹ All the villages</span></button><div class="vg-top">${ring(d.p,64)}<div><div class="vg-h">${E(d.t.name)}</div><div class="ds">${E(d.t.general)} · ${E(d.t.head||'')}</div><div class="ds">${d.done} of ${d.total} done${d.clean?' · cleansed':d.reach?' · its chapel is next':' · still bound'}</div></div></div>`;
+    for(const gk in G){ const L=d.list.filter(x=>x.grp===gk); if(!L.length) continue; h+=sec(G[gk]);
+      L.forEach(x=>{ h+=`<div class="vg-row ${x.ok?'on':''}"><span class="vg-ck">${x.ok?'✓':''}</span><span>${E(x.t)}${x.st&&!x.ok?` <span class="ds">· ${E(x.st)}</span>`:''}</span></div>`; }); }
+    if(d.t.trust&&d.list.some(x=>x.grp==='lore'&&x.ok)) h+=`<p class="vg-charge">“${E(d.t.trust)}”</p>`;
+    h+=sec('Found along the way')+row('🧰 Catacomb chests opened',d.chests)+row('📖 Scriptures read here',d.verses);
+    const lv=ENGINE.level; if(d.clean&&lv&&lv.id==='world') h+=`<button class="gm-btn" data-act="travel:${E(d.t.name)}">🕊 Travel to ${E(d.t.name)}</button>`;
+    return h; }
   const fmt=ms=>{ const s=ms/1000; return Math.floor(s/60)+':'+(s%60).toFixed(1).padStart(4,'0'); };
-  const quest=(t,d)=>`<div class="gm-q"><b>${t}</b><br>${d}</div>`;
+  const quest=(t,d)=>{ const st=/^✓/.test(t)?'done':/^🔒/.test(t)?'lock':'on'; return `<div class="gm-quest ${st}"><div class="qt">${t}</div><div class="qd">${d}</div></div>`; };
   function winsLine(S){ const w=S.wins, p=[]; ['joust','duel','waves','ladder'].forEach(k=>{ if(w[k]) p.push(`${k==='ladder'?'Grand Tournament':k==='waves'?'Grand Melee':k[0].toUpperCase()+k.slice(1)} ×${w[k]}`); }); return p.length?'<br>Won: '+p.join(' · '):''; }
   // ── V186: THE SKILLS PAGE, a constellation. The knight's three ways fan out from his crest (wide screens) or climb in
   //  three columns (narrow ones); the companion's one branch winds out from its own emblem on a second leaf. A node is
@@ -177,12 +213,14 @@ const MENU=(function(){
       const nm=br.name.split(' · '), lx=Math.max(100,Math.min(W-100,one?(wide?W/2:cx):(wide?end[0]+(b===0?-6:b===2?6:0):[112,310,508][b]))), ly=one?34:(wide?Math.max(24,end[1]-(b===1?60:54)):36);
       h+=`<text class="sk-lab" x="${lx.toFixed(0)}" y="${ly.toFixed(0)}" fill="${br.color}">${br.icon} ${E(one||wide?nm[0]:nm[0].split(' ')[0])} ${got}/${N}</text>${nm[1]&&wide&&!one?`<text class="sk-sub" x="${lx.toFixed(0)}" y="${(ly+17).toFixed(0)}">${E(nm[1])}</text>`:''}</g>`; });
     h+=`<g transform="translate(${cx} ${cy})"><circle r="${one?46:40}" fill="#12101e" stroke="#f2c14e" stroke-width="2.5"/><circle r="${one?54:48}" fill="none" stroke="#f2c14e" stroke-opacity=".3"/><text y="2" text-anchor="middle" dominant-baseline="central" font-size="${one?40:30}">${emblem}</text></g></svg>`; return h; }
-  function skills(S){ const wide=(pane.clientWidth||innerWidth)>=720, sp=GAME.spent(), rc=GAME.respecCost(), hasPet=!!(S.pet&&SYS.PET_TREE[S.pet.id]); if(skSub==='pet'&&!hasPet) skSub='knight';
+  function skills(S){ const wide=(pane.clientWidth||innerWidth)>=720, sp=GAME.spent(), rc=GAME.respecCost(), hasPet=!!(S.pet&&SYS.PET_TREE[S.pet.id]); if(skSub==='pet'&&!hasPet) skSub='comp';
     const T=skSub==='pet'?{[S.pet.id]:SYS.PET_TREE[S.pet.id]}:SYS.SKILL_TREE, ids=[].concat(...Object.keys(T).map(k=>T[k].nodes.map(n=>n.id)));
     if(!ids.includes(skSel)) skSel=ids.find(id=>GAME.canBuy(id))||ids.find(id=>!S.skills[id])||ids[0];
     const tn=S.treeNote?`<p class="gm-note">The skill trees were remade. Your ${S.treeNote} spent points are returned, and your first respec is free.</p>`:''; delete S.treeNote;
     const pf=hasPet?SYS.PETS[S.pet.id].forms[S.pet.form]:null, C=hasPet&&SYS.PET_CMD&&SYS.PET_CMD[S.pet.id];
-    let h=`<div class="gm-col" style="max-width:${wide?1010:560}px">${tn}<div class="sk-tabs"><button class="sk-tab ${skSub==='knight'?'sel':''}" data-act="sksub:knight">⚔ Knight</button>${hasPet?`<button class="sk-tab ${skSub==='pet'?'sel':''}" data-act="sksub:pet">${pf.emoji} ${E(pf.name)}</button>`:''}</div>`;
+    const bar=subBar([['knight','⚔ Knight'],['comp',hasPet?`${pf.emoji} ${E(pf.name)}`:'🐾 Companion']].concat(hasPet?[['pet','✦ Its skills']]:[]),skSub,'sksub');
+    if(skSub==='comp') return bar+R.Companion(S);
+    let h=`<div class="gm-col" style="max-width:${wide?1010:560}px">${tn}${bar}`;
     h+=`<div class="sk-wrap">${constellation(S,T,wide,skSub==='pet'?pf.emoji:'⚜')}</div><div id="skDetail">${detail(S,skSel)}</div>`;
     h+=`<div class="sk-foot"><span>${skSub==='pet'&&C?`<b>${C.emoji} ${E(C.name)}</b> · G or the 🐾 button · every ${typeof PETFIGHT!=='undefined'?PETFIGHT.cdOf():C.cd} s`:`★ <b style="color:var(--gold)">${S.skillPoints}</b> to spend · ${sp} spent · a whole journey earns about half the tree`}</span><button class="gm-btn ${sp?'':'locked'}" data-act="respec">↺ Respec · ${rc?rc+'g':'free'}</button></div></div>`;
     skJust=null; return h; }
@@ -193,8 +231,8 @@ const MENU=(function(){
   function render(keep){ const S=GAME.S;
     head.innerHTML=`<div class="gh-lv" title="Level">${S.level}</div><div class="gh-id"><div class="gh-name">${E(S.name)}</div><div class="gh-xp"><i style="width:${Math.max(0,Math.min(100,S.xp/S.xpNext*100)).toFixed(1)}%"></i></div><div class="gh-xpt">LEVEL ${S.level} · ${S.xp} / ${S.xpNext} XP</div></div>`
       +`<div class="gh-chips"><span class="gh-chip">♥ ${S.hp} / ${S.maxHp}</span><span class="gh-chip">🪙 ${S.gold}</span>${S.skillPoints>0?`<span class="gh-chip pts">★ ${S.skillPoints}</span>`:''}</div>`;
-    rail.innerHTML=TABS.map((t,i)=>`<button class="gm-rt ${i===tab?'sel':''}" data-tab="${i}"><b>${ICON[t]||''}</b>${t}${t==='Skills'&&S.skillPoints>0?'<span class="dot"></span>':''}</button>`).join('');
-    const top=pane.scrollTop, nt=note?`<p class="gm-note">${UI.esc(note)}</p>`:'', body=R[TABS[tab]](S), page=(TABS[tab]==='Skills'||TABS[tab]==='Gear')?(nt?`<div class="gm-col">${nt}</div>`:'')+body:`<div class="gm-col">${nt}${body}</div>`;
+    rail.innerHTML='<span class="gm-bump l" data-step="-1">LB</span>'+TABS.map((t,i)=>`<button class="gm-rt ${i===tab?'sel':''}" data-tab="${i}"><b>${ICON[t]||''}</b>${t}${t==='Skills'&&S.skillPoints>0?'<span class="dot"></span>':''}</button>`).join('')+'<span class="gm-bump r" data-step="1">RB</span>';
+    const top=pane.scrollTop, nt=note?`<p class="gm-note">${UI.esc(note)}</p>`:'', body=R[TABS[tab]](S), page=(TABS[tab]==='Gear'||(TABS[tab]==='Skills'&&skSub!=='comp'))?(nt?`<div class="gm-col">${nt}</div>`:'')+body:`<div class="gm-col">${nt}${body}</div>`;
     pane.innerHTML=page; if(keep) pane.scrollTop=top; else { pane.scrollTop=0; pane.classList.remove('turn'); void pane.offsetWidth; pane.classList.add('turn'); const sb=rail.querySelector('.sel'); if(sb&&sb.scrollIntoView) sb.scrollIntoView({inline:'center',block:'nearest'}); }
     if(TABS[tab]==='Map') pins();
     if(typeof ARMOR!=='undefined'&&ARMOR.preview){ if(TABS[tab]==='Gear') ARMOR.preview.start(document.getElementById('arPrev')); else ARMOR.preview.stop(); } }
@@ -218,7 +256,9 @@ const MENU=(function(){
     else if(k==='drink'){ note=GAME.drink(v)||''; }
     else if(k==='eat'){ note=GAME.eat(v)||''; }
     else if(k==='sksel'){ skSel=v; render(true); return; }
-    else if(k==='sksub'){ skSub=v; skSel=null; render(true); return; }
+    else if(k==='sksub'){ skSub=v; skSel=null; render(); return; }
+    else if(k==='qsub'){ qSub=v; vTown=null; render(); return; }
+    else if(k==='vtown'){ vTown=v===''||v===undefined?null:+v; render(); return; }
     else if(k==='goskills'){ tab=TABS.indexOf('Skills'); skSub='pet'; skSel=null; render(); return; }
     else if(k==='skill'){ const n=GAME.skillNode(v); if(GAME.buySkill(v)){ skJust=v; skSel=v; if(typeof SFX!=='undefined') try{ SFX.play('parry'); }catch(_){} const q=brOf(v), nx=q&&q.br.nodes[q.i+1]; if(nx&&GAME.canBuy(nx.id)) skSel=nx.id; } else note=S.skillPoints<n.cost?'Not enough skill points.':'Learn the skill above it first.'; }
     else if(k==='respec'){ const r=GAME.respec(); note=r==='ok'?'Every point is yours to spend again.':r==='gold'?`A respec costs ${GAME.respecCost()} gold.`:'Nothing spent yet.'; if(r==='ok') GAME.save&&GAME.save(); }
@@ -267,7 +307,11 @@ const MENU=(function(){
     else if(k==='doimport'){ const ok=GAME.importCode($('gmCode').value); note=ok?'Hero restored. Save to keep it in this slot.':'That code didn’t read as a save.'; sub=null; }
     else if(k==='doerase'){ GAME.erase(+v); note='Slot '+v+' erased.'; sub=null; }
     render(true); }
-  rail.addEventListener('click',e=>{ const b=e.target.closest('[data-tab]'); if(!b) return; tab=+b.dataset.tab; note=''; sub=null; render(); });
+  rail.addEventListener('click',e=>{ const s=e.target.closest('[data-step]'); if(s){ step(+s.dataset.step); return; } const b=e.target.closest('[data-tab]'); if(!b) return; tab=+b.dataset.tab; note=''; sub=null; render(); });
+  // V353: LB / RB turn the tabs; LT / RT turn a page's own sub-tabs (Skills: knight · companion · its skills; Quests: quests · villages)
+  function step(d){ tab=(tab+d+TABS.length)%TABS.length; note=''; sub=null; render(); if(typeof SFX!=='undefined') try{ SFX.play('menu',true); }catch(e){} }
+  function subStep(d){ const bar=pane.querySelector('[data-subbar]'); if(!bar) return false; const L=[...bar.querySelectorAll('.sk-tab')]; if(L.length<2) return false; const i=L.findIndex(b=>b.classList.contains('sel')); L[(i+d+L.length)%L.length].click(); return true; }
+  pane.addEventListener('click',e=>{ const s=e.target.closest('[data-sub]'); if(s) subStep(+s.dataset.sub); });
   pane.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(b&&b.dataset.act) act(b.dataset.act); });
   // hover (or keyboard focus) reads a skill without a click; Enter learns the one in hand
   pane.addEventListener('pointerover',e=>{ if(e.pointerType==='touch') return; const g=e.target.closest&&e.target.closest('.sk-n'); if(!g||g.dataset.sk===skSel) return; skSel=g.dataset.sk; pane.querySelectorAll('.sk-n.sel').forEach(x=>x.classList.remove('sel')); g.classList.add('sel'); const d=$('skDetail'); if(d) d.innerHTML=detail(GAME.S,skSel); });
@@ -278,5 +322,5 @@ const MENU=(function(){
   let arOpen=null;
   function toggle(v){ open=v===undefined?!open:v; el.hidden=!open; if(open){ note=''; sub=null; render(); } else { if(typeof ARMOR!=='undefined'){ ARMOR.preview&&ARMOR.preview.stop(); if(ARMOR.shop){ ARMOR.shop=false; } ARMOR.apply&&ARMOR.apply(); } GAME.save(); } }   /* V245: a piece only tried on comes off as the menu closes */
   GAME.on(()=>{ if(open) render(true); });
-  return { toggle, get open(){ return open; }, show:t=>{ tab=TABS.indexOf(t); toggle(true); } };
+  return { toggle, get open(){ return open; }, step, subStep, show:t=>{ if(t==='Pet'){ t='Skills'; skSub='comp'; } if(t==='Villages'){ t='Quests'; qSub='villages'; vTown=null; } tab=Math.max(0,TABS.indexOf(t)); toggle(true); } };
 })();

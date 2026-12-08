@@ -157,7 +157,7 @@ function buildKnight(){
   // the blade turns in the hand through each blow so the edge leads, not the flat (V90): everything the hand holds hangs off this roll
   const swRoll=new THREE.Group(); defSword.forEach(o=>swRoll.add(o)); sword.add(swRoll); K._roll=swRoll;
   const WM=(hex,shiny,em)=>{ const k=hex+'|'+(shiny||0)+'|'+(em||''); return wmat[k]||(wmat[k]=new THREE.MeshPhongMaterial({color:new THREE.Color(hex),flatShading:true,shininess:shiny||8,specular:shiny?0x666677:0x111111,emissive:em?new THREE.Color(em):new THREE.Color(0)})); };
-  K.setWeapon=function(art,id){ K._wid=id; K._bowRig=null; bladeLen=0; K._trailCol=art&&art.fam==='radiant'?[1,0.85,0.45]:null; if(wpnG){ swRoll.remove(wpnG); wpnG=null; } defSword.forEach(o=>o.visible=!art);
+  K.setWeapon=function(art,id){ K._wid=id; K._bowRig=null; bladeLen=0; K._trailCol=art&&art.fam==='radiant'?(art.trail||[1,0.85,0.45]):null; if(wpnG){ swRoll.remove(wpnG); wpnG=null; } defSword.forEach(o=>o.visible=!art);
     [AL,AR].forEach(A=>{ A.hand.box.material=M.hand; A.hand.box.scale.setScalar(1); if(A.hand.ring){ A.hand.remove(A.hand.ring); A.hand.ring=null; } });
     K.weaponFam=art?art.fam:'light'; if(!art) return; const p=art.pal||{}, c=(k,d)=>p[k]||d, g=new THREE.Group(); wpnG=g; swRoll.add(g);
     const box=(w,h,d,m,x,y,z)=>add(new THREE.BoxGeometry(w,h,d),m,x,y,z,g), cy=(r0,r1,h,m,x,y,z,sg)=>add(new THREE.CylinderGeometry(r0,r1,h,sg||6),m,x,y,z,g);
@@ -183,7 +183,7 @@ function buildKnight(){
     const quillons=(span,y,m,up)=>{ box(0.05,0.042,0.05,m,0,y,0); [-1,1].forEach(sd=>{ const d=new THREE.Vector3(sd*Math.cos(up||0),Math.sin(up||0),0), q=add(facet(new THREE.CylinderGeometry(0.01,0.019,span/2,6)),m,d.x*span/4,y+d.y*span/4,0,g); q.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d); add(new THREE.OctahedronGeometry(0.017),m,d.x*span/2,y+d.y*span/2,0,g); }); };
     if(f==='light'||f==='heavy'||f==='radiant'){ const L0=(f==='heavy'?(art.lenL||art.len):art.len)||12, W0=(f==='heavy'?(art.w0L||art.w0):art.w0)||5;
       const len=0.3+L0*0.034*(f==='heavy'?1.12:1), wid=0.024+W0*0.0075, th=f==='heavy'?0.024:0.016, hv=f==='heavy', rad=f==='radiant';
-      const bm=rad?WM(c('B','#fff8dc'),90,c('G','#ffd86a')):blade, fm=rad?WM('#ffffff',90,'#fff4c0'):WM(c('D','#9aa2b2'),70), gd=WM(c('GD',c('G','#9a7622')),40), grd=WM(c('GRD','#4b2c13'));
+      const bm=rad?WM(c('B','#fff8dc'),90,art.glow||c('G','#ffd86a')):blade, fm=rad?WM('#ffffff',90,art.fglow||'#fff4c0'):WM(c('D','#9aa2b2'),70)   /* V338: a radiant blade glows in its own light (the Sword of the Spirit: diamond blue) */, gd=WM(c('GD',c('G','#9a7622')),40), grd=WM(c('GRD','#4b2c13'));
       gripWrap(hv?-0.15:-0.065,hv?0.06:0.055,hv?0.022:0.02,grip,grd);                                                    // the grip, bound in leather (two hands' worth on a great blade)
       wheel(hv?0.04:0.032,hv?-0.175:-0.085,pom,gd);                                                                    // the wheel pommel
       quillons(Math.max(0.2,wid*3.6)*(hv?1.15:1),0.075,guard,hv?0.32:0.12);                                             // the cross: quillons swept toward the blade
@@ -193,7 +193,14 @@ function buildKnight(){
       if(rust(art)) for(let k=0;k<5;k++){ const n=add(new THREE.BoxGeometry(wid*0.25,0.012,th*1.3),WM(c('E','#3d372c')),(k%2?1:-1)*wid*0.38,0.15+k*len*0.17,0,g); }   // a rusty blade's notches and pits
       if(rad){ const halo=new THREE.Mesh(bladeGeo(len*1.04,wid*2.6,0.07,{taper:0.1,tip:1.3}),new THREE.MeshBasicMaterial({color:new THREE.Color(art.glow||'#ffd86a'),transparent:true,opacity:0.22,depthWrite:false,blending:THREE.AdditiveBlending}));   /* V234: a glow in the blade's own shape */
         halo.position.y=0.085; g.add(halo); g.userData.halo=halo; const lt=new THREE.PointLight(new THREE.Color(art.glow||'#ffd86a'),0.6,3.2); lt.position.y=0.09+len*0.6; g.add(lt);
-        const gem=add(new THREE.OctahedronGeometry(0.02),new THREE.MeshBasicMaterial({color:0xfff4c0}),0,0.075,0.03,g); gem.scale.set(0.8,1.3,0.6); }
+        const gem=add(new THREE.OctahedronGeometry(0.02),new THREE.MeshBasicMaterial({color:0xfff4c0}),0,0.075,0.03,g); gem.scale.set(0.8,1.3,0.6);
+        /* V338: THE SWORD OF THE SPIRIT — a gold hilt set with jewels: a sapphire at the heart of the cross on each face, a ruby and an emerald
+           at the quillons' ends, a great clear stone in the pommel; the grip bound in gold wire */
+        if(art.jewels){ const J=(col,s,x,y,z)=>{ const j=add(new THREE.OctahedronGeometry(s),new THREE.MeshPhongMaterial({color:col,emissive:new THREE.Color(col).multiplyScalar(0.45),shininess:120,specular:0xffffff,flatShading:true}),x,y,z,g); return j; };
+          gem.visible=false; [1,-1].forEach(sd=>J(0x2f6fff,0.019,0,0.075,sd*0.03).scale.set(0.9,1.3,0.6));
+          const sp=Math.max(0.2,wid*3.6)/2, ux=Math.cos(0.12), uy=Math.sin(0.12); J(0xd8203a,0.015,sp*ux,0.075+sp*uy,0); J(0x1fae5a,0.015,-sp*ux,0.075+sp*uy,0);
+          J(0xe8f6ff,0.022,0,-0.085,0.02); J(0xe8f6ff,0.022,0,-0.085,-0.02); }
+      }
       return; }
     if(f==='hammer'){ const head=WM(c('B','#9aa0ac'),55), hi=WM(c('H','#ccd2da'),70), dk=WM(c('D','#6a7080'),55), grd=WM(c('GRD','#4a2c12'));
       cy(0.022,0.026,0.82,WM(c('G','#8a5a2c')),0,0.2,0,8); gripWrap(-0.17,0.12,0.027,grip,grd);                         // the haft, its grip bound
@@ -306,11 +313,11 @@ function buildKnight(){
     for(const k of ['tunic','trim','arm','leg','helm','paul','plume','plumeHi','shield','field','cross','belt']) M[k].color.setHex(P[k]);
     cape.visible=!!P.cape; if(P.cape) M.cape.color.setHex(P.cape); K.livery=name; K.shape(name==='aog'?'glory':name==='champion'||name==='ranger'?name:null); };
   // the shape changes, keyed on the livery the player chose (S.livery)
-  K.shape=function(key){ const ck=key==='glory'||key==='stormward'||key==='fallen'||key==='robby'||key==='ranger'?key:null; plume.visible=!ck;
+  K.shape=function(key){ const ck=key==='stormward'||key==='fallen'||key==='robby'||key==='ranger'?key:null; plume.visible=!ck;
     Object.keys(crests).forEach(k=>crests[k].visible=false); if(ck) crest(ck).visible=true;
     const cp={glory:['#f7f9fd','trim'],champion:['#d8a828','cross'],ranger:['#3f5a3a','leaf'],robby:['#1d141c','spade']}[key];
     cape.visible=!!cp; if(cp){ M.cape.color.set(cp[0]); capeDeco(cp[1]); }
-    const wk=key==='glory'||key==='robby'?key:''; if(wk!==wingKind) makeWings(wk);
+    const wk=key==='robby'?key:''; if(wk!==wingKind) makeWings(wk);   /* V350: no angel's wings on the Armour of God — a knight standing firm */
     K.beast=key==='robby'; smoke.visible=K.beast; M.visor.color.set(K.beast?'#d01820':'#1a2740'); M.visor.emissive=new THREE.Color(K.beast?'#7a0a10':0);
     M.hand.color.set(K.beast?'#3a2130':'#aab0bc'); if(K.beast){ M.belt.color.set('#5a1016'); } K.shapeKey=key||''; };
   // dress from the save: livery colours, its shapes, the gear you wear, and the weapon in hand
@@ -531,8 +538,11 @@ function buildKnight(){
       hips.position.set(0,K.hipY,0); hips.rotation.set(0,sw,sw*0.5); torso.rotation.set(0.05,-0.12+sw,0); head.rotation.set(0.16,0.2,sw);
       L.hip.rotation.set(0,0,0.05); R.hip.rotation.set(0,0,-0.05); L.knee.rotation.x=R.knee.rotation.x=0.04;
       AL.sh.rotation.set(-0.7,0,0.3); AL.el.rotation.x=-1.5; AR.sh.rotation.set(-0.72,0,-0.1); AR.el.rotation.x=-1.42-fl*0.28; }
-    if(mode==='sit'){ L.hip.rotation.x=R.hip.rotation.x=-1.45; L.knee.rotation.x=R.knee.rotation.x=1.45; hips.position.set(0,K.hipY-0.2,0); hips.rotation.set(0,0,0); L.hip.rotation.z=R.hip.rotation.z=0; torso.rotation.set(-0.08,0,0); head.rotation.set(0,0,0);   // seated: thighs level, shins down
-      AL.sh.rotation.x=AR.sh.rotation.x=-0.55; AR.sh.rotation.y=0; AL.el.rotation.x=AR.el.rotation.x=-0.7; capeP.rotation.x=0.05; }
+    if(mode==='sit'){ L.hip.rotation.x=R.hip.rotation.x=-1.45; L.knee.rotation.x=1.45; R.knee.rotation.x=1.38; hips.position.set(0,K.hipY-0.2,0); hips.rotation.set(0,0,0); L.hip.rotation.z=0.06; R.hip.rotation.z=-0.08; L.hip.rotation.y=R.hip.rotation.y=0;   // seated: thighs level, shins down, the knees a touch apart
+      // V354: at ease — the hands rest on the thighs, the chest rises and falls, and every so often he looks about
+      const br=Math.sin(t*1.5)*0.5+0.5, lk=Math.sin(t*0.37)*Math.max(0,Math.sin(t*0.11+1))*0.45;
+      torso.rotation.set(0.04+0.025*br,lk*0.15,0); head.rotation.set(0.06-0.03*br,lk,0);
+      AL.sh.rotation.set(-0.5,0.12,0.06); AL.el.rotation.set(-0.95,0,0); AR.sh.rotation.set(-0.5,-0.12,-0.06); AR.el.rotation.set(-0.95,0,0); AL.hand.rotation.x=AR.hand.rotation.x=0.35; capeP.rotation.x=0.05; }
     // V151: kneeling — before a tomb, before a general's blessing: one knee to the floor, the other foot planted, head bowed
     if(mode==='kneel'){ hips.position.set(0,K.hipY-0.34,0.04); hips.rotation.set(0,0,0); L.hip.rotation.set(-1.45,0,0); L.knee.rotation.x=1.5; R.hip.rotation.set(0.32,0,0); R.knee.rotation.x=1.8;
       torso.rotation.set(0.26,0,0); head.rotation.set(0.38,0,0); AL.sh.rotation.set(-0.35,0,0.12); AL.el.rotation.x=-0.55; AR.sh.rotation.set(-0.7,0.25,-0.1); AR.el.rotation.x=-0.95; capeP.rotation.x=0.18; }
@@ -558,7 +568,10 @@ function buildKnight(){
       hips.position.set(c*0.035,K.hipY-0.05+pull*0.06,0.05); hips.rotation.set(0.1,c*0.07,-c*0.06);
       L.hip.rotation.set(-0.45-0.95*up,0,0.07); L.knee.rotation.x=0.55+1.15*up; R.hip.rotation.set(-0.45-0.95*dn,0,-0.07); R.knee.rotation.x=0.55+1.15*dn;
       torso.rotation.set(-0.16,-c*0.1,c*0.05); head.rotation.set(-0.5,c*0.08,0);
-      AL.sh.rotation.set(-2.05-0.95*dn,0,0.16); AL.el.rotation.x=-0.25-0.95*up; AR.sh.rotation.set(-2.05-0.95*up,0,-0.16); AR.el.rotation.x=-0.25-0.95*dn;
+      // V354: each arm eases up to a hold and pulls down past the shoulder on a rounded curve (not a clipped sine), never cranked past overhead
+      const eU=0.5-0.5*Math.cos(Math.PI*up), eD=0.5-0.5*Math.cos(Math.PI*dn), br=Math.sin(t*1.6)*0.02;
+      AL.sh.rotation.set(-1.95-0.65*eD+br,0.08*eU,0.2+0.1*eU); AL.el.rotation.x=-0.45-0.85*eU; AR.sh.rotation.set(-1.95-0.65*eU+br,-0.08*eD,-0.2-0.1*eD); AR.el.rotation.x=-0.45-0.85*eD;
+      AL.hand.rotation.x=0.25+0.3*eD; AR.hand.rotation.x=0.25+0.3*eU;
       capeP.rotation.x=0.14+pull*0.05; }
     // V330: swimming — chest-deep, the body laid forward along the water, the head up. Moving: a breaststroke, the arms reaching
     //  out together and sweeping round and back, the legs kicking like a frog's; still: treading water, upright, the hands
@@ -578,12 +591,16 @@ function buildKnight(){
       const ph=t*(2.2+1.4*m), c=Math.sin(ph), sw=Math.max(0,c), rc=Math.max(0,-c);
       hips.position.set(0,0.15+0.38*m,0); hips.rotation.set(0.15+1.05*m,0,0);   /* in the water to the shoulders (the sea is 0.28 over his feet, ×0.45 scale) */
       torso.rotation.set(-0.2-0.35*m+0.05*c,0,0); head.rotation.set(-0.15-0.75*m,0.15*Math.sin(t*0.5)*(1-m),0);
-      // the stroke (moving) or the scull (still)
-      const reach=-2.3-0.5*sw, out=0.3+1.1*rc;
-      AL.sh.rotation.set(m*(reach)+(1-m)*(-0.6+0.25*Math.sin(t*2.5)),0,m*out+(1-m)*(0.7+0.2*Math.sin(t*2.5)));
-      AR.sh.rotation.set(m*(reach)+(1-m)*(-0.6+0.25*Math.sin(t*2.5+Math.PI)),0,-(m*out+(1-m)*(0.7+0.2*Math.sin(t*2.5+Math.PI))));
-      AL.el.rotation.x=-0.2-0.9*rc*m-(1-m)*0.6; AR.el.rotation.x=-0.2-0.9*rc*m-(1-m)*0.6;
-      const kick=m*sw, tr=Math.sin(t*2.2);
+      // V354: the stroke as a cycle — the arms pull out and round (elbows bending), tuck under the chin, shoot forward together,
+      //  and glide; the frog kick drives as the arms shoot out. Still: sculling, the hands circling low and wide, the legs egg-beating
+      K._swPh=((K._swPh||0)+dt*(0.55+0.35*m))%1; const u=K._swPh, sm=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+      const KF=[[0,-2.55,0.14,-0.15],[0.34,-1.45,1.05,-0.85],[0.52,-1.05,0.38,-1.85],[0.72,-2.55,0.14,-0.15],[1,-2.55,0.14,-0.15]];   // [u, shoulder x, shoulder out, elbow]
+      let k0=0; while(k0<KF.length-2&&u>KF[k0+1][0]) k0++; const A=KF[k0], Bk=KF[k0+1], e=sm((u-A[0])/(Bk[0]-A[0])), lp=i=>A[i]+(Bk[i]-A[i])*e;
+      const sx=lp(1), so=lp(2), se=lp(3), sc=Math.sin(t*2.4), sy=Math.cos(t*2.4);
+      AL.sh.rotation.set(m*sx+(1-m)*(-0.42+0.12*sc),(1-m)*0.35*sy,m*so+(1-m)*(0.55+0.12*sc)); AR.sh.rotation.set(m*sx+(1-m)*(-0.42-0.12*sc),-(1-m)*0.35*sy,-(m*so+(1-m)*(0.55-0.12*sc)));
+      AL.el.rotation.x=AR.el.rotation.x=m*se+(1-m)*(-0.95+0.15*sy); AL.hand.rotation.x=AR.hand.rotation.x=m*(u>0.05&&u<0.5?0.5:0.1)+(1-m)*0.3;
+      const kick=m*sm(Math.sin(Math.PI*Math.min(1,Math.max(0,(u-0.45)/0.35)))), tr=Math.sin(t*2.2);
+      hips.position.y+=m*0.03*Math.sin(u*Math.PI*2); torso.rotation.x+=m*0.08*Math.sin(u*Math.PI*2-0.6);
       L.hip.rotation.set(-0.15-0.7*kick-(1-m)*0.35*Math.max(0,tr),0,0.1+0.35*kick); R.hip.rotation.set(-0.15-0.7*kick-(1-m)*0.35*Math.max(0,-tr),0,-0.1-0.35*kick);
       L.knee.rotation.x=0.25+1.3*kick+(1-m)*0.6*Math.max(0,tr); R.knee.rotation.x=0.25+1.3*kick+(1-m)*0.6*Math.max(0,-tr);
       capeP.rotation.x=0.6+0.6*m; }
@@ -605,8 +622,10 @@ function buildKnight(){
       [[L,1],[R,-1]].forEach(([G,sd])=>{ G.hip.rotation.set(-1.05-0.12*run,0,sd*wide); G.knee.rotation.x=1.2+0.35*run; });
       hips.position.set(0,0.03+bob,-0.02); hips.rotation.set(0,0,0);
       torso.rotation.set(0.06+0.2*run+0.05*sp-pit*0.5,0,-bank*0.5); head.rotation.set(-torso.rotation.x*0.85-pit*0.3,0,bank*0.25);
-      if(swing<0&&!(K.spinT>=0)&&!K.guarding){ AR.sh.rotation.set(-0.7-0.15*run,-0.25,-0.12); AR.el.rotation.x=-0.95; AR.hand.rotation.x=0.3; }
-      if(!K.guarding){ AL.sh.rotation.set(-0.7-0.15*run,0.25,0.12); AL.el.rotation.x=-0.95; AL.el.rotation.z=0; }
+      // V354: the hands low and close over the withers on the reins, the elbows soft — they give with each stride so the hands stay still while the body rises
+      const give=bob*2.4, sway=Math.sin(t*(2+4*sp))*0.03*sp;
+      if(swing<0&&!(K.spinT>=0)&&!K.guarding){ AR.sh.rotation.set(-0.38-0.12*run+give,-0.3,-0.04+sway); AR.el.rotation.x=-1.3+give*0.6; AR.hand.rotation.x=0.45; }
+      if(!K.guarding){ AL.sh.rotation.set(-0.38-0.12*run+give,0.3,0.04+sway); AL.el.rotation.x=-1.3+give*0.6; AL.el.rotation.z=0; AL.hand.rotation.x=0.45; }
       capeP.rotation.x=0.18+0.9*sp+Math.sin(t*(6+8*sp))*0.06*sp; }
     // the sheath: after a few quiet seconds the blade goes home — to the scabbard at his left hip, or across his back for the
     //  big ones (greatswords, hammers, staves, bows); a blow, the guard, a wind-up, or foes drawing near bring it back to hand
@@ -656,6 +675,27 @@ function buildKnight(){
       K._bwR=(K._bwR||0)+(want-(K._bwR||0))*Math.min(1,dt*10); if(K._bwR>0.01){ const b=K._bwR, P=K.fp?(K._bwPF||[-1.5,0.45,0.15,-0.5,1.2,0]):(K._bwP||[-0.25,0.1,0.18,-1.2,1.2,0]), m=(o,k,v)=>{ o.rotation[k]+=(v-o.rotation[k])*b; };
         m(AL.sh,'x',P[0]); m(AL.sh,'y',P[1]); m(AL.sh,'z',P[2]); m(AL.el,'x',P[3]); m(AL.el,'y',0); m(AL.el,'z',0); m(AL.hand,'x',P[4]); m(AL.hand,'y',0); m(AL.hand,'z',P[5]); } }
     if(K._bowRig) bowString(dt);
+    /* V354: HANDS WHERE THEY BELONG — sat, they rest on the thighs; astride, they hold the reins low over the withers; on a cliff, one
+       reaches up for a hold while the other pulls down by the chest — placed by IK, so they never hover or splay */
+    if(mode==='sit'||(mode==='ride'&&!K.guarding)||mode==='climb'){ K.updateMatrixWorld(true);
+      if(mode==='sit'){ torso.rotation.x+=0.2; K.updateMatrixWorld(true);
+        [[AL,L,1],[AR,R,-1]].forEach(([Arm,G,sd])=>{ const h=kLoc(G.hip,_hs), k=kLoc(G.knee,_hk); handAt(Arm,h.x+(k.x-h.x)*0.62+sd*0.02,h.y+(k.y-h.y)*0.62+0.075,h.z+(k.z-h.z)*0.62,[sd*0.9,-0.3,-0.5],1); }); }
+      else if(mode==='ride'){ const sh=kLoc(AL.sh,_hs), y=sh.y-0.27, R0=K.ride||{}, j=(R0.bob||0)*-0.6;
+        if(swing<0&&!(K.spinT>=0)) handAt(AR,-0.085,y+j,sh.z+0.22,[-0.4,-1,-0.4],1); handAt(AL,0.085,y+j,sh.z+0.22,[0.4,-1,-0.4],1); }
+      else { const sh=kLoc(AL.sh,_hs), c=Math.sin(K._clPh||0), up=Math.max(0,c), dn=Math.max(0,-c), eU=0.5-0.5*Math.cos(Math.PI*up), eD=0.5-0.5*Math.cos(Math.PI*dn);
+        // the reaching hand rises to a hold well above the head; the other is down by the chest, pulling — the wall is a hand's breadth before him
+        const hi=sh.y+0.36, lo=sh.y-0.06, zf=sh.z+0.2;
+        handAt(AL,0.17,lo+(hi-lo)*(0.5+0.5*(eD-eU)),zf,[1,-0.5,-0.2],1); handAt(AR,-0.17,lo+(hi-lo)*(0.5+0.5*(eU-eD)),zf,[-1,-0.5,-0.2],1);   /* the hand opposite the rising knee reaches */ } }
+    /* V354: SPECIAL MOVES, EASED — sitting, riding, swimming, climbing, kneeling, lying, fishing, the lyre and the dives used to snap
+       into their poses and out again. Now each pivot is carried from where it was toward the new pose: briskly across a change of
+       mode, and with a little give while the move goes on, so a stroke or a pull flows instead of ticking. */
+    { const SP=mode==='sit'||mode==='ride'||mode==='climb'||mode==='swim'||mode==='dive'||mode==='under'||mode==='kneel'||mode==='lie'||mode==='fish'||mode==='lyre';
+      if(mode!==K._spM){ K._spT=0; K._spM=mode; K._spWas=K._spOn; } K._spOn=SP; K._spT=(K._spT||0)+dt;
+      const cross=K._spT<0.5&&(SP||K._spWas), P0=[hips,torso,head,L.hip,L.knee,R.hip,R.knee,AL.sh,AL.el,AL.hand,AR.sh,AR.el,AR.hand,capeP];
+      if(!K._blQ) K._blQ=P0.map(o=>o.quaternion.clone()), K._blP=hips.position.clone();
+      else if(cross||SP){ const k=cross?Math.min(1,dt*(6+12*K._spT)):Math.min(1,dt*(mode==='climb'?20:mode==='ride'?16:12));
+        P0.forEach((o,i)=>{ const q=K._blQ[i]; if(!isFinite(q.x+q.y+q.z+q.w)) q.copy(o.quaternion); q.slerp(o.quaternion,k); o.quaternion.copy(q); }); K._blP.lerp(hips.position,k); hips.position.copy(K._blP); }
+      if(!(cross||SP)){ P0.forEach((o,i)=>K._blQ[i].copy(o.quaternion)); K._blP.copy(hips.position); } }
     /* V251: a broken number in a limb's turn (NaN) used to stay for good — the springs and blends carry it from frame to frame — and
        took the arm, its skinned sleeve and whatever it holds (the shield) out of sight. Any limb that has one is set back to rest. */
     { let bad=null; for(const n of ['AL','AR','L','R']){ const A=K.rig[n]; for(const k in A){ const o=A[k]; if(!o||!o.isObject3D) continue; const q=o.quaternion, p=o.position;
@@ -669,6 +709,10 @@ function buildKnight(){
   };
   const _ia=new THREE.Vector3(), _ib=new THREE.Vector3(), _ic=new THREE.Vector3(), _iu=new THREE.Vector3(), _iw=new THREE.Vector3(), _ix=new THREE.Vector3(), _im=new THREE.Matrix4(), _iq=new THREE.Quaternion(), _iq2=new THREE.Quaternion(), _iX=new THREE.Vector3(1,0,0);
   /* V238: two-bone arm IK — the shoulder turned and the elbow bent so the hand lands on a point (torso frame) */
+  /* V354: a hand set on a point given in the knight's own frame (x left, y up, z forward), through the arm IK below */
+  const _hv=new THREE.Vector3(), _hs=new THREE.Vector3(), _hk=new THREE.Vector3();
+  function handAt(Arm,x,y,z,pl,w){ _hv.set(x,y,z); K.localToWorld(_hv); Arm.sh.parent.worldToLocal(_hv); solveArm(Arm,_hv,pl,w); }
+  const kLoc=(o,v)=>{ o.getWorldPosition(v); return K.worldToLocal(v); };
   function solveArm(Arm,gp,pl,w){ const l1=0.24, l2=0.23;
     const d=_ib.copy(gp).sub(Arm.sh.position); let D=d.length(); if(D<1e-4) return; d.multiplyScalar(1/D); D=Math.min(D,(l1+l2)*0.999); D=Math.max(D,Math.abs(l1-l2)+0.02);
     const cl=v=>Math.max(-1,Math.min(1,v)), al=Math.acos(cl((l1*l1+D*D-l2*l2)/(2*l1*D))), be=Math.PI-Math.acos(cl((l1*l1+l2*l2-D*D)/(2*l1*l2)));
@@ -1005,7 +1049,7 @@ function buildKnight(){
     //  shade deeper (as cloth reads), and where it names a metal (HELM) the whole suit takes that metal: gilt and glory gold, argent bright,
     //  fallen gunmetal, Robby black, deepwater pearl. The trim follows: gold, save the darker liveries (blood-iron) and the pale ones (silver)
     const TRIM={fallen:0x8a2a30,robby:0x5a0c12,deepwater:0xf4f0e8,argent:0xdfe6f0,champion:0xe8d08a,sable:0x9aa6b8};
-    const fix=()=>{ const lk=K._lvKey||'azure', LVD=(typeof SYS!=='undefined'&&SYS.LIVERIES&&SYS.LIVERIES[lk])||null, METAL={gilt:0xe2c26a,glory:0xecc85a,argent:0xf0f4fa,champion:0xf4f6fa,fallen:0x5a5660,robby:0x2a2028,deepwater:0xe8e6e0,stormward:0xd4d9e2,ranger:0xb8c0cc}, metal=METAL[lk]!==undefined?new THREE.Color(METAL[lk]):null;
+    const fix=()=>{ const lk=K._lvKey||'azure', LVD=(typeof SYS!=='undefined'&&SYS.LIVERIES&&SYS.LIVERIES[lk])||null, METAL={gilt:0xe2c26a,glory:0xf0ece2,argent:0xf0f4fa,champion:0xf4f6fa,fallen:0x5a5660,robby:0x2a2028,deepwater:0xe8e6e0,stormward:0xd4d9e2,ranger:0xb8c0cc}, metal=METAL[lk]!==undefined?new THREE.Color(METAL[lk]):null;
       for(const k in MIX){ const m=M[k]; if(m.color.getHex()===m.userData.mixed) continue;
         if(lk!=='azure'&&(k==='tunic'||k==='arm'||k==='leg')) m.color.multiplyScalar(k==='tunic'?0.86:0.8);
         else if(lk!=='azure'&&(k==='plume'||k==='plumeHi')) {}
