@@ -2005,3 +2005,24 @@ Zak: the normal houses look too skinny.
   - 'moss': rubble parapets 0.38–0.48.
   - 'timber': posts 1.9, a rail at 0.62 and another at 0.32, a top plate at 1.9, a roof rising 0.6 to the ridge; the horns follow.
 - Seen: Hearthvale's mill bridge, Ironhold's keep, Stormgate's keep and walls, and the Hearth & Home Inn, V356 against V357. The portal castle wasn't seen (the portal has to be open), but it's built by the same builder.
+
+## V358 — Stormgate, the castle city
+- **tools/capital.py** (new, in the biomes.py chain after rivers.py; guarded by `WD._capital`):
+  - The ring's tile-5 wall tiles (box 458–522 × 658–708) become a walkable cobble wall-walk at E5: 218 tiles.
+  - Treetops stone bridges (`rampart:1`) span the W, E and S gate gaps at walk height.
+  - 10 stair runs go up from the inner lane, at least 16 tiles apart.
+  - Towers stand at the corners (r 1.5) and every 12–13 tiles (r 1.15). The outside tiles under them are closed. Gatehouse drums stand outside each gate.
+  - 7 townhouses (`sg_home31+`) have interiors copied from sg_home2. A BFS checks that every target is still reachable.
+  - 14 townsfolk with lines and 14 stalls (awnings and market stalls) are added.
+  - The tool writes `WD.capital={ring,we,towers,gates,stairs,bunting,box}`.
+- **engine/capital.js** (new; in build.py after bridges.js; attached in luminar.js):
+  - Instanced parapets, merlons and lips on both edges of the walk.
+  - Round towers with courses, crowns, cones and banners.
+  - Gatehouses with an arch, a portcullis and banners.
+  - Bunting.
+  - `camBlock` covers the towers.
+- **wilds.js:** the Shrine of the Storm (`s_shield`) moved to `box.x0-7`. Its east wall was blocking the west rampart through the `blocked` set.
+- Checked:
+  - The whole ring is reachable from the first stair, including across all three gate bridges.
+  - In ch2, barrier 7 (Stormgate sealed) still blocks the 21 south-wall tiles, as it should.
+  - Screenshots: on the west wall, over the W gate, over the S (harbour) gate.

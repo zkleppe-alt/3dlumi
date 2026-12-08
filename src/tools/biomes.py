@@ -160,4 +160,5 @@ import subprocess as _sp; _sp.check_call([sys.executable,os.path.join(ROOT,"tool
 _sp.check_call([sys.executable,os.path.join(ROOT,"tools","widen.py")])   # V356: the small houses widened where there is room
 _sp.check_call([sys.executable,os.path.join(ROOT,"tools","townsigns.py")])
 _sp.check_call([sys.executable,os.path.join(ROOT,"tools","lanelamps.py")])
-_sp.check_call([sys.executable,os.path.join(ROOT,"tools","rivers.py")])   # V330: wide rivers run deep
+_sp.check_call([sys.executable,os.path.join(ROOT,"tools","rivers.py")])
+_sp.check_call([sys.executable,os.path.join(ROOT,"tools","capital.py")])   # V358: Stormgate, a castle city   # V330: wide rivers run deep

@@ -1,5 +1,19 @@
 [
  {
+  "v": "V358",
+  "date": "2026-12-08",
+  "title": "Stormgate, the castle city",
+  "notes": [
+   "You can walk all the way around Stormgate on top of its walls. Ten stairs lead up from the streets inside.",
+   "Stone walkways cross over the west, east and south gates, so the walk doesn't break.",
+   "Round towers stand at the corners and along the walls, with blue roofs and banners.",
+   "Each gate has a great gatehouse: twin towers, an arch with a portcullis, and the King's banners.",
+   "The streets are fuller: seven new townhouses you can enter, fourteen more townsfolk, market stalls, and strings of bunting.",
+   "The Shrine of the Storm moved a few steps west, across the road, so it no longer sits on the city wall.",
+   "Before the story opens Stormgate, the wall walk over the harbour gate stays closed like the rest of the city."
+  ]
+ },
+ {
   "v": "V357",
   "date": "2026-12-08",
   "title": "Castles, bridges and rooms at true scale",

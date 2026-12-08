@@ -45,6 +45,7 @@ const WILDS=(function(){
     {id:'s_shield',x:216,y:300,tool:'shield',name:'the Shrine of the Storm',
       verse:['A tablet over the little altar','“The LORD is my strength and my shield; my heart trusted in him, and I am helped.” — Psalm 28:7'],chest:{gold:200,pot:['potion',3]}} ];
   [...PLATS,...SHRINES].forEach(p=>{ p.x=RX(p.x); p.y=RY(p.y); });   // V198: written in V197's tiles; the island grew about them
+  { const WDc=typeof WORLD_DATA!=='undefined'?WORLD_DATA.capital:null; if(WDc&&WDc.box){ const [x0,y0]=WDc.box; SHRINES.forEach(s=>{ if(s.id==='s_shield'&&s.x+2>=x0-1&&Math.abs(s.y-(y0+2))<12) s.x=x0-7; }); } }   /* V358: Stormgate's walls walk now: the Shrine of the Storm steps back off the rampart, across the west road */
   const rim=(p,a)=>p.r*(1+0.13*Math.sin(a*3+p.x*0.1)+0.07*Math.sin(a*5+p.y*0.07));
   const pathSeg=(p,L0)=>{ if(p.up!=='path') return null; const a=p.a0, rr=rim(p,a)-0.4, sx=p.x+Math.cos(a)*rr, sy=p.y+Math.sin(a)*rr, tx=-Math.sin(a)*p.sense, ty=Math.cos(a)*p.sense, L=L0||p._L||p.h/0.4+1.5;
     return {sx,sy,ex:sx+tx*L,ey:sy+ty*L,L,tx,ty}; };
