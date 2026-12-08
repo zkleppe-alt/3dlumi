@@ -1,5 +1,19 @@
 [
  {
+  "v": "V355",
+  "date": "2026-12-08",
+  "title": "Towns at true scale",
+  "notes": [
+   "The town houses are rebuilt at the knight's true size, so the towns feel real.",
+   "Cottages are one tall storey under a steep roof.",
+   "Houses and shops are two storeys, with the upper floor jutting out over the street on beams. A few small houses stay one storey so a street isn't all the same height.",
+   "Inns are three storeys.",
+   "Doors, footprints and where you can walk haven't changed.",
+   "Walls between the camera and the knight fade away the way trees do, so the taller buildings won't hide him.",
+   "Bridges, castles, rooms and street clutter come next."
+  ]
+ },
+ {
   "v": "V337",
   "date": "2026-12-04",
   "title": "Painted trees",

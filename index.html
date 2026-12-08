@@ -6,7 +6,7 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* V229: an installable web app — play offline, in its own window (sw.js); only where it is served over the web.
    V282: installed (its own window), it keeps the version you have until you choose to update, like the desktop launcher. */
-window.KLK_VER='V354';
+window.KLK_VER='V355';
 try{ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search))) addEventListener('load',async()=>{
   try{ const reg=await navigator.serviceWorker.register('sw.js'); const app=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
     if(!app) return; await navigator.serviceWorker.ready; const sw=navigator.serviceWorker.controller||reg.active; if(!sw) return; sw.postMessage({pin:true});
@@ -10687,6 +10687,7 @@ function buildWorld(WD,opt){
   const treeMat=T2?windSway(TREES2.mat(),[0.045,1.2]):L2?windSway(detailify(new THREE.MeshLambertMaterial({vertexColors:true}),{amp:0.08,strata:0,grit:0.04}),[0.045,1.2]):vcMat;
   const cardMat=T2?windSway(TREES2.cardMat(),[0.045,1.2]):null;
   const CANO={p:{value:new THREE.Vector3()},c:{value:new THREE.Vector3()},on:{value:0}};
+  if(L2&&TALLW&&typeof VILLAGE3!=='undefined'&&VILLAGE3.setCano) VILLAGE3.setCano(CANO);   // V338
   if(L2&&TALLW){ canopyFade(treeMat,CANO); if(cardMat) canopyFade(cardMat,CANO); lv.anim.push(()=>{ const on=typeof ENGINE!=='undefined'&&ENGINE.level===lv&&!!ENGINE.cam; CANO.on.value=on?1:0; if(!on) return; const P=ENGINE.P; CANO.p.value.set(P.x,P.y+0.45,P.z); CANO.c.value.copy(ENGINE.cam.position); }); }
   if(L2) windSway(tuftMat,[0.35,0.0]);
   const fernMat=L2?windSway(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),[0.06,0.05]):tuftMat;   // V230
@@ -32095,11 +32096,12 @@ const VILLAGE3=(function(){
     const D=x.getImageData(0,0,cv.width,cv.height), a=D.data; let sum=0; for(let i=0;i<a.length;i+=4) sum+=0.3*a[i]+0.59*a[i+1]+0.11*a[i+2]; const mean=sum/(a.length/4)||128, k=200/mean;   // grey, normalised so the tint reads true
     for(let i=0;i<a.length;i+=4){ const v=Math.min(255,(0.3*a[i]+0.59*a[i+1]+0.11*a[i+2])*k); a[i]=a[i+1]=a[i+2]=v; } x.putImageData(D,0,0);
     const t=new THREE.CanvasTexture(cv); t.wrapS=tex.wrapS; t.wrapT=tex.wrapT; t.flipY=tex.flipY; t.encoding=tex.encoding; GREY.set(tex,t); return t; }
-  const MATS=new Map();
+  const MATS=new Map(), VCANO={u:null};
   function toon(srcMat,col){ const key=(srcMat.name||'')+'|'+col; if(MATS.has(key)) return MATS.get(key);
     const glass=/Glass/i.test(srcMat.name||''), m=new THREE.MeshToonMaterial({color:lin(glass?0x2a3448:col),gradientMap:RAMP,map:glass?null:grey(srcMat.map),side:srcMat.side});
     m.onBeforeCompile=sh=>{ sh.fragmentShader=sh.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\n { float r=pow(1.0-clamp(dot(normalize(vViewPosition),normalize(vNormal)),0.0,1.0),3.0); gl_FragColor.rgb+=vec3(1.0,0.94,0.8)*r*0.18; }'); };
-    m.customProgramCacheKey=()=>'v3toon'; if(glass) m.userData.glass=true; MATS.set(key,m); return m; }
+    if(VCANO.u&&typeof canopyFade==='function') canopyFade(m,VCANO.u);   // V338: walls between the camera and the knight dissolve, as the trees do
+    m.customProgramCacheKey=()=>VCANO.u?'v3toonF':'v3toon'; if(glass) m.userData.glass=true; MATS.set(key,m); return m; }
   // the town's colours for each of the kit's materials
   function palette(c){ c=c||{}; const wood=c.beam||0x6b4a2e;
     return {MI_Plaster:c.wall||0xeee4cc, MI_WoodTrim:wood, MI_WoodTrim_Wear:wood, MI_RoundTiles:c.roof||0xb4553a, MI_UnevenBrick:c.wallD||0xa49c8e, MI_RockTrim:c.wallD||0xa49c8e, MI_Brick:c.wallD||0x9a8f80, MI_MetalOrnaments:0x3a3a40, MI_WindowGlass:0x2a3448}; }
@@ -32111,7 +32113,7 @@ const VILLAGE3=(function(){
   // ── a house, in the kit's metres, then scaled to the game's footprint ──
   function assemble(o){ const P=palette(o.c), stone=!!(o.c&&(o.c.stone||o.c.brick)), K='Wall_'+(stone?'UnevenBrick':'Plaster')+'_';
     // the walls: as many 2 m panels as best fit each side; the ridge runs along the longer side, the gables on the shorter
-    const nw=Math.max(2,Math.min(4,Math.round(o.w/1.25))), nd=Math.max(2,Math.min(5,Math.round(o.d/1.25))), Wk=nw*2, Dk=nd*2, H=new THREE.Group();
+    const TS=o.true, nw=Math.max(2,Math.min(4,Math.round(o.w/(TS?1.55:1.25)))), nd=Math.max(2,Math.min(5,Math.round(o.d/(TS?1.55:1.25)))), Wk=nw*2, Dk=nd*2, H=new THREE.Group();
     const wall=(n,x,z,ry)=>{ const p=piece(n,P); if(!p) return; p.position.set(x,0,z); p.rotation.y=ry; H.add(p); return p; };
     // front (+z): the door in the middle, windows either side; back: windows; the sides: a window in the middle
     const NS=o.storeys||1;
@@ -32120,22 +32122,32 @@ const VILLAGE3=(function(){
       wall(i%2?K+'Straight':K+'Window_Wide_Round',x,-Dk/2,Math.PI); }
     for(let j=0;j<nd;j++){ const z=-Dk/2+1+2*j, win=j===Math.floor(nd/2); wall(win?K+'Window_Wide_Round':K+'Straight',Wk/2,z,Math.PI/2); wall(win&&nd>2?K+'Window_Wide_Round':K+'Straight',-Wk/2,z,-Math.PI/2); }
     // an upper storey: timber-framed panels and windows all round
-    for(let s=1;s<NS;s++){ const y=3.12*s; for(let i=0;i<nw;i++){ const x=-Wk/2+1+2*i; [[x,Dk/2,0],[x,-Dk/2,Math.PI]].forEach(([px,pz,ry],k)=>{ const p=piece(i%2===k%2?'Wall_Plaster_Window_Wide_Round':'Wall_Plaster_WoodGrid',P)||piece('Wall_Plaster_Straight',P); if(p){ p.position.set(px,y,pz); p.rotation.y=ry; H.add(p); } }); }
+    const JT=TS&&NS>1?0.45:0;   // V338: the upper storeys jut out over the street front and back (a jettied house)
+    for(let s=1;s<NS;s++){ const y=3.12*s, jt=JT*Math.min(s,2); for(let i=0;i<nw;i++){ const x=-Wk/2+1+2*i; [[x,Dk/2+jt,0],[x,-Dk/2-jt,Math.PI]].forEach(([px,pz,ry],k)=>{ const p=piece(i%2===k%2?'Wall_Plaster_Window_Wide_Round':'Wall_Plaster_WoodGrid',P)||piece('Wall_Plaster_Straight',P); if(p){ p.position.set(px,y,pz); p.rotation.y=ry; H.add(p); } }); }
       for(let j=0;j<nd;j++){ const z=-Dk/2+1+2*j; [[Wk/2,Math.PI/2],[-Wk/2,-Math.PI/2]].forEach(([px,ry])=>{ const p=piece(j===Math.floor(nd/2)?'Wall_Plaster_Window_Wide_Round':'Wall_Plaster_WoodGrid',P)||piece('Wall_Plaster_Straight',P); if(p){ p.position.set(px,y,z); p.rotation.y=ry; H.add(p); } }); } }
-    for(let s=0;s<NS;s++) [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>{ const c=piece(stone&&s===0?'Corner_Exterior_Brick':'Corner_Exterior_Wood',P); if(c){ c.position.set(a*Wk/2,3.12*s,b*Dk/2); H.add(c); } });
+    for(let s=0;s<NS;s++) [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>{ const c=piece(stone&&s===0?'Corner_Exterior_Brick':'Corner_Exterior_Wood',P); if(c){ c.position.set(a*Wk/2,3.12*s,b*(Dk/2+JT*Math.min(s,2))); H.add(c); } });
+    // the jetty: floor-joist ends and a sill beam under each overhang, and the side walls filled out to it
+    if(JT) for(let s=1;s<NS;s++){ const jt=JT*Math.min(s,2), y=3.12*s, bm=new THREE.MeshToonMaterial({color:lin(P.MI_WoodTrim),gradientMap:RAMP});
+      [1,-1].forEach(sd=>{ const sill=new THREE.Mesh(new THREE.BoxGeometry(Wk+0.2,0.22,0.26),bm); sill.position.set(0,y-0.05,sd*(Dk/2+jt-0.08)); H.add(sill);
+        for(let i=0;i<=nw*2;i++){ const j=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.16,jt+0.25),bm); j.position.set(-Wk/2+i*Wk/(nw*2),y-0.22,sd*(Dk/2+jt/2)); H.add(j); }
+        [-1,1].forEach(sx=>{ const f=new THREE.Mesh(new THREE.BoxGeometry(0.14,3.12,jt),new THREE.MeshToonMaterial({color:lin(P.MI_Plaster),gradientMap:RAMP})); f.position.set(sx*(Wk/2-0.07),y+1.56,sd*(Dk/2+jt/2)); H.add(f); }); }); }
     // a shop: crates and a wagon by the door
     if(o.shop){ [[-Wk/2+0.9,Dk/2+0.9],[-Wk/2+1.9,Dk/2+0.7]].forEach(([x,z])=>{ const cr=piece('Prop_Crate',P); if(cr){ cr.position.set(x,0,z); H.add(cr); } }); }
     // the roof: the kit's size nearest the house, ridge along the longer side; the gable ends to match
     const along=Dk>=Wk, short=along?Wk:Dk, long=along?Dk:Wk; let best=ROOFS[0], bs=1e9; ROOFS.forEach(r=>{ const s=Math.abs(r[0]-short)*2+Math.abs(r[1]-long); if(s<bs){ bs=s; best=r; } });
-    const roof=piece('Roof_RoundTiles_'+best[0]+'x'+best[1],P); const T=3.12*NS;
-    if(roof){ roof.scale.set(short/best[0],1,long/best[1]); if(!along) roof.rotation.y=Math.PI/2; roof.position.y=T; H.add(roof); }
+    const roof=piece('Roof_RoundTiles_'+best[0]+'x'+best[1],P); const T=3.12*NS, JE=JT*Math.min(NS-1,2)*2;
+    if(roof){ roof.scale.set((short+(along?0:JE))/best[0],TS?1.25:1,(long+(along?JE:0))/best[1]); if(!along) roof.rotation.y=Math.PI/2; roof.position.y=T; H.add(roof); }
     const gk=Math.min(8,Math.max(4,Math.round(short/2)*2)), gab='Roof_Front_Brick'+gk;
-    [1,-1].forEach(sd=>{ const g=piece(gab,P); if(!g) return; g.scale.set(short/gk,1,1); g.position.y=T; if(along){ g.position.z=sd*Dk/2; g.rotation.y=sd>0?0:Math.PI; } else { g.position.x=sd*Wk/2; g.rotation.y=sd>0?Math.PI/2:-Math.PI/2; } H.add(g); });
+    [1,-1].forEach(sd=>{ const g=piece(gab,P); if(!g) return; g.scale.set((short+(along?0:JE))/gk,TS?1.25:1,1); g.position.y=T; if(along){ g.position.z=sd*(Dk/2+JE/2); g.rotation.y=sd>0?0:Math.PI; } else { g.position.x=sd*Wk/2; g.position.z=0; g.rotation.y=sd>0?Math.PI/2:-Math.PI/2; } H.add(g); });
     const ch=piece('Prop_Chimney',P); if(ch){ ch.position.set(along?-Wk/4:-Wk/3,T+0.4,along?-Dk/4:0); ch.scale.setScalar(0.8); H.add(ch); }
     // to the game's size: the footprint, and the eave at the house's own height
-    H.scale.set(o.w/Wk,(o.h||1.8)/T,o.d/Dk); return H; }
+    H.scale.set(o.w/Wk,TS?0.74:(o.h||1.8)/T,o.d/Dk); return H; }   // V338: at true scale a kit metre is 0.74 (the knight stands 1.8 m to the kit's eye)
   function house(g,o){ if(!on()||!g) return; const old=g.children.slice(); ready().then(()=>{ const H=assemble(o); try{ mergeByMat(H); freezeStill(H); }catch(e){} old.forEach(c=>{ c.visible=false; }); g.add(H); g.userData.v3=H; }).catch(()=>{}); }
   // ── the world's towns: every house, cottage, shop and inn, in its town's colours ──
+  // V338: TRUE SCALE — the houses at the knight's own scale (he stands 1.8 m; a kit metre is 0.74 of a tile): a storey is
+  //  2.3, cottages one storey under a steep roof, houses and shops two with the upper floor jettied out over the street,
+  //  inns three. Footprints, doors and collisions are as they were. ?oldscale / window.OLD_SCALE for the old squat houses.
+  const TRUE=()=>!window.OLD_SCALE&&!/[?&]oldscale/.test(location.search), STOREYS={house:2,cottage:1,shop:2,inn:3}, hs=s=>{ let h=0; for(const ch of String(s)) h=(h*31+ch.charCodeAt(0))|0; return ((h>>>0)%1000)/1000; };
   const KINDS={house:1.8,cottage:1.5,shop:1.9,inn:2.5}, KEEP=new Set(['home_house','home_barn','sg_keep','sg_cathedral','ih_forge','sm_market']);
   // what each town is made of: the kit tinted (plaster, timber, stone, roof); stone: the walls in rubble-stone panels
   const TOWN={ ironhold:{wall:0x8a8680,wallD:0x5c5854,beam:0x2e2a28,roof:0x4a4e58,stone:1}, saltmere:{wall:0xf4f0e6,wallD:0xb8b0a0,beam:0x3e5a78,roof:0x3a6aa8},
@@ -32145,7 +32157,7 @@ const VILLAGE3=(function(){
     hearthvale:{wall:0xf2e6c8,wallD:0xb0a48e,beam:0x6b4a2e,roof:0x9a7a42}, homestead:{wall:0xf0e2c4,wallD:0xa8987e,beam:0x5a3c24,roof:0x8a6a3a} };
   function swap(M0,par,g,b,bm,c,key){ if(!on()||!M0||KEEP.has(b.id)) return; const chapel=b.style==='chapel'; if(!chapel&&!KINDS[b.style]) return; if(key==='dusthaven'&&!chapel) return;   /* V203: Dusthaven keeps its own flat-roofed adobe */
     const pal=Object.assign({},{wall:c.wall,wallD:c.wallD,beam:c.beam,roof:c.roof},TOWN[key]||{}), kids=M0.children.slice();
-    const o=chapel?{w:bm.w-0.6,d:bm.h-0.3,c:pal,dark:!!c.dark}:{w:bm.w-0.4,d:bm.h-0.3,h:KINDS[b.style],c:pal,storeys:KINDS[b.style]>2.2?2:1,shop:b.style==='shop'};
+    const TS=TRUE(), o=chapel?{w:bm.w-0.6,d:bm.h-0.3,c:pal,dark:!!c.dark}:{w:bm.w-0.4,d:bm.h-0.3,h:KINDS[b.style],c:pal,storeys:TS?STOREYS[b.style]+(b.style==='house'&&bm.w*bm.h<13&&hs(b.id)<0.35?-1:0):(KINDS[b.style]>2.2?2:1),shop:b.style==='shop',true:TS};
     // the kit's building goes inside the merged one (mergeStatic keeps the house's own group), so whatever shows or hides it
     //  (a chapel's bound and cleansed forms) does the same to the new one
     ready().then(()=>{ const H=chapel?gothic(o):assemble(o); try{ mergeByMat(H); freezeStill(H); }catch(e){}   /* V291: a house of ~40 kit pieces drawn in a handful of calls */ kids.forEach(k=>{ k.visible=false; }); M0.add(H); M0.userData.v3=b.id; if(!chapel&&typeof NIGHTLIFE!=='undefined') NIGHTLIFE.windows(b,H); }).catch(e=>{ if(window.DEBUG_V3) console.error('VILLAGE3',e&&e.message||e); }); }
@@ -32195,7 +32207,7 @@ const VILLAGE3=(function(){
     [0.1,0.2].forEach((e,i)=>{ const ar2=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pd.getPoints(14).slice(1,-1).map(p=>new THREE.Vector3(p.x*(1+e*1.5),p.y*(1+e*0.5),0))),30,0.045,4,false),i?SD:GD); ar2.position.set(0,0.02,pz+0.02+e*0.1); G.add(ar2); });
     const rose=new THREE.Mesh(new THREE.CircleGeometry(0.42,16),GL); rose.position.set(0,NH-0.6,pz); G.add(rose); const rr=new THREE.Mesh(new THREE.TorusGeometry(0.44,0.05,5,20),SD); rr.position.copy(rose.position); rr.position.z+=0.01; G.add(rr);
     G.traverse(m=>{ if(m.isMesh&&m.material!==GL) m.castShadow=true; }); return G; }
-  return { house, swap, get on(){ return on(); }, ready, assemble };
+  return {setCano:u=>{ VCANO.u=u; },  house, swap, get on(){ return on(); }, ready, assemble };
 })();
 
 // ── engine/nightlife.js ──

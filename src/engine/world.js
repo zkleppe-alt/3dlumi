@@ -1346,6 +1346,7 @@ function buildWorld(WD,opt){
   const treeMat=T2?windSway(TREES2.mat(),[0.045,1.2]):L2?windSway(detailify(new THREE.MeshLambertMaterial({vertexColors:true}),{amp:0.08,strata:0,grit:0.04}),[0.045,1.2]):vcMat;
   const cardMat=T2?windSway(TREES2.cardMat(),[0.045,1.2]):null;
   const CANO={p:{value:new THREE.Vector3()},c:{value:new THREE.Vector3()},on:{value:0}};
+  if(L2&&TALLW&&typeof VILLAGE3!=='undefined'&&VILLAGE3.setCano) VILLAGE3.setCano(CANO);   // V338
   if(L2&&TALLW){ canopyFade(treeMat,CANO); if(cardMat) canopyFade(cardMat,CANO); lv.anim.push(()=>{ const on=typeof ENGINE!=='undefined'&&ENGINE.level===lv&&!!ENGINE.cam; CANO.on.value=on?1:0; if(!on) return; const P=ENGINE.P; CANO.p.value.set(P.x,P.y+0.45,P.z); CANO.c.value.copy(ENGINE.cam.position); }); }
   if(L2) windSway(tuftMat,[0.35,0.0]);
   const fernMat=L2?windSway(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),[0.06,0.05]):tuftMat;   // V230

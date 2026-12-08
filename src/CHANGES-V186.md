@@ -1967,3 +1967,16 @@ Zak: the trees don't fit the art style; make them better without crashing the ga
     - **Pine:** jittered tiers with scalloped skirts.
 - **world.js:** `geo(k)` restyles leafy kinds. `treeList` adds the card mesh. The chunk builder splits each varied kind's list three ways by `hsh` of the position. The LOD switch hides cards with their trunk mesh; cards never cast shadows. The far twins (`geoLo`) are built from the same recipes.
 - Seen: the Greenwood and inside a tall wood, old against new.
+
+## V355 — towns at true scale (the houses)
+Zak: get the buildings, bridges, castles and rooms proportionate (Fable and medieval-town references); footprints may grow if needed.
+- **Measured:** the knight is 1.36 tall outdoors (×0.45, the plume included). Taking him as 1.8 m, a tile is about 1.35 m. The old kit houses were squashed into eaves of 1.5–2.5 (a kit metre was about 0.58 of a unit), so eaves sat just over his head.
+- **village3.js true scale** (`TRUE()`; `window.OLD_SCALE` or `?oldscale` brings back the old):
+  - A kit metre is 0.74 of a unit, so a storey is 2.3.
+  - Storeys (`STOREYS`): cottages 1, houses and shops 2, inns 3. A small house (footprint under 13) stays at one storey about 35% of the time, by its id.
+  - Panels: one per 1.55 of width.
+  - Upper storeys are jettied: they stand out 0.45 kit-m per storey (up to 2) front and back. Under each overhang go a sill beam, joist ends and plaster fill at the sides. Corner posts follow the jetty, and the roof and gables are widened over it.
+  - Roofs are pitched 1.25× steeper.
+  - Footprints, doors and collisions are unchanged.
+- **Camera:** the kit's toon materials get `canopyFade`, set through `VILLAGE3.setCano(CANO)` from world.js. Walls between the camera and the knight, or close to the camera, dissolve as the trees do.
+- Seen: Hearthvale from above, its inn at street level, and the knight beside a house, old against new.
