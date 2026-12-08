@@ -1990,3 +1990,18 @@ Zak: the normal houses look too skinny.
   - 34 grew (mostly 4×3 to 6×4, 5×5 or 4×4); 27 had no room.
 - **village3.js:** houses and shops are two storeys only on a footprint of 18 or more whose shorter side is at least 3.5; otherwise one storey. About 15% of large houses stay one storey, for variety.
 - Seen: Hearthvale's millstream houses and its inn, V355 against V356.
+
+## V357 — castles, bridges and rooms at true scale
+- **world.js:**
+  - `KEEPY` 1.85: every LOOK2 keep (`_keep2`: Ironhold's, Hellgate's, Shadowmere's hall, Stormgate's keep and guardhouse, the portal world's castle) is stretched upright after it's built. The children's y and height are scaled, so the footprint, gate and collisions are as they were.
+  - `WALLY` 1.55: every town wall (`TWALL.h`) is taller; Stormgate 4.4 → 6.8.
+  - camBlock follows both. It also follows the true-scale houses (`VILLAGE3.storeysOf(b)`: eave 2.31 per storey, ridge +0.62·the shorter side).
+  - `window.OLD_SCALE` restores the old heights.
+- **village3.js:** `storeysOf(b)` is exported.
+- **rooms.js:** `WALL_H` 2.75 → 3.15. Indoors the knight is 2.0, so that's a 2.8 m ceiling for a 1.8 m knight. The front door (glass) is 2.25 tall.
+- **tavern.js:** inner doorways 1.85 → 2.3.
+- **bridges.js:**
+  - 'town': parapets 0.56 with a 0.06 coping; pillars 0.86 with a cap and a knob.
+  - 'moss': rubble parapets 0.38–0.48.
+  - 'timber': posts 1.9, a rail at 0.62 and another at 0.32, a top plate at 1.9, a roof rising 0.6 to the ridge; the horns follow.
+- Seen: Hearthvale's mill bridge, Ironhold's keep, Stormgate's keep and walls, and the Hearth & Home Inn, V356 against V357. The portal castle wasn't seen (the portal has to be open), but it's built by the same builder.

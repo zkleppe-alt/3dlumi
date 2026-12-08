@@ -78,6 +78,7 @@ const VILLAGE3=(function(){
   //  2.3, cottages one storey under a steep roof, houses and shops two with the upper floor jettied out over the street,
   //  inns three. Footprints, doors and collisions are as they were. ?oldscale / window.OLD_SCALE for the old squat houses.
   const TRUE=()=>!window.OLD_SCALE&&!/[?&]oldscale/.test(location.search), STOREYS={house:2,cottage:1,shop:2,inn:3}, hs=s=>{ let h=0; for(const ch of String(s)) h=(h*31+ch.charCodeAt(0))|0; return ((h>>>0)%1000)/1000; };
+  const storeysOf=(b,bm)=>{ bm=bm||b; if(!TRUE()||!STOREYS[b.style]||KEEP.has(b.id)) return 0; return (b.style==='house'||b.style==='shop')&&(bm.w*bm.h<18||Math.min(bm.w,bm.h)<3.5)?1:b.style==='house'&&hs(b.id)<0.15?1:STOREYS[b.style]; };
   const KINDS={house:1.8,cottage:1.5,shop:1.9,inn:2.5}, KEEP=new Set(['home_house','home_barn','sg_keep','sg_cathedral','ih_forge','sm_market']);
   // what each town is made of: the kit tinted (plaster, timber, stone, roof); stone: the walls in rubble-stone panels
   const TOWN={ ironhold:{wall:0x8a8680,wallD:0x5c5854,beam:0x2e2a28,roof:0x4a4e58,stone:1}, saltmere:{wall:0xf4f0e6,wallD:0xb8b0a0,beam:0x3e5a78,roof:0x3a6aa8},
@@ -87,7 +88,7 @@ const VILLAGE3=(function(){
     hearthvale:{wall:0xf2e6c8,wallD:0xb0a48e,beam:0x6b4a2e,roof:0x9a7a42}, homestead:{wall:0xf0e2c4,wallD:0xa8987e,beam:0x5a3c24,roof:0x8a6a3a} };
   function swap(M0,par,g,b,bm,c,key){ if(!on()||!M0||KEEP.has(b.id)) return; const chapel=b.style==='chapel'; if(!chapel&&!KINDS[b.style]) return; if(key==='dusthaven'&&!chapel) return;   /* V203: Dusthaven keeps its own flat-roofed adobe */
     const pal=Object.assign({},{wall:c.wall,wallD:c.wallD,beam:c.beam,roof:c.roof},TOWN[key]||{}), kids=M0.children.slice();
-    const TS=TRUE(), o=chapel?{w:bm.w-0.6,d:bm.h-0.3,c:pal,dark:!!c.dark}:{w:bm.w-0.4,d:bm.h-0.3,h:KINDS[b.style],c:pal,storeys:TS?((b.style==='house'||b.style==='shop')&&(bm.w*bm.h<18||Math.min(bm.w,bm.h)<3.5)?1:b.style==='house'&&hs(b.id)<0.15?1:STOREYS[b.style]):(KINDS[b.style]>2.2?2:1),shop:b.style==='shop',true:TS};
+    const TS=TRUE(), o=chapel?{w:bm.w-0.6,d:bm.h-0.3,c:pal,dark:!!c.dark}:{w:bm.w-0.4,d:bm.h-0.3,h:KINDS[b.style],c:pal,storeys:TS?storeysOf(b,bm):(KINDS[b.style]>2.2?2:1),shop:b.style==='shop',true:TS};
     // the kit's building goes inside the merged one (mergeStatic keeps the house's own group), so whatever shows or hides it
     //  (a chapel's bound and cleansed forms) does the same to the new one
     ready().then(()=>{ const H=chapel?gothic(o):assemble(o); try{ mergeByMat(H); freezeStill(H); }catch(e){}   /* V291: a house of ~40 kit pieces drawn in a handful of calls */ kids.forEach(k=>{ k.visible=false; }); M0.add(H); M0.userData.v3=b.id; if(!chapel&&typeof NIGHTLIFE!=='undefined') NIGHTLIFE.windows(b,H); }).catch(e=>{ if(window.DEBUG_V3) console.error('VILLAGE3',e&&e.message||e); }); }
@@ -137,5 +138,5 @@ const VILLAGE3=(function(){
     [0.1,0.2].forEach((e,i)=>{ const ar2=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pd.getPoints(14).slice(1,-1).map(p=>new THREE.Vector3(p.x*(1+e*1.5),p.y*(1+e*0.5),0))),30,0.045,4,false),i?SD:GD); ar2.position.set(0,0.02,pz+0.02+e*0.1); G.add(ar2); });
     const rose=new THREE.Mesh(new THREE.CircleGeometry(0.42,16),GL); rose.position.set(0,NH-0.6,pz); G.add(rose); const rr=new THREE.Mesh(new THREE.TorusGeometry(0.44,0.05,5,20),SD); rr.position.copy(rose.position); rr.position.z+=0.01; G.add(rr);
     G.traverse(m=>{ if(m.isMesh&&m.material!==GL) m.castShadow=true; }); return G; }
-  return {setCano:u=>{ VCANO.u=u; },  house, swap, get on(){ return on(); }, ready, assemble };
+  return {setCano:u=>{ VCANO.u=u; }, storeysOf,  house, swap, get on(){ return on(); }, ready, assemble };
 })();

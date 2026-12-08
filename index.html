@@ -6,7 +6,7 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* V229: an installable web app — play offline, in its own window (sw.js); only where it is served over the web.
    V282: installed (its own window), it keeps the version you have until you choose to update, like the desktop launcher. */
-window.KLK_VER='V356';
+window.KLK_VER='V357';
 try{ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search))) addEventListener('load',async()=>{
   try{ const reg=await navigator.serviceWorker.register('sw.js'); const app=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
     if(!app) return; await navigator.serviceWorker.ready; const sw=navigator.serviceWorker.controller||reg.active; if(!sw) return; sw.postMessage({pin:true});
@@ -6861,7 +6861,7 @@ const TAVERN=(()=>{
     for(let z=1.4;z<H-1;z+=0.62) beam(W-2,0.1,0.1,frame,W/2,WH-0.1,z,S,1.2);
     [Math.round(W*0.35),Math.round(W*0.68)].forEach(x=>{ if(isWall(x,1)) x+=1; beam(0.26,0.28,H-1.6,frame,x,WH-0.38,H/2,S,1.2); });
     // the doorway: a plank threshold, posts and a lintel, and the bright day outside
-    for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const t=G0[y][x]; if(t!==9||(x>0&&G0[y][x-1]===9)) continue; const w=G0[y][x+1]===9?2:1, DH=1.85;
+    for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const t=G0[y][x]; if(t!==9||(x>0&&G0[y][x-1]===9)) continue; const w=G0[y][x+1]===9?2:1, DH=2.3;   /* V357: a door a head taller than the knight */
       const d=new THREE.Group(); d.position.set(x+w/2,0,y); S.add(d); box(w,DH,0.02,ROOM_GLASS,0,0,0.95,d); beam(w+0.4,0.22,0.24,frame,0,DH,0.82,d,1.2); beam(0.2,DH,0.24,frame,-w/2-0.08,0,0.82,d,1.2); beam(0.2,DH,0.24,frame,w/2+0.08,0,0.82,d,1.2);
       box(w,WH-DH,1,wall,0,DH+0.2,0.5,d,1.6); box(w-0.1,0.03,0.5,MAT.oakD(),0,0,0.72,d,1.0);
       box(w*0.8,0.015,0.55,M(new THREE.Color(pal.cloth||0x8a3a2a).getHex()),0,0.005,0.25,d); }
@@ -8326,7 +8326,8 @@ const ROOM_PALS={
   shop:  {wall:0xeae4d8,wallD:0x8a7a62,floorA:0xc8ae86,floorB:0xbaa07a,cloth:0x2f4a8f,accent:0x2f4a8f,trim:0xe8c766,light:0xfff0d0}
 };
 const ACTOR_IN=0.68, PROP_IN=0.76;   // indoors the people are drawn at 0.68 and the furniture at 0.76 of its tile: the same rooms, roomy round them
-const WALL_H=2.75;   // indoors the camera stands with you, at your shoulder: the rooms are closed — four walls and a ceiling
+const WALL_H=3.15;   // V357: a ceiling of 2.8 m over the knight's 1.8 (he stands 2.0 indoors) — was 2.75
+const WALL_H0=2.75;   // indoors the camera stands with you, at your shoulder: the rooms are closed — four walls and a ceiling
 const ROOM_HAZE={home:0x3a2a1c,keep:0x2a2a30,inn:0x3a281a,shop:0x3a3226};
 const _floorM={}, _wallM={};
 const floorMat=k=>_floorM[k]||(_floorM[k]=detailify(new THREE.MeshLambertMaterial(),{mode:k==='keep'?'brick':'plank'}));
@@ -8419,7 +8420,7 @@ function roomShell(spec,G){
   // the way out, and stairs between floors; the doorway shows the light outside
   for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const t=G[y][x];
     if(t===9&&(x===0||G[y][x-1]!==9)&&spec.exit){ const w=G[y][x+1]===9?2:1; B(w*0.9,0.02,0.6,pal.cloth,x+w/2,0,y+0.3,room);
-      if(y===H-1){ const DH=1.7; B(w,DH,0.02,ROOM_GLASS,x+w/2,0,y+0.95,room); B(w+0.3,0.16,0.2,(pal.frame||pal.wallD),x+w/2,DH,y+0.85,room); B(0.14,DH+0.1,0.2,(pal.frame||pal.wallD),x-0.04,0,y+0.85,room); B(0.14,DH+0.1,0.2,(pal.frame||pal.wallD),x+w+0.04,0,y+0.85,room);
+      if(y===H-1){ const DH=2.25; B(w,DH,0.02,ROOM_GLASS,x+w/2,0,y+0.95,room); B(w+0.3,0.16,0.2,(pal.frame||pal.wallD),x+w/2,DH,y+0.85,room); B(0.14,DH+0.1,0.2,(pal.frame||pal.wallD),x-0.04,0,y+0.85,room); B(0.14,DH+0.1,0.2,(pal.frame||pal.wallD),x+w+0.04,0,y+0.85,room);
         B(w,WALL_H-DH-0.1,1,pal.wall,x+w/2,DH+0.1,y+0.5,room); }   // the lintel and the wall above the door
       lv.spots.push({x:x+w/2,z:y-0.2,r:1.1,label:'Leave',who:'Leave',auto:[0,1],ar:0.75,action:()=>ENGINE.go(spec.exit.level,spec.exit.spawn)});   // walk out through the door to leave
       if(!lv.spawn) lv.spawn={x:x+w/2,z:y-1.5,face:Math.PI,yaw:0}; }
@@ -9215,15 +9216,15 @@ const BRIDGES=(function(){
     if(!wood) for(let i=1;i<ops.length;i++){ const x=(ops[i-1][1]+ops[i][0])/2; for(const sd of [-1,1]){ const c=bx(g,0.28,0.6,0.28,C.st[1],x,wl-0.2,sd*(w/2+0.1),0,Math.PI/4); } }
     // parapets / rails
     if(style==='town'){ for(let i=0;i<n;i++){ const x=(i+0.5)*seg, y=yAt(x), y2=yAt(Math.min(L,x+seg/2)), y1=yAt(Math.max(0,x-seg/2)), rz=Math.atan2(y2-y1,seg);
-        for(const sd of [-1,1]){ bx(g,seg+0.01,0.26,0.1,C.st[(i+1)%3],x,y+0.13,sd*(w/2-0.05),rz); bx(g,seg+0.012,0.05,0.14,C.cap,x,y+0.285,sd*(w/2-0.05),rz); } }
-      const posts=[0.05,L/2,L-0.05].concat(L>4?[L*0.25,L*0.75]:[]); for(const x of posts) for(const sd of [-1,1]){ const y=yAt(x); bx(g,0.18,0.42,0.18,C.st[2],x,y+0.21,sd*(w/2-0.05)); bx(g,0.22,0.05,0.22,C.cap,x,y+0.445,sd*(w/2-0.05)); }
+        for(const sd of [-1,1]){ bx(g,seg+0.01,0.56,0.12,C.st[(i+1)%3],x,y+0.28,sd*(w/2-0.06),rz); bx(g,seg+0.012,0.06,0.17,C.cap,x,y+0.59,sd*(w/2-0.06),rz); } }
+      const posts=[0.05,L/2,L-0.05].concat(L>4?[L*0.25,L*0.75]:[]); for(const x of posts) for(const sd of [-1,1]){ const y=yAt(x); bx(g,0.22,0.86,0.22,C.st[2],x,y+0.43,sd*(w/2-0.06)); bx(g,0.27,0.06,0.27,C.cap,x,y+0.89,sd*(w/2-0.06)); bx(g,0.12,0.1,0.12,C.cap,x,y+0.97,sd*(w/2-0.06)); }
       // cobbles on the deck
       const cb=[]; for(let i=0;i<L/0.11;i++) for(let j=0;j<(w-0.25)/0.11;j++){ const x=0.06+i*0.11+(j%2)*0.05+(H(i,j)-0.5)*0.03; if(x>L-0.04) continue; cb.push([x,yAt(x)+0.003,-(w-0.25)/2+0.05+j*0.11,H(j,i)]); }
       if(cb.length){ const geo=new THREE.CylinderGeometry(0.05,0.052,0.02,6), im=new THREE.InstancedMesh(geo,new THREE.MeshLambertMaterial({color:0xffffff}),cb.length), M=new THREE.Matrix4(), Q=new THREE.Quaternion(), E=new THREE.Euler(), V=new THREE.Vector3(), S=new THREE.Vector3(), col=new THREE.Color();
         cb.forEach((c,i)=>{ V.set(c[0],c[1],c[2]); Q.setFromEuler(E.set(0,c[3]*3,0)); S.set(0.8+c[3]*0.4,1,0.8+H(c[3]*9,i)*0.4); im.setMatrixAt(i,M.compose(V,Q,S)); col.setHex(C.deck[i%3]).offsetHSL(0,0,(c[3]-0.5)*0.08); im.setColorAt(i,col); });
         im.instanceMatrix.needsUpdate=true; if(im.instanceColor) im.instanceColor.needsUpdate=true; im.userData.keep=true; g.add(im); } }
     else if(style==='moss'){ for(let i=0;i<n;i++){ const x=(i+0.5)*seg, y=yAt(x), y2=yAt(Math.min(L,x+seg/2)), y1=yAt(Math.max(0,x-seg/2)), rz=Math.atan2(y2-y1,seg);
-        for(const sd of [-1,1]){ const h=0.14+H(i,sd)*0.06; bx(g,seg+0.01,h,0.12,C.st[(i+2)%3],x,y+h/2,sd*(w/2-0.06),rz); if(H(i*3,sd)<0.7) bx(g,seg+0.02,0.03,0.15,C.moss[i%3],x,y+h+0.01,sd*(w/2-0.06),rz); } }
+        for(const sd of [-1,1]){ const h=0.38+H(i,sd)*0.1; bx(g,seg+0.01,h,0.12,C.st[(i+2)%3],x,y+h/2,sd*(w/2-0.06),rz); if(H(i*3,sd)<0.7) bx(g,seg+0.02,0.03,0.15,C.moss[i%3],x,y+h+0.01,sd*(w/2-0.06),rz); } }
       // moss along the deck's edges, ivy hanging to the water
       for(let i=0;i<n;i+=2){ const x=(i+0.5)*seg, y=yAt(x); for(const sd of [-1,1]){ if(H(i,sd*7)<0.55) bx(g,seg*2,0.012,0.18,C.moss[(i>>1)%3],x,y+0.006,sd*(w/2-0.2));
           if(H(i*5,sd)<0.35){ const len=Math.max(0.2,y-wl-0.05)*(0.5+H(i,3)*0.5); bx(g,0.05,len,0.02,C.moss[1],x,y-0.02-len/2,sd*(w/2+0.03)); } } } }
@@ -9231,14 +9232,14 @@ const BRIDGES=(function(){
       for(const [p,q] of ops){ const rise=Math.max(0.2,Math.min(crown+0.1-spring,(q-p)*0.5)), m=10; for(const sd of [-1,1]) for(let j=0;j<m;j++){ const a0=Math.PI*j/m, a1=Math.PI*(j+1)/m, X0=(p+q)/2-Math.cos(a0)*(q-p)/2, Y0=spring+Math.sin(a0)*rise, X1=(p+q)/2-Math.cos(a1)*(q-p)/2, Y1=spring+Math.sin(a1)*rise;
           bx(g,Math.hypot(X1-X0,Y1-Y0)+0.02,0.07,0.08,C.wood[j%3],(X0+X1)/2,(Y0+Y1)/2,sd*(w/2-0.04),Math.atan2(Y1-Y0,X1-X0)); if(j%2===1){ const yd=yAt((X0+X1)/2); if(yd-0.06>(Y0+Y1)/2) bx(g,0.05,yd-0.06-(Y0+Y1)/2,0.05,C.wood[2],(X0+X1)/2,((Y0+Y1)/2+yd-0.06)/2,sd*(w/2-0.04)); } } }
       for(const x of [0.1,L-0.1]) bx(g,0.4,0.9,w+0.1,C.st[0],x,-0.3,0);
-      const RH=0.82, step=Math.max(0.45,L/Math.round(L/0.55)); for(let x=0.05;x<=L+0.001;x+=step){ const y=yAt(Math.min(L,x)); for(const sd of [-1,1]){ bx(g,0.07,RH,0.07,C.wood[0],x,y+RH/2,sd*(w/2-0.04)); } }
+      const RH=1.9, step=Math.max(0.45,L/Math.round(L/0.55)); for(let x=0.05;x<=L+0.001;x+=step){ const y=yAt(Math.min(L,x)); for(const sd of [-1,1]){ bx(g,0.07,RH,0.07,C.wood[0],x,y+RH/2,sd*(w/2-0.04)); } }
       for(let i=0;i<n;i++){ const x=(i+0.5)*seg, y=yAt(x), y2=yAt(Math.min(L,x+seg/2)), y1=yAt(Math.max(0,x-seg/2)), rz=Math.atan2(y2-y1,seg);
-        for(const sd of [-1,1]){ bx(g,seg+0.01,0.04,0.04,C.wood[1],x,y+0.32,sd*(w/2-0.04),rz); bx(g,seg+0.01,0.05,0.06,C.wood[2],x,y+RH,sd*(w/2-0.04),rz);
+        for(const sd of [-1,1]){ bx(g,seg+0.01,0.04,0.04,C.wood[1],x,y+0.32,sd*(w/2-0.04),rz); bx(g,seg+0.01,0.05,0.06,C.wood[2],x,y+0.62,sd*(w/2-0.04),rz); bx(g,seg+0.01,0.05,0.06,C.wood[2],x,y+RH,sd*(w/2-0.04),rz);
           // the roof: shingled planes from the eaves up to the ridge
-          const rw=w/2+0.16, rh=0.36, sl=Math.hypot(rw,rh), ang=Math.atan2(rh,rw); const r=bx(g,seg+0.012,0.035,sl,C.roof[(i+(sd>0?1:0))%3],x,y+RH+rh/2+0.02,sd*(rw/2-0.02),rz); r.rotation.x=sd*ang; }
-        bx(g,seg+0.012,0.05,0.06,C.dark,x,y+RH+0.4,0,rz); }
+          const rw=w/2+0.2, rh=0.6, sl=Math.hypot(rw,rh), ang=Math.atan2(rh,rw); const r=bx(g,seg+0.012,0.035,sl,C.roof[(i+(sd>0?1:0))%3],x,y+RH+rh/2+0.02,sd*(rw/2-0.02),rz); r.rotation.x=sd*ang; }
+        bx(g,seg+0.012,0.05,0.06,C.dark,x,y+RH+0.62,0,rz); }
       // carved horns at the gable ends
-      for(const x of [-0.02,L+0.02]){ const y=yAt(Math.max(0,Math.min(L,x)))+RH+0.4; for(const sd of [-1,1]){ const h=new THREE.Mesh(new THREE.ConeGeometry(0.035,0.32,5),mat(C.wood[2])); h.position.set(x,y+0.1,sd*0.08); h.rotation.set(sd*0.5,0,x<1?0.35:-0.35); g.add(h); } } }
+      for(const x of [-0.02,L+0.02]){ const y=yAt(Math.max(0,Math.min(L,x)))+RH+0.62; for(const sd of [-1,1]){ const h=new THREE.Mesh(new THREE.ConeGeometry(0.035,0.32,5),mat(C.wood[2])); h.position.set(x,y+0.1,sd*0.08); h.rotation.set(sd*0.5,0,x<1?0.35:-0.35); g.add(h); } } }
     g.traverse(m=>{ if(m.isMesh){ m.castShadow=true; m.receiveShadow=true; } });
     g.updateMatrixWorld(true); if(typeof mergeByMat==='function') try{ mergeByMat(g); }catch(e){} if(typeof freezeStill==='function') freezeStill(g);
     scene.add(g); return g; }
@@ -9348,6 +9349,9 @@ const TREES2=(function(){
 //  Heights, the walk mask, stairs and ledges are the game's own (canStep, as in city.js).
 // ════════════════════════════════════════════════════════════════
 // every town's walls in its own stone, roofs and colours — Stormgate's the tallest, Ironhold's the sternest
+// V357: TRUE SCALE for the castles — the keeps stand 1.85× as tall (a hall of 6 to the knight's 1.36, towers of 13) and the
+//  town walls 1.55× (Stormgate's 6.8, about 9 m); window.OLD_SCALE keeps the old.
+const KEEPY=(typeof window!=='undefined'&&window.OLD_SCALE)?1:1.85, WALLY=(typeof window!=='undefined'&&window.OLD_SCALE)?1:1.55;
 const TWALL={ stormgate:{h:4.4,tower:1,stone:0xb3b4b8,dark:0x8a8c94,roof:0x2c4c9e,flag:0xf2c14e,every:7},
   ironhold:{h:3.7,tower:0.95,stone:0x83868e,dark:0x62656e,roof:0x3c4452,flag:0xb8402e,every:7},
   hearthvale:{h:3.0,tower:0.8,stone:0xb8ad98,dark:0x928874,roof:0x9a4a36,flag:0xf2c14e},
@@ -9359,7 +9363,7 @@ const TWALL={ stormgate:{h:4.4,tower:1,stone:0xb3b4b8,dark:0x8a8c94,roof:0x2c4c9
   shadowmere:{h:3.1,tower:0.9,stone:0x6e6a80,dark:0x524e62,roof:0x3a2e5a,flag:0xb89ae0},
   hellgate:{h:3.5,tower:1,stone:0x3e3844,dark:0x2a2630,roof:0x2a1a22,flag:0x8a1a1a,slit:0x6a1a10},
   homestead:{h:2.4,tower:0.7,stone:0xa89c84,dark:0x857a66,roof:0x8e4a36,flag:0xf4eede,every:10} };
-Object.keys(TWALL).forEach(k=>{ TWALL[k].key=k; });
+Object.keys(TWALL).forEach(k=>{ TWALL[k].key=k; TWALL[k].h*=WALLY; });
 const PALISADE=new Set(['hearthvale','thornwood','saltmere']);   // the walled-by-a-fence villages, whose ring fences rise to palisades
 const TOWN_KEYS=['hearthvale','ironhold','saltmere','thornwood','dusthaven','crystalpeak','ashfield','stormgate','shadowmere','hellgate'];
 const TOWN_PREFIX=[['home_','homestead'],['ih_','ironhold'],['sm_','saltmere'],['tw_','thornwood'],['dh_','dusthaven'],['cp_','crystalpeak'],['af_','ashfield'],['sg_','stormgate'],['sh_','shadowmere'],['hg_','hellgate']];
@@ -10138,7 +10142,7 @@ const WSTYLE={
     const rr=new THREE.Mesh(new THREE.TorusGeometry(0.45,0.06,5,16),flat(new THREE.Color(wall).multiplyScalar(0.75).getHex())); rr.position.set(0,2.95,tz+0.88); g.add(rr);
     B(1.1,0.1,0.2,sd2,0,1.62,tz+0.95,g);                                                                                              // a hood over the door
     for(let z=-d/2+1.1;z<tz-1.0;z+=1.2){ [-1,1].forEach(sd=>{ B(0.05,1.2,0.36,gl,sd*(w/2+0.01),0.8,z,g); Co(0.2,0.26,4,gl,sd*(w/2+0.01),2.0,z,g).rotation.y=Math.PI/4; }); } },   // tall pointed lancets
-  keep(b,g,c){ if(typeof LOOK2!=='undefined'&&LOOK2){ _keep2(b,g,c); return; } const w=b.w-0.2, d=b.h-0.2, st=bmat(c.stone,'brick'); B(w,3.2,d,st,0,0,0,g); B(w+0.14,0.36,d+0.14,bmat(c.wallD,'brick'),0,0,0,g); B(w+0.1,0.12,d+0.1,bmat(c.wallD,'brick'),0,3.1,0,g); crenel(g,w,d,3.22,st);
+  keep(b,g,c){ if(typeof LOOK2!=='undefined'&&LOOK2){ _keep2(b,g,c); if(KEEPY!==1){ g.children.forEach(o=>{ o.position.y*=KEEPY; o.scale.y*=KEEPY; }); } return; }   /* V357: the keeps at true height */ const w=b.w-0.2, d=b.h-0.2, st=bmat(c.stone,'brick'); B(w,3.2,d,st,0,0,0,g); B(w+0.14,0.36,d+0.14,bmat(c.wallD,'brick'),0,0,0,g); B(w+0.1,0.12,d+0.1,bmat(c.wallD,'brick'),0,3.1,0,g); crenel(g,w,d,3.22,st);
     if(b.w>=5&&b.h>=4){ const dw=w*0.46, dd=d*0.46; B(dw,2.0,dd,st,0,3.2,-0.25,g); crenel(g,dw,dd,5.2,st); B(0.05,1.0,0.05,0x3a2a1a,0,5.5,-0.25,g); B(0.5,0.32,0.03,c.roof,0.27,6.1,-0.25,g);   // a donjon rising out of the hall, the town's banner atop
       for(const x of [-dw/4,dw/4]) B(0.1,0.5,0.06,0x1a1820,x,4.0,-0.25+dd/2+0.01,g); }
     for(const x of [-w/4,w/4]) B(0.1,0.55,0.06,0x1a1820,x,1.9,d/2+0.01,g);
@@ -10662,9 +10666,10 @@ function buildWorld(WD,opt){
     if(bAt.has(z*W+x)){ const b=bAt.get(z*W+x), F=FACE[b.id], side=F&&(F.dir==='E'||F.dir==='W'), hw=side?b.h/2:b.w/2, ax=side?Math.abs(fz-(b.y+hw)):Math.abs(fx-(b.x+hw)), top2=b.id==='home_house'&&LOOK2?4.9:LOOK2&&/^sg_(inn|shop|home)/.test(b.id)?3.8:BLD_H[b.style]||3.2, eave=b.id==='home_house'&&LOOK2?3.0:LOOK2&&/^sg_(inn|shop|home)/.test(b.id)?2.9:BLD_EAVE[b.style]||1.8;
       if(F&&b.style==='chapel'){ const tx=F.dir==='E'?b.x+b.w-0.75:F.dir==='W'?b.x+0.75:b.x+b.w/2, tz=F.dir==='N'?b.y+0.75:F.dir==='S'?b.y+b.h-0.75:b.y+b.h/2; if(Math.abs(fx-tx)<0.95&&Math.abs(fz-tz)<0.95) return y<top+8.0; return y<top+eave+(top2-eave)*Math.max(0,1-ax/hw); }
       if(b.id==='sg_cathedral') return y<top+(ax<1.0&&Math.abs(fz-(b.y+b.h-0.75))<1.0?12:3.6+2.6*Math.max(0,1-ax/hw));                       // the cathedral's spire and high nave
-      if(b.id==='sg_keep') return y<top+(Math.min(fx-b.x,b.x+b.w-fx,fz-b.y,b.y+b.h-fz)<0.9?9:ax<1.6?11:4.8);                                  // King Karl's towers, donjon and hall
+      if(b.id==='sg_keep') return y<top+(Math.min(fx-b.x,b.x+b.w-fx,fz-b.y,b.y+b.h-fz)<0.9?9:ax<1.6?11:4.8)*KEEPY;                                  // King Karl's towers, donjon and hall
       if(b.style==='chapel'&&ax<0.95&&Math.abs(fz-(b.y+b.h-0.75))<0.95) return y<top+8.0;                                                     // the bell tower
-      if(b.style==='keep') return y<top+(Math.min(fx-b.x,b.x+b.w-fx,fz-b.y,b.y+b.h-fz)<0.9?7.0:top2);                                       // its corner towers and walls
+      if(b.style==='keep') return y<top+(Math.min(fx-b.x,b.x+b.w-fx,fz-b.y,b.y+b.h-fz)<0.9?7.0:top2)*KEEPY;
+      if(typeof VILLAGE3!=='undefined'&&VILLAGE3.storeysOf&&!/^sg_/.test(b.id)&&b.id!=='home_house'){ const st=VILLAGE3.storeysOf(b); if(st){ const ev=2.31*st, tp=ev+0.62*Math.min(b.w,b.h); return y<top+ev+(tp-ev)*Math.max(0,1-ax/hw); } }   // V357: the true-scale houses                                       // its corner towers and walls
       return y<top+eave+(top2-eave)*Math.max(0,1-ax/hw); }                                                                                     // the roof: eaves along the sides, the ridge down the middle
     if(t===5){ const tw=TWALL[LIFT(x,z)>1?'stormgate':region(x,z)]; return y<top+(tw?tw.h+0.6:WALL_H+0.3); } if(t===1) return y<top+(TALLW?0.3:2.2); if(t===33) return y<top+rockH(x,z)*0.85; if(t===98||t===69||t===70||t===71||t===77) return y<top+2.0; return y<top-0.05; };
 
@@ -32148,6 +32153,7 @@ const VILLAGE3=(function(){
   //  2.3, cottages one storey under a steep roof, houses and shops two with the upper floor jettied out over the street,
   //  inns three. Footprints, doors and collisions are as they were. ?oldscale / window.OLD_SCALE for the old squat houses.
   const TRUE=()=>!window.OLD_SCALE&&!/[?&]oldscale/.test(location.search), STOREYS={house:2,cottage:1,shop:2,inn:3}, hs=s=>{ let h=0; for(const ch of String(s)) h=(h*31+ch.charCodeAt(0))|0; return ((h>>>0)%1000)/1000; };
+  const storeysOf=(b,bm)=>{ bm=bm||b; if(!TRUE()||!STOREYS[b.style]||KEEP.has(b.id)) return 0; return (b.style==='house'||b.style==='shop')&&(bm.w*bm.h<18||Math.min(bm.w,bm.h)<3.5)?1:b.style==='house'&&hs(b.id)<0.15?1:STOREYS[b.style]; };
   const KINDS={house:1.8,cottage:1.5,shop:1.9,inn:2.5}, KEEP=new Set(['home_house','home_barn','sg_keep','sg_cathedral','ih_forge','sm_market']);
   // what each town is made of: the kit tinted (plaster, timber, stone, roof); stone: the walls in rubble-stone panels
   const TOWN={ ironhold:{wall:0x8a8680,wallD:0x5c5854,beam:0x2e2a28,roof:0x4a4e58,stone:1}, saltmere:{wall:0xf4f0e6,wallD:0xb8b0a0,beam:0x3e5a78,roof:0x3a6aa8},
@@ -32157,7 +32163,7 @@ const VILLAGE3=(function(){
     hearthvale:{wall:0xf2e6c8,wallD:0xb0a48e,beam:0x6b4a2e,roof:0x9a7a42}, homestead:{wall:0xf0e2c4,wallD:0xa8987e,beam:0x5a3c24,roof:0x8a6a3a} };
   function swap(M0,par,g,b,bm,c,key){ if(!on()||!M0||KEEP.has(b.id)) return; const chapel=b.style==='chapel'; if(!chapel&&!KINDS[b.style]) return; if(key==='dusthaven'&&!chapel) return;   /* V203: Dusthaven keeps its own flat-roofed adobe */
     const pal=Object.assign({},{wall:c.wall,wallD:c.wallD,beam:c.beam,roof:c.roof},TOWN[key]||{}), kids=M0.children.slice();
-    const TS=TRUE(), o=chapel?{w:bm.w-0.6,d:bm.h-0.3,c:pal,dark:!!c.dark}:{w:bm.w-0.4,d:bm.h-0.3,h:KINDS[b.style],c:pal,storeys:TS?((b.style==='house'||b.style==='shop')&&(bm.w*bm.h<18||Math.min(bm.w,bm.h)<3.5)?1:b.style==='house'&&hs(b.id)<0.15?1:STOREYS[b.style]):(KINDS[b.style]>2.2?2:1),shop:b.style==='shop',true:TS};
+    const TS=TRUE(), o=chapel?{w:bm.w-0.6,d:bm.h-0.3,c:pal,dark:!!c.dark}:{w:bm.w-0.4,d:bm.h-0.3,h:KINDS[b.style],c:pal,storeys:TS?storeysOf(b,bm):(KINDS[b.style]>2.2?2:1),shop:b.style==='shop',true:TS};
     // the kit's building goes inside the merged one (mergeStatic keeps the house's own group), so whatever shows or hides it
     //  (a chapel's bound and cleansed forms) does the same to the new one
     ready().then(()=>{ const H=chapel?gothic(o):assemble(o); try{ mergeByMat(H); freezeStill(H); }catch(e){}   /* V291: a house of ~40 kit pieces drawn in a handful of calls */ kids.forEach(k=>{ k.visible=false; }); M0.add(H); M0.userData.v3=b.id; if(!chapel&&typeof NIGHTLIFE!=='undefined') NIGHTLIFE.windows(b,H); }).catch(e=>{ if(window.DEBUG_V3) console.error('VILLAGE3',e&&e.message||e); }); }
@@ -32207,7 +32213,7 @@ const VILLAGE3=(function(){
     [0.1,0.2].forEach((e,i)=>{ const ar2=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pd.getPoints(14).slice(1,-1).map(p=>new THREE.Vector3(p.x*(1+e*1.5),p.y*(1+e*0.5),0))),30,0.045,4,false),i?SD:GD); ar2.position.set(0,0.02,pz+0.02+e*0.1); G.add(ar2); });
     const rose=new THREE.Mesh(new THREE.CircleGeometry(0.42,16),GL); rose.position.set(0,NH-0.6,pz); G.add(rose); const rr=new THREE.Mesh(new THREE.TorusGeometry(0.44,0.05,5,20),SD); rr.position.copy(rose.position); rr.position.z+=0.01; G.add(rr);
     G.traverse(m=>{ if(m.isMesh&&m.material!==GL) m.castShadow=true; }); return G; }
-  return {setCano:u=>{ VCANO.u=u; },  house, swap, get on(){ return on(); }, ready, assemble };
+  return {setCano:u=>{ VCANO.u=u; }, storeysOf,  house, swap, get on(){ return on(); }, ready, assemble };
 })();
 
 // ── engine/nightlife.js ──

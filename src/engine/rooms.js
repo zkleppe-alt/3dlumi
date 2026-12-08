@@ -17,7 +17,8 @@ const ROOM_PALS={
   shop:  {wall:0xeae4d8,wallD:0x8a7a62,floorA:0xc8ae86,floorB:0xbaa07a,cloth:0x2f4a8f,accent:0x2f4a8f,trim:0xe8c766,light:0xfff0d0}
 };
 const ACTOR_IN=0.68, PROP_IN=0.76;   // indoors the people are drawn at 0.68 and the furniture at 0.76 of its tile: the same rooms, roomy round them
-const WALL_H=2.75;   // indoors the camera stands with you, at your shoulder: the rooms are closed — four walls and a ceiling
+const WALL_H=3.15;   // V357: a ceiling of 2.8 m over the knight's 1.8 (he stands 2.0 indoors) — was 2.75
+const WALL_H0=2.75;   // indoors the camera stands with you, at your shoulder: the rooms are closed — four walls and a ceiling
 const ROOM_HAZE={home:0x3a2a1c,keep:0x2a2a30,inn:0x3a281a,shop:0x3a3226};
 const _floorM={}, _wallM={};
 const floorMat=k=>_floorM[k]||(_floorM[k]=detailify(new THREE.MeshLambertMaterial(),{mode:k==='keep'?'brick':'plank'}));
@@ -110,7 +111,7 @@ function roomShell(spec,G){
   // the way out, and stairs between floors; the doorway shows the light outside
   for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const t=G[y][x];
     if(t===9&&(x===0||G[y][x-1]!==9)&&spec.exit){ const w=G[y][x+1]===9?2:1; B(w*0.9,0.02,0.6,pal.cloth,x+w/2,0,y+0.3,room);
-      if(y===H-1){ const DH=1.7; B(w,DH,0.02,ROOM_GLASS,x+w/2,0,y+0.95,room); B(w+0.3,0.16,0.2,(pal.frame||pal.wallD),x+w/2,DH,y+0.85,room); B(0.14,DH+0.1,0.2,(pal.frame||pal.wallD),x-0.04,0,y+0.85,room); B(0.14,DH+0.1,0.2,(pal.frame||pal.wallD),x+w+0.04,0,y+0.85,room);
+      if(y===H-1){ const DH=2.25; B(w,DH,0.02,ROOM_GLASS,x+w/2,0,y+0.95,room); B(w+0.3,0.16,0.2,(pal.frame||pal.wallD),x+w/2,DH,y+0.85,room); B(0.14,DH+0.1,0.2,(pal.frame||pal.wallD),x-0.04,0,y+0.85,room); B(0.14,DH+0.1,0.2,(pal.frame||pal.wallD),x+w+0.04,0,y+0.85,room);
         B(w,WALL_H-DH-0.1,1,pal.wall,x+w/2,DH+0.1,y+0.5,room); }   // the lintel and the wall above the door
       lv.spots.push({x:x+w/2,z:y-0.2,r:1.1,label:'Leave',who:'Leave',auto:[0,1],ar:0.75,action:()=>ENGINE.go(spec.exit.level,spec.exit.spawn)});   // walk out through the door to leave
       if(!lv.spawn) lv.spawn={x:x+w/2,z:y-1.5,face:Math.PI,yaw:0}; }

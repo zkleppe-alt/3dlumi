@@ -1,5 +1,17 @@
 [
  {
+  "v": "V357",
+  "date": "2026-12-08",
+  "title": "Castles, bridges and rooms at true scale",
+  "notes": [
+   "Keeps and castles stand at their real height: halls about four times the knight's height, towers about ten. That covers Ironhold's, Hellgate's and Shadowmere's halls, Stormgate's keep and guardhouse, and the castle in the portal world.",
+   "Town walls are half again as tall.",
+   "Bridge walls come up to the knight's waist, with taller capped pillars. Mossy bridges have higher rubble walls.",
+   "The covered timber bridges are tall enough to walk through standing up, with a waist-high rail.",
+   "Indoors, ceilings are higher and doorways are a head taller than the knight."
+  ]
+ },
+ {
   "v": "V356",
   "date": "2026-12-08",
   "title": "Broader houses",

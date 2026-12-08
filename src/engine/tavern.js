@@ -66,7 +66,7 @@ const TAVERN=(()=>{
     for(let z=1.4;z<H-1;z+=0.62) beam(W-2,0.1,0.1,frame,W/2,WH-0.1,z,S,1.2);
     [Math.round(W*0.35),Math.round(W*0.68)].forEach(x=>{ if(isWall(x,1)) x+=1; beam(0.26,0.28,H-1.6,frame,x,WH-0.38,H/2,S,1.2); });
     // the doorway: a plank threshold, posts and a lintel, and the bright day outside
-    for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const t=G0[y][x]; if(t!==9||(x>0&&G0[y][x-1]===9)) continue; const w=G0[y][x+1]===9?2:1, DH=1.85;
+    for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const t=G0[y][x]; if(t!==9||(x>0&&G0[y][x-1]===9)) continue; const w=G0[y][x+1]===9?2:1, DH=2.3;   /* V357: a door a head taller than the knight */
       const d=new THREE.Group(); d.position.set(x+w/2,0,y); S.add(d); box(w,DH,0.02,ROOM_GLASS,0,0,0.95,d); beam(w+0.4,0.22,0.24,frame,0,DH,0.82,d,1.2); beam(0.2,DH,0.24,frame,-w/2-0.08,0,0.82,d,1.2); beam(0.2,DH,0.24,frame,w/2+0.08,0,0.82,d,1.2);
       box(w,WH-DH,1,wall,0,DH+0.2,0.5,d,1.6); box(w-0.1,0.03,0.5,MAT.oakD(),0,0,0.72,d,1.0);
       box(w*0.8,0.015,0.55,M(new THREE.Color(pal.cloth||0x8a3a2a).getHex()),0,0.005,0.25,d); }

@@ -39,15 +39,15 @@ const BRIDGES=(function(){
     if(!wood) for(let i=1;i<ops.length;i++){ const x=(ops[i-1][1]+ops[i][0])/2; for(const sd of [-1,1]){ const c=bx(g,0.28,0.6,0.28,C.st[1],x,wl-0.2,sd*(w/2+0.1),0,Math.PI/4); } }
     // parapets / rails
     if(style==='town'){ for(let i=0;i<n;i++){ const x=(i+0.5)*seg, y=yAt(x), y2=yAt(Math.min(L,x+seg/2)), y1=yAt(Math.max(0,x-seg/2)), rz=Math.atan2(y2-y1,seg);
-        for(const sd of [-1,1]){ bx(g,seg+0.01,0.26,0.1,C.st[(i+1)%3],x,y+0.13,sd*(w/2-0.05),rz); bx(g,seg+0.012,0.05,0.14,C.cap,x,y+0.285,sd*(w/2-0.05),rz); } }
-      const posts=[0.05,L/2,L-0.05].concat(L>4?[L*0.25,L*0.75]:[]); for(const x of posts) for(const sd of [-1,1]){ const y=yAt(x); bx(g,0.18,0.42,0.18,C.st[2],x,y+0.21,sd*(w/2-0.05)); bx(g,0.22,0.05,0.22,C.cap,x,y+0.445,sd*(w/2-0.05)); }
+        for(const sd of [-1,1]){ bx(g,seg+0.01,0.56,0.12,C.st[(i+1)%3],x,y+0.28,sd*(w/2-0.06),rz); bx(g,seg+0.012,0.06,0.17,C.cap,x,y+0.59,sd*(w/2-0.06),rz); } }
+      const posts=[0.05,L/2,L-0.05].concat(L>4?[L*0.25,L*0.75]:[]); for(const x of posts) for(const sd of [-1,1]){ const y=yAt(x); bx(g,0.22,0.86,0.22,C.st[2],x,y+0.43,sd*(w/2-0.06)); bx(g,0.27,0.06,0.27,C.cap,x,y+0.89,sd*(w/2-0.06)); bx(g,0.12,0.1,0.12,C.cap,x,y+0.97,sd*(w/2-0.06)); }
       // cobbles on the deck
       const cb=[]; for(let i=0;i<L/0.11;i++) for(let j=0;j<(w-0.25)/0.11;j++){ const x=0.06+i*0.11+(j%2)*0.05+(H(i,j)-0.5)*0.03; if(x>L-0.04) continue; cb.push([x,yAt(x)+0.003,-(w-0.25)/2+0.05+j*0.11,H(j,i)]); }
       if(cb.length){ const geo=new THREE.CylinderGeometry(0.05,0.052,0.02,6), im=new THREE.InstancedMesh(geo,new THREE.MeshLambertMaterial({color:0xffffff}),cb.length), M=new THREE.Matrix4(), Q=new THREE.Quaternion(), E=new THREE.Euler(), V=new THREE.Vector3(), S=new THREE.Vector3(), col=new THREE.Color();
         cb.forEach((c,i)=>{ V.set(c[0],c[1],c[2]); Q.setFromEuler(E.set(0,c[3]*3,0)); S.set(0.8+c[3]*0.4,1,0.8+H(c[3]*9,i)*0.4); im.setMatrixAt(i,M.compose(V,Q,S)); col.setHex(C.deck[i%3]).offsetHSL(0,0,(c[3]-0.5)*0.08); im.setColorAt(i,col); });
         im.instanceMatrix.needsUpdate=true; if(im.instanceColor) im.instanceColor.needsUpdate=true; im.userData.keep=true; g.add(im); } }
     else if(style==='moss'){ for(let i=0;i<n;i++){ const x=(i+0.5)*seg, y=yAt(x), y2=yAt(Math.min(L,x+seg/2)), y1=yAt(Math.max(0,x-seg/2)), rz=Math.atan2(y2-y1,seg);
-        for(const sd of [-1,1]){ const h=0.14+H(i,sd)*0.06; bx(g,seg+0.01,h,0.12,C.st[(i+2)%3],x,y+h/2,sd*(w/2-0.06),rz); if(H(i*3,sd)<0.7) bx(g,seg+0.02,0.03,0.15,C.moss[i%3],x,y+h+0.01,sd*(w/2-0.06),rz); } }
+        for(const sd of [-1,1]){ const h=0.38+H(i,sd)*0.1; bx(g,seg+0.01,h,0.12,C.st[(i+2)%3],x,y+h/2,sd*(w/2-0.06),rz); if(H(i*3,sd)<0.7) bx(g,seg+0.02,0.03,0.15,C.moss[i%3],x,y+h+0.01,sd*(w/2-0.06),rz); } }
       // moss along the deck's edges, ivy hanging to the water
       for(let i=0;i<n;i+=2){ const x=(i+0.5)*seg, y=yAt(x); for(const sd of [-1,1]){ if(H(i,sd*7)<0.55) bx(g,seg*2,0.012,0.18,C.moss[(i>>1)%3],x,y+0.006,sd*(w/2-0.2));
           if(H(i*5,sd)<0.35){ const len=Math.max(0.2,y-wl-0.05)*(0.5+H(i,3)*0.5); bx(g,0.05,len,0.02,C.moss[1],x,y-0.02-len/2,sd*(w/2+0.03)); } } } }
@@ -55,14 +55,14 @@ const BRIDGES=(function(){
       for(const [p,q] of ops){ const rise=Math.max(0.2,Math.min(crown+0.1-spring,(q-p)*0.5)), m=10; for(const sd of [-1,1]) for(let j=0;j<m;j++){ const a0=Math.PI*j/m, a1=Math.PI*(j+1)/m, X0=(p+q)/2-Math.cos(a0)*(q-p)/2, Y0=spring+Math.sin(a0)*rise, X1=(p+q)/2-Math.cos(a1)*(q-p)/2, Y1=spring+Math.sin(a1)*rise;
           bx(g,Math.hypot(X1-X0,Y1-Y0)+0.02,0.07,0.08,C.wood[j%3],(X0+X1)/2,(Y0+Y1)/2,sd*(w/2-0.04),Math.atan2(Y1-Y0,X1-X0)); if(j%2===1){ const yd=yAt((X0+X1)/2); if(yd-0.06>(Y0+Y1)/2) bx(g,0.05,yd-0.06-(Y0+Y1)/2,0.05,C.wood[2],(X0+X1)/2,((Y0+Y1)/2+yd-0.06)/2,sd*(w/2-0.04)); } } }
       for(const x of [0.1,L-0.1]) bx(g,0.4,0.9,w+0.1,C.st[0],x,-0.3,0);
-      const RH=0.82, step=Math.max(0.45,L/Math.round(L/0.55)); for(let x=0.05;x<=L+0.001;x+=step){ const y=yAt(Math.min(L,x)); for(const sd of [-1,1]){ bx(g,0.07,RH,0.07,C.wood[0],x,y+RH/2,sd*(w/2-0.04)); } }
+      const RH=1.9, step=Math.max(0.45,L/Math.round(L/0.55)); for(let x=0.05;x<=L+0.001;x+=step){ const y=yAt(Math.min(L,x)); for(const sd of [-1,1]){ bx(g,0.07,RH,0.07,C.wood[0],x,y+RH/2,sd*(w/2-0.04)); } }
       for(let i=0;i<n;i++){ const x=(i+0.5)*seg, y=yAt(x), y2=yAt(Math.min(L,x+seg/2)), y1=yAt(Math.max(0,x-seg/2)), rz=Math.atan2(y2-y1,seg);
-        for(const sd of [-1,1]){ bx(g,seg+0.01,0.04,0.04,C.wood[1],x,y+0.32,sd*(w/2-0.04),rz); bx(g,seg+0.01,0.05,0.06,C.wood[2],x,y+RH,sd*(w/2-0.04),rz);
+        for(const sd of [-1,1]){ bx(g,seg+0.01,0.04,0.04,C.wood[1],x,y+0.32,sd*(w/2-0.04),rz); bx(g,seg+0.01,0.05,0.06,C.wood[2],x,y+0.62,sd*(w/2-0.04),rz); bx(g,seg+0.01,0.05,0.06,C.wood[2],x,y+RH,sd*(w/2-0.04),rz);
           // the roof: shingled planes from the eaves up to the ridge
-          const rw=w/2+0.16, rh=0.36, sl=Math.hypot(rw,rh), ang=Math.atan2(rh,rw); const r=bx(g,seg+0.012,0.035,sl,C.roof[(i+(sd>0?1:0))%3],x,y+RH+rh/2+0.02,sd*(rw/2-0.02),rz); r.rotation.x=sd*ang; }
-        bx(g,seg+0.012,0.05,0.06,C.dark,x,y+RH+0.4,0,rz); }
+          const rw=w/2+0.2, rh=0.6, sl=Math.hypot(rw,rh), ang=Math.atan2(rh,rw); const r=bx(g,seg+0.012,0.035,sl,C.roof[(i+(sd>0?1:0))%3],x,y+RH+rh/2+0.02,sd*(rw/2-0.02),rz); r.rotation.x=sd*ang; }
+        bx(g,seg+0.012,0.05,0.06,C.dark,x,y+RH+0.62,0,rz); }
       // carved horns at the gable ends
-      for(const x of [-0.02,L+0.02]){ const y=yAt(Math.max(0,Math.min(L,x)))+RH+0.4; for(const sd of [-1,1]){ const h=new THREE.Mesh(new THREE.ConeGeometry(0.035,0.32,5),mat(C.wood[2])); h.position.set(x,y+0.1,sd*0.08); h.rotation.set(sd*0.5,0,x<1?0.35:-0.35); g.add(h); } } }
+      for(const x of [-0.02,L+0.02]){ const y=yAt(Math.max(0,Math.min(L,x)))+RH+0.62; for(const sd of [-1,1]){ const h=new THREE.Mesh(new THREE.ConeGeometry(0.035,0.32,5),mat(C.wood[2])); h.position.set(x,y+0.1,sd*0.08); h.rotation.set(sd*0.5,0,x<1?0.35:-0.35); g.add(h); } } }
     g.traverse(m=>{ if(m.isMesh){ m.castShadow=true; m.receiveShadow=true; } });
     g.updateMatrixWorld(true); if(typeof mergeByMat==='function') try{ mergeByMat(g); }catch(e){} if(typeof freezeStill==='function') freezeStill(g);
     scene.add(g); return g; }

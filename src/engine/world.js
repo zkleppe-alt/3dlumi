@@ -7,6 +7,9 @@
 //  Heights, the walk mask, stairs and ledges are the game's own (canStep, as in city.js).
 // ════════════════════════════════════════════════════════════════
 // every town's walls in its own stone, roofs and colours — Stormgate's the tallest, Ironhold's the sternest
+// V357: TRUE SCALE for the castles — the keeps stand 1.85× as tall (a hall of 6 to the knight's 1.36, towers of 13) and the
+//  town walls 1.55× (Stormgate's 6.8, about 9 m); window.OLD_SCALE keeps the old.
+const KEEPY=(typeof window!=='undefined'&&window.OLD_SCALE)?1:1.85, WALLY=(typeof window!=='undefined'&&window.OLD_SCALE)?1:1.55;
 const TWALL={ stormgate:{h:4.4,tower:1,stone:0xb3b4b8,dark:0x8a8c94,roof:0x2c4c9e,flag:0xf2c14e,every:7},
   ironhold:{h:3.7,tower:0.95,stone:0x83868e,dark:0x62656e,roof:0x3c4452,flag:0xb8402e,every:7},
   hearthvale:{h:3.0,tower:0.8,stone:0xb8ad98,dark:0x928874,roof:0x9a4a36,flag:0xf2c14e},
@@ -18,7 +21,7 @@ const TWALL={ stormgate:{h:4.4,tower:1,stone:0xb3b4b8,dark:0x8a8c94,roof:0x2c4c9
   shadowmere:{h:3.1,tower:0.9,stone:0x6e6a80,dark:0x524e62,roof:0x3a2e5a,flag:0xb89ae0},
   hellgate:{h:3.5,tower:1,stone:0x3e3844,dark:0x2a2630,roof:0x2a1a22,flag:0x8a1a1a,slit:0x6a1a10},
   homestead:{h:2.4,tower:0.7,stone:0xa89c84,dark:0x857a66,roof:0x8e4a36,flag:0xf4eede,every:10} };
-Object.keys(TWALL).forEach(k=>{ TWALL[k].key=k; });
+Object.keys(TWALL).forEach(k=>{ TWALL[k].key=k; TWALL[k].h*=WALLY; });
 const PALISADE=new Set(['hearthvale','thornwood','saltmere']);   // the walled-by-a-fence villages, whose ring fences rise to palisades
 const TOWN_KEYS=['hearthvale','ironhold','saltmere','thornwood','dusthaven','crystalpeak','ashfield','stormgate','shadowmere','hellgate'];
 const TOWN_PREFIX=[['home_','homestead'],['ih_','ironhold'],['sm_','saltmere'],['tw_','thornwood'],['dh_','dusthaven'],['cp_','crystalpeak'],['af_','ashfield'],['sg_','stormgate'],['sh_','shadowmere'],['hg_','hellgate']];
@@ -797,7 +800,7 @@ const WSTYLE={
     const rr=new THREE.Mesh(new THREE.TorusGeometry(0.45,0.06,5,16),flat(new THREE.Color(wall).multiplyScalar(0.75).getHex())); rr.position.set(0,2.95,tz+0.88); g.add(rr);
     B(1.1,0.1,0.2,sd2,0,1.62,tz+0.95,g);                                                                                              // a hood over the door
     for(let z=-d/2+1.1;z<tz-1.0;z+=1.2){ [-1,1].forEach(sd=>{ B(0.05,1.2,0.36,gl,sd*(w/2+0.01),0.8,z,g); Co(0.2,0.26,4,gl,sd*(w/2+0.01),2.0,z,g).rotation.y=Math.PI/4; }); } },   // tall pointed lancets
-  keep(b,g,c){ if(typeof LOOK2!=='undefined'&&LOOK2){ _keep2(b,g,c); return; } const w=b.w-0.2, d=b.h-0.2, st=bmat(c.stone,'brick'); B(w,3.2,d,st,0,0,0,g); B(w+0.14,0.36,d+0.14,bmat(c.wallD,'brick'),0,0,0,g); B(w+0.1,0.12,d+0.1,bmat(c.wallD,'brick'),0,3.1,0,g); crenel(g,w,d,3.22,st);
+  keep(b,g,c){ if(typeof LOOK2!=='undefined'&&LOOK2){ _keep2(b,g,c); if(KEEPY!==1){ g.children.forEach(o=>{ o.position.y*=KEEPY; o.scale.y*=KEEPY; }); } return; }   /* V357: the keeps at true height */ const w=b.w-0.2, d=b.h-0.2, st=bmat(c.stone,'brick'); B(w,3.2,d,st,0,0,0,g); B(w+0.14,0.36,d+0.14,bmat(c.wallD,'brick'),0,0,0,g); B(w+0.1,0.12,d+0.1,bmat(c.wallD,'brick'),0,3.1,0,g); crenel(g,w,d,3.22,st);
     if(b.w>=5&&b.h>=4){ const dw=w*0.46, dd=d*0.46; B(dw,2.0,dd,st,0,3.2,-0.25,g); crenel(g,dw,dd,5.2,st); B(0.05,1.0,0.05,0x3a2a1a,0,5.5,-0.25,g); B(0.5,0.32,0.03,c.roof,0.27,6.1,-0.25,g);   // a donjon rising out of the hall, the town's banner atop
       for(const x of [-dw/4,dw/4]) B(0.1,0.5,0.06,0x1a1820,x,4.0,-0.25+dd/2+0.01,g); }
     for(const x of [-w/4,w/4]) B(0.1,0.55,0.06,0x1a1820,x,1.9,d/2+0.01,g);
@@ -1321,9 +1324,10 @@ function buildWorld(WD,opt){
     if(bAt.has(z*W+x)){ const b=bAt.get(z*W+x), F=FACE[b.id], side=F&&(F.dir==='E'||F.dir==='W'), hw=side?b.h/2:b.w/2, ax=side?Math.abs(fz-(b.y+hw)):Math.abs(fx-(b.x+hw)), top2=b.id==='home_house'&&LOOK2?4.9:LOOK2&&/^sg_(inn|shop|home)/.test(b.id)?3.8:BLD_H[b.style]||3.2, eave=b.id==='home_house'&&LOOK2?3.0:LOOK2&&/^sg_(inn|shop|home)/.test(b.id)?2.9:BLD_EAVE[b.style]||1.8;
       if(F&&b.style==='chapel'){ const tx=F.dir==='E'?b.x+b.w-0.75:F.dir==='W'?b.x+0.75:b.x+b.w/2, tz=F.dir==='N'?b.y+0.75:F.dir==='S'?b.y+b.h-0.75:b.y+b.h/2; if(Math.abs(fx-tx)<0.95&&Math.abs(fz-tz)<0.95) return y<top+8.0; return y<top+eave+(top2-eave)*Math.max(0,1-ax/hw); }
       if(b.id==='sg_cathedral') return y<top+(ax<1.0&&Math.abs(fz-(b.y+b.h-0.75))<1.0?12:3.6+2.6*Math.max(0,1-ax/hw));                       // the cathedral's spire and high nave
-      if(b.id==='sg_keep') return y<top+(Math.min(fx-b.x,b.x+b.w-fx,fz-b.y,b.y+b.h-fz)<0.9?9:ax<1.6?11:4.8);                                  // King Karl's towers, donjon and hall
+      if(b.id==='sg_keep') return y<top+(Math.min(fx-b.x,b.x+b.w-fx,fz-b.y,b.y+b.h-fz)<0.9?9:ax<1.6?11:4.8)*KEEPY;                                  // King Karl's towers, donjon and hall
       if(b.style==='chapel'&&ax<0.95&&Math.abs(fz-(b.y+b.h-0.75))<0.95) return y<top+8.0;                                                     // the bell tower
-      if(b.style==='keep') return y<top+(Math.min(fx-b.x,b.x+b.w-fx,fz-b.y,b.y+b.h-fz)<0.9?7.0:top2);                                       // its corner towers and walls
+      if(b.style==='keep') return y<top+(Math.min(fx-b.x,b.x+b.w-fx,fz-b.y,b.y+b.h-fz)<0.9?7.0:top2)*KEEPY;
+      if(typeof VILLAGE3!=='undefined'&&VILLAGE3.storeysOf&&!/^sg_/.test(b.id)&&b.id!=='home_house'){ const st=VILLAGE3.storeysOf(b); if(st){ const ev=2.31*st, tp=ev+0.62*Math.min(b.w,b.h); return y<top+ev+(tp-ev)*Math.max(0,1-ax/hw); } }   // V357: the true-scale houses                                       // its corner towers and walls
       return y<top+eave+(top2-eave)*Math.max(0,1-ax/hw); }                                                                                     // the roof: eaves along the sides, the ridge down the middle
     if(t===5){ const tw=TWALL[LIFT(x,z)>1?'stormgate':region(x,z)]; return y<top+(tw?tw.h+0.6:WALL_H+0.3); } if(t===1) return y<top+(TALLW?0.3:2.2); if(t===33) return y<top+rockH(x,z)*0.85; if(t===98||t===69||t===70||t===71||t===77) return y<top+2.0; return y<top-0.05; };
 
