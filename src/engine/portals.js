@@ -95,5 +95,5 @@ function portalSystem(world,PORTALS,WORLDS){
       const vs=VIEWMODE.ps(lv); motes.forEach((m,i)=>{ const p=path[i+1]; m.visible=!!p&&path.length>2; if(!m.visible) return; const x=p[0]+0.5, z=p[1]+0.5;
         m.position.set(x,lv.ground(x,z)+0.25+Math.sin(t*3+i*0.6)*0.06,z); m.scale.setScalar(Math.max(0.7,vs*2)*(1-i/N*0.4)); m.material.opacity=(0.5+0.5*Math.max(0,Math.sin(t*4-i*0.45)))*(1-i/N*0.5); }); }); }
   function rebuild(id){ const old=built[id]; delete built[id]; const lv=worldLevel(id); if(old&&old.combat) COMBAT.clear(old); return lv; }
-  return { open, worldLevel, gates, rebuild };
+  return { open, worldLevel, gates, rebuild, WORLDS };
 }

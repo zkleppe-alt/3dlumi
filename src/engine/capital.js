@@ -22,8 +22,11 @@ const CAPITAL=(function(){
       par.push([cx+ox*0.44,top+0.16,cz+oy*0.44,ry,1.04,0.32,0.12]);
       const al=ox?[0,1]:[1,0]; for(const t of [-0.25,0.25]) mer.push([cx+ox*0.44+al[0]*t,top+0.5,cz+oy*0.44+al[1]*t,ry,0.3,0.36,0.14]);
       // the inner edge: a low wall, except where a stair comes up
-      const ix=x-ox, iy=y-oy; if(!C.stairs.some(s=>s[0]===x&&s[1]===y)) par.push([cx-ox*0.46,top+0.12,cz-oy*0.46,ry,1.04,0.24,0.08]);
+      const ix=x-ox, iy=y-oy; if(!C.stairs.some(s=>s[0]===x&&s[1]===y)&&!ringSet.has(ix+','+iy)) par.push([cx-ox*0.46,top+0.12,cz-oy*0.46,ry,1.04,0.24,0.08]);
       lip.push([cx+ox*0.5,top-0.08,cz+oy*0.5,ry,1.04,0.16,0.14]); }
+    // the bailey's front corners: the side walls' outer faces carry on round the corner
+    if(C.bailey){ const [bx0,,bx1,by1]=C.bailey; for(const [x,ox] of [[bx0,-1],[bx1,1]]){ const top=G(x+0.5,by1+0.5), cx=x+0.5, cz=by1+0.5;
+      par.push([cx+ox*0.44,top+0.16,cz,Math.PI/2,1.04,0.32,0.12]); for(const t of [-0.25,0.25]) mer.push([cx+ox*0.44,top+0.5,cz+t,Math.PI/2,0.3,0.36,0.14]); lip.push([cx+ox*0.5,top-0.08,cz,Math.PI/2,1.04,0.16,0.14]); } }
     const box=new THREE.BoxGeometry(1,1,1);
     inst(box,mat(STONE),par); inst(box,mat(LIGHT),mer); inst(box,mat(DARK),lip);
     // ── towers: round drums in ashlar courses, a corbelled walk, a crenellated crown, a blue cone, a banner ──
@@ -41,12 +44,12 @@ const CAPITAL=(function(){
       tower(tx,tz,r,wt+2.4,Math.min(G(tx,tz),wt-1)-0.6,r>1.3); }
     // ── gatehouses: twin drums outside, an arch over the way at the wall's height, a portcullis, banners ──
     for(const gh of C.gates){ const n=gh.n, side=gh.side, along=side==='W'||side==='E'; const a=along?[gh.x+0.5,gh.y]:[gh.x,gh.y+0.5], b=along?[gh.x+0.5,gh.y+n]:[gh.x+n,gh.y+0.5];
-      const wt=G(along?gh.x+0.5:gh.x-0.5,along?gh.y-0.5:gh.y+0.5), mx=(a[0]+b[0])/2, mz=(a[1]+b[1])/2, ry=along?Math.PI/2:0, out=side==='W'?[-1,0]:side==='E'?[1,0]:side==='S'?[0,1]:[0,-1];
+      const wt=G(along?gh.x+0.5:gh.x-0.5,along?gh.y-0.5:gh.y+0.5), mx=(a[0]+b[0])/2, mz=(a[1]+b[1])/2, ry=along?Math.PI/2:0, out=side==='W'?[-1,0]:side==='E'?[1,0]:(side==='S'||side==='K')?[0,1]:[0,-1];
       for(const [tx,tz] of gh.towers) tower(tx+0.5,tz+0.5,1.25,wt+3.4,Math.min(G(tx+0.5,tz+0.5),wt-1)-0.6,true);
       if(side==='S') continue;   // the harbour stair: the drums alone
       const gg=new THREE.Group(); gg.position.set(mx+out[0]*0.2,0,mz+out[1]*0.2); gg.rotation.y=ry; g.add(gg); const gy=G(mx,mz), span=n+0.2;
       // the arch: two jambs and a lintel band up to the walk, an arched soffit, the portcullis drawn up
-      mesh(new THREE.BoxGeometry(span+1.8,wt-gy-2.6,1.3),STONE,0,gy+2.6+(wt-gy-2.6)/2,0,0,gg);
+      const lh=Math.max(0.3,wt-gy-2.6); mesh(new THREE.BoxGeometry(span+1.8,lh,1.3),STONE,0,wt-lh/2,0,0,gg);
       const ar=new THREE.Mesh(new THREE.TorusGeometry(span/2,0.16,6,14,Math.PI),mat(LIGHT)); ar.position.set(0,gy+2.0,0.66); gg.add(ar);
       for(let i=0;i<=n*3;i++) mesh(new THREE.BoxGeometry(0.06,0.9,0.06),IRON,-span/2+0.1+i*(span-0.2)/(n*3),gy+2.2,0.55,0,gg);
       mesh(new THREE.BoxGeometry(span,0.06,0.06),IRON,0,gy+1.8,0.55,0,gg);

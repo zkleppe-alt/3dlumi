@@ -2026,3 +2026,18 @@ Zak: the normal houses look too skinny.
   - The whole ring is reachable from the first stair, including across all three gate bridges.
   - In ch2, barrier 7 (Stormgate sealed) still blocks the 21 south-wall tiles, as it should.
   - Screenshots: on the west wall, over the W gate, over the S (harbour) gate.
+
+## V359 — the castle bailey walked; portal worlds checked
+- **tools/bailey.py** (new; biomes.py runs it after capital.py; guarded by `WD._bailey`):
+  - The bailey's west (x 476), east (x 504) and front (y 676) walls, 59 tile-5 tiles, become wall-walk at WE 5. They join the north curtain at both ends.
+  - A treetops stone bridge (`rampart:1`) crosses the stair gate (488–491, 676).
+  - Two round towers stand out from the front corners, and their ground is closed. A BFS keeps all 42 doors in the capital reachable, and every wall-walk tile is reachable from the streets.
+  - Appends to `WD.capital`: ring, towers, a gate `{side:'K'}`, and `bailey`.
+- **capital.js:**
+  - Gates with side 'K' get an arch and a portcullis with no drums. The lintel is clamped (`lh`).
+  - Corner parapets go on the bailey's front corners. There's no inner parapet where the walk meets another wall-walk tile.
+- **portals.js:** `portalSystem` returns `WORLDS` so tests can read the portal data.
+- Seen:
+  - Mistral's castle (true-scale keep), its cottages, Vesper's cathedral and a Vesper house, and Mount Tabor. All fine; nothing changed.
+  - The bailey front with its arch, and walking on the bailey's west wall.
+  - The walk test: 256 of 277 wall-walk tiles reachable in ch2. The other 21 are the south wall, sealed by barrier 7 as before. All four bridges can be walked.

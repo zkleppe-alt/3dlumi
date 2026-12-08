@@ -161,4 +161,4 @@ _sp.check_call([sys.executable,os.path.join(ROOT,"tools","widen.py")])   # V356:
 _sp.check_call([sys.executable,os.path.join(ROOT,"tools","townsigns.py")])
 _sp.check_call([sys.executable,os.path.join(ROOT,"tools","lanelamps.py")])
 _sp.check_call([sys.executable,os.path.join(ROOT,"tools","rivers.py")])
-_sp.check_call([sys.executable,os.path.join(ROOT,"tools","capital.py")])   # V358: Stormgate, a castle city   # V330: wide rivers run deep
+_sp.check_call([sys.executable,os.path.join(ROOT,"tools","capital.py")]); _sp.check_call([sys.executable,os.path.join(ROOT,"tools","bailey.py")])   # V359: the castle bailey walked   # V358: Stormgate, a castle city   # V330: wide rivers run deep

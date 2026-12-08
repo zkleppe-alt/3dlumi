@@ -1,5 +1,15 @@
 [
  {
+  "v": "V359",
+  "date": "2026-12-08",
+  "title": "Walk the castle walls",
+  "notes": [
+   "The walls around Stormgate Castle are walkable too. They join the city walls, so you can go from the city walk straight onto the castle's.",
+   "A stone walkway with an arch and a portcullis now crosses over the castle's front stair gate, with round towers at the front corners.",
+   "Checked the portal worlds at the new scale: Mistral's castle and cottages, and Vesper's houses and cathedral, all stand right."
+  ]
+ },
+ {
   "v": "V358",
   "date": "2026-12-08",
   "title": "Stormgate, the castle city",
