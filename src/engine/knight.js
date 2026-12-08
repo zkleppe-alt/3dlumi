@@ -675,6 +675,12 @@ function buildKnight(){
       K._bwR=(K._bwR||0)+(want-(K._bwR||0))*Math.min(1,dt*10); if(K._bwR>0.01){ const b=K._bwR, P=K.fp?(K._bwPF||[-1.5,0.45,0.15,-0.5,1.2,0]):(K._bwP||[-0.25,0.1,0.18,-1.2,1.2,0]), m=(o,k,v)=>{ o.rotation[k]+=(v-o.rotation[k])*b; };
         m(AL.sh,'x',P[0]); m(AL.sh,'y',P[1]); m(AL.sh,'z',P[2]); m(AL.el,'x',P[3]); m(AL.el,'y',0); m(AL.el,'z',0); m(AL.hand,'x',P[4]); m(AL.hand,'y',0); m(AL.hand,'z',P[5]); } }
     if(K._bowRig) bowString(dt);
+    /* V355: GETTING ON AND OFF — riding.js sets K.mnt {v: 0→1 through the swing, w: how much}: the right leg rises out and over the
+       steed's back (and back over, getting off), the stirrup leg folds, the body leans in over the saddle, both hands on it */
+    if(K.mnt&&K.mnt.w>0.001){ const M=K.mnt, v=Math.min(1,Math.max(0,M.v)), s=Math.sin(Math.PI*v), w=Math.min(1,M.w), to=(o,k,x)=>{ o.rotation[k]+=(x-o.rotation[k])*w; };
+      to(R.hip,'z',-(0.12+1.1*s)); to(R.hip,'x',-0.25+0.6*s-0.6*v*v); to(R.knee,'x',0.3+0.55*s); to(L.hip,'x',-0.35-0.6*(1-v)); to(L.knee,'x',0.5+0.8*(1-v)); to(L.hip,'z',0.1);
+      to(torso,'x',0.12+0.32*s); to(torso,'z',-0.12*s); to(head,'x',0.1*s);
+      K.updateMatrixWorld(true); const sh=kLoc(AR.sh,_hs); handAt(AR,-0.24,sh.y-0.26,sh.z+0.1,[-0.6,-1,-0.4],w); handAt(AL,-0.04,sh.y-0.22,sh.z+0.2,[0.6,-1,-0.4],w); }
     /* V354: HANDS WHERE THEY BELONG — sat, they rest on the thighs; astride, they hold the reins low over the withers; on a cliff, one
        reaches up for a hold while the other pulls down by the chest — placed by IK, so they never hover or splay */
     if(mode==='sit'||(mode==='ride'&&!K.guarding)||mode==='climb'){ K.updateMatrixWorld(true);

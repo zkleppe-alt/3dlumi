@@ -184,10 +184,14 @@ const ENGINE=(function(){
   //  marked face, 'Climb down' takes hold of it from above. ──
   let CL=null; const CLD=[[1,0],[-1,0],[0,1],[0,-1]];
   function clPlace(){ const c=CL, f=c.f, px=-f.dy, pz=f.dx, o=0.5-0.18-(L.faceOut?L.faceOut(f,f.lo+c.h+0.3):0.02); P.x=f.x+0.5+f.dx*o+px*(c.s-0.5); P.z=f.y+0.5+f.dy*o+pz*(c.s-0.5); P.y=f.lo+c.h; P.face=Math.atan2(f.dx,f.dy); J.lx=P.x; J.lz=P.z; J.on=false; J.h=0; }
-  function climbTry(mx,mz){ if(J.on||CL) return; const x=Math.floor(P.x), y=Math.floor(P.z), ml=Math.hypot(mx,mz)||1;
+  /* V355: every cliff can be climbed now, so walking into one doesn't grab it at once: keep pushing into the same face for a
+     moment (about a third of a second) and he takes hold. A step you only brushed against stays a step. */
+  let clFace=null, clT0=0, clN=0, clGap=true; const CL_HOLD=340;
+  function climbTry(mx,mz){ if(J.on||CL){ clFace=null; return; } const x=Math.floor(P.x), y=Math.floor(P.z), ml=Math.hypot(mx,mz)||1;
     for(let d=0;d<4;d++){ const [dx,dy]=CLD[d]; if((mx*dx+mz*dy)/ml<0.7) continue; const f=L.climbAt(x,y,d); if(!f) continue;
       const toEdge=dx>0?x+1-P.x:dx<0?P.x-x:dy>0?y+1-P.z:P.z-y; if(toEdge>0.4) continue;
-      const along=dx?P.z-y:P.x-x; CL={f,h:0.12,s:Math.min(0.85,Math.max(0.15,dx?(dx>0?along:along):along)),pull:-1}; if(!GAME.S.climbTip){ GAME.S.climbTip=true; UI.toast('🧗 You take hold. Push to climb, sideways to shimmy, jump to let go.',2800); } clPlace(); return; } }
+      const nw=performance.now(); if(clFace!==f||clGap){ clFace=f; clT0=nw; clN=0; } clGap=false; clN++; if(nw-clT0<CL_HOLD||clN<3) return; clFace=null;   /* (letting go of the push starts the count again) */
+      const along=dx?P.z-y:P.x-x; CL={f,h:0.12,s:Math.min(0.85,Math.max(0.15,dx?(dx>0?along:along):along)),pull:-1}; if(!GAME.S.climbTip){ GAME.S.climbTip=true; UI.toast('🧗 You take hold. Push to climb, sideways to shimmy, jump to let go.',2800); } clPlace(); return; } clFace=null; }
   function climbLetGo(){ const f=CL.f; CL=null; J.on=true; J.fall=true; J.v=1.2; J.h=0; J.fallT=0; J.peak=P.y; J.fvx=-f.dx*1.4; J.fvz=-f.dy*1.4; }
   function climbStep(dt,ix,iz){ const c=CL, f=c.f;
     if(c.pull>=0){ c.pull+=dt/0.6; const u=Math.min(1,c.pull), H=f.hi-f.lo; if(u<0.6){ c.h=H-0.3+(0.35)*(u/0.6); clPlace(); }
@@ -335,7 +339,8 @@ const ENGINE=(function(){
         if(!okZ&&Math.abs(mz)>=Math.abs(mx)*0.5&&Math.abs(mz)>1e-4){ for(const c of [Math.floor(P.x)+0.5,Math.floor(P.x)+(P.x%1<0.5?-0.5:1.5)]){ const dx=c-P.x; if(Math.abs(dx)>0.62) continue;
             if(L.canMove(c,P.z,c,P.z+Math.sign(mz)*0.3)){ const st=Math.sign(dx)*Math.min(Math.abs(dx),sl); if(L.canMove(P.x,P.z,P.x+st,P.z)){ P.x+=st; break; } } } } }
       let d=Math.atan2(mx,mz)-P.face; d=Math.atan2(Math.sin(d),Math.cos(d)); P.face+=d*Math.min(1,dt*12);
-      mvx=mx; mvz=mz; if(onFoot&&!K.swimming&&L.climbAt) climbTry(mx,mz); }
+      mvx=mx; mvz=mz; if(onFoot&&!K.swimming&&L.climbAt) climbTry(mx,mz); else clGap=true; }
+    else clGap=true;   /* V355: no push this frame — a grab must be pushed for again */
     // walk into a door to go through it (no button): a doorway spot with .auto=[dx,dz] (or 'any') fires when you're on it and
     //  pushing that way. It arms once you've stepped clear of it, or stood a moment not pushing through it — so the door you
     //  arrive by never throws you straight back, yet turning round in the doorway takes you out again

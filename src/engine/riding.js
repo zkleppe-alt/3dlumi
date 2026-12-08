@@ -100,18 +100,20 @@ function riding(world){
       // he steps aside to make room, then springs: up and over in an arc, leaning in, the far leg swinging across
       const off=SIDE*(a*(1-e)), sy=g0+(seat*sc-dip)*e+Math.sin(v*Math.PI)*0.42*vs;
       tr.pose=v>0.55?'ride':'idle'; K.ride={speed:0,run:0,bob:0,bank:0,pitch:0,wide:(U.kind==='dove'?0.62:U.kind==='dragon'?0.6:0.55)+0.5*(1-ez((v-0.55)/0.45))};
-      K.position.set(tr.x-rx*off,v>0?sy:g0-cr*0.09*vs,tr.z-rz*off); K.rotation.set(-Math.sin(v*Math.PI)*0.25+cr*0.18,tr.face+(a-e)*0.5,-Math.sin(v*Math.PI)*0.45-cr*0.12);
-      if(tr.t>=tr.dur){ tr=null; mounted=true; spS=0; lf=P.face; lagY=0; lx=P.x; lz=P.z; sync(); } }
+      K.mnt={v,w:ez((tr.t-0.42)/0.22)*(1-ez((v-0.78)/0.22))};   /* V355: the right leg swings up and over the back, the stirrup leg folds, both hands on the saddle (knight.js) */
+K.position.set(tr.x-rx*off,v>0?sy:g0-cr*0.09*vs,tr.z-rz*off); K.rotation.set(-Math.sin(v*Math.PI)*0.16+cr*0.18,tr.face+(a-e)*0.5,-Math.sin(v*Math.PI)*0.2-cr*0.12);
+      if(tr.t>=tr.dur){ tr=null; K.mnt=null; mounted=true; spS=0; lf=P.face; lagY=0; lx=P.x; lz=P.z; sync(); } }
     else { const d=tr.land>0?ez(tr.t/tr.land):1, v=Math.max(0,Math.min(1,(tr.t-tr.land)/0.5)), e=ez(v), w=ez((tr.t-tr.land-0.4)/0.35);
       // a flyer settles to the ground with its wings still beating; then the steed steps away to his right as he swings down
       const my=tr.y0+(g0-tr.y0)*d, sc=full+(((typeof PETS3D!=='undefined'&&PETS3D.at&&PETS3D.at())||{scale:full*0.68}).scale-full)*w, sx=tr.x+rx*SIDE*1.5*e-Math.sin(tr.face)*0.5*vs*w, sz=tr.z+rz*SIDE*1.5*e-Math.cos(tr.face)*0.5*vs*w;
       model.scale.setScalar(sc); model.position.set(sx,my,sz); model.rotation.y=tr.face; U.gallop(t,v>0&&v<1?0.3:0,d<1&&ab==='fly'?1:0,0);
       const rise=v<0.3?Math.sin(v/0.3*Math.PI)*0.06*full:0; if(U.body) U.body.position.y+=rise;
       tr.pose=v<0.4?'ride':'idle'; K.ride={speed:0,run:0,bob:0,bank:0,pitch:0,wide:0.55+0.5*ez(v/0.4)};
-      const ky=my+seat*full*(1-e)+Math.sin(v*Math.PI)*0.22*vs; K.position.set(tr.x,Math.max(g0,ky),tr.z); K.rotation.set(Math.sin(v*Math.PI)*0.18,tr.face-Math.sin(v*Math.PI)*0.35,Math.sin(v*Math.PI)*0.4);
+      K.mnt={v:Math.min(1,v/0.62),w:ez((tr.t-tr.land)/0.12)*(1-ez((v-0.62)/0.3))};   /* V355: the leg comes back over first, hands on the saddle, then he drops */
+const ky=my+seat*full*(1-e)+Math.sin(v*Math.PI)*0.22*vs; K.position.set(tr.x,Math.max(g0,ky),tr.z); K.rotation.set(Math.sin(v*Math.PI)*0.12,tr.face-Math.sin(v*Math.PI)*0.3,Math.sin(v*Math.PI)*0.2);
       if(v>=1&&!tr.thud){ tr.thud=1; puff(tr.x,g0,tr.z,vs); if(K.act) K.act('land',0.55,{arms:true,u0:0.12,u1:0.62,w:0.6}); if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('step'); }catch(_){} }
       if(v>=1){ const kb=Math.max(0,Math.min(1,(tr.t-tr.land-0.5)/0.35)); K.position.y-=Math.sin(kb*Math.PI)*0.08*vs; }   // V221: he lands with bent knees and straightens
-      if(tr.t>=tr.dur){ if(typeof PETS3D!=='undefined'&&PETS3D.setAt) PETS3D.setAt(sx,sz,tr.face); tr=null; K.rotation.set(0,P.face,0); model.visible=false; sync(); } } }
+      if(tr.t>=tr.dur){ if(typeof PETS3D!=='undefined'&&PETS3D.setAt) PETS3D.setAt(sx,sz,tr.face); tr=null; K.mnt=null; K.rotation.set(0,P.face,0); model.visible=false; sync(); } } }
   let spS=0, lf=0, yawR=0, lagY=0;
   const kAnim=K.animate; K.animate=function(dt,mode,sp){ const on=(mounted||(tr&&tr.pose==='ride'))&&ENGINE.level===world; if(!on&&!tr&&K.rotation.x){ K.rotation.x=0; K.rotation.z=0; }
     return kAnim.call(K,dt,on&&(mode==='walk'||mode==='idle')?'ride':mode,sp); };
