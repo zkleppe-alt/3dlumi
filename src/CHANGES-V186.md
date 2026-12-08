@@ -1980,3 +1980,13 @@ Zak: get the buildings, bridges, castles and rooms proportionate (Fable and medi
   - Footprints, doors and collisions are unchanged.
 - **Camera:** the kit's toon materials get `canopyFade`, set through `VILLAGE3.setCano(CANO)` from world.js. Walls between the camera and the knight, or close to the camera, dissolve as the trees do.
 - Seen: Hearthvale from above, its inn at street level, and the knight beside a house, old against new.
+
+## V356 — broader houses
+Zak: the normal houses look too skinny.
+- **New tools/widen.py** (biomes.py runs it after doorpaths.py; guarded by `WD._widen`). Every house, cottage and shop under 18 tiles of footprint grows where there's room, keeping its door where it is:
+  - a tile deeper at the back (away from the door), and/or
+  - a tile wider on both sides along its front.
+  - A tile is taken only if it's walkable ground at the house's height: not a lane, step, plank or water, not within a tile of another building, and not a decoration, sign, villager or catacomb mouth.
+  - 34 grew (mostly 4×3 to 6×4, 5×5 or 4×4); 27 had no room.
+- **village3.js:** houses and shops are two storeys only on a footprint of 18 or more whose shorter side is at least 3.5; otherwise one storey. About 15% of large houses stay one storey, for variety.
+- Seen: Hearthvale's millstream houses and its inn, V355 against V356.

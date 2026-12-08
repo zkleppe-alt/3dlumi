@@ -87,7 +87,7 @@ const VILLAGE3=(function(){
     hearthvale:{wall:0xf2e6c8,wallD:0xb0a48e,beam:0x6b4a2e,roof:0x9a7a42}, homestead:{wall:0xf0e2c4,wallD:0xa8987e,beam:0x5a3c24,roof:0x8a6a3a} };
   function swap(M0,par,g,b,bm,c,key){ if(!on()||!M0||KEEP.has(b.id)) return; const chapel=b.style==='chapel'; if(!chapel&&!KINDS[b.style]) return; if(key==='dusthaven'&&!chapel) return;   /* V203: Dusthaven keeps its own flat-roofed adobe */
     const pal=Object.assign({},{wall:c.wall,wallD:c.wallD,beam:c.beam,roof:c.roof},TOWN[key]||{}), kids=M0.children.slice();
-    const TS=TRUE(), o=chapel?{w:bm.w-0.6,d:bm.h-0.3,c:pal,dark:!!c.dark}:{w:bm.w-0.4,d:bm.h-0.3,h:KINDS[b.style],c:pal,storeys:TS?STOREYS[b.style]+(b.style==='house'&&bm.w*bm.h<13&&hs(b.id)<0.35?-1:0):(KINDS[b.style]>2.2?2:1),shop:b.style==='shop',true:TS};
+    const TS=TRUE(), o=chapel?{w:bm.w-0.6,d:bm.h-0.3,c:pal,dark:!!c.dark}:{w:bm.w-0.4,d:bm.h-0.3,h:KINDS[b.style],c:pal,storeys:TS?((b.style==='house'||b.style==='shop')&&(bm.w*bm.h<18||Math.min(bm.w,bm.h)<3.5)?1:b.style==='house'&&hs(b.id)<0.15?1:STOREYS[b.style]):(KINDS[b.style]>2.2?2:1),shop:b.style==='shop',true:TS};
     // the kit's building goes inside the merged one (mergeStatic keeps the house's own group), so whatever shows or hides it
     //  (a chapel's bound and cleansed forms) does the same to the new one
     ready().then(()=>{ const H=chapel?gothic(o):assemble(o); try{ mergeByMat(H); freezeStill(H); }catch(e){}   /* V291: a house of ~40 kit pieces drawn in a handful of calls */ kids.forEach(k=>{ k.visible=false; }); M0.add(H); M0.userData.v3=b.id; if(!chapel&&typeof NIGHTLIFE!=='undefined') NIGHTLIFE.windows(b,H); }).catch(e=>{ if(window.DEBUG_V3) console.error('VILLAGE3',e&&e.message||e); }); }

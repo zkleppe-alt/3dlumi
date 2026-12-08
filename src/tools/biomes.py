@@ -157,6 +157,7 @@ if '--png' in sys.argv:
 
 # V295: doors turned to their paths, footpaths laid to them
 import subprocess as _sp; _sp.check_call([sys.executable,os.path.join(ROOT,"tools","doorpaths.py")])
+_sp.check_call([sys.executable,os.path.join(ROOT,"tools","widen.py")])   # V356: the small houses widened where there is room
 _sp.check_call([sys.executable,os.path.join(ROOT,"tools","townsigns.py")])
 _sp.check_call([sys.executable,os.path.join(ROOT,"tools","lanelamps.py")])
 _sp.check_call([sys.executable,os.path.join(ROOT,"tools","rivers.py")])   # V330: wide rivers run deep

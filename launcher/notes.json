@@ -1,5 +1,15 @@
 [
  {
+  "v": "V356",
+  "date": "2026-12-08",
+  "title": "Broader houses",
+  "notes": [
+   "The small two-storey houses looked too narrow at their new height. Where there was room, they now reach a tile further back, are a tile wider on each side, or both.",
+   "Their doors haven't moved.",
+   "34 houses grew. Houses that couldn't grow became one storey under a steep roof, so there are no more narrow towers."
+  ]
+ },
+ {
   "v": "V355",
   "date": "2026-12-08",
   "title": "Towns at true scale",
