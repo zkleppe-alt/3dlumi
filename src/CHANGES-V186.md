@@ -2095,3 +2095,24 @@ Zak: the normal houses look too skinny.
   - All 4 bridges.
   - Ladder tops on their decks.
   - Walking into the pine stair from the ground is blocked.
+
+## V362 — strangers on the road (trust replaces the domes)
+- **cities/luminar.js:**
+  - **Domes:** `sealed:i=>i===9&&!cleansed(8)`. Only Hellgate keeps Abaddon's dome and its barrier ring. The game-menu intro text was updated.
+  - **Trust:** `trusted(t)=t<=S().chapels`, i.e. the town before is cleansed (Hearthvale always).
+  - **Talking:** `ENGINE.talkGate(f)` (new hook, asked first by core.js `act()` for any folk). On the world level it covers `v:` villagers whose `f.town` isn't trusted; inside, `in:<id>` levels whose building's nearest town isn't trusted.
+    - Outdoors: stranger lines from TL pools, picked by a hash of the key:
+      - kids and guards have their own;
+      - 35% "heard of you from {last}" once a chapel is cleansed;
+      - towns 2+ ahead get "fearful, hidden hope" lines;
+      - a third add the town's own line.
+    - Indoors: a shop or inn keeper says one wary line, once a session, then their action runs. The Hooded Stranger refuses bounty work. Other folk get stranger lines.
+    - So: no errands, clues or bounties until trusted.
+  - **Catacombs:** spots added by each `CATACOMB.attach` (t>0) are wrapped (`TRUST_LOCKS`). Untrusted → the villagers-chained lines plus a toast "Cleanse {prev} first — word travels." Chains and a padlock are drawn at the entrance while locked.
+- **engine/core.js:** the `talkGate` hook in `act()`.
+- **Tested:**
+  - ch0: Ironhold, Saltmere, Dusthaven and Stormgate folk are strangers; their catacombs are chained.
+  - ch1: Ironhold is open, and Saltmere folk hear of you.
+  - ch5: up to Dusthaven trusted.
+  - The Hellgate ring still blocks; the other rings don't.
+  - The Ironhold smith's wary line comes first, then the shop.

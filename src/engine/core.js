@@ -76,6 +76,7 @@ const ENGINE=(function(){
     if(convo){ convo.i++; if(convo.i>=convo.lines.length){ const th=convo.then; convo=null; say.hidden=true; if(th) th(); } else show(); return; }
     if(!near||busy) return;
     if(near.f&&GAME.S.livery==='robby'&&!/Robby/.test(near.f.who||'')){ UI.toast('…they will not look at you. Whatever you are wearing, it is not a knight.',1600); return; }
+    if(near.f&&ENGINE.talkGate){ const g=ENGINE.talkGate(near.f); if(g){ speak(near.f.who,g.lines,near.f,g.then); return; } }   /* V362: a town that doesn't trust you yet (cities/luminar.js) */
     if(near.action){ near.action(); return; }
     if(near.f&&near.f.action){ near.f.action(near.f); return; }
     // the story's own words for this person or sign, as it stands now (engine/dialogue.js)

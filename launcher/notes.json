@@ -1,5 +1,18 @@
 [
  {
+  "v": "V362",
+  "date": "2026-12-09",
+  "title": "Strangers on the road",
+  "notes": [
+   "Abaddon's domes are gone from every town but Hellgate. You can walk into any town now.",
+   "A town only trusts you once the town before it is cleansed. Until then its folk treat you as a stranger: curt, wary, or (further down the road) hiding their hope for fear of the powers that be.",
+   "Some have heard of you from the last town you freed, and say so under their breath.",
+   "Strangers get no errands, clues or bounties. The shops, the smith and the inn still trade with you, warily.",
+   "The villagers keep the catacomb entrances chained and padlocked until they trust you. The chapels stay barred too.",
+   "Hellgate, Abaddon's own seat, keeps its dome to the last."
+  ]
+ },
+ {
   "v": "V361",
   "date": "2026-12-09",
   "title": "Thornwood, the village in the deep wood",

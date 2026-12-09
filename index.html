@@ -6,7 +6,7 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* V229: an installable web app — play offline, in its own window (sw.js); only where it is served over the web.
    V282: installed (its own window), it keeps the version you have until you choose to update, like the desktop launcher. */
-window.KLK_VER='V361';
+window.KLK_VER='V362';
 try{ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search))) addEventListener('load',async()=>{
   try{ const reg=await navigator.serviceWorker.register('sw.js'); const app=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
     if(!app) return; await navigator.serviceWorker.ready; const sw=navigator.serviceWorker.controller||reg.active; if(!sw) return; sw.postMessage({pin:true});
@@ -5010,6 +5010,7 @@ const ENGINE=(function(){
     if(convo){ convo.i++; if(convo.i>=convo.lines.length){ const th=convo.then; convo=null; say.hidden=true; if(th) th(); } else show(); return; }
     if(!near||busy) return;
     if(near.f&&GAME.S.livery==='robby'&&!/Robby/.test(near.f.who||'')){ UI.toast('…they will not look at you. Whatever you are wearing, it is not a knight.',1600); return; }
+    if(near.f&&ENGINE.talkGate){ const g=ENGINE.talkGate(near.f); if(g){ speak(near.f.who,g.lines,near.f,g.then); return; } }   /* V362: a town that doesn't trust you yet (cities/luminar.js) */
     if(near.action){ near.action(); return; }
     if(near.f&&near.f.action){ near.f.action(near.f); return; }
     // the story's own words for this person or sign, as it stands now (engine/dialogue.js)
@@ -32567,7 +32568,7 @@ const NIGHTLIFE=(()=>{
   // ── the realm ──
   let lastBarrier=0;
   const world=ENGINE.add(buildWorld(WD,{ id:'world', name:'Luminar', taborThawed:()=>!!(S().tabor&&S().tabor.thawed),
-    sealed:i=>i>=1&&!cleansed(i-1),
+    sealed:i=>i===9&&!cleansed(8),   /* V362: only Hellgate, Abaddon's own seat, keeps its dome; the other towns are open, but wary (TRUST, below) */
     chapelLight:b=>cleansed(WD.chapelTown[b.id]),
     onBarrier:i=>{ if(performance.now()-lastBarrier<2600) return; lastBarrier=performance.now(); UI.toast(`⛔ Abaddon’s barrier seals ${TD[i].name}. Cleanse ${TD[i-1].name} to shatter this dome.`,2600); },
     enter:b=>enterFor(b),
@@ -32634,7 +32635,8 @@ const NIGHTLIFE=(()=>{
   if(typeof CAPITAL!=='undefined'&&WD.capital) world.capital=CAPITAL.attach(world,WD.capital); if(typeof STREETS!=='undefined'&&WD.streets) world.streets=STREETS.attach(world,WD.streets);   // V360: bunting and hanging signs in the towns
     // V358: Stormgate's ramparts, towers, gatehouses   // V334: the living water
   if(typeof SNEAK!=='undefined') world.sneak=SNEAK.attach(world);
-  if(typeof CATACOMB!=='undefined') Object.keys(CATACOMB.LV).map(Number).forEach(t=>{ if(CHAPELS[t]){ const r=CATACOMB.attach(world,{town:t,door:chapelDoor(t),near:t===4?WD.buildings.find(b=>b.id==='dh_bazaar'):t===7?WD.buildings.find(b=>b.id==='sg_keep'):null,td:CHAPELS[t].td,C:CHAPELS[t],tint:WD.generalTints[t],cleansed:q=>cleansed(q),nave:()=>chapel(t).enterTop()}); if(t===0) world.cata=r; } });
+  const TRUST_LOCKS=[];   // V362: the catacomb entrances, to be chained until their town trusts you
+  if(typeof CATACOMB!=='undefined') Object.keys(CATACOMB.LV).map(Number).forEach(t=>{ if(CHAPELS[t]){ const sp0=world.spots.length; const r=CATACOMB.attach(world,{town:t,door:chapelDoor(t),near:t===4?WD.buildings.find(b=>b.id==='dh_bazaar'):t===7?WD.buildings.find(b=>b.id==='sg_keep'):null,td:CHAPELS[t].td,C:CHAPELS[t],tint:WD.generalTints[t],cleansed:q=>cleansed(q),nave:()=>chapel(t).enterTop()}); if(t===0) world.cata=r; if(t>0) TRUST_LOCKS.push({t,spots:world.spots.slice(sp0),r}); } });
   if(typeof SIDEQ!=='undefined') SIDEQ.world(world,{cleansed:q=>cleansed(q)});
   if(typeof WILDS!=='undefined') WILDS.attach(world,WD);   // V175: the heights, the rivers' crossings, the wayside shrines   /* V173: the villagers' errands and hints about the catacombs */   /* V147: Hearthvale's churchyard mausoleum and the catacombs under it */   /* V144: the sleeping demon camps */   /* V132: travellers, shepherds and wildlife on the roads between the towns */   /* V131: rain, snow, sand, ash and mist by the land */
   if(typeof LANDMARKS!=='undefined') LANDMARKS.attach(world);
@@ -32684,6 +32686,50 @@ const NIGHTLIFE=(()=>{
     f.action=()=>{ const s=S(), c=(s.cata&&s.cata[t])||{}, CS=WD.cata&&WD.cata[t]; if((c.seen||cleansed(t))&&v.after){ ENGINE.speak(f.who,v.after,f); return; }
       ENGINE.speak(f.who,v.lines,f,()=>{ const h=s.cataHeard||(s.cataHeard={}); if(h[t]||!CS) return; h[t]=true; GAME.save();
         if(typeof JOURNAL!=='undefined'&&CS.journal) try{ JOURNAL.write(CS.journal); }catch(e){} UI.toast('📜 The sounds come from '+CS.where+'.',2800); }); }; }); world.guardR=GUARD_R;
+  /* V362: TRUST. Abaddon's domes are gone from all but Hellgate: you may walk into any town, but a town trusts you only once the town
+     before it is cleansed (t <= S().chapels). Until then its folk treat you as a stranger — curt, or wary, or (further down the road)
+     hiding their hope for fear of the powers that be; some have heard of you from the last town you freed. Nobody asks a stranger for
+     help (no errands, no clues, no bounties), the shops and the inn still trade (warily), and the villagers keep the way down into the
+     catacombs chained shut. ENGINE.talkGate (core.js) asks us first whenever you talk to someone. */
+  const trusted=t=>t<=S().chapels, tIdx={}; TD.forEach((q,i)=>tIdx[q.name]=i);
+  const nearTown=(x,y)=>{ let bt=-1, bd=1e9; (WD.towns||[]).forEach(([n,tx,ty])=>{ const d=Math.hypot(tx-x,ty-y); if(d<bd&&tIdx[n]!==undefined){ bd=d; bt=tIdx[n]; } }); return bt; };
+  const inTown={}; WD.buildings.forEach(b=>{ inTown[b.interior||b.id]=nearTown(b.x+b.w/2,b.y+b.h/2); });
+  const TL={ stranger:['Don’t know you. Best keep walking, knight.','We’ve had armour through here before. It never helped.','Strangers ask questions, and questions get noticed. Move along.','I’ve nothing to say to you. Good day.','A knight, is it? Plenty wear the King’s colours till the dark comes calling.','Not today. Not to a face I don’t know.'],
+    heard:['There’s talk on the road of a knight who broke the dark over {last}. Talk’s cheap.','You’re the one from {last}, are you? Maybe. Maybe not. Prove it where it counts.','Word came down with the carters — {last} has its chapel back. I’ll believe it when I see it with my own eyes.','Heard a knight cleansed {last}. If that was you… no. Don’t tell me. Not out here.'],
+    fear:['Everything is fine here. Quite fine. (She glances at the chapel, and lowers her voice.) Not here. Not yet.','We don’t speak of the chapel. We don’t speak of anything. Good day to you.','They listen, you know — the shadows. (He says it so softly you nearly miss it.) If you’re who they say… hurry.','(He looks past you, as if you weren’t there.) Keep walking. If you’re truly the King’s, you’ll come back when the road behind you is clear.','(She presses something into your hand — a sprig of rosemary — and walks on without a word.)'],
+    kid:['Ma says I mustn’t talk to strangers.','(The child stares at your armour, then runs off without a word.)','Are you a real knight? …Ma’s calling. I have to go.'],
+    guard:['Keep moving. The town’s business is the town’s.','No trouble, stranger, and there’ll be none from us.'],
+    town:{1:'The forge-fires burn low at night now. We work, and we keep our heads down. That’s all.',2:'The boats come in, the boats go out. Nobody asks what’s under the quay. Nobody.',3:'The wood hears everything, stranger. Mind what you ask of it.',4:'Water, shade and silence — that’s what keeps a body alive out here.',5:'The snow keeps its secrets. So do we.',6:'Ash on the wind again. Don’t look at the cellar doors. Don’t.',7:'The King’s city, and the King’s guard, and still we bolt our doors at night. Draw your own conclusions — quietly.',8:'Shadowmere has seen knights before. The mere has the bones of some of them.',9:'Go back. Whatever you are, go back.'},
+    shop:['Coin first, stranger. I don’t give credit to faces I don’t know.','Buy what you need and be on your way.','I’ll trade with you. Don’t mistake that for trust.'],
+    inn:['A bed’s a bed. Pay up front, and keep to your room.','We’ve a room. Don’t make me regret it.'],
+    work:['Work? For a stranger? No. We don’t know you.','There’s no work here for a face I don’t know. Come back when someone will vouch for you.'] };
+  const hk=(k,n)=>{ let h=0; for(let i=0;i<k.length;i++) h=(h*31+k.charCodeAt(i))>>>0; return h%n; };
+  const strangerLines=(f,t)=>{ const k=f.key||f.who||'x', last=S().chapels>0?TD[S().chapels-1].name:null, h=hk(k,100), out=[], pick=a=>a[hk(k+a.length,a.length)];
+    if(/child/.test(f.outfit||'')||/child|boy|girl/i.test(f.who||'')){ out.push(pick(TL.kid)); return out; }
+    if(/soldier|guard|watcher/.test(f.outfit||'')){ out.push(pick(TL.guard)); return out; }
+    if(last&&h<35) out.push(pick(TL.heard).replace('{last}',last));
+    else if(t>=S().chapels+2&&h<75) out.push(pick(TL.fear));
+    else out.push(pick(TL.stranger));
+    if(TL.town[t]&&h%3===0) out.push(TL.town[t]); return out; };
+  const toldWary=new Set();
+  ENGINE.talkGate=f=>{ const L=ENGINE.level; if(!L||!f) return null; let t=-1, inside=false;
+    if(L===world){ if(!f.town||tIdx[f.town]===undefined) return null; if(f.key&&!/^v:/.test(f.key)&&!f.quest) return null; t=tIdx[f.town]; }
+    else if(/^in:/.test(L.id||'')){ const id=L.id.split(':')[1]; if(inTown[id]===undefined) return null; t=inTown[id]; inside=true; }
+    else return null;
+    if(t<0||trusted(t)) return null;
+    if(inside){ if(/Hooded Stranger/i.test(f.who||'')) return {lines:[TL.work[hk(f.who,2)]]}; if(!f.action) return {lines:strangerLines(f,t)};
+      if(toldWary.has(f)) return null; toldWary.add(f); const inn=/inn|tavern/i.test(L.id); return {lines:[(inn?TL.inn:TL.shop)[hk(L.id,(inn?TL.inn:TL.shop).length)]],then:()=>f.action(f)}; }
+    return {lines:strangerLines(f,t)}; };
+  // the catacombs' ways in: chained shut by the villagers until the town trusts you (TRUST_LOCK, wrapped round each entrance's spots below)
+  const cataLock=t=>['Chains — new chains, and a heavy padlock — hold the way down shut. The villagers did this.','A woman hurrying past hisses at you: “Leave it be, stranger. We keep it locked for a reason.”'];
+  TRUST_LOCKS.forEach(({t,spots,r})=>{ spots.forEach(sp=>{ const a0=sp.action; if(!a0) return; sp.action=(...a)=>{ if(trusted(t)) return a0(...a);
+      ENGINE.speak(TD[t].name,cataLock(t),null,()=>UI.toast(`🔒 ${TD[t].name} won’t open it for a stranger. Cleanse ${TD[t-1].name} first — word travels.`,2800)); }; });
+    // the chains: across the way in, with a padlock, while the town doesn't trust you
+    if(r&&r.x!==undefined){ const m=r.mouth||{x:r.x,z:r.z,face:0}, g=new THREE.Group(), ir=new THREE.MeshLambertMaterial({color:0x3a3634}), gy=world.ground(r.x,r.z);
+      g.position.set(r.x+(m.x-r.x)*0.45,gy,r.z+(m.z-r.z)*0.45); g.rotation.y=m.face||0; world.scene.add(g);
+      [[0.55,0.6],[-0.55,-0.6]].forEach(([a,rz],k)=>{ for(let i=0;i<9;i++){ const l=new THREE.Mesh(new THREE.TorusGeometry(0.07,0.022,4,8),ir); const u=i/8-0.5; l.position.set(u*1.4,0.95+u*1.4*Math.tan(rz)*0.6,0.35); l.rotation.set(0,i%2?Math.PI/2:0,rz); g.add(l); } });
+      const pl=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.24,0.1),new THREE.MeshLambertMaterial({color:0x6a5a3a})); pl.position.set(0,0.82,0.38); g.add(pl); const sh=new THREE.Mesh(new THREE.TorusGeometry(0.07,0.025,4,10,Math.PI),ir); sh.position.set(0,0.94,0.38); g.add(sh);
+      world.anim.push(()=>{ g.visible=!trusted(t); }); } });
   COMBAT.arena(world,{ mode:'world', tier:0, W:WD.W, H:WD.H, walk:(x,y)=>world.walkTile(x,y)&&!world.guarded(x,y), onKill:d=>{ HUNT.onKill(d); if(BOUNTY) BOUNTY.onKill(d); },
     onDeath:()=>{ ENGINE.go('world',HEARTH); setTimeout(()=>UI.toast('💫 You fall… and wake safe in Hearthvale.',2000),450); } });
   function spawnDemons(){ COMBAT.clear(world); const P=ENGINE.P;
@@ -32835,7 +32881,7 @@ const NIGHTLIFE=(()=>{
     draw(); }
   /* V179: the title screen (engine/title.js) comes first; choosing an empty slot there brings up the new-game choices for that slot */
   GAME.pickStart=n=>UI.sheet({title:'Kingdom’s Last Knight',noClose:true,html:
-    `<p class="gm-intro">The realm of Luminar, Hearthvale to Hellgate. Every chapel is bound, and each town sits under Abaddon’s dome until the one before it is cleansed. Begin at the start, or at any chapter with the strength of a knight who won the ones before.</p>`
+    `<p class="gm-intro">The realm of Luminar, Hearthvale to Hellgate. Every chapel is bound. The towns ahead won’t trust a stranger, or open their catacombs to one, until the town before them is cleansed — and Hellgate sits under Abaddon’s dome to the last. Begin at the start, or at any chapter with the strength of a knight who won the ones before.</p>`
     +Array.from({length:19},(_,N)=>`<button class="gm-item" data-act="ch${N}"><span>${UI.esc(GAME.presets['ch'+N].label)} <span class="ds">${N===0?'walk the roads, cleanse General Aiden’s chapel':N===10?'all ten chapels cleansed · the Demon King waits in the Hellgate keep':N===11?'Abaddon fallen · Sir Aldric waits at the Family Farmhouse':N===12?'the Demon Hunt done · the Old Mule’s cart waits at the Homestead, 3,000 g to trade with':N===13?'every inn-town’s bounties done · the usurper sits on Abaddon’s empty throne':N===14?'the Pretender fled with Princess Madison · on Mistral Isle’s summit, by the open gate':N===15?'beyond the Mistral Gate · all five folds cleansed · the castle gate stands open':N===16?'Mistral freed · through the Tabor Gate, at the foot of the frozen mountain':N===17?'Tabor alive · through the Sunfall Gate, at the mouth of the spiral':N===18?'every lamp lit, every span mended · before the cathedral doors in Vesper':`${N} chapel${N>1?'s':''} cleansed · ${UI.esc(TD[N].general)} waits at the chapel door`}</span></span></button>`).join(''),
     act:k=>{ UI.close(); journey(k,n); }});
   const titled=typeof TITLE!=='undefined'&&TITLE.show({build:'V179'});
