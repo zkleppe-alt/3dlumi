@@ -1,5 +1,17 @@
 [
  {
+  "v": "V360",
+  "date": "2026-12-08",
+  "title": "Lived-in streets",
+  "notes": [
+   "Every town now has strings of bunting across its lanes, in its own colours: warm reds and golds in Hearthvale, sea blues in Saltmere, desert oranges in Dusthaven, icy blues in Crystalpeak, and more.",
+   "Where houses don't face each other, the bunting runs from lamp-post to lamp-post instead.",
+   "Crates, barrels, planters, log piles, fish barrels and water jugs sit against the house walls, different in each town.",
+   "Each town square has a pair of market stalls.",
+   "Nothing blocks a door or a lane. Every door in every town can still be reached."
+  ]
+ },
+ {
   "v": "V359",
   "date": "2026-12-08",
   "title": "Walk the castle walls",

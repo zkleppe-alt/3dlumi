@@ -2041,3 +2041,20 @@ Zak: the normal houses look too skinny.
   - Mistral's castle (true-scale keep), its cottages, Vesper's cathedral and a Vesper house, and Mount Tabor. All fine; nothing changed.
   - The bailey front with its arch, and walking on the bailey's west wall.
   - The walk test: 256 of 277 wall-walk tiles reachable in ch2. The other 21 are the south wall, sealed by barrier 7 as before. All four bridges can be walked.
+
+## V360 — lived-in streets
+- **tools/streets.py** (new; biomes.py runs it after bailey.py; guarded by `WD._streets`). Covers every town except Hellgate and the Homestead.
+  - **Bunting:**
+    - Cast from each building's front (or its other sides) straight across a single-level lane (constant E, never over a wall-walk or terrace), 3–10 tiles, to the facing wall of another building. Up to 6 lines per town.
+    - Where fewer than 4 lines are found, it runs lamp-post to lamp-post (4–10 apart, not crossing a building) with an iron rod raising each end.
+  - **Clutter:** up to 8 pieces per town, from town themes (barrel, crate, planter, logpile, fishBarrel, waterjug), against house walls, 1+ tile from doors. Tile 5, not walkable, the usual decor convention.
+  - **Stalls:** 2 market stalls (w 2) per town in the most central open 4×3 lane area.
+  - Every clutter piece and stall is checked by BFS so that every door in town stays reachable.
+  - Writes `WD.streets={bunting:[[x0,z0,x1,z1,town,post?]],signs:[]}`.
+  - Hanging signs were tried and dropped: storefront.js already hangs signboards over shops and inns.
+- **engine/streets.js** (new; in build.py after capital.js; attached in luminar.js):
+  - Instanced pennants in per-town palettes, at ground+2.45 measured a step into the lane, with sag.
+  - Lamp-post rods.
+  - Optional bracket signs with a swing (unused for now).
+- Totals: 38 bunting lines, 57 clutter pieces, 12 stalls.
+- Seen: Hearthvale's square and a lane, the Ironhold square, Saltmere's lane, Dusthaven's lamp-post bunting, Crystalpeak.
