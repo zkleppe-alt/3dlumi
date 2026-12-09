@@ -1826,7 +1826,7 @@ function buildWorld(WD,opt){
       const x=o.position.x, z=o.position.z; if(Math.abs(x)<0.5&&Math.abs(z)<0.5) continue;   // things laid out from the origin (the roads, the birds) look after themselves
       const far=Math.hypot(x-p.x,z-p.z)>R; if(far!==!!o.userData._far){ o.userData._far=far; o.traverse(q=>{ if(!q.isLight) q.layers.set(far?5:0); }); } } }
   lv.follow=p=>{ const G=lv.gfx; const VIEW0=VIEW, VIEWX=(HGB&&VIEW0>=56&&p.x>HGB[0]-20&&p.x<HGB[2]+20&&p.z>HGB[1]-10&&p.z<HGB[3]+30)?VIEW0+34:VIEW0;   /* V208: the great city is seen whole from its gate — the near land is drawn further out round Hellgate */
-    if(FAR){ FAR.U.uR.value=Math.max(18,VIEWX-16); FAR.U.uC.value.set(p.x,p.z); scene.fog.near=G.fogN; scene.fog.far=G.fogF; } if(typeof DAYNIGHT!=='undefined'){ const L=DAYNIGHT.state().light; const SD=G.sunD||34; sun.position.set(p.x+L.x*SD,p.y+L.y*SD,p.z+L.z*SD); } else sun.position.set(p.x-12,p.y+30,p.z+14); sun.target.position.set(p.x,p.y,p.z);
+    if(FAR){ FAR.U.uR.value=Math.max(18,VIEWX-16); FAR.U.uC.value.set(p.x,p.z); const sk=lv.shadeK||0; scene.fog.near=G.fogN*(1-0.65*sk); scene.fog.far=G.fogF*(1-0.6*sk); }   /* V361: mist in the deep wood */ if(typeof DAYNIGHT!=='undefined'){ const L=DAYNIGHT.state().light; const SD=G.sunD||34; sun.position.set(p.x+L.x*SD,p.y+L.y*SD,p.z+L.z*SD); } else sun.position.set(p.x-12,p.y+30,p.z+14); sun.target.position.set(p.x,p.y,p.z);
     const cam=ENGINE.cam; cam.updateMatrixWorld(); PM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse); frus.setFromProjectionMatrix(PM);
     const heavy=(tick++%6)===0;
     const LODR=window.__LODR||(({low:20,medium:26,high:32,ultra:42})[(typeof HUD!=="undefined"&&HUD.tier)||"high"]||32);   // V291b: trees beyond this are drawn with their far twins

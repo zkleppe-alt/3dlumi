@@ -2058,3 +2058,40 @@ Zak: the normal houses look too skinny.
   - Optional bracket signs with a swing (unused for now).
 - Totals: 38 bunting lines, 57 clutter pieces, 12 stalls.
 - Seen: Hearthvale's square and a lane, the Ironhold square, Saltmere's lane, Dusthaven's lamp-post bunting, Crystalpeak.
+
+## V361 — Thornwood, the village in the deep wood
+- **tools/thornwood.py** (new; biomes.py runs it after streets.py; guarded by `WD._thornwood`; the backup before it is `head_pre361.js` in the scratchpad):
+  - **Decks:** round decks (`r`, `c`) at h 5.2–7.5, plus two stacked lookouts (`upper:1`; the Lodge Tree's crown at 12.2 and the Crow's-Nest at 12.6). The Forester's Tree moved to (300.5, 498.5).
+  - **Pods:** the deck houses are re-laid as square-footprint pods (`b.pod`) south of each trunk, doors still south.
+  - **Bridges:** 4 rope bridges, edge to edge, with slope ≤ 0.42 asserted.
+  - **Stairs:** 3 in `WD.treetops.stairs` (tree, rad, a0/a1 in degrees, from deck or −1 for the ground, to deck, `pine` for the Stair Pine).
+  - **Ladders:** 4, re-placed at the round decks' edges.
+  - **Pools:** 2.
+  - **Forest:** 860 tiles grown from open grass to trees inside the village bounds, keeping the road, lanes, commons, lumber yard, Old Stones, the ground under the decks, the stair feet, ladder feet, decor, folk and signs clear. 10 giants (`WD.treetops.giants`) with closed ground.
+  - **Shade:** `WD.treetops.shade=[281,497,30,44]`.
+  - **Folk:** villagers on decks move north of their trunk; Benji goes up to the Crow's-Nest. The Chapel Oak sign and Ladder-keeper Mags now point to the Stair Pine.
+  - Checks: BFS from the road keeps 13 of 13 targets reachable.
+- **treetops.js:**
+  - **Heights:** a deck's height comes from its foot (stacked decks take their lower neighbour's).
+  - **Choosing what you stand on:** `surf(x,z,y)` picks the deck or walkway nearest height y, and a walkway within 0.7 wins (that's how you step onto a stair foot). `deckAt` and `bridgeAt` are now height-aware.
+  - **Stairs:** expanded into fixed-height, no-sag segments (`stair:1`) plus a landing to the target deck. `b.on` (stone or stair) means walk-on from the ground, or step off.
+  - **Collision:** `overHead()` blocks walking into a stair 0.45–2.05 above you (ground and decks). Houses and pools block only at their own deck's height. Pods are circles.
+  - **The look:**
+    - Unique-tree giants with moss and ivy, and giants in the wood.
+    - Round decks: board ring, radial boards, skirt, mossy rim, hanging ivy, beams, braces, stilts on low decks.
+    - Rail gaps found where walkways cross the rim.
+    - Lanterns along the rails, stairs, trunks and doors, through `DAYNIGHT.lamp`.
+    - Pods: cylinder walls with board strips, bands, a cone and dome roof, mossy eaves, arched windows, the door with its hood; the chapel has a bell-cote, plus a dark barred version.
+    - Stair steps on brackets with a hand-rope.
+    - Pool tubs with glowing water and a halo.
+    - Instanced glowing mushrooms and crystals on the floor.
+  - **Fades:** a deck fades when you're under it at any height. Crown fades now cover the giants.
+  - Exposed: `world.floorAt` (G0), `world.shadeAt`, `world.treetops.surf`.
+- **style.js:** grass is laid on `lv.floorAt||lv.ground` (the fix for grass on the decks).
+- **daynight.js:** `lv.shadeAt` darkens the sun (−50%), greens the fill and fog, and lights lamps (lit ≥ 0.6·k). `lv.shadeK` is smoothed.
+- **world.js:** fog near/far scale with `lv.shadeK` (mist in the deep wood).
+- **Walk test:**
+  - All 3 stairs up and down (Stair Pine from the ground and back to the ground).
+  - All 4 bridges.
+  - Ladder tops on their decks.
+  - Walking into the pine stair from the ground is blocked.

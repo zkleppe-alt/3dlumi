@@ -1,5 +1,20 @@
 [
  {
+  "v": "V361",
+  "date": "2026-12-09",
+  "title": "Thornwood, the village in the deep wood",
+  "notes": [
+   "Thornwood's treetop village is rebuilt. The homes are round timber huts hugging the giant trunks, with lit arched windows, cone roofs edged with moss, and little hoods over the doors.",
+   "The decks are round and ringed with moss, at different heights. Two high lookouts sit above them: the Lodge Tree's crown and Benji's Crow's-Nest.",
+   "Spiral stairs wind round the trunks up to the lookouts. A great stair winds round the Stair Pine by the road, up to the Chapel Oak.",
+   "Rope bridges slope from one level to the next. Ladders still go up to the other decks.",
+   "Lanterns hang all along the rails, stairs and doors. Two decks have round tubs of softly glowing water.",
+   "Glowing mushrooms and pale crystals grow on the forest floor under the decks.",
+   "The wood round the village is deep now: thick trees, a dozen towering giants, dim green light and mist under the canopy, and the lanterns lit even by day.",
+   "Fixed: grass from the forest floor no longer sprouts on the decks when you climb up."
+  ]
+ },
+ {
   "v": "V360",
   "date": "2026-12-08",
   "title": "Lived-in streets",

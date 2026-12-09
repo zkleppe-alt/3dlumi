@@ -92,7 +92,7 @@ vec3 artGrade(vec3 c){ vec2 q=vArtW.xz+vArtW.y*vec2(0.37,0.61);
     const TOWNS=(typeof SYS!=='undefined'&&SYS.MAP&&SYS.MAP.towns)||[];
     const build=(px,pz)=>{ cx=px; cz=pz; let n=0; const R=24;
       for(let y=Math.floor(pz-R);y<=pz+R;y++) for(let x=Math.floor(px-R);x<=px+R;x++){ if((x-px)*(x-px)+(y-pz)*(y-pz)>R*R) continue; const tt=lv.T(x,y); if(tt!==0&&tt!==4&&tt!==18) continue; let gr=0.55,gg=0.7,gb=0.3; if(lv.grassOf){ c.setHex(lv.grassOf(x,y)); if(tt!==18&&!(c.g>c.r*1.06&&c.g>c.b*1.06)) continue; if(tt!==18){ gr=c.r; gg=c.g; gb=c.b; } else { gr=0.42; gg=0.62; gb=0.3; } } const lawn=tt===18||TOWNS.some(t=>Math.abs(t[1]-x)<11&&Math.abs(t[2]-y)<10);   // kept short in town, long in the wild
-        for(let k=0;k<5&&n<MAX;k++){ const fx=x+h(x+k*0.37,y)*0.98, fz=y+h(y-k*0.71,x)*0.98, gy=lv.ground(fx,fz); if(!(gy>-0.5)) continue;
+        for(let k=0;k<5&&n<MAX;k++){ const fx=x+h(x+k*0.37,y)*0.98, fz=y+h(y-k*0.71,x)*0.98, gy=(lv.floorAt||lv.ground)(fx,fz); if(!(gy>-0.5)) continue;   /* V361: the forest floor, never the deck you stand on */
           q.setFromAxisAngle(up,h(fx,fz)*6.28); const sc=(lawn?0.6:0.95)+h(fz,fx)*(lawn?0.25:0.5); s.set(sc,sc*(0.8+h(x*3,y)*0.45),sc); p.set(fx,gy-0.02,fz); m.compose(p,q,s); im.setMatrixAt(n,m);
           const kv=1.02+h(x+k,y*2)*0.22; c.setRGB(Math.min(1,gr*kv+0.03),Math.min(1,gg*kv+0.04),gb*kv*0.95); im.setColorAt(n,c); n++; } }
       im.count=n; im.instanceMatrix.needsUpdate=true; if(im.instanceColor) im.instanceColor.needsUpdate=true; };

@@ -57,13 +57,16 @@ const DAYNIGHT=(function(){
       const tex=haloTex, m=new THREE.PointsMaterial({size:0.22,map:tex,color:0xd8ff8a,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0});
       const pts=new THREE.Points(g,m); pts.frustumCulled=false; sc.add(pts); R.flies={pts,m,seed:Array.from({length:N},(_,i)=>[Math.random()*30-15,Math.random()*30-15,Math.random()*6.28,0.4+Math.random()*0.8])}; }
     return lv._dn=R; }
-  const V=new THREE.Vector3();
+  const V=new THREE.Vector3(), SH_FILL=new THREE.Color(0x9ac890), SH_FOG=new THREE.Color(0x56705a);
   function drive(lv,o){ const st=state(), sun=o.sun, hemi=o.hemi, sc=lv.scene, R=rig(lv), P=(typeof ENGINE!=='undefined'&&ENGINE.P)||{x:0,y:0,z:0}, t=performance.now()/1000;
     sc.background.copy(st.sky); if(sc.fog) sc.fog.color.copy(st.sky);
     const oot=typeof OOT_LOOK!=='undefined'&&OOT_LOOK; sun.color.copy(st.sunC); sun.intensity=st.sunI*(o.k||1)*(oot?0.86:1); hemi.color.copy(st.fillC); hemi.intensity=st.fillI*(oot?1.3:1)*(o.kf||1);
     if(o.ground) hemi.groundColor.copy(o.ground).lerp(C(0x1a2030),st.night*0.6);
+    // V361: under a deep wood's canopy (lv.shadeAt) the light is dim and green, the air misty, and the lanterns lit by day
+    const shW=lv.shadeAt?lv.shadeAt(P.x,P.z):0; R.sh=(R.sh||0)+(shW-(R.sh||0))*0.04; const shK=R.sh; lv.shadeK=shK;
+    if(shK>0.002){ sun.intensity*=1-0.5*shK; hemi.intensity*=1-0.15*shK; hemi.color.lerp(SH_FILL,0.3*shK); if(sc.fog) sc.fog.color.lerp(SH_FOG,0.6*shK); }
     // the lamps
-    const N=st.night, lit=Math.max(N,st.dusk*0.6);
+    const N=st.night, lit=Math.max(N,st.dusk*0.6,0.6*shK);
     lampMats().forEach(m=>m.color.copy(lampDay).lerp(lampNight.get(m),Math.min(1,0.25+lit*0.95)));
     haloM.opacity=lit*0.85;
     if((++pruneN)%150===0) for(let i=LAMPS.length-1;i>=0;i--){ let q=LAMPS[i]; while(q.parent) q=q.parent; if(!q.isScene) LAMPS.splice(i,1); }   // lamps of chunks since let go

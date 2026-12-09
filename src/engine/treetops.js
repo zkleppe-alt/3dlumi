@@ -11,22 +11,156 @@ const TREETOPS=(function(){
   function attach(world,WD){ const TT=WD.treetops; if(!TT) return; TT.decks=TT.decks||[]; const scene=world.scene, P=ENGINE.P;
     const G0=world.ground, M0=world.canMove; let up=false, climb=null, onB=null;
     const decks=TT.decks.map(d=>Object.assign({},d)), bridges=(TT.bridges||[]).map(b=>Object.assign({},b)), ladders=(TT.ladders||[]).concat((TT.climbs||[]).map(c=>Object.assign({ground:true},c)));
-    decks.forEach(d=>{ let m=-1e9; for(const [x,z] of [[d.x0,d.y0],[d.x1+1,d.y0],[d.x0,d.y1+1],[d.x1+1,d.y1+1],[(d.x0+d.x1+1)/2,(d.y0+d.y1+1)/2]]) m=Math.max(m,G0(x,z)); d.top=m+d.h; });
-    const inDeck=(d,x,z,m)=>x>=d.x0+m&&x<=d.x1+1-m&&z>=d.y0+m&&z<=d.y1+1-m;
-    const deckAt=(x,z,m)=>{ for(const d of decks) if(inDeck(d,x,z,m||0)) return d; return null; };
-    bridges.forEach(b=>{ b.ya=b.da!==undefined?decks[b.da].top:G0(b.a[0],b.a[1]); b.yb=b.db!==undefined?decks[b.db].top:G0(b.b[0],b.b[1]); b.dx=b.b[0]-b.a[0]; b.dz=b.b[1]-b.a[1]; b.L=Math.hypot(b.dx,b.dz); b.sag=b.river?-Math.min(0.5,0.1+b.L*0.08):b.stone?0:Math.min(0.55,b.L*0.045); b.sw=0; });
+    // V361: round decks (d.r round its centre d.c) and decks stacked on one tree; a deck's height comes from the ground
+    //   round its foot (a stacked one from its lower neighbour's)
+    decks.forEach(d=>{ let m=-1e9; const pts=d.r?[[d.c[0],d.c[1]]].concat([0,1,2,3,4,5,6,7].map(k=>[d.c[0]+Math.cos(k*0.785)*d.r,d.c[1]+Math.sin(k*0.785)*d.r])):[[d.x0,d.y0],[d.x1+1,d.y0],[d.x0,d.y1+1],[d.x1+1,d.y1+1],[(d.x0+d.x1+1)/2,(d.y0+d.y1+1)/2]];
+      for(const [x,z] of pts) m=Math.max(m,G0(x,z)); d.base=m; });
+    decks.forEach(d=>{ if(d.upper){ const lo=decks.find(q=>!q.upper&&q.c&&q.c[0]===d.c[0]&&q.c[1]===d.c[1]); if(lo) d.base=lo.base; } d.top=d.base+d.h; });
+    const inDeck=(d,x,z,m)=>d.r?Math.hypot(x-d.c[0],z-d.c[1])<=d.r-m:x>=d.x0+m&&x<=d.x1+1-m&&z>=d.y0+m&&z<=d.y1+1-m;
+    // V361: the stairs round the trunks — chains of straight steps (walked like a bridge with no sag), and a landing across
+    (TT.stairs||[]).forEach((st,si)=>{ const [cx,cz]=st.tree, R=st.rad, w=Math.max(st.w||1,1.15), n=Math.max(2,Math.ceil(Math.abs(st.a1-st.a0)/14)), at=k=>{ const a=(st.a0+(st.a1-st.a0)*k/n)*Math.PI/180; return [cx+Math.cos(a)*R,cz+Math.sin(a)*R]; };
+      const p0=at(0), y0=st.from>=0?decks[st.from].top:G0(p0[0],p0[1]), D=decks[st.to], y1=D.top; st.segs=[];
+      for(let k=0;k<n;k++){ const a=at(k), b=at(k+1); const s={a,b,w,stair:1,si,ya:y0+(y1-y0)*k/n,yb:y0+(y1-y0)*(k+1)/n,fixed:1}; bridges.push(s); st.segs.push(s); }
+      const e=at(n), dd=Math.hypot(e[0]-D.c[0],e[1]-D.c[1]);
+      if(dd>D.r-0.45){ const ux=(D.c[0]-e[0])/dd, uz=(D.c[1]-e[1])/dd, q=[D.c[0]-ux*(D.r-0.3),D.c[1]-uz*(D.r-0.3)]; const s={a:e,b:q,w,stair:1,landing:1,si,ya:y1,yb:y1,fixed:1}; bridges.push(s); st.segs.push(s); }
+      st.y0=y0; st.y1=y1; });
+    bridges.forEach(b=>{ if(!b.fixed){ b.ya=b.da!==undefined?decks[b.da].top:G0(b.a[0],b.a[1]); b.yb=b.db!==undefined?decks[b.db].top:G0(b.b[0],b.b[1]); } b.dx=b.b[0]-b.a[0]; b.dz=b.b[1]-b.a[1]; b.L=Math.hypot(b.dx,b.dz); b.sag=b.stair?0:b.river?-Math.min(0.5,0.1+b.L*0.08):b.stone?0:Math.min(0.55,b.L*0.045); b.sw=0; b.on=!!(b.stone||b.stair); });
     const bY=(b,u)=>b.ya+(b.yb-b.ya)*u-b.sag*Math.sin(Math.PI*u);
-    const bridgeAt=(x,z,m)=>{ for(const b of bridges){ const u=((x-b.a[0])*b.dx+(z-b.a[1])*b.dz)/(b.L*b.L); if(u<-0.02||u>1.02) continue; const px=b.a[0]+b.dx*u, pz=b.a[1]+b.dz*u; if(Math.hypot(x-px,z-pz)<=b.w/2-(m||0)) return {b,u:Math.max(0,Math.min(1,u))}; } return null; };
+    const onBr=(b,x,z,m)=>{ const u=((x-b.a[0])*b.dx+(z-b.a[1])*b.dz)/(b.L*b.L); if(u<-0.02||u>1.02) return -1; const px=b.a[0]+b.dx*u, pz=b.a[1]+b.dz*u; return Math.hypot(x-px,z-pz)<=b.w/2-(m||0)?Math.max(0,Math.min(1,u)):-1; };
+    // what's underfoot at (x,z): of every deck and walkway there, the one nearest the height y (V361: decks stack, stairs wind over themselves)
+    //   (a walkway within a step of you wins over the deck it rises from: that's how you step onto a stair at its foot)
+    const surf=(x,z,y,md,mb)=>{ let best=null, bd=1e9, wb=null, wd=1e9; for(const d of decks) if(inDeck(d,x,z,md||0)){ const e=Math.abs(d.top-y); if(e<bd){ bd=e; best={h:d.top,d}; } }
+      for(const b of bridges){ const u=onBr(b,x,z,mb||0); if(u<0) continue; const h=bY(b,u), e=Math.abs(h-y); if(e<bd){ bd=e; best={h,q:{b,u}}; } if(e<0.7&&e<wd){ wd=e; wb={h,q:{b,u}}; } } return wb||best; };
+    const deckAt=(x,z,m)=>{ const s=surf(x,z,P.y,m||0,99); return s&&s.d?s.d:null; };
+    const bridgeAt=(x,z,m)=>{ let best=null, bd=1e9; for(const b of bridges){ const u=onBr(b,x,z,m||0); if(u<0) continue; const e=Math.abs(bY(b,u)-P.y); if(e<bd){ bd=e; best={b,u}; } } return best; };
+    // something over your head: a stair or a deck a little above you (you'd walk into it)
+    const overHead=(x,z,y)=>{ for(const b of bridges){ if(!b.stair) continue; const u=onBr(b,x,z,-0.05); if(u<0) continue; const h=bY(b,u)-y; if(h>0.45&&h<2.05) return true; } return false; };
     const HOUSES=WD.buildings.filter(b=>b.deck!==undefined&&decks[b.deck]);
-    // what stands in the way: the trunks (up and down), the stilts under the decks (down), the houses (up)
-    const downC=[], upC=[]; decks.forEach(d=>{ const [tx,tz,r]=d.tree; downC.push({x:tx,z:tz,r:r+0.15}); upC.push({x:tx,z:tz,r:r+0.15}); });
-    const upR=HOUSES.map(b=>({x0:b.x+0.1,z0:b.y+0.1,x1:b.x+b.w-0.1,z1:b.y+b.h-0.1}));
+    // what stands in the way: the trunks (up and down), the stilts under the decks (down), the houses and pools (up, at their deck's height)
+    const downC=[], upC=[], seenT=new Set(); decks.forEach(d=>{ const [tx,tz,r]=d.tree, k=tx+','+tz; if(seenT.has(k)) return; seenT.add(k); downC.push({x:tx,z:tz,r:r+0.15}); upC.push({x:tx,z:tz,r:r+0.15}); });
+    (TT.stairs||[]).forEach(st=>{ if(st.pine){ downC.push({x:st.tree[0],z:st.tree[1],r:st.pine+0.12}); upC.push({x:st.tree[0],z:st.tree[1],r:st.pine+0.12}); } });
+    (TT.giants||[]).forEach(([x,z,r])=>downC.push({x,z,r:r+0.1}));
+    const upR=HOUSES.map(b=>b.pod?{c:[b.x+b.w/2,b.y+b.h/2],r:b.w/2-0.05,y:decks[b.deck].top}:{x0:b.x+0.1,z0:b.y+0.1,x1:b.x+b.w-0.1,z1:b.y+b.h-0.1,y:decks[b.deck].top});
+    (TT.pools||[]).forEach(p=>upR.push({c:[p.x,p.z],r:p.r+0.05,y:decks[p.deck].top}));
+    const inR2=(r,x,z,m)=>r.c?Math.hypot(x-r.c[0],z-r.c[1])<r.r+m:x>r.x0-m&&x<r.x1+m&&z>r.z0-m&&z<r.z1+m;
 
     // ── the look ──
     const fades=[];   // {mats,want,cur}
     const own=g=>{ const mats=[]; g.traverse(o=>{ if(o.isMesh&&o.material&&!Array.isArray(o.material)&&!o.material.isMeshBasicMaterial){ o.material=o.material.clone(); mats.push(o.material); } }); const f={mats,want:1,cur:1}; fades.push(f); return f; };
     const BARK=[0x5a4030,0x4e3828,0x664a36], LEAF=[0x3a5e2c,0x2f5226,0x47703a,0x35582a], PLANK=[0x9a7a4e,0x8e6e44,0xa6845a,0x94744a];
-    decks.forEach((d,di)=>{ const [tx,tz,r]=d.tree, g0=G0(tx,tz);
+    // ════ V361: THE VILLAGE IN THE DEEP WOOD — giants, round decks ringed with moss, pods hugging the trunks, stairs winding
+    //   round them, lanterns everywhere, glowing pools in tubs, and glowing mushrooms and crystals on the floor below ════
+    const lampAt=(x,y,z,par,big)=>{ const lg=group(x,y,z,par); B(0.05,0.42,0.05,0x2a2622,0,0,0,lg); const cg=group(0,-0.16,0,lg);
+      B(0.2,0.05,0.2,0x2a2622,0,0.18,0,cg); B(0.16,0.2,0.16,0x2a2622,0,-0.04,0,cg).material=glow(0xffd27a); B(0.22,0.04,0.22,0x2a2622,0,-0.06,0,cg);
+      if(typeof DAYNIGHT!=='undefined') DAYNIGHT.lamp(cg,big?2.2:1.5); return lg; };
+    const tree=(tx,tz,r,top,crownY,di,tall)=>{ const g0=G0(tx,tz), tg=group(0,0,0,scene), H2=crownY-g0+0.5;
+      Cy(r*0.72,r,H2,14,BARK[di%3],tx,g0-0.3,tz,tg);
+      for(let i=0;i<10;i++){ const a=i/10*Math.PI*2+hsh(di,i); Cy(0.06,0.09,H2*0.8,4,0x3e2c1e,tx+Math.cos(a)*r*0.93,g0,tz+Math.sin(a)*r*0.93,tg); }
+      for(let i=0;i<7;i++){ const a=i/7*Math.PI*2+hsh(i,di)*0.6, L=1.6+hsh(di,i+3)*1.2+r*0.4, rt=Cy(0.22,0.5+r*0.1,L,7,BARK[(i+1)%3],0,0,0,tg); rt.position.set(tx+Math.cos(a)*(r+L*0.32),g0+0.15,tz+Math.sin(a)*(r+L*0.32)); rt.rotation.set(Math.sin(a)*1.25,0,-Math.cos(a)*1.25); }
+      for(let i=0;i<6;i++){ const a=i/6*Math.PI*2+hsh(di,i*7), L=3.2+hsh(i,di)*1.8, bo=Cy(0.18,0.34,L,6,BARK[i%3],0,0,0,tg); bo.position.set(tx+Math.cos(a)*(r*0.5+L*0.3),crownY-1.6-hsh(i,2)*1.0,tz+Math.sin(a)*(r*0.5+L*0.3)); bo.rotation.set(Math.sin(a)*0.7,0,-Math.cos(a)*0.7); }
+      // moss and ivy climbing the bark
+      for(let i=0;i<16;i++){ const a=hsh(i,di+5)*6.28, y=g0+0.5+hsh(di,i+11)*(Math.min(top,crownY)-g0), m=Sp(0.32+hsh(i,di)*0.25,0x3e6a30,tx+Math.cos(a)*r*0.98,y,tz+Math.sin(a)*r*0.98,tg,6,5); m.scale.set(0.9,1.4,0.5); m.rotation.y=-a; }
+      shade(tg); mergeStatic(tg);
+      const cg=group(0,0,0,scene), CR=r*2.2+(tall?3.4:2.4); for(let i=0;i<11;i++){ const a=i/11*Math.PI*2+hsh(di,i), rr=i===0?0:CR*0.58, sp=Sp(CR*(i===0?0.78:0.5+hsh(i,di)*0.22),LEAF[i%4],tx+Math.cos(a)*rr,crownY+(i===0?1.3:hsh(i,di+1)*1.6),tz+Math.sin(a)*rr,cg,9,7); sp.scale.y=0.6; }
+      shade(cg); mergeStatic(cg); return {f:own(cg),x:tx,z:tz,r:CR*1.3,y0:crownY-2.4}; };
+    const treeTop={}; decks.forEach(d=>{ const k=d.tree[0]+','+d.tree[1]; treeTop[k]=Math.max(treeTop[k]||-1e9,d.top); });
+    const crowns=[]; let ti=0; Object.keys(treeTop).forEach(k=>{ const D=decks.find(d=>d.tree[0]+','+d.tree[1]===k); if(!D.r) return; const [tx,tz,r]=D.tree, top=treeTop[k]; const c=tree(tx,tz,r,top,top+(decks.some(d=>d.upper&&d.tree[0]===tx&&d.tree[1]===tz)?5.2:8.4),ti++); crowns.push(c); decks.filter(d=>d.tree[0]+','+d.tree[1]===k).forEach(d=>d.crown=c); });
+    (TT.giants||[]).forEach(([x,z,r,h],i)=>{ const g0=G0(x,z); crowns.push(tree(x,z,r,g0+h-6,g0+h,i+7,true)); });
+    // where a walkway crosses a deck's rim, the rail opens
+    const rimGaps=d=>{ const out=[]; bridges.forEach(b=>{ const ia=inDeck(d,b.a[0],b.a[1],-0.6), ib=inDeck(d,b.b[0],b.b[1],-0.6); if(ia===ib) return; const da=b.da===decks.indexOf(d)||b.db===decks.indexOf(d)||b.stair; if(!da) return;
+        const [ix,iz]=ia?b.a:b.b, [ox,oz]=ia?b.b:b.a; let lo=0, hi=1; for(let k=0;k<20;k++){ const m=(lo+hi)/2, x=ix+(ox-ix)*m, z=iz+(oz-iz)*m; if(Math.hypot(x-d.c[0],z-d.c[1])<d.r) lo=m; else hi=m; } const m=(lo+hi)/2; out.push(Math.atan2(iz+(oz-iz)*m-d.c[1],ix+(ox-ix)*m-d.c[0])); });
+      ladders.forEach(L=>{ if(decks[L.deck]===d) out.push(Math.atan2(L.y+0.5+L.dy*0.5-d.c[1],L.x+0.5+L.dx*0.5-d.c[0])); }); return out; };
+    const MOSS=[0x3e6a30,0x4a7a38,0x355e2a];
+    function roundDeck(d,di){ const [tx,tz,r]=d.tree, cx=d.c[0], cz=d.c[1], R=d.r, Tp=d.top, dg=group(0,0,0,scene);
+      // the floor: a ring of boards round the trunk, a skirt of timber at its edge, moss along the rim
+      const fl=new THREE.Mesh(new THREE.RingGeometry(r*0.9,R,48,1),mt(PLANK[di%4])); fl.rotation.x=-Math.PI/2; fl.position.set(cx,Tp-0.01,cz); dg.add(fl);
+      const n=Math.round(R*9); for(let i=0;i<n;i++){ const a=i/n*Math.PI*2, L=R-r*0.95, pl=B(0.05,0.02,L,0x7a5a36,0,0,0,dg); pl.position.set(cx+Math.cos(a)*(r*0.95+L/2),Tp,cz+Math.sin(a)*(r*0.95+L/2)); pl.rotation.y=-a+Math.PI/2; }
+      const sk=new THREE.Mesh(new THREE.CylinderGeometry(R,R*0.97,0.36,48,1,true),mt(0x6a4a2c)); sk.position.set(cx,Tp-0.2,cz); dg.add(sk);
+      const un=new THREE.Mesh(new THREE.CircleGeometry(R*0.97,40),mt(0x4e3824)); un.rotation.x=Math.PI/2; un.position.set(cx,Tp-0.38,cz); dg.add(un);
+      for(let i=0;i<Math.round(R*5);i++){ const a=i/Math.round(R*5)*Math.PI*2+hsh(i,di)*0.3, ms=Sp(0.22+hsh(di,i)*0.18,MOSS[i%3],cx+Math.cos(a)*R,Tp-0.12,cz+Math.sin(a)*R,dg,6,4); ms.scale.set(1.3,0.6,1.0); ms.rotation.y=-a; }
+      for(let i=0;i<Math.round(R*1.6);i++){ const a=hsh(di*3,i)*6.28, L=0.6+hsh(i,di)*1.4, vn=Cy(0.03,0.02,L,4,0x3a6a2c,cx+Math.cos(a)*R*1.0,Tp-0.36-L,cz+Math.sin(a)*R*1.0,dg); vn.rotation.z=(hsh(i,3)-0.5)*0.3; }   // ivy hanging off the rim
+      // under it: beams from the trunk out to the rim, braces down to the bark (and on the low decks, a few stilts to the ground)
+      for(let i=0;i<8;i++){ const a=i/8*Math.PI*2+0.2, L=R-r, bm=B(0.2,0.24,L,0x5a3e24,0,0,0,dg); bm.position.set(cx+Math.cos(a)*(r+L/2),Tp-0.62,cz+Math.sin(a)*(r+L/2)); bm.rotation.y=-a+Math.PI/2;
+        const br=Cy(0.08,0.1,Math.min(3.6,L*1.15),5,0x5a3e24,0,0,0,dg); br.position.set(cx+Math.cos(a)*(r+L*0.3),Tp-1.5,cz+Math.sin(a)*(r+L*0.3)); br.rotation.set(Math.sin(a)*0.8,0,-Math.cos(a)*0.8); }
+      if(!d.upper&&R>5.5) for(let i=0;i<3;i++){ const a=i/3*Math.PI*2+0.9, x=cx+Math.cos(a)*R*0.82, z=cz+Math.sin(a)*R*0.82, gy=G0(x,z); Cy(0.16,0.22,Tp-gy,7,0x4e3624,x,gy-0.1,z,dg); downC.push({x,z,r:0.32}); }
+      // the rail: posts round the rim with a rail along them, open where a bridge, a ladder or a stair comes on
+      const gaps=rimGaps(d), ng=Math.round(R*Math.PI*2/1.05), gap=a=>gaps.some(g=>{ let e=Math.abs(a-g)%(Math.PI*2); e=Math.min(e,Math.PI*2-e); return e*R<0.8; });
+      let prev=null; for(let i=0;i<=ng;i++){ const a=i/ng*Math.PI*2, x=cx+Math.cos(a)*(R-0.08), z=cz+Math.sin(a)*(R-0.08); if(gap(a)){ prev=null; continue; }
+        B(0.1,1.0,0.1,0x6a4a2c,x,Tp,z,dg); if(prev){ const L=Math.hypot(x-prev[0],z-prev[1])+0.06, rl=B(L,0.07,0.08,0x7a5a36,0,0,0,dg); rl.position.set((x+prev[0])/2,Tp+0.92,(z+prev[1])/2); rl.rotation.y=-Math.atan2(z-prev[1],x-prev[0]); const r2=B(L,0.05,0.05,0x7a5a36,0,0,0,dg); r2.position.set((x+prev[0])/2,Tp+0.5,(z+prev[1])/2); r2.rotation.y=rl.rotation.y; }
+        prev=[x,z]; if(i%Math.max(3,Math.round(ng/7))===0&&i<ng) lampAt(x,Tp+1.42,z,dg); }
+      // a lantern hung on the trunk, and benches and barrels about
+      lampAt(cx+Math.cos(-1.2)*(r+0.12),Tp+2.4,cz+Math.sin(-1.2)*(r+0.12),dg,true);
+      shade(dg); mergeStatic(dg);
+      HOUSES.filter(b=>b.deck===di).forEach(b=>b.pod?pod(b,d,dg):house(b,d,dg));
+      d.f=own(dg); }
+    // ── a pod: a round timber house hugging the trunk — boards upright round it, a band at sill and eaves, lit arched windows,
+    //   a domed shingle roof edged with moss, its door to the south under a little hood; the chapel taller, with a bell-cote ──
+    function pod(b,d,par){ const ch=b.style==='chapel', cx=b.x+b.w/2, cz=b.y+b.h/2, R=b.w/2-0.08, Hw=ch?3.3:2.45, Hr=ch?2.4:1.6;
+      const make=dark=>{ const g=group(cx,d.top,cz,par), wall=dark?0x5a4632:ch?0xa08458:0x94724a, post=dark?0x3a2a1e:0x5a3e24, roof=dark?0x3a3a2c:[0x5e6e38,0x6a4a2e,0x7a4a30][hsh(b.x,b.y)*3|0];
+        const wl=new THREE.Mesh(new THREE.CylinderGeometry(R,R*1.04,Hw,24),mt(wall)); wl.position.y=Hw/2; g.add(wl);
+        for(let i=0;i<24;i++){ const a=i/24*Math.PI*2; B(0.05,Hw,0.04,post,Math.cos(a)*(R+0.01),0,Math.sin(a)*(R+0.01),g).rotation.y=-a; }
+        [0.08,Hw-0.06].forEach(y=>{ const t=new THREE.Mesh(new THREE.TorusGeometry(R+0.04,0.07,5,28),mt(post)); t.rotation.x=Math.PI/2; t.position.y=y; g.add(t); });
+        // the roof: a low cone, then a dome over it, moss round the eave, a stovepipe (or the chapel's bell-cote and cross)
+        const rf=new THREE.Mesh(new THREE.ConeGeometry(R+0.55,Hr,24,1),mt(roof)); rf.position.y=Hw+Hr/2-0.05; g.add(rf);
+        const dm=new THREE.Mesh(new THREE.SphereGeometry(R*0.55,16,8,0,Math.PI*2,0,Math.PI/2),mt(roof)); dm.position.y=Hw+Hr*0.42; g.add(dm);
+        for(let i=0;i<20;i++){ const a=i/20*Math.PI*2, ms=Sp(0.2+hsh(i,b.x)*0.12,MOSS[i%3],Math.cos(a)*(R+0.48),Hw+0.02,Math.sin(a)*(R+0.48),g,6,4); ms.scale.set(1.2,0.55,1); }
+        if(!ch){ Cy(0.09,0.1,1.2,8,0x3a3a3a,R*0.45,Hw+Hr*0.3,-R*0.3,g); }
+        const win=dark?0x2a1a34:0xffd890, wm=dark?mt(win):glow(win);
+        // the door to the south, under a hood
+        const dz=R+0.03; B(0.92,1.85,0.1,0x3a2414,0,0,dz,g); const ar=new THREE.Mesh(new THREE.CircleGeometry(0.46,12,0,Math.PI),mt(0x3a2414)); ar.position.set(0,1.85,dz+0.05); g.add(ar);
+        const fr=new THREE.Mesh(new THREE.TorusGeometry(0.52,0.06,5,12,Math.PI),mt(post)); fr.position.set(0,1.85,dz+0.07); g.add(fr); [-0.52,0.52].forEach(o=>B(0.1,1.85,0.12,post,o,0,dz+0.04,g));
+        const hd=B(1.5,0.07,0.8,roof,0,2.42,dz+0.32,g); hd.rotation.x=0.38;
+        // windows round it, arched and lit, with sills and crossed glazing bars
+        const wa=ch?[-0.7,0.7,-1.5,1.5,-2.3,2.3,3.14]:[-0.85,0.85,-1.9,1.9,3.14]; wa.forEach(a0=>{ const a=Math.PI/2+a0, x=Math.cos(a)*(R+0.03), z=Math.sin(a)*(R+0.03), wy=ch?1.5:1.25;
+          const w=new THREE.Mesh(new THREE.PlaneGeometry(0.46,0.62),wm); w.position.set(x,wy,z); w.rotation.y=Math.PI/2-a; g.add(w);
+          const t=new THREE.Mesh(new THREE.CircleGeometry(0.23,10,0,Math.PI),wm); t.position.set(x,wy+0.31,z); t.rotation.y=w.rotation.y; g.add(t);
+          const sl=B(0.62,0.06,0.14,post,x*1.02,wy-0.36,z*1.02,g); sl.rotation.y=w.rotation.y; const v=B(0.04,0.62,0.04,post,x*1.01,wy-0.31,z*1.01,g); v.rotation.y=w.rotation.y; });
+        if(ch){ const bc=group(0,Hw+Hr-0.35,0,g); [-0.35,0.35].forEach(o=>B(0.1,0.95,0.1,post,o,0,0,bc)); const br2=new THREE.Mesh(new THREE.ConeGeometry(0.62,0.6,4),mt(roof)); br2.rotation.y=Math.PI/4; br2.position.y=1.22; bc.add(br2); Cy(0.16,0.22,0.3,8,dark?0x4a4a44:0xc8a040,0,0.55,0,bc);
+          B(0.08,0.62,0.08,dark?0x4a4440:0xe8d090,0,1.5,0,bc); B(0.36,0.08,0.08,dark?0x4a4440:0xe8d090,0,1.85,0,bc);
+          if(dark){ [-0.3,0.3].forEach((o,k)=>{ const bd=B(1.3,0.14,0.06,0x2a1a10,0,0.6+k*0.55,dz+0.12,g); bd.rotation.z=k?-0.5:0.5; });
+            for(let i=0;i<12;i++){ const a=hsh(i,b.x)*6.28, tn=Sp(0.22+hsh(b.y,i)*0.2,0x2a2018,Math.cos(a)*(R+0.1),hsh(i,7)*Hw,Math.sin(a)*(R+0.1),g,6,5); tn.scale.set(0.6,1,0.6); } } }
+        if(!dark) lampAt(0.78,2.35,dz+0.22,g);
+        shade(g); mergeStatic(g); return g; };
+      if(!ch){ make(false); return; }
+      const lit=make(false), dark=make(true); world.anim.push(()=>{ const on=!!(world.chapelLit&&world.chapelLit(b)); lit.visible=on; dark.visible=!on; }); }
+    // ── the stairs: steps round the trunk on brackets, a hand-rope on posts at the outer edge, lanterns on the way ──
+    (TT.stairs||[]).forEach((st,si)=>{ const g=group(0,0,0,scene), [cx,cz]=st.tree;
+      if(st.pine){ const g0=G0(cx,cz), H=st.y1-g0+6.5; Cy(st.pine*0.55,st.pine,H,10,0x5a4030,cx,g0-0.2,cz,g); for(let i=0;i<6;i++){ const c=new THREE.Mesh(new THREE.ConeGeometry(2.6-i*0.35,2.4,9),mt(LEAF[i%4])); c.position.set(cx,st.y1+1.6+i*1.25,cz); g.add(c); } }
+      st.segs.forEach((s,k)=>{ const L=Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1]), ry=-Math.atan2(s.b[1]-s.a[1],s.b[0]-s.a[0]), nx=-(s.b[1]-s.a[1])/L, nz=(s.b[0]-s.a[0])/L;
+        const steps=s.landing?Math.max(2,Math.round(L/0.42)):Math.max(1,Math.round(Math.abs(s.yb-s.ya)/0.22));
+        for(let i=0;i<steps;i++){ const u=(i+0.5)/steps, x=s.a[0]+(s.b[0]-s.a[0])*u, z=s.a[1]+(s.b[1]-s.a[1])*u, y=s.ya+(s.yb-s.ya)*u; const sb=B(L/steps+0.05,0.1,s.w,PLANK[(i+k)%4],x,y-0.1,z,g); sb.rotation.y=ry; }
+        if(!s.landing){ const mx=(s.a[0]+s.b[0])/2, mz=(s.a[1]+s.b[1])/2, my=(s.ya+s.yb)/2, ux=mx-cx, uz=mz-cz, uL=Math.hypot(ux,uz), ix=mx-ux/uL*(s.w/2-0.05), iz=mz-uz/uL*(s.w/2-0.05);
+          const tr=st.pine?st.pine:(decks[st.to]&&decks[st.to].tree[2])||1.5, bl=Math.max(0.2,uL-s.w/2-tr*0.9), br=B(0.12,0.14,bl+0.2,0x5a3e24,0,0,0,g); br.position.set(ix-ux/uL*bl/2,my-0.3,iz-uz/uL*bl/2); br.rotation.y=-Math.atan2(uz,ux)+Math.PI/2; }
+        // the hand-rope on the outer side
+        const ox=(s.a[0]+s.b[0])/2-cx, oz=(s.a[1]+s.b[1])/2-cz, oL=Math.hypot(ox,oz), sd=Math.sign(nx*ox+nz*oz)||1;
+        const pa=[s.a[0]+nx*sd*(s.w/2-0.06),s.a[1]+nz*sd*(s.w/2-0.06)], pb=[s.b[0]+nx*sd*(s.w/2-0.06),s.b[1]+nz*sd*(s.w/2-0.06)];
+        B(0.08,1.0,0.08,0x6a4a2c,pa[0],s.ya,pa[1],g); const rp=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,Math.hypot(L,s.yb-s.ya),5),mt(0xb09868)); rp.position.set((pa[0]+pb[0])/2,(s.ya+s.yb)/2+0.95,(pa[1]+pb[1])/2); rp.lookAt(pb[0],s.yb+0.95,pb[1]); rp.rotateX(Math.PI/2); g.add(rp);
+        if(k%3===1) lampAt(pa[0],s.ya+1.38,pa[1],g); });
+      shade(g); mergeStatic(g); });
+    // ── the pools: a round tub of staves, hooped, brimful of water that glows soft and blue-green, moss on the rim ──
+    const poolMat=new THREE.MeshBasicMaterial({color:0x6ee6dc,transparent:true,opacity:0.9}), pools=[];
+    (TT.pools||[]).forEach((p,i)=>{ const y=decks[p.deck].top, g=group(p.x,y,p.z,scene), R=p.r;
+      const tb=new THREE.Mesh(new THREE.CylinderGeometry(R,R*0.96,0.62,28,1,true),mt(0x7a5a36)); tb.material.side=THREE.DoubleSide; tb.position.y=0.31; g.add(tb);
+      [0.12,0.5].forEach(h=>{ const t=new THREE.Mesh(new THREE.TorusGeometry(R+0.02,0.035,4,28),mt(0x3a3430)); t.rotation.x=Math.PI/2; t.position.y=h; g.add(t); });
+      const rim=new THREE.Mesh(new THREE.TorusGeometry(R,0.08,5,28),mt(0x6a4a2c)); rim.rotation.x=Math.PI/2; rim.position.y=0.62; g.add(rim);
+      for(let k=0;k<14;k++){ const a=k/14*Math.PI*2+hsh(k,i), ms=Sp(0.13+hsh(i,k)*0.08,MOSS[k%3],Math.cos(a)*R,0.64,Math.sin(a)*R,g,6,4); ms.scale.y=0.55; }
+      const wt=new THREE.Mesh(new THREE.CircleGeometry(R-0.06,28),poolMat); wt.rotation.x=-Math.PI/2; wt.position.y=0.55; g.add(wt);
+      const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:typeof DAYNIGHT!=='undefined'&&DAYNIGHT.haloMaterial?DAYNIGHT.haloMaterial.map:null,color:0x6ee6dc,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.55})); halo.scale.set(R*3.2,R*1.6,1); halo.position.y=0.9; g.add(halo);
+      shade(g); pools.push({wt,halo}); });
+    // ── on the floor: mushrooms with glowing caps and clusters of pale crystals, among the roots and under the decks ──
+    { const R=TT.rect, spots=[]; for(let z=R[1];z<=R[3];z++) for(let x=R[0];x<=R[2];x++){ const h=hsh(x*3,z*5); if(h>0.075) continue; if(!world.T) continue; const t=world.T(x,z); if(t!==0&&t!==1&&t!==7) continue; spots.push([x+hsh(x,z),z+hsh(z,x),h<0.025?1:0]); }
+      (TT.decks||[]).forEach((d,i)=>{ if(!d.c||d.upper) return; for(let k=0;k<7;k++){ const a=k/7*6.28+hsh(i,k), rr=d.tree[2]+0.6+hsh(k,i)*1.2; spots.push([d.c[0]+Math.cos(a)*rr,d.c[1]+Math.sin(a)*rr,k%3===0?1:0]); } });
+      const mush=spots.filter(s=>!s[2]), crys=spots.filter(s=>s[2]);
+      const capG=new THREE.SphereGeometry(0.16,8,5,0,Math.PI*2,0,Math.PI/2), stemG=new THREE.CylinderGeometry(0.035,0.05,0.22,5), crG=new THREE.OctahedronGeometry(0.16,0);
+      const M=new THREE.Matrix4(), Q=new THREE.Quaternion(), S=new THREE.Vector3(), V=new THREE.Vector3(), Eu=new THREE.Euler(), col=new THREE.Color(), CAPS=[0x7ff0e0,0x8fd8ff,0xb0f0a0,0x9fe8ff];
+      const nM=mush.length*3, caps=new THREE.InstancedMesh(capG,new THREE.MeshBasicMaterial({color:0xffffff}),nM), stems=new THREE.InstancedMesh(stemG,mt(0xd8d0c0),nM); let n=0;
+      mush.forEach(([x,z],i)=>{ for(let k=0;k<3;k++){ const px=x+(hsh(i,k)-0.5)*0.7, pz=z+(hsh(k,i)-0.5)*0.7, gy=G0(px,pz), sc=0.6+hsh(i*3,k)*0.9; V.set(px,gy+0.11*sc,pz); Q.identity(); S.set(sc,sc,sc); stems.setMatrixAt(n,M.compose(V,Q,S)); V.y=gy+0.2*sc; caps.setMatrixAt(n,M.compose(V,Q,S.set(sc,sc*0.8,sc))); caps.setColorAt(n,col.setHex(CAPS[(i+k)%4])); n++; } });
+      caps.count=stems.count=n; const cr=new THREE.InstancedMesh(crG,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.88}),crys.length*4); let m2=0;
+      crys.forEach(([x,z],i)=>{ for(let k=0;k<4;k++){ const px=x+(hsh(i,k+9)-0.5)*0.5, pz=z+(hsh(k+9,i)-0.5)*0.5, gy=G0(px,pz), sc=0.7+hsh(i,k*7)*1.1; V.set(px,gy+0.18*sc,pz); Q.setFromEuler(Eu.set((hsh(k,i)-0.5)*0.6,hsh(i,k)*3,(hsh(i+1,k)-0.5)*0.6)); cr.setMatrixAt(m2,M.compose(V,Q,S.set(sc*0.55,sc*1.6,sc*0.55))); cr.setColorAt(m2,col.setHex(k%2?0xa8f4ff:0xd8c8ff)); m2++; } });
+      cr.count=m2; [caps,stems,cr].forEach(o=>{ o.instanceMatrix.needsUpdate=true; if(o.instanceColor) o.instanceColor.needsUpdate=true; scene.add(o); });
+      world.anim.push(t=>{ const k=0.82+0.18*Math.sin(t*0.9); caps.material.color.setScalar(k); cr.material.color.setScalar(0.85+0.15*Math.sin(t*1.3+1)); poolMat.color.setHSL(0.48,0.68,0.62+0.06*Math.sin(t*0.8)); pools.forEach((p,i)=>{ p.halo.material.opacity=0.42+0.14*Math.sin(t*1.1+i); }); }); }
+    decks.forEach((d,di)=>{ if(d.r) roundDeck(d,di); });
+    decks.forEach((d,di)=>{ if(d.r) return; const [tx,tz,r]=d.tree, g0=G0(tx,tz);
       // the giant: a trunk going up through the deck, roots flaring into the ground, boughs, and a high crown
       const tg=group(0,0,0,scene), H2=d.top-g0+7.5;
       const tr=Cy(r*0.72,r,H2,14,BARK[di%3],tx,g0-0.3,tz,tg);
@@ -83,7 +217,7 @@ const TREETOPS=(function(){
         [-1,1].forEach(sd=>{ B(L/n+0.01,0.62,0.2,ST[(i+2)%3],x,y,sd*(w/2-0.1),g); }); }
       [-1,1].forEach(sd=>{ B(L+0.02,0.1,0.26,0xbcb8ac,0,b.ya+0.62,sd*(w/2-0.1),g); });
       shade(g); mergeStatic(g); });
-    bridges.forEach((b,bi)=>{ if(b.stone) return; const mx=(b.a[0]+b.b[0])/2, mz=(b.a[1]+b.b[1])/2, py=(b.ya+b.yb)/2+0.95, g=group(mx,py,mz,scene); g.rotation.y=Math.atan2(-b.dz,b.dx);
+    bridges.forEach((b,bi)=>{ if(b.stone||b.stair) return; const mx=(b.a[0]+b.b[0])/2, mz=(b.a[1]+b.b[1])/2, py=(b.ya+b.yb)/2+0.95, g=group(mx,py,mz,scene); g.rotation.y=Math.atan2(-b.dz,b.dx);
       const sw=group(0,0,0,g); b.g=sw; const n=Math.max(4,Math.round(b.L/0.36)), w=b.w;
       for(let i=0;i<=n;i++){ const u=i/n, s=(u-0.5)*b.L, y=bY(b,u)-py; const pl=B(0.28,0.07,w-0.1+(hsh(i,bi)-0.5)*0.1,PLANK[(i+bi)%4],s,y-0.07,(hsh(bi,i)-0.5)*0.05,sw); pl.rotation.y=(hsh(i,bi*3)-0.5)*0.08; }
       [-1,1].forEach(sd=>{ const pts=[]; for(let i=0;i<=16;i++){ const u=i/16; pts.push(new THREE.Vector3((u-0.5)*b.L,bY(b,u)-py+0.95+b.sag*0.35*Math.sin(Math.PI*u),sd*w/2)); }
@@ -175,18 +309,22 @@ const TREETOPS=(function(){
     const R=TT.rect, inR=(x,z)=>x>=R[0]&&x<=R[2]+1&&z>=R[1]&&z<=R[3]+1;
     WD.villagers.forEach(v=>{ if(v.deck===undefined||!decks[v.deck]) return; const f=world.folk.find(q=>q.key==='v:'+v.x+','+v.y+':'+v.outfit); if(!f) return; f.tUp=true; f.y=decks[v.deck].top+0.02; f.g.position.y=f.y; });
     // ── the world, wrapped ──
-    world.treeUp=()=>up; world.treetops={decks,bridges,ladders,deckAt,bridgeAt,get up(){ return up; },set up(v){ up=!!v; }};
+    world.treeUp=()=>up; world.treetops={decks,bridges,ladders,deckAt,bridgeAt,surf,get up(){ return up; },set up(v){ up=!!v; }};
+    world.shadeAt=TT.shade?((x,z)=>{ const [cx,cz,r0,r1]=TT.shade, d=Math.hypot(x-cx,z-cz); return d<=r0?1:d>=r1?0:(r1-d)/(r1-r0); }):world.shadeAt;
+    world.floorAt=G0;   // V361: the forest floor, whatever deck you're on (the grass is laid on this)
     world.ground=(x,z)=>{ if(climb) return climb.y; if(ride&&Math.hypot(x-P.x,z-P.z)<0.01) return -0.02; const me=x===P.x&&z===P.z;
-      if(up){ const d=deckAt(x,z); if(d) return d.top; const q=bridgeAt(x,z); if(q) return bY(q.b,q.u)+(q.b===onB&&!q.b.stone?Math.sin(performance.now()*0.006)*0.035*Math.sin(Math.PI*q.u):0); if(me&&!climb){ const g=G0(x,z); if(Math.abs(g-P.y)<0.9) up=false; return g; } return G0(x,z); }
-      if(me){ const q=bridgeAt(x,z); if(q&&q.b.stone){ const h=bY(q.b,q.u); if(Math.abs(h-P.y)<0.9){ up=true; return h; } } }   /* V207: onto a stone bridge from the wall-head at its end, and off it the same way */
+      if(up){ const sf=surf(x,z,P.y); if(sf&&(!me||Math.abs(sf.h-P.y)<1.5)) return sf.h+(sf.q&&sf.q.b===onB&&!sf.q.b.on?Math.sin(performance.now()*0.006)*0.035*Math.sin(Math.PI*sf.q.u):0); if(me&&!climb){ const g=G0(x,z); if(Math.abs(g-P.y)<0.9) up=false; return g; } return G0(x,z); }
+      if(me){ const q=bridgeAt(x,z); if(q&&q.b.on){ const h=bY(q.b,q.u); if(Math.abs(h-P.y)<0.9){ up=true; return h; } } }   /* V207: onto a stone bridge (V361: or a stair's foot) from the ground at its end, and off it the same way */
       return G0(x,z); };
     const hitC=(cs,fx,fz,tx,tz)=>{ for(const c of cs){ const dT=Math.hypot(tx-c.x,tz-c.z); if(dT<c.r+0.22&&dT<Math.hypot(fx-c.x,fz-c.z)) return true; } return false; };
     world.canMove=(fx,fz,tx,tz)=>{ if(climb||ride) return false;
-      if(up){ if(!(deckAt(tx,tz,0.28)||bridgeAt(tx,tz,0.22))){ const q=bridgeAt(fx,fz); return !!(q&&q.b.stone&&Math.abs(G0(tx,tz)-bY(q.b,q.u))<0.7); } if(hitC(upC,fx,fz,tx,tz)) return false;
-        for(const r of upR) if(tx>r.x0-0.22&&tx<r.x1+0.22&&tz>r.z0-0.22&&tz<r.z1+0.22&&!(fx>r.x0-0.22&&fx<r.x1+0.22&&fz>r.z0-0.22&&fz<r.z1+0.22)) return false;
+      if(up){ const sf=surf(tx,tz,P.y,0.28,0.22);
+        if(!sf||Math.abs(sf.h-P.y)>0.75){ const q=bridgeAt(fx,fz); return !!(q&&q.b.on&&Math.abs(G0(tx,tz)-bY(q.b,q.u))<0.7&&!overHead(tx,tz,G0(tx,tz))); }
+        if(hitC(upC,fx,fz,tx,tz)) return false; if(overHead(tx,tz,P.y)&&!overHead(fx,fz,P.y)) return false;
+        for(const r of upR) if(Math.abs(r.y-P.y)<1.2&&inR2(r,tx,tz,0.22)&&!inR2(r,fx,fz,0.22)) return false;
         return true; }
-      if(inR(tx,tz)&&hitC(downC,fx,fz,tx,tz)) return false;
-      { const q=bridgeAt(tx,tz,0.22); if(q&&q.b.stone&&Math.abs(bY(q.b,q.u)-G0(fx,fz))<0.7) return true; }
+      { const q=bridgeAt(tx,tz,0.22); if(q&&q.b.on&&Math.abs(bY(q.b,q.u)-G0(fx,fz))<0.7) return true; }
+      if(inR(tx,tz)&&(hitC(downC,fx,fz,tx,tz)||(overHead(tx,tz,G0(tx,tz))&&!overHead(fx,fz,G0(fx,fz))))) return false;
       return M0(fx,fz,tx,tz); };
     const OE=world.onEnter; world.onEnter=sp=>{ climb=null; ride=null; ferries.forEach(fr=>{ const a=fr.F.from, b=fr.F.to, x=sp?sp.x:P.x, z=sp?sp.z:P.z; fr.place(Math.hypot(x-b[0],z-b[1])<Math.min(14,Math.hypot(x-a[0],z-a[1]))?1:0); }); const S0=GAME.S, at=S0&&S0.at;
       up=!!sp&&(sp.up===true||(!!S0.atUp&&!!at&&Math.abs(sp.x-at.x)<0.01&&Math.abs(sp.z-at.z)<0.01))&&!!(deckAt(sp.x,sp.z)||bridgeAt(sp.x,sp.z));
@@ -201,8 +339,9 @@ const TREETOPS=(function(){
       bridges.forEach((b,i)=>{ const want=(b===onB?0.075:0.022); b.sw+=(want-b.sw)*Math.min(1,dt*2.5); if(b.g) b.g.rotation.x=Math.sin(t*1.25+i*1.7)*b.sw+(b===onB?Math.sin(t*2.7)*b.sw*0.35:0); });
       // a deck over your head as you walk under it fades, and the high crowns when the camera is up among the leaves
       const cam=ENGINE.cam;
-      decks.forEach(d=>{ const near=!up&&P.x>d.x0-2.5&&P.x<d.x1+3.5&&P.z>d.y0-2.5&&P.z<d.y1+3.5; d.f.want=near?0.28:1;
-        const c=d.crown; c.f.want=(cam.position.y>c.y0-1.5&&Math.hypot(cam.position.x-c.x,cam.position.z-c.z)<c.r+1.5)||(up&&Math.hypot(P.x-c.x,P.z-c.z)<c.r*0.8)?0.3:1; });
+      decks.forEach(d=>{ const near=P.y<d.top-1.0&&(d.r?Math.hypot(P.x-d.c[0],P.z-d.c[1])<d.r+2.5:P.x>d.x0-2.5&&P.x<d.x1+3.5&&P.z>d.y0-2.5&&P.z<d.y1+3.5); d.f.want=near?0.28:1;
+        const c=d.crown; if(!d.r) c.f.want=(cam.position.y>c.y0-1.5&&Math.hypot(cam.position.x-c.x,cam.position.z-c.z)<c.r+1.5)||(up&&Math.hypot(P.x-c.x,P.z-c.z)<c.r*0.8)?0.3:1; });
+      crowns.forEach(c=>{ c.f.want=(cam.position.y>c.y0-1.5&&Math.hypot(cam.position.x-c.x,cam.position.z-c.z)<c.r+1.5)||(up&&P.y>c.y0-4&&Math.hypot(P.x-c.x,P.z-c.z)<c.r*0.8)?0.3:1; });
       fades.forEach(f=>{ if(Math.abs(f.cur-f.want)<0.01) return; f.cur+=(f.want-f.cur)*Math.min(1,dt*6); if(Math.abs(f.cur-f.want)<0.01) f.cur=f.want; const tr=f.cur<0.99;
         f.mats.forEach(m=>{ if(m.transparent!==tr){ m.transparent=tr; m.depthWrite=!tr; m.needsUpdate=true; } m.opacity=f.cur; }); });
       // up a tree, the folk below are out of earshot (and you of theirs); on the ground, the same for those above
