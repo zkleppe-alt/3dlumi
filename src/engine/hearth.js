@@ -92,6 +92,28 @@ const HEARTH=(function(){
   function gather(){ const L=ENGINE.level, P=ENGINE.P; if(!L||!L.fdens) return 'Find some woods first.'; const d=L.fdens(Math.floor(P.x),Math.floor(P.z));
     const near=d>=4||(L.shadeK||0)>0.3; if(!near) return 'There’s no dead wood here — go in among the trees.'; if((inv().firewood||0)>=18) return 'You carry all the firewood you can.';
     ENGINE.hold(1.8,'kneel'); setTimeout(()=>{ inv().firewood=(inv().firewood||0)+3; GAME.save&&GAME.save(); UI.toast('🪵 +3 firewood — dry sticks from under the trees.',1800); },1700); return '🪵 Gathering sticks…'; }
+  // ── V368: the CAMP button — so a knight can find the fire and the snares without digging through the menu ──
+  function campMenu(msg){ const I=inv(), L=ENGINE.level, P=ENGINE.P, sticks=I.firewood||0, sn=I.snare||0, SN=(S().snares||[]).length;
+    const woods=!!(L&&L.fdens&&L.fdens(Math.floor(P.x),Math.floor(P.z))>=3), why=canBuild();
+    let h=msg?`<p class="gm-note">${msg}</p>`:'';
+    h+=`<p class="gm-note" style="opacity:.8">Gather sticks in the woods, face open ground, and lay a fire. Set snares in among the trees and come back later.</p>`;
+    h+=`<div class="gm-sec">🔥 Fire · 🪵 ${sticks} stick${sticks===1?'':'s'}</div>`
+      +(fire?`<button class="gm-item worn" data-act="goto"><span>🔥 Your fire is lit <span class="ds">walk up to it and sit</span></span></button>`:'')
+      +`<button class="gm-item ${why?'':'worn'}" data-act="build"><span>🔥 Build a campfire <span class="ds">${why||'uses three sticks'}</span></span><i>${why?'':'build'}</i></button>`
+      +`<button class="gm-item" data-act="gather"><span>🪵 Gather sticks <span class="ds">${woods?'dead wood all around':'go in among the trees first'}</span></span></button>`;
+    h+=`<div class="gm-sec">🪢 Snares · ${sn} in your pack · ${SN}/5 set</div>`
+      +(sn>0?`<button class="gm-item ${woods?'worn':''}" data-act="snare"><span>🪢 Set a snare here <span class="ds">${woods?'a rabbit run':'needs thick woods'}</span></span></button>`
+            :`<p class="gm-empty">— no snares · any village shop sells them, 5g —</p>`)
+      +(SN?`<p class="gm-empty">Set snares show a “Check snare” sign when you walk up to them.</p>`:'');
+    UI.sheet({title:'🏕️ Make camp',html:h,act:a=>{ if(a==='goto'){ UI.close(); return; } const r=act(a); if(a==='build'&&r&&r[0]==='🔥'){ UI.close(); return; } campMenu(r); }}); }
+  let campBtn=null;
+  function campUI(){ if(!campBtn){ const st=document.createElement('style'); st.textContent=`#campBtn{position:fixed;left:calc(26px + env(safe-area-inset-left,0px));bottom:calc(min(264px, 100vh - 176px) + 66px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:50%;border:1px solid rgba(242,193,78,.8);background:rgba(22,32,46,.6);color:#f2e2b0;font:700 24px var(--f-body,system-ui);cursor:pointer;z-index:30}`; document.head.appendChild(st);
+      campBtn=document.createElement('button'); campBtn.id='campBtn'; campBtn.className='act'; campBtn.textContent='🏕️'; campBtn.setAttribute('aria-label','Make camp: campfire and snares'); campBtn.hidden=true; document.body.appendChild(campBtn);
+      campBtn.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); campMenu(); }); }
+    const L=ENGINE.level, vis=id=>{ const e=document.getElementById(id); return !!e&&!e.hidden&&e.getClientRects().length>0; };
+    campBtn.hidden=!L||!(L.id==='world'||/^pw:/.test(L.id))||vis('gm')||vis('sheet')||!!ENGINE.busy||(typeof LYRE!=='undefined'&&LYRE.on)||fireSit||!!(S().boating); }
+  setInterval(()=>{ try{ if(typeof ENGINE!=='undefined'&&typeof GAME!=='undefined'&&GAME.S) campUI(); }catch(e){} },500);
+  addEventListener('keydown',e=>{ try{ if(e.key&&e.key.toLowerCase()==='u'&&!e.repeat&&campBtn&&!campBtn.hidden&&!(typeof UI!=='undefined'&&UI.open)&&document.getElementById('say').hidden) campMenu(); }catch(_){} });   /* U / ✚← — surfacing in the deep, making camp above */
   // ── sitting by the fire ──
   let fireSit=false, lyreFire=false;
   function sit(){ if(!fire) return; const P=ENGINE.P; P.face=Math.atan2(fire.x-P.x,fire.z-P.z); if(ENGINE.K.sheathe) ENGINE.K.sheathe(); ENGINE.hold(9999,'sit'); fireSit=true; menu(); }
@@ -127,8 +149,17 @@ const HEARTH=(function(){
   let _puff=null; function puff(){ if(_puff) return _puff; const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d'), g=x.createRadialGradient(32,32,0,32,32,32);
     g.addColorStop(0,'rgba(255,255,255,0.9)'); g.addColorStop(0.45,'rgba(255,255,255,0.45)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,64,64); _puff=new THREE.CanvasTexture(c); return _puff; }   /* soft round smoke, not squares */
   function beasts(){ const L=ENGINE.level; return L&&L.woodlife&&L.woodlife.beasts||[]; }
-  function arrowHit(x,y,z){ const L=ENGINE.level; for(const b of beasts()){ if(b.tame||b.st==='down'||!GAME_OF[b.kind]) continue; const r=b.kind==='deer'?0.62:b.kind==='rabbit'?0.35:0.32, h=b.kind==='deer'?1.35:0.45;
-      const gy=L.ground(b.x,b.z)+(b.st==='gone'?(b.y||0):0); if(Math.hypot(x-b.x,z-b.z)>r||y<gy-0.1||y>gy+h) continue; down(b); return true; } return false; }
+  /* V368: the hunt, fixed — test the shaft against the animal's real shape (its bounding box), not a guessed height:
+     V367 checked a deer up to 1.35 and a rabbit up to 0.45, but arrows fly at the knight's shoulder (≈1.8), so every shot sailed over */
+  const _bx=new THREE.Box3(), _pt=new THREE.Vector3();
+  function arrowHit(x,y,z){ for(const b of beasts()){ if(b.tame||b.visitor||b.st==='down'||!GAME_OF[b.kind]||!b.g) continue; if(Math.hypot(x-b.x,z-b.z)>2.2) continue;
+      _bx.setFromObject(b.g); _bx.expandByScalar(b.kind==='deer'?0.12:0.2); if(!_bx.containsPoint(_pt.set(x,y,z))) continue; down(b); return true; } return false; }
+  /* the crosshair's ray stops at a game animal, so a free-aimed shot flies to it and not to the ground behind it */
+  function gameAt(x,y,z){ for(const b of beasts()){ if(b.tame||b.visitor||b.st==='down'||!GAME_OF[b.kind]||!b.g) continue; if(Math.hypot(x-b.x,z-b.z)>2.2) continue; _bx.setFromObject(b.g); if(_bx.containsPoint(_pt.set(x,y,z))) return true; } return false; }
+  /* a loosed arrow with no foe in reach flies at the nearest game animal you're facing — the bow aims for you as it does in a fight */
+  function huntAim(px,pz,f,R){ let best=null, bs=1e9; for(const b of beasts()){ if(b.tame||b.visitor||b.st==='down'||!GAME_OF[b.kind]||!b.g||!b.g.visible) continue; const dx=b.x-px, dz=b.z-pz, d=Math.hypot(dx,dz); if(d>R+1||d<0.5) continue;
+      const dot=(dx*f.x+dz*f.z)/d; if(dot<0.82) continue; const sc=d*(1.8-dot); if(sc<bs){ bs=sc; best=b; } }
+    if(!best) return null; _bx.setFromObject(best.g); return {x:best.x,z:best.z,y:(_bx.min.y+_bx.max.y)/2}; }
   function down(b){ const L=ENGINE.level; b.st='down'; b.y=0; b.g.rotation.z=Math.PI/2*0.92; b.g.position.y=L.ground(b.x,b.z)+(b.kind==='deer'?0.22:0.06);
     const sp={x:b.x,z:b.z,r:1.4,label:'Gather',who:b.kind==='deer'?'The deer':b.kind==='rabbit'?'The rabbit':'The bird',action:()=>{ const I=inv(), k=GAME_OF[b.kind], n=b.kind==='deer'?2:1; I[k]=(I[k]||0)+n; if(b.kind==='deer') I.hide=(I.hide||0)+1;
       const i=L.spots.indexOf(sp); if(i>=0) L.spots.splice(i,1); b.g.parent&&b.g.parent.remove(b.g); const bi=beasts().indexOf(b); if(bi>=0) beasts().splice(bi,1); ENGINE.hold(1.6,'kneel'); GAME.save&&GAME.save();
@@ -187,10 +218,10 @@ const HEARTH=(function(){
   // ── each frame ──
   let last=performance.now();
   function frame(){ requestAnimationFrame(frame); const t=performance.now(), dt=Math.min(0.1,(t-last)/1000); last=t;
-    try{ if(typeof ENGINE==='undefined'||!ENGINE.level||typeof GAME==='undefined'||!GAME.S) return; const I=GAME.S.inventory; if(I&&I.firewood===undefined){ I.firewood=6; I.snare=I.snare||0; }
+    try{ if(typeof ENGINE==='undefined'||!ENGINE.level||typeof GAME==='undefined'||!GAME.S) return; const I=GAME.S.inventory; if(I&&I.firewood===undefined){ I.firewood=6; I.snare=I.snare||0; } if(I&&!GAME.S.campGift&&ENGINE.level.id==='world'&&!ENGINE.busy&&document.getElementById('say').hidden){ GAME.S.campGift=1; I.snare=(I.snare||0)+2; I.firewood=Math.max(I.firewood||0,3); GAME.save&&GAME.save(); setTimeout(()=>{ try{ UI.toast('🏕️ Tap the camp button (or U / ✚←) to lay a fire or set a snare. Two snares are in your pack.',4200); }catch(e){} },2500); }
       const rdt=Math.min(1,(t-(frame._rt||t))/1000); frame._rt=t; attach(ENGINE.level); fireTick(t/1000,dt); rest(rdt); visitors(rdt);   /* real seconds, however slow the frames */
       if(fireSit&&!UI.open&&!(typeof LYRE!=='undefined'&&LYRE.on)&&!ENGINE.talking()){ const m=ENGINE.moveInput(); if(Math.hypot(m.x||0,m.z||0)>0.2){ ENGINE.hold(0); fireSit=false; } }   /* walk off, and you stand */
       if(fireSit&&!fire){ ENGINE.hold(0); fireSit=false; } }catch(e){ if(!frame._e){ frame._e=1; console.warn('hearth',e); } } }
   requestAnimationFrame(frame);
-  return { arrowHit, provisions, act, get fire(){ return fire; }, build, DISH, RECIPES, recipeFor };
+  return { campMenu, arrowHit, huntAim, gameAt, provisions, act, get fire(){ return fire; }, build, DISH, RECIPES, recipeFor };
 })();

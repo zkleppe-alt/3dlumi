@@ -200,7 +200,7 @@ const WILDS=(function(){
             if(guard){ if(!st().open[did+'_tip']){ st().open[did+'_tip']=true; UI.toast('🛡️ The lightning breaks on Ruth’s shield — and you walk through it.',2400); } if(P.z<dz0+0.5){ st().open[did]=true; GAME.save(); } return; }
             const S0=GAME.S, dmg=Math.max(1,Math.round(S0.maxHp*0.06)); S0.hp=Math.max(1,S0.hp-dmg); ENGINE.hud(); if(typeof SFX!=='undefined') SFX.play('bossStrike'); P.z=dz0+1.6; ENGINE.hold(0.35); UI.toast(T().shield?'⚡ The lightning throws you back! Raise Ruth’s shield — hold Guard — and walk into it.':'⚡ The lightning throws you back! Nothing crosses it without a shield made for it.',2400); } }); } });
     // ════ the world, wrapped ════
-    world.ground=(x,z)=>{ if(climb&&Number.isFinite(climb.y)) return climb.y; const g=G0(x,z), q=inPlat(x,z); return q&&q.top>g?q.top:g; };
+    world.ground=(x,z)=>{ if(climb&&Number.isFinite(climb.y)&&Math.hypot(x-P.x,z-P.z)<0.8) return climb.y;   /* V368: the climber's height, not the whole world's */ const g=G0(x,z), q=inPlat(x,z); return q&&q.top>g?q.top:g; };
     world.canMove=(fx,fz,tx,tz)=>{ if(climb||hook) return false; const X=Math.floor(tx), Y=Math.floor(tz);
       if(blocked.has(bk(X,Y))) return false;
       for(const s of SHRINES) if(X===s.x&&Y===s.y+2&&s.tool!=='shield'&&!solved(s)) return false;

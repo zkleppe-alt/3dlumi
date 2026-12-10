@@ -231,7 +231,7 @@ const COMBAT=(function(){
   /* where the crosshair rests: along the camera's look, the first thing solid (or a foe), else far off */
   function aimPoint(){ const cam=ENGINE.cam, lv=ENGINE.level, c=A(); if(!cam) return null; cam.updateMatrixWorld(); const o=cam.position, d=cam.getWorldDirection(new THREE.Vector3()), ps=Math.max(0.6,VIEWMODE.ps(lv)), p=P();
     const pd=(p.x-o.x)*d.x+(p.y+1.3*ps-o.y)*d.y+(p.z-o.z)*d.z, s0=Math.max(0.5,pd+0.6);   // start past the knight himself
-    for(let s=s0;s<45;s+=0.25){ const x=o.x+d.x*s, y=o.y+d.y*s, z=o.z+d.z*s; if(lv.ground&&y<=lv.ground(x,z)) return {x,y,z}; if(projSolid(x,z,y)) return {x,y,z};
+    for(let s=s0;s<45;s+=0.25){ const x=o.x+d.x*s, y=o.y+d.y*s, z=o.z+d.z*s; if(lv.ground&&y<=lv.ground(x,z)) return {x,y,z}; if(projSolid(x,z,y)) return {x,y,z}; if(typeof HEARTH!=='undefined'&&HEARTH.gameAt&&HEARTH.gameAt(x,y,z)) return {x,y,z};   /* V368: a deer under the crosshair */
       if(c) for(const f of c.foes){ if(!f.alive) continue; const fb=lv.ground(f.x,f.z)+(f.alt||0); if(Math.hypot(f.x-x,f.z-z)<0.5+(f.boss?0.3:0)&&y>fb&&y<fb+(f.boss?2.8:1.7)*ps) return {x,y,z}; } }
     return {x:o.x+d.x*45,y:o.y+d.y*45,z:o.z+d.z*45}; }
   function bowPick(fw,R,cone){ const c=A(), p=P(); if(!c) return null; let best=null, bs=1e9;
@@ -252,11 +252,11 @@ const COMBAT=(function(){
   function drawK(){ return pl.draw?Math.min(1,((pl.draw.rel||now())-pl.draw.t0)/1000/DRAW.full):0; }
   function bowTarget(k){ if(shoulder()) return aimHit; if(lock&&lock.alive&&Math.hypot(lock.x-P().x,lock.z-P().z)<=bowRange(1)+2) return lock; return soft&&soft.alive?soft:null; }
   function loose(){ const c=A(), d=pl.draw; if(!d) return; const k=Math.max(0.25,drawK()), sh=shoulder()||(ENGINE.fpMix>0.5&&!(lock&&lock.alive)); pl.draw=null;   /* V238: read the aim before the draw is let go — a free shot down a hill goes down the hill */ ENGINE.K._bow={ph:'loose',t:0}; if(!c) return;
-    const p=P(), tg=sh?null:bowTarget(k), R=bowRange(k); let f=fv(); if(sh) f=camFw(); else if(tg){ const dx=tg.x-p.x, dz=tg.z-p.z, l=Math.hypot(dx,dz)||1; f={x:dx/l,z:dz/l}; }
+    const p=P(), tg=sh?null:bowTarget(k), R=bowRange(k); let f=fv(); if(sh) f=camFw(); else if(tg){ const dx=tg.x-p.x, dz=tg.z-p.z, l=Math.hypot(dx,dz)||1; f={x:dx/l,z:dz/l}; } let hb=null; if(!sh&&!tg&&typeof HEARTH!=='undefined'&&HEARTH.huntAim){ try{ hb=HEARTH.huntAim(p.x,p.z,f,R); }catch(e){} if(hb){ const dx=hb.x-p.x, dz=hb.z-p.z, l=Math.hypot(dx,dz)||1; f={x:dx/l,z:dz/l}; } }   /* V368: game in front of you, no foe: the shaft goes for it */
     const kind=projKind(), m=projMesh(kind); c.fx.add(m); const sp=(0.3+0.2*k)*(kind==='axe'?0.62:kind==='stone'?0.8:1), life=Math.ceil(R/sp);   // tiles a frame: a full draw flies about 30 a second (an axe slower)
     const lv=ENGINE.level, ps=Math.max(0.6,VIEWMODE.ps(lv)), x0=p.x+f.x*0.35, z0=p.z+f.z*0.35, y0=(p.y!==undefined?p.y:lv.ground(p.x,p.z))+1.35*ps; let vx=f.x*sp, vz=f.z*sp, vy=0.5*PG*life;   /* V237: loosed from the shoulder */
     if(sh){ const T=aimPoint(); if(T){ const dx=T.x-x0, dy=T.y-y0, dz=T.z-z0, D=Math.hypot(dx,dy,dz)||1, hd=Math.hypot(dx,dz), tt=Math.max(1,hd/sp); vx=dx/D*sp; vz=dz/D*sp; vy=dy/D*sp+0.5*PG*tt; } }   // free aim: straight down the crosshair, up or down, a touch high for the drop
-    else if(tg){ const hd=Math.hypot(tg.x-x0,tg.z-z0), tt=Math.max(1,hd/sp), ty=lv.ground(tg.x,tg.z)+(tg.alt||0)+(tg.boss?1.5:0.85)*ps; vy=(ty-y0)/tt+0.5*PG*tt; }
+    else if(tg){ const hd=Math.hypot(tg.x-x0,tg.z-z0), tt=Math.max(1,hd/sp), ty=lv.ground(tg.x,tg.z)+(tg.alt||0)+(tg.boss?1.5:0.85)*ps; vy=(ty-y0)/tt+0.5*PG*tt; } else if(hb){ const hd=Math.hypot(hb.x-x0,hb.z-z0), tt=Math.max(1,hd/sp); vy=(hb.y-y0)/tt+0.5*PG*tt; }
     c.arrows.push({kind,x:x0,z:z0,y:y0,vx,vz,vy,d0:0,sp,t:life,t0:life,m,pow:(0.7+0.6*k)*(kind==='axe'?1.25:kind==='bolt'?1.15:1),tg:!sh&&tg&&Math.hypot(tg.x-p.x,tg.z-p.z)<=R+1.5?tg:null}); if(typeof SFX!=='undefined') try{ SFX.play('swing','light'); }catch(e){} }
   function drawTick(){ const c=A(), p=P(), sh=c&&shoulder(); if(sh) pl.blocking=false; { const lb=bowOn()?'Aim':'Guard'; if(guardB.textContent!==lb) guardB.textContent=lb; }
     if(!c||!bowOn()){ if(pl.draw){ pl.draw=null; ENGINE.K._bow=null; } showRet(false); aimHit=null; return; }

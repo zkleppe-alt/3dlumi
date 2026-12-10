@@ -2215,3 +2215,16 @@ Zak: the normal houses look too skinny.
 - **immerse.js:** `idle()` after 14–30 s still in peace: by river/pond water, kneel to drink (`hold(2.6,'kneel')`); at night or with a blade drawn, look at the sky; otherwise stretch. Real-second timing.
 - **knight.js:** `K._ip` idle pose, applied after all arm overrides: stretch = back arch, a twist each way, head back and a neck roll; sky = head tilted up. Arms-overhead via rotation or IK didn't read in this rig (mocap layer), so the stretch is back and neck only.
 - **Tested:** venison+barley+salt → Hunter's Stew into the book; bread+fish → Loaves & Fishes; a random pair → Plain Meal. Sitting by the fire healed 163→190. Lyre at the fire: Ada sat down, a deer came, Ada said goodnight on stopping.
+
+## V368 — camp button, the hunt fixed, climbing no longer lifts the world's folk, solid stairs
+- **hearth.js:**
+  - **Camp button** `#campBtn` (🏕️, 66px above `#lyreBtn`): shown in the world/portal worlds when not busy, menus shut, lyre away, not sitting at the fire, not boating.
+    - `campMenu()` sheet: build (with `canBuild()` reason), gather, snare (pack count, n/5 set), a line on how. Key `u` opens it outside the deep (deep.js keeps `u` for surfacing); the pad/keys label is now "🏕️ Make camp · 🌊 Surface".
+    - One-time `S.campGift`: +2 snares, at least 3 firewood, and a toast pointing at the button.
+  - **The hunt:** `arrowHit` tests the shaft against the animal's `Box3` (expanded 0.12/0.2), not guessed heights. V367 allowed a deer to 1.35 and a rabbit to 0.45, but shafts fly at 1.35×ps.
+    - `gameAt(x,y,z)` lets the crosshair ray (`combat.aimPoint`) stop at game.
+    - `huntAim(px,pz,f,R)`: with no foe target and no free aim, the shot turns to the nearest game within a 0.82 dot cone and arcs to its middle.
+- **treetops.js `world.ground`:** the climb height applies only within 0.8 of the knight. Before, while you climbed, every villager in the world took the ladder's height. While up, points more than 4 from the knight get `G0` (folk under decks stayed lifted).
+- **wilds.js `world.ground`:** the same climb fix for rock ladders, vines and pulleys.
+- **treetops.js stairs:** steps are solid blocks (tread down past the one below). The first reaches the ground or deck it leaves; the last tread is flush with the deck.
+- **Tested:** a still deer and a rabbit at 7 m both downed by free-aimed arrows, each leaving a Gather spot. Before the fix, 141 folk shifted mid-climb. The camp sheet opens with U.

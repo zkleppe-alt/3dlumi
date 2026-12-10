@@ -1,5 +1,19 @@
 [
  {
+  "v": "V368",
+  "date": "2026-12-10",
+  "title": "Making camp, the hunt fixed, and no more floating folk",
+  "notes": [
+   "New 🏕️ Make camp button (above the lyre; U on the keyboard, ✚← on a controller): build a campfire, gather sticks, and set snares, all in one place.",
+   "It tells you why when you can't build (no sticks, not in the water, not up on the boards) and how many sticks and snares you carry.",
+   "Your pack gets two snares to start. More are 5g at any village shop.",
+   "The bow brings down deer, rabbits and birds now. Arrows used to fly over them. Aim with the crosshair, or with nothing locked the shot goes for the animal in front of you.",
+   "Villagers no longer float or sink across the world while you climb a ladder, rock ladder or vines.",
+   "Folk walking under Thornwood's decks stay on the ground while you're up in the trees.",
+   "Thornwood's winding stairs have solid steps: the first rises from the ground and the last sits flush with the deck."
+  ]
+ },
+ {
   "v": "V367",
   "date": "2026-12-10",
   "title": "Fireside recipes, rest, and company at the fire",

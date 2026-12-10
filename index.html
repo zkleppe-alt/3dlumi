@@ -6,7 +6,7 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* V229: an installable web app — play offline, in its own window (sw.js); only where it is served over the web.
    V282: installed (its own window), it keeps the version you have until you choose to update, like the desktop launcher. */
-window.KLK_VER='V367';
+window.KLK_VER='V368';
 try{ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search))) addEventListener('load',async()=>{
   try{ const reg=await navigator.serviceWorker.register('sw.js'); const app=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
     if(!app) return; await navigator.serviceWorker.ready; const sw=navigator.serviceWorker.controller||reg.active; if(!sw) return; sw.postMessage({pin:true});
@@ -2266,7 +2266,7 @@ const KEYS=(function(){
     {id:'act',label:'Ⓐ Talk · open · next line',canon:'e',def:['e','enter'],grp:'Act'}, {id:'strike',label:'⚔ Swing (or left click)',canon:' ',def:['j',null],grp:'Fight'},
     {id:'guard',label:'🛡 Guard, hold (or right click)',canon:'shift',def:['shift','k'],grp:'Fight'}, {id:'lock',label:'🎯 Lock on / let go (or middle click)',canon:'f',def:['q','f'],grp:'Fight'}, {id:'potion',label:'🧪 Drink a potion',canon:'p',def:['1','h'],grp:'Fight'}, {id:'pet',label:'🐾 Companion’s command',canon:'g',def:['g','2'],grp:'Fight'},
     {id:'mount',label:'🐎 Mount / dismount',canon:'r',def:['r',null],grp:'Act'}, {id:'menu',label:'☰ Menu',canon:'m',def:['m',null],grp:'Menus'},
-    {id:'surface',label:'🌊 Surface (underwater)',canon:'u',def:['u',null],grp:'Menus'} ];
+    {id:'surface',label:'🏕️ Make camp · 🌊 Surface (underwater)',canon:'u',def:['u',null],grp:'Menus'} ];
   const FIXED={escape:1,tab:1};
   const norm=k=>k==null?'':k===' '?'space':String(k).toLowerCase();
   const defs=()=>{ const b={}; ACTIONS.forEach(a=>b[a.id]=a.def.slice()); return b; };
@@ -13533,7 +13533,7 @@ const COMBAT=(function(){
   /* where the crosshair rests: along the camera's look, the first thing solid (or a foe), else far off */
   function aimPoint(){ const cam=ENGINE.cam, lv=ENGINE.level, c=A(); if(!cam) return null; cam.updateMatrixWorld(); const o=cam.position, d=cam.getWorldDirection(new THREE.Vector3()), ps=Math.max(0.6,VIEWMODE.ps(lv)), p=P();
     const pd=(p.x-o.x)*d.x+(p.y+1.3*ps-o.y)*d.y+(p.z-o.z)*d.z, s0=Math.max(0.5,pd+0.6);   // start past the knight himself
-    for(let s=s0;s<45;s+=0.25){ const x=o.x+d.x*s, y=o.y+d.y*s, z=o.z+d.z*s; if(lv.ground&&y<=lv.ground(x,z)) return {x,y,z}; if(projSolid(x,z,y)) return {x,y,z};
+    for(let s=s0;s<45;s+=0.25){ const x=o.x+d.x*s, y=o.y+d.y*s, z=o.z+d.z*s; if(lv.ground&&y<=lv.ground(x,z)) return {x,y,z}; if(projSolid(x,z,y)) return {x,y,z}; if(typeof HEARTH!=='undefined'&&HEARTH.gameAt&&HEARTH.gameAt(x,y,z)) return {x,y,z};   /* V368: a deer under the crosshair */
       if(c) for(const f of c.foes){ if(!f.alive) continue; const fb=lv.ground(f.x,f.z)+(f.alt||0); if(Math.hypot(f.x-x,f.z-z)<0.5+(f.boss?0.3:0)&&y>fb&&y<fb+(f.boss?2.8:1.7)*ps) return {x,y,z}; } }
     return {x:o.x+d.x*45,y:o.y+d.y*45,z:o.z+d.z*45}; }
   function bowPick(fw,R,cone){ const c=A(), p=P(); if(!c) return null; let best=null, bs=1e9;
@@ -13554,11 +13554,11 @@ const COMBAT=(function(){
   function drawK(){ return pl.draw?Math.min(1,((pl.draw.rel||now())-pl.draw.t0)/1000/DRAW.full):0; }
   function bowTarget(k){ if(shoulder()) return aimHit; if(lock&&lock.alive&&Math.hypot(lock.x-P().x,lock.z-P().z)<=bowRange(1)+2) return lock; return soft&&soft.alive?soft:null; }
   function loose(){ const c=A(), d=pl.draw; if(!d) return; const k=Math.max(0.25,drawK()), sh=shoulder()||(ENGINE.fpMix>0.5&&!(lock&&lock.alive)); pl.draw=null;   /* V238: read the aim before the draw is let go — a free shot down a hill goes down the hill */ ENGINE.K._bow={ph:'loose',t:0}; if(!c) return;
-    const p=P(), tg=sh?null:bowTarget(k), R=bowRange(k); let f=fv(); if(sh) f=camFw(); else if(tg){ const dx=tg.x-p.x, dz=tg.z-p.z, l=Math.hypot(dx,dz)||1; f={x:dx/l,z:dz/l}; }
+    const p=P(), tg=sh?null:bowTarget(k), R=bowRange(k); let f=fv(); if(sh) f=camFw(); else if(tg){ const dx=tg.x-p.x, dz=tg.z-p.z, l=Math.hypot(dx,dz)||1; f={x:dx/l,z:dz/l}; } let hb=null; if(!sh&&!tg&&typeof HEARTH!=='undefined'&&HEARTH.huntAim){ try{ hb=HEARTH.huntAim(p.x,p.z,f,R); }catch(e){} if(hb){ const dx=hb.x-p.x, dz=hb.z-p.z, l=Math.hypot(dx,dz)||1; f={x:dx/l,z:dz/l}; } }   /* V368: game in front of you, no foe: the shaft goes for it */
     const kind=projKind(), m=projMesh(kind); c.fx.add(m); const sp=(0.3+0.2*k)*(kind==='axe'?0.62:kind==='stone'?0.8:1), life=Math.ceil(R/sp);   // tiles a frame: a full draw flies about 30 a second (an axe slower)
     const lv=ENGINE.level, ps=Math.max(0.6,VIEWMODE.ps(lv)), x0=p.x+f.x*0.35, z0=p.z+f.z*0.35, y0=(p.y!==undefined?p.y:lv.ground(p.x,p.z))+1.35*ps; let vx=f.x*sp, vz=f.z*sp, vy=0.5*PG*life;   /* V237: loosed from the shoulder */
     if(sh){ const T=aimPoint(); if(T){ const dx=T.x-x0, dy=T.y-y0, dz=T.z-z0, D=Math.hypot(dx,dy,dz)||1, hd=Math.hypot(dx,dz), tt=Math.max(1,hd/sp); vx=dx/D*sp; vz=dz/D*sp; vy=dy/D*sp+0.5*PG*tt; } }   // free aim: straight down the crosshair, up or down, a touch high for the drop
-    else if(tg){ const hd=Math.hypot(tg.x-x0,tg.z-z0), tt=Math.max(1,hd/sp), ty=lv.ground(tg.x,tg.z)+(tg.alt||0)+(tg.boss?1.5:0.85)*ps; vy=(ty-y0)/tt+0.5*PG*tt; }
+    else if(tg){ const hd=Math.hypot(tg.x-x0,tg.z-z0), tt=Math.max(1,hd/sp), ty=lv.ground(tg.x,tg.z)+(tg.alt||0)+(tg.boss?1.5:0.85)*ps; vy=(ty-y0)/tt+0.5*PG*tt; } else if(hb){ const hd=Math.hypot(hb.x-x0,hb.z-z0), tt=Math.max(1,hd/sp); vy=(hb.y-y0)/tt+0.5*PG*tt; }
     c.arrows.push({kind,x:x0,z:z0,y:y0,vx,vz,vy,d0:0,sp,t:life,t0:life,m,pow:(0.7+0.6*k)*(kind==='axe'?1.25:kind==='bolt'?1.15:1),tg:!sh&&tg&&Math.hypot(tg.x-p.x,tg.z-p.z)<=R+1.5?tg:null}); if(typeof SFX!=='undefined') try{ SFX.play('swing','light'); }catch(e){} }
   function drawTick(){ const c=A(), p=P(), sh=c&&shoulder(); if(sh) pl.blocking=false; { const lb=bowOn()?'Aim':'Guard'; if(guardB.textContent!==lb) guardB.textContent=lb; }
     if(!c||!bowOn()){ if(pl.draw){ pl.draw=null; ENGINE.K._bow=null; } showRet(false); aimHit=null; return; }
@@ -18488,7 +18488,7 @@ const WILDS=(function(){
             if(guard){ if(!st().open[did+'_tip']){ st().open[did+'_tip']=true; UI.toast('🛡️ The lightning breaks on Ruth’s shield — and you walk through it.',2400); } if(P.z<dz0+0.5){ st().open[did]=true; GAME.save(); } return; }
             const S0=GAME.S, dmg=Math.max(1,Math.round(S0.maxHp*0.06)); S0.hp=Math.max(1,S0.hp-dmg); ENGINE.hud(); if(typeof SFX!=='undefined') SFX.play('bossStrike'); P.z=dz0+1.6; ENGINE.hold(0.35); UI.toast(T().shield?'⚡ The lightning throws you back! Raise Ruth’s shield — hold Guard — and walk into it.':'⚡ The lightning throws you back! Nothing crosses it without a shield made for it.',2400); } }); } });
     // ════ the world, wrapped ════
-    world.ground=(x,z)=>{ if(climb&&Number.isFinite(climb.y)) return climb.y; const g=G0(x,z), q=inPlat(x,z); return q&&q.top>g?q.top:g; };
+    world.ground=(x,z)=>{ if(climb&&Number.isFinite(climb.y)&&Math.hypot(x-P.x,z-P.z)<0.8) return climb.y;   /* V368: the climber's height, not the whole world's */ const g=G0(x,z), q=inPlat(x,z); return q&&q.top>g?q.top:g; };
     world.canMove=(fx,fz,tx,tz)=>{ if(climb||hook) return false; const X=Math.floor(tx), Y=Math.floor(tz);
       if(blocked.has(bk(X,Y))) return false;
       for(const s of SHRINES) if(X===s.x&&Y===s.y+2&&s.tool!=='shield'&&!solved(s)) return false;
@@ -18644,7 +18644,12 @@ const TREETOPS=(function(){
       if(st.pine){ const g0=G0(cx,cz), H=st.y1-g0+6.5; Cy(st.pine*0.55,st.pine,H,10,0x5a4030,cx,g0-0.2,cz,g); for(let i=0;i<6;i++){ const c=new THREE.Mesh(new THREE.ConeGeometry(2.6-i*0.35,2.4,9),mt(LEAF[i%4])); c.position.set(cx,st.y1+1.6+i*1.25,cz); g.add(c); } }
       st.segs.forEach((s,k)=>{ const L=Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1]), ry=-Math.atan2(s.b[1]-s.a[1],s.b[0]-s.a[0]), nx=-(s.b[1]-s.a[1])/L, nz=(s.b[0]-s.a[0])/L;
         const steps=s.landing?Math.max(2,Math.round(L/0.42)):Math.max(1,Math.round(Math.abs(s.yb-s.ya)/0.22));
-        for(let i=0;i<steps;i++){ const u=(i+0.5)/steps, x=s.a[0]+(s.b[0]-s.a[0])*u, z=s.a[1]+(s.b[1]-s.a[1])*u, y=s.ya+(s.yb-s.ya)*u; const sb=B(L/steps+0.05,0.1,s.w,PLANK[(i+k)%4],x,y-0.1,z,g); sb.rotation.y=ry; }
+        /* V368: solid steps — each a block from its tread down past the one below (no thin planks hanging in the air), the tread at the slope you walk,
+           the first one reaching the ground or deck it leaves and the last flush with the deck it meets: no lip, no gap at either end */
+        const rise=Math.abs(s.yb-s.ya)/steps, first=k===0, last=k===st.segs.length-1||(st.segs[k+1]&&st.segs[k+1].landing);
+        for(let i=0;i<steps;i++){ const u=(i+0.5)/steps, x=s.a[0]+(s.b[0]-s.a[0])*u, z=s.a[1]+(s.b[1]-s.a[1])*u; let top=s.ya+(s.yb-s.ya)*u;
+          if(!s.landing&&last&&i===steps-1) top=s.yb;   // the last tread level with the deck
+          const hgt=s.landing?0.1:(first&&i===0?Math.max(0.1,top-s.ya+0.12):rise+0.12), sb=B(L/steps+0.06,hgt,s.w,PLANK[(i+k)%4],x,top-hgt,z,g); sb.rotation.y=ry; }
         if(!s.landing){ const mx=(s.a[0]+s.b[0])/2, mz=(s.a[1]+s.b[1])/2, my=(s.ya+s.yb)/2, ux=mx-cx, uz=mz-cz, uL=Math.hypot(ux,uz), ix=mx-ux/uL*(s.w/2-0.05), iz=mz-uz/uL*(s.w/2-0.05);
           const tr=st.pine?st.pine:(decks[st.to]&&decks[st.to].tree[2])||1.5, bl=Math.max(0.2,uL-s.w/2-tr*0.9), br=B(0.12,0.14,bl+0.2,0x5a3e24,0,0,0,g); br.position.set(ix-ux/uL*bl/2,my-0.3,iz-uz/uL*bl/2); br.rotation.y=-Math.atan2(uz,ux)+Math.PI/2; }
         // the hand-rope on the outer side
@@ -18840,7 +18845,8 @@ const TREETOPS=(function(){
     world.treeUp=()=>up; world.treetops={decks,bridges,ladders,deckAt,bridgeAt,surf,get up(){ return up; },set up(v){ up=!!v; }};
     world.shadeAt=TT.shade?((x,z)=>{ const [cx,cz,r0,r1]=TT.shade, d=Math.hypot(x-cx,z-cz); return d<=r0?1:d>=r1?0:(r1-d)/(r1-r0); }):world.shadeAt;
     world.floorAt=G0;   // V361: the forest floor, whatever deck you're on (the grass is laid on this)
-    world.ground=(x,z)=>{ if(climb) return climb.y; if(ride&&Math.hypot(x-P.x,z-P.z)<0.01) return -0.02; const me=x===P.x&&z===P.z;
+    world.ground=(x,z)=>{ const dP=Math.hypot(x-P.x,z-P.z); if(climb&&dP<0.8) return climb.y; if(ride&&dP<0.01) return -0.02; const me=x===P.x&&z===P.z;   /* V368: the climb's height is the knight's alone — it lifted every villager in the world while you were on a ladder */
+      if(up&&!me&&dP>4) return G0(x,z);   /* …and the deck you stand on doesn't lift the folk walking under it */
       if(up){ const sf=surf(x,z,P.y); if(sf&&(!me||Math.abs(sf.h-P.y)<1.5)) return sf.h+(sf.q&&sf.q.b===onB&&!sf.q.b.on?Math.sin(performance.now()*0.006)*0.035*Math.sin(Math.PI*sf.q.u):0); if(me&&!climb){ const g=G0(x,z); if(Math.abs(g-P.y)<0.9) up=false; return g; } return G0(x,z); }
       if(me){ const q=bridgeAt(x,z); if(q&&q.b.on){ const h=bY(q.b,q.u); if(Math.abs(h-P.y)<0.9){ up=true; return h; } } }   /* V207: onto a stone bridge (V361: or a stair's foot) from the ground at its end, and off it the same way */
       return G0(x,z); };
@@ -27632,7 +27638,7 @@ const PAD=(function(){
     {id:'act',label:'⤴ Talk · next line · or jump',def:[0,null]}, {id:'talk',label:'💬 Talk / open',def:[3,null]},
     {id:'strike',label:'⚔ Swing (hold to charge)',def:[2,7]}, {id:'guard',label:'🛡 Guard (hold)',def:[4,6]}, {id:'dodge',label:'💨 Dodge roll',def:[1,null]},
     {id:'lock',label:'🎯 Lock on / let go',def:[5,11]}, {id:'potion',label:'🧪 Drink a potion',def:[12,null]}, {id:'pet',label:'🐾 Companion’s command',def:[8,null]}, {id:'mount',label:'🐎 Mount / dismount',def:[13,null]}, {id:'sprint',label:'🏃 Sprint on / off',def:[10,null]}, {id:'crouch',label:'🦶 Crouch on / off',def:[15,null]},
-    {id:'surface',label:'🌊 Surface (underwater)',def:[14,null]}, {id:'menu',label:'☰ Menu',def:[9,null]} ];
+    {id:'surface',label:'🏕️ Make camp · 🌊 Surface (underwater)',def:[14,null]}, {id:'menu',label:'☰ Menu',def:[9,null]} ];
   const BN=['Ⓐ','Ⓑ','Ⓧ','Ⓨ','LB','RB','LT','RT','View','Start','L3','R3','✚↑','✚↓','✚←','✚→','Home'], bname=i=>i==null?'—':(BN[i]||'Button '+i);
   const defs=()=>{ const b={}; ACTIONS.forEach(a=>b[a.id]=a.def.slice()); return b; };
   let binds=defs(), opt={swap:false,inv:false,sens:1};
@@ -29876,6 +29882,28 @@ const HEARTH=(function(){
   function gather(){ const L=ENGINE.level, P=ENGINE.P; if(!L||!L.fdens) return 'Find some woods first.'; const d=L.fdens(Math.floor(P.x),Math.floor(P.z));
     const near=d>=4||(L.shadeK||0)>0.3; if(!near) return 'There’s no dead wood here — go in among the trees.'; if((inv().firewood||0)>=18) return 'You carry all the firewood you can.';
     ENGINE.hold(1.8,'kneel'); setTimeout(()=>{ inv().firewood=(inv().firewood||0)+3; GAME.save&&GAME.save(); UI.toast('🪵 +3 firewood — dry sticks from under the trees.',1800); },1700); return '🪵 Gathering sticks…'; }
+  // ── V368: the CAMP button — so a knight can find the fire and the snares without digging through the menu ──
+  function campMenu(msg){ const I=inv(), L=ENGINE.level, P=ENGINE.P, sticks=I.firewood||0, sn=I.snare||0, SN=(S().snares||[]).length;
+    const woods=!!(L&&L.fdens&&L.fdens(Math.floor(P.x),Math.floor(P.z))>=3), why=canBuild();
+    let h=msg?`<p class="gm-note">${msg}</p>`:'';
+    h+=`<p class="gm-note" style="opacity:.8">Gather sticks in the woods, face open ground, and lay a fire. Set snares in among the trees and come back later.</p>`;
+    h+=`<div class="gm-sec">🔥 Fire · 🪵 ${sticks} stick${sticks===1?'':'s'}</div>`
+      +(fire?`<button class="gm-item worn" data-act="goto"><span>🔥 Your fire is lit <span class="ds">walk up to it and sit</span></span></button>`:'')
+      +`<button class="gm-item ${why?'':'worn'}" data-act="build"><span>🔥 Build a campfire <span class="ds">${why||'uses three sticks'}</span></span><i>${why?'':'build'}</i></button>`
+      +`<button class="gm-item" data-act="gather"><span>🪵 Gather sticks <span class="ds">${woods?'dead wood all around':'go in among the trees first'}</span></span></button>`;
+    h+=`<div class="gm-sec">🪢 Snares · ${sn} in your pack · ${SN}/5 set</div>`
+      +(sn>0?`<button class="gm-item ${woods?'worn':''}" data-act="snare"><span>🪢 Set a snare here <span class="ds">${woods?'a rabbit run':'needs thick woods'}</span></span></button>`
+            :`<p class="gm-empty">— no snares · any village shop sells them, 5g —</p>`)
+      +(SN?`<p class="gm-empty">Set snares show a “Check snare” sign when you walk up to them.</p>`:'');
+    UI.sheet({title:'🏕️ Make camp',html:h,act:a=>{ if(a==='goto'){ UI.close(); return; } const r=act(a); if(a==='build'&&r&&r[0]==='🔥'){ UI.close(); return; } campMenu(r); }}); }
+  let campBtn=null;
+  function campUI(){ if(!campBtn){ const st=document.createElement('style'); st.textContent=`#campBtn{position:fixed;left:calc(26px + env(safe-area-inset-left,0px));bottom:calc(min(264px, 100vh - 176px) + 66px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:50%;border:1px solid rgba(242,193,78,.8);background:rgba(22,32,46,.6);color:#f2e2b0;font:700 24px var(--f-body,system-ui);cursor:pointer;z-index:30}`; document.head.appendChild(st);
+      campBtn=document.createElement('button'); campBtn.id='campBtn'; campBtn.className='act'; campBtn.textContent='🏕️'; campBtn.setAttribute('aria-label','Make camp: campfire and snares'); campBtn.hidden=true; document.body.appendChild(campBtn);
+      campBtn.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); campMenu(); }); }
+    const L=ENGINE.level, vis=id=>{ const e=document.getElementById(id); return !!e&&!e.hidden&&e.getClientRects().length>0; };
+    campBtn.hidden=!L||!(L.id==='world'||/^pw:/.test(L.id))||vis('gm')||vis('sheet')||!!ENGINE.busy||(typeof LYRE!=='undefined'&&LYRE.on)||fireSit||!!(S().boating); }
+  setInterval(()=>{ try{ if(typeof ENGINE!=='undefined'&&typeof GAME!=='undefined'&&GAME.S) campUI(); }catch(e){} },500);
+  addEventListener('keydown',e=>{ try{ if(e.key&&e.key.toLowerCase()==='u'&&!e.repeat&&campBtn&&!campBtn.hidden&&!(typeof UI!=='undefined'&&UI.open)&&document.getElementById('say').hidden) campMenu(); }catch(_){} });   /* U / ✚← — surfacing in the deep, making camp above */
   // ── sitting by the fire ──
   let fireSit=false, lyreFire=false;
   function sit(){ if(!fire) return; const P=ENGINE.P; P.face=Math.atan2(fire.x-P.x,fire.z-P.z); if(ENGINE.K.sheathe) ENGINE.K.sheathe(); ENGINE.hold(9999,'sit'); fireSit=true; menu(); }
@@ -29911,8 +29939,17 @@ const HEARTH=(function(){
   let _puff=null; function puff(){ if(_puff) return _puff; const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d'), g=x.createRadialGradient(32,32,0,32,32,32);
     g.addColorStop(0,'rgba(255,255,255,0.9)'); g.addColorStop(0.45,'rgba(255,255,255,0.45)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,64,64); _puff=new THREE.CanvasTexture(c); return _puff; }   /* soft round smoke, not squares */
   function beasts(){ const L=ENGINE.level; return L&&L.woodlife&&L.woodlife.beasts||[]; }
-  function arrowHit(x,y,z){ const L=ENGINE.level; for(const b of beasts()){ if(b.tame||b.st==='down'||!GAME_OF[b.kind]) continue; const r=b.kind==='deer'?0.62:b.kind==='rabbit'?0.35:0.32, h=b.kind==='deer'?1.35:0.45;
-      const gy=L.ground(b.x,b.z)+(b.st==='gone'?(b.y||0):0); if(Math.hypot(x-b.x,z-b.z)>r||y<gy-0.1||y>gy+h) continue; down(b); return true; } return false; }
+  /* V368: the hunt, fixed — test the shaft against the animal's real shape (its bounding box), not a guessed height:
+     V367 checked a deer up to 1.35 and a rabbit up to 0.45, but arrows fly at the knight's shoulder (≈1.8), so every shot sailed over */
+  const _bx=new THREE.Box3(), _pt=new THREE.Vector3();
+  function arrowHit(x,y,z){ for(const b of beasts()){ if(b.tame||b.visitor||b.st==='down'||!GAME_OF[b.kind]||!b.g) continue; if(Math.hypot(x-b.x,z-b.z)>2.2) continue;
+      _bx.setFromObject(b.g); _bx.expandByScalar(b.kind==='deer'?0.12:0.2); if(!_bx.containsPoint(_pt.set(x,y,z))) continue; down(b); return true; } return false; }
+  /* the crosshair's ray stops at a game animal, so a free-aimed shot flies to it and not to the ground behind it */
+  function gameAt(x,y,z){ for(const b of beasts()){ if(b.tame||b.visitor||b.st==='down'||!GAME_OF[b.kind]||!b.g) continue; if(Math.hypot(x-b.x,z-b.z)>2.2) continue; _bx.setFromObject(b.g); if(_bx.containsPoint(_pt.set(x,y,z))) return true; } return false; }
+  /* a loosed arrow with no foe in reach flies at the nearest game animal you're facing — the bow aims for you as it does in a fight */
+  function huntAim(px,pz,f,R){ let best=null, bs=1e9; for(const b of beasts()){ if(b.tame||b.visitor||b.st==='down'||!GAME_OF[b.kind]||!b.g||!b.g.visible) continue; const dx=b.x-px, dz=b.z-pz, d=Math.hypot(dx,dz); if(d>R+1||d<0.5) continue;
+      const dot=(dx*f.x+dz*f.z)/d; if(dot<0.82) continue; const sc=d*(1.8-dot); if(sc<bs){ bs=sc; best=b; } }
+    if(!best) return null; _bx.setFromObject(best.g); return {x:best.x,z:best.z,y:(_bx.min.y+_bx.max.y)/2}; }
   function down(b){ const L=ENGINE.level; b.st='down'; b.y=0; b.g.rotation.z=Math.PI/2*0.92; b.g.position.y=L.ground(b.x,b.z)+(b.kind==='deer'?0.22:0.06);
     const sp={x:b.x,z:b.z,r:1.4,label:'Gather',who:b.kind==='deer'?'The deer':b.kind==='rabbit'?'The rabbit':'The bird',action:()=>{ const I=inv(), k=GAME_OF[b.kind], n=b.kind==='deer'?2:1; I[k]=(I[k]||0)+n; if(b.kind==='deer') I.hide=(I.hide||0)+1;
       const i=L.spots.indexOf(sp); if(i>=0) L.spots.splice(i,1); b.g.parent&&b.g.parent.remove(b.g); const bi=beasts().indexOf(b); if(bi>=0) beasts().splice(bi,1); ENGINE.hold(1.6,'kneel'); GAME.save&&GAME.save();
@@ -29971,12 +30008,12 @@ const HEARTH=(function(){
   // ── each frame ──
   let last=performance.now();
   function frame(){ requestAnimationFrame(frame); const t=performance.now(), dt=Math.min(0.1,(t-last)/1000); last=t;
-    try{ if(typeof ENGINE==='undefined'||!ENGINE.level||typeof GAME==='undefined'||!GAME.S) return; const I=GAME.S.inventory; if(I&&I.firewood===undefined){ I.firewood=6; I.snare=I.snare||0; }
+    try{ if(typeof ENGINE==='undefined'||!ENGINE.level||typeof GAME==='undefined'||!GAME.S) return; const I=GAME.S.inventory; if(I&&I.firewood===undefined){ I.firewood=6; I.snare=I.snare||0; } if(I&&!GAME.S.campGift&&ENGINE.level.id==='world'&&!ENGINE.busy&&document.getElementById('say').hidden){ GAME.S.campGift=1; I.snare=(I.snare||0)+2; I.firewood=Math.max(I.firewood||0,3); GAME.save&&GAME.save(); setTimeout(()=>{ try{ UI.toast('🏕️ Tap the camp button (or U / ✚←) to lay a fire or set a snare. Two snares are in your pack.',4200); }catch(e){} },2500); }
       const rdt=Math.min(1,(t-(frame._rt||t))/1000); frame._rt=t; attach(ENGINE.level); fireTick(t/1000,dt); rest(rdt); visitors(rdt);   /* real seconds, however slow the frames */
       if(fireSit&&!UI.open&&!(typeof LYRE!=='undefined'&&LYRE.on)&&!ENGINE.talking()){ const m=ENGINE.moveInput(); if(Math.hypot(m.x||0,m.z||0)>0.2){ ENGINE.hold(0); fireSit=false; } }   /* walk off, and you stand */
       if(fireSit&&!fire){ ENGINE.hold(0); fireSit=false; } }catch(e){ if(!frame._e){ frame._e=1; console.warn('hearth',e); } } }
   requestAnimationFrame(frame);
-  return { arrowHit, provisions, act, get fire(){ return fire; }, build, DISH, RECIPES, recipeFor };
+  return { campMenu, arrowHit, huntAim, gameAt, provisions, act, get fire(){ return fire; }, build, DISH, RECIPES, recipeFor };
 })();
 
 // ── engine/look3.js ──

@@ -15,7 +15,7 @@ const PAD=(function(){
     {id:'act',label:'⤴ Talk · next line · or jump',def:[0,null]}, {id:'talk',label:'💬 Talk / open',def:[3,null]},
     {id:'strike',label:'⚔ Swing (hold to charge)',def:[2,7]}, {id:'guard',label:'🛡 Guard (hold)',def:[4,6]}, {id:'dodge',label:'💨 Dodge roll',def:[1,null]},
     {id:'lock',label:'🎯 Lock on / let go',def:[5,11]}, {id:'potion',label:'🧪 Drink a potion',def:[12,null]}, {id:'pet',label:'🐾 Companion’s command',def:[8,null]}, {id:'mount',label:'🐎 Mount / dismount',def:[13,null]}, {id:'sprint',label:'🏃 Sprint on / off',def:[10,null]}, {id:'crouch',label:'🦶 Crouch on / off',def:[15,null]},
-    {id:'surface',label:'🌊 Surface (underwater)',def:[14,null]}, {id:'menu',label:'☰ Menu',def:[9,null]} ];
+    {id:'surface',label:'🏕️ Make camp · 🌊 Surface (underwater)',def:[14,null]}, {id:'menu',label:'☰ Menu',def:[9,null]} ];
   const BN=['Ⓐ','Ⓑ','Ⓧ','Ⓨ','LB','RB','LT','RT','View','Start','L3','R3','✚↑','✚↓','✚←','✚→','Home'], bname=i=>i==null?'—':(BN[i]||'Button '+i);
   const defs=()=>{ const b={}; ACTIONS.forEach(a=>b[a.id]=a.def.slice()); return b; };
   let binds=defs(), opt={swap:false,inv:false,sens:1};

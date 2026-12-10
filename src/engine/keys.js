@@ -16,7 +16,7 @@ const KEYS=(function(){
     {id:'act',label:'Ⓐ Talk · open · next line',canon:'e',def:['e','enter'],grp:'Act'}, {id:'strike',label:'⚔ Swing (or left click)',canon:' ',def:['j',null],grp:'Fight'},
     {id:'guard',label:'🛡 Guard, hold (or right click)',canon:'shift',def:['shift','k'],grp:'Fight'}, {id:'lock',label:'🎯 Lock on / let go (or middle click)',canon:'f',def:['q','f'],grp:'Fight'}, {id:'potion',label:'🧪 Drink a potion',canon:'p',def:['1','h'],grp:'Fight'}, {id:'pet',label:'🐾 Companion’s command',canon:'g',def:['g','2'],grp:'Fight'},
     {id:'mount',label:'🐎 Mount / dismount',canon:'r',def:['r',null],grp:'Act'}, {id:'menu',label:'☰ Menu',canon:'m',def:['m',null],grp:'Menus'},
-    {id:'surface',label:'🌊 Surface (underwater)',canon:'u',def:['u',null],grp:'Menus'} ];
+    {id:'surface',label:'🏕️ Make camp · 🌊 Surface (underwater)',canon:'u',def:['u',null],grp:'Menus'} ];
   const FIXED={escape:1,tab:1};
   const norm=k=>k==null?'':k===' '?'space':String(k).toLowerCase();
   const defs=()=>{ const b={}; ACTIONS.forEach(a=>b[a.id]=a.def.slice()); return b; };

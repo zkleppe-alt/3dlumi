@@ -137,7 +137,12 @@ const TREETOPS=(function(){
       if(st.pine){ const g0=G0(cx,cz), H=st.y1-g0+6.5; Cy(st.pine*0.55,st.pine,H,10,0x5a4030,cx,g0-0.2,cz,g); for(let i=0;i<6;i++){ const c=new THREE.Mesh(new THREE.ConeGeometry(2.6-i*0.35,2.4,9),mt(LEAF[i%4])); c.position.set(cx,st.y1+1.6+i*1.25,cz); g.add(c); } }
       st.segs.forEach((s,k)=>{ const L=Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1]), ry=-Math.atan2(s.b[1]-s.a[1],s.b[0]-s.a[0]), nx=-(s.b[1]-s.a[1])/L, nz=(s.b[0]-s.a[0])/L;
         const steps=s.landing?Math.max(2,Math.round(L/0.42)):Math.max(1,Math.round(Math.abs(s.yb-s.ya)/0.22));
-        for(let i=0;i<steps;i++){ const u=(i+0.5)/steps, x=s.a[0]+(s.b[0]-s.a[0])*u, z=s.a[1]+(s.b[1]-s.a[1])*u, y=s.ya+(s.yb-s.ya)*u; const sb=B(L/steps+0.05,0.1,s.w,PLANK[(i+k)%4],x,y-0.1,z,g); sb.rotation.y=ry; }
+        /* V368: solid steps — each a block from its tread down past the one below (no thin planks hanging in the air), the tread at the slope you walk,
+           the first one reaching the ground or deck it leaves and the last flush with the deck it meets: no lip, no gap at either end */
+        const rise=Math.abs(s.yb-s.ya)/steps, first=k===0, last=k===st.segs.length-1||(st.segs[k+1]&&st.segs[k+1].landing);
+        for(let i=0;i<steps;i++){ const u=(i+0.5)/steps, x=s.a[0]+(s.b[0]-s.a[0])*u, z=s.a[1]+(s.b[1]-s.a[1])*u; let top=s.ya+(s.yb-s.ya)*u;
+          if(!s.landing&&last&&i===steps-1) top=s.yb;   // the last tread level with the deck
+          const hgt=s.landing?0.1:(first&&i===0?Math.max(0.1,top-s.ya+0.12):rise+0.12), sb=B(L/steps+0.06,hgt,s.w,PLANK[(i+k)%4],x,top-hgt,z,g); sb.rotation.y=ry; }
         if(!s.landing){ const mx=(s.a[0]+s.b[0])/2, mz=(s.a[1]+s.b[1])/2, my=(s.ya+s.yb)/2, ux=mx-cx, uz=mz-cz, uL=Math.hypot(ux,uz), ix=mx-ux/uL*(s.w/2-0.05), iz=mz-uz/uL*(s.w/2-0.05);
           const tr=st.pine?st.pine:(decks[st.to]&&decks[st.to].tree[2])||1.5, bl=Math.max(0.2,uL-s.w/2-tr*0.9), br=B(0.12,0.14,bl+0.2,0x5a3e24,0,0,0,g); br.position.set(ix-ux/uL*bl/2,my-0.3,iz-uz/uL*bl/2); br.rotation.y=-Math.atan2(uz,ux)+Math.PI/2; }
         // the hand-rope on the outer side
@@ -333,7 +338,8 @@ const TREETOPS=(function(){
     world.treeUp=()=>up; world.treetops={decks,bridges,ladders,deckAt,bridgeAt,surf,get up(){ return up; },set up(v){ up=!!v; }};
     world.shadeAt=TT.shade?((x,z)=>{ const [cx,cz,r0,r1]=TT.shade, d=Math.hypot(x-cx,z-cz); return d<=r0?1:d>=r1?0:(r1-d)/(r1-r0); }):world.shadeAt;
     world.floorAt=G0;   // V361: the forest floor, whatever deck you're on (the grass is laid on this)
-    world.ground=(x,z)=>{ if(climb) return climb.y; if(ride&&Math.hypot(x-P.x,z-P.z)<0.01) return -0.02; const me=x===P.x&&z===P.z;
+    world.ground=(x,z)=>{ const dP=Math.hypot(x-P.x,z-P.z); if(climb&&dP<0.8) return climb.y; if(ride&&dP<0.01) return -0.02; const me=x===P.x&&z===P.z;   /* V368: the climb's height is the knight's alone — it lifted every villager in the world while you were on a ladder */
+      if(up&&!me&&dP>4) return G0(x,z);   /* …and the deck you stand on doesn't lift the folk walking under it */
       if(up){ const sf=surf(x,z,P.y); if(sf&&(!me||Math.abs(sf.h-P.y)<1.5)) return sf.h+(sf.q&&sf.q.b===onB&&!sf.q.b.on?Math.sin(performance.now()*0.006)*0.035*Math.sin(Math.PI*sf.q.u):0); if(me&&!climb){ const g=G0(x,z); if(Math.abs(g-P.y)<0.9) up=false; return g; } return G0(x,z); }
       if(me){ const q=bridgeAt(x,z); if(q&&q.b.on){ const h=bY(q.b,q.u); if(Math.abs(h-P.y)<0.9){ up=true; return h; } } }   /* V207: onto a stone bridge (V361: or a stair's foot) from the ground at its end, and off it the same way */
       return G0(x,z); };
