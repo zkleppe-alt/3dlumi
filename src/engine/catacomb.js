@@ -1931,7 +1931,7 @@ const CATACOMB=(function(){
     // ── Ⓐ ──
     const spot=(x,z,label,who,action,r,auto)=>lv.spots.push({x,z,r:r||1.0,label,who,action,auto,ar:0.5});
     const give=(k,it)=>{ const S0=s(), parts=[]; if(it.key){ S0.keys=(S0.keys||0)+it.key; parts.push('🗝 a small key'); } if(it.map){ S0.map.all=true; parts.push('🗺 the map'); } if(it.compass){ S0.compass=true; parts.push('🧭 the compass'); } if(it.bosskey){ S0.bosskey=true; parts.push('🔑 the great key'); }
-      if(it.gold){ GAME.addGold(it.gold); parts.push(it.gold+' gold'); } if(it.pot){ const [p,q]=it.pot; GAME.S.inventory[p]=(GAME.S.inventory[p]||0)+q; const P=SYS.POTIONS[p]||{emoji:'🧪',name:p}; parts.push(`${q} ${P.emoji} ${P.name}`); }
+      if(it.gold){ GAME.addGold(it.gold); parts.push(it.gold+' gold'); } if(it.pot&&(typeof SETTINGS==='undefined'||SETTINGS.potions(it.pot[1])>0)){ const p=it.pot[0], q=typeof SETTINGS!=='undefined'?SETTINGS.potions(it.pot[1]):it.pot[1]; GAME.S.inventory[p]=(GAME.S.inventory[p]||0)+q; const P=SYS.POTIONS[p]||{emoji:'🧪',name:p}; parts.push(`${q} ${P.emoji} ${P.name}`); }
       GAME.changed(); GAME.save(); ENGINE.hud(); if(typeof SFX!=='undefined') SFX.play(it.bosskey?'levelUp':'revealChest');
       if(it.key) ENGINE.speak('A small key',['Iron, plain, and well used. It will open one locked door in the catacombs.']);
       else if(it.map) ENGINE.speak('The map',['A map of every level of the catacombs, drawn by the brothers who kept the tombs. Every hall is on it now (tap the little map to see it large).']);

@@ -222,6 +222,10 @@ textarea{width:100%;box-sizing:border-box;margin-top:8px;background:#0a0910;colo
 #gm .gm-sec{display:flex;align-items:center;gap:10px;margin:20px 0 8px;font-size:11px} #gm .gm-sec::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(242,193,78,.35),transparent)}
 #gm .gm-stat{padding:8px 10px;border-bottom:0;border-radius:6px} #gm .gm-stat:nth-of-type(odd){background:rgba(255,255,255,.03)}
 #gm .gm-item{padding:11px 13px;margin:6px 0;border-radius:9px;border-color:rgba(255,255,255,.1);background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.025));transition:transform .12s,border-color .12s,background .12s,box-shadow .12s;color:inherit;font:inherit}
+/* V364: settings sliders — label, then − ▬▬●▬ + value; the − / + work from a controller */
+#gm .gm-sld{flex-wrap:wrap;cursor:default;box-sizing:border-box}#gm .gm-sld>span:first-child{flex:1 1 220px}#gm .gm-sldc{display:flex;align-items:center;gap:8px;flex:1 1 260px;justify-content:flex-end}
+#gm .gm-sldc input[type=range]{flex:1;min-width:110px;accent-color:#e8c766;height:22px}#gm .gm-pm{width:34px;height:30px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit;font-size:18px;line-height:1;cursor:pointer}
+#gm .gm-pm:hover,#gm .gm-pm:focus{background:rgba(232,199,102,.2);border-color:#e8c766}#gm .gm-sldc b{min-width:50px;text-align:right;color:#e8c766;font-variant-numeric:tabular-nums}
 #gm .gm-item:not(.locked):hover{transform:translateY(-1px);border-color:rgba(242,193,78,.7);box-shadow:0 6px 18px rgba(0,0,0,.35)} #gm .gm-item:not(.locked):active{transform:translateY(0) scale(.995)}
 #gm .gm-item.worn{border-color:rgba(111,223,138,.6);background:linear-gradient(180deg,rgba(111,223,138,.1),rgba(111,223,138,.03))}
 #gm .gm-note{border-radius:8px;padding:9px 12px;animation:gmPage .25s ease-out} #gm .gm-btn{border-radius:8px;transition:filter .12s,transform .12s} #gm .gm-btn:hover{filter:brightness(1.2);transform:translateY(-1px)} #gm .gm-btn.locked{opacity:.4;pointer-events:none}

@@ -1,5 +1,17 @@
 [
  {
+  "v": "V364",
+  "date": "2026-12-10",
+  "title": "A cleaner settings menu",
+  "notes": [
+   "☰ → System is tidied into five pages: Game, Display, Sound, Controls and Saves (LT / RT to flip between them on a controller).",
+   "New: Difficulty, changeable any time. Story: blows land at half weight, and between fights you slowly mend. Normal. Hard: blows land harder, and the catacomb chests hold fewer potions.",
+   "New: Brightness and Field of view sliders.",
+   "Music and sound-effect volume are sliders now. Mouse and controller look speed, invert and stick-swap are right on the Controls page.",
+   "The old test switches are gone. Everyone gets the painted look, the rolling meadows, the true-scale world and the motion-captured knight."
+  ]
+ },
+ {
   "v": "V363",
   "date": "2026-12-09",
   "title": "Garlands in the trees",

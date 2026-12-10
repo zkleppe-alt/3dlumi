@@ -57,5 +57,5 @@ const KEYS=(function(){
       if(a==='pad'){ open=false; listen=null; if(typeof PAD!=='undefined') PAD.open(); return; }
       if(a==='reset'){ binds=defs(); save(); msg='All keys back to the defaults.'; listen=null; }
         else { const [,id,i]=a.split(':'); listen={id,slot:+i}; msg=''; } draw(); },close:()=>{ open=false; listen=null; }}); open=true; }
-  return { mouse:()=>mouse, open:()=>{ msg=''; draw(); }, keysFor:id=>(binds[id]||[]).filter(Boolean).map(name).join(' / ')||'—' };
+  return { mouse:()=>mouse, saveMouse:()=>saveM(), open:()=>{ msg=''; draw(); }, keysFor:id=>(binds[id]||[]).filter(Boolean).map(name).join(' / ')||'—' };
 })();

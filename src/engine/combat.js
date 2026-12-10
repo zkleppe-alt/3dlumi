@@ -369,7 +369,8 @@ const COMBAT=(function(){
 
   // ── the knight takes a blow ──
   function blockSpark(){ const p=P(); pop(p.x,ENGINE.level.ground(p.x,p.z)+1.8,p.z,'blocked','#a8d0ff'); }
-  function takeHit(inc){ if(typeof PETFIGHT!=='undefined'){ inc=PETFIGHT.soak(inc); if(inc<=0) return; }
+  function takeHit(inc){ if(typeof SETTINGS!=='undefined'){ inc=Math.max(1,Math.round(inc*SETTINGS.dmg())); SETTINGS.hitAt=performance.now(); }   /* V364: the difficulty */
+    if(typeof PETFIGHT!=='undefined'){ inc=PETFIGHT.soak(inc); if(inc<=0) return; }
     if(inc>=S().hp&&PK().revive&&A()&&!A().revived){ A().revived=true; S().hp=Math.max(1,Math.round(S().maxHp*PK().revive)); pl.iframes=Math.max(pl.iframes,100); hud(); SFX.play('parry'); pop(P().x,ENGINE.level.ground(P().x,P().z)+2.4,P().z,'Living Water','#8ad8ff'); UI.toast('💧 Living Water — you stand again. (Once a fight.)',2200); return; }
     S().hp=Math.max(0,S().hp-inc); SFX.play(pl.blocking?'block':'hurt'); hud(); if(!pl.blocking&&ENGINE.K.hit) ENGINE.K.hit(); pop(P().x,ENGINE.level.ground(P().x,P().z)+1.9,P().z,'-'+inc,'#ff8a8a'); if(!pl.blocking) hurtFlash();
     if(S().hp<=0){ S().hp=S().maxHp; pl.iframes=90; hud(); const c=A(); later.length=0; c.shots.forEach(s=>c.fx.remove(s.m)); c.shots=[];
@@ -661,7 +662,7 @@ const COMBAT=(function(){
   function moveMul(){ if(pl.draw) return 0.3; if(shoulder()) return 0.55; return pl.swing>0?(pl.swing>pl.swingDur*0.35?0.25:0.6):pl.blocking?0.6:charge.on&&charge.k>0?0.55:1; }
   /* V231: over the shoulder while you aim — set after the follow camera each frame (core.js) */
   const aimPitch=()=>Math.max(-0.95,Math.min(1.1,-(ENGINE.pitch-0.3)*1.25));   // the follow camera's height becomes the aim's rise: the higher the camera rides, the lower the shot
-  let aimMix=0, fov0=0; function aimCam(cam,dt){ const on=!!A()&&shoulder(); aimMix+=((on?1:0)-aimMix)*Math.min(1,(dt||0.016)*9); if(!fov0) fov0=cam.fov;
+  let aimMix=0, fov0=0; function aimCam(cam,dt){ const on=!!A()&&shoulder(); aimMix+=((on?1:0)-aimMix)*Math.min(1,(dt||0.016)*9); fov0=(typeof ENGINE!=='undefined'&&ENGINE.fov0)||fov0||cam.fov;   /* V364: the field of view from ☰ → System */
     if(aimMix<0.003){ if(cam.fov!==fov0){ cam.fov=fov0; cam.updateProjectionMatrix(); } if(!on&&!pl.draw) showRet(false); return; }
     if(ENGINE.fpMix>0.5){ const f=fov0*(1-0.18*aimMix); if(Math.abs(cam.fov-f)>0.01){ cam.fov=f; cam.updateProjectionMatrix(); } return; }   /* V237: in first person the eyes are the aim — only the zoom */
     const p=P(), y=ENGINE.yaw, ps=Math.max(0.6,VIEWMODE.ps(ENGINE.level)), fw={x:-Math.sin(y),z:-Math.cos(y)}, rt={x:Math.cos(y),z:-Math.sin(y)};

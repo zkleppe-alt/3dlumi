@@ -2125,3 +2125,24 @@ Zak: the normal houses look too skinny.
 - **streets.js:**
   - Bunting is capped at 3 lines per town.
   - Thornwood's lines render as leaf garlands plus lamp-jars, no pennants. The lamp-post rods stay.
+
+## V364 — a cleaner settings menu
+- **engine/settings.js** (new, first in the build):
+  - **Difficulty** per hero in `GAME.S.diff`:
+    - story: dmg ×0.5, mends 2% every 2 s after 8 s without a hit;
+    - normal;
+    - hard: dmg ×1.4, chest potions ×0.5 (floored, so a single potion is lost).
+  - **Brightness** (0.6–1.5) is a CSS filter on the canvas. **Field of view** (45–80) is set as `ENGINE.fov0`. Both are saved on the device in `klk3d_settings`.
+  - Clears the old test-switch keys (classic art, flat ground, classic view, hand-keyed movement) so every player has the new looks.
+  - It reads ENGINE/GAME lazily, because ENGINE is declared after it and is in the TDZ at load time.
+- **menu.js:**
+  - System is split into the sub-pages Game, Display, Sound, Controls and Saves (`sysSub`, the shared `subBar`, LT/RT).
+  - Sliders have −/+ buttons (`set:key.±`) plus a range input (`data-range`, live `input` handler, `setVal`).
+  - Difficulty buttons (`diff:`), mouse and controller toggles (`minv`, `pinv`, `pswap`).
+  - The old view, mocap, artstyle and look2 rows are gone.
+- **combat.js:** `takeHit` scales by `SETTINGS.dmg()` and stamps `SETTINGS.hitAt`. Aim FOV follows `ENGINE.fov0`.
+- **core.js:** the first-person FOV base is `ENGINE.fov0`.
+- **catacomb.js:** chest potions go through `SETTINGS.potions(q)`.
+- **pad.js / keys.js:** expose `opt()` / `saveOpt()` and `saveMouse()`.
+- **shell.html:** slider styles.
+- **Tested:** all five pages; brightness and FOV apply live; the FOV slider; reset; difficulty multipliers; Story mending (50→54 in 5 s; Normal unchanged); the music slider; mouse speed and invert.

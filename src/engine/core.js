@@ -438,7 +438,7 @@ const ENGINE=(function(){
         _fpE.x-=Math.sin(yaw)*0.06*ps2; _fpE.z-=Math.cos(yaw)*0.06*ps2;   // just before the visor
         cam.getWorldDirection(_fpL); _fpL.multiplyScalar(8).add(cam.position);
         cam.position.lerp(_fpE,fpMix); const tgt=_fpT.multiplyScalar(8).add(_fpE); cam.lookAt(_fpL.lerp(tgt,fpMix)); }
-      if(fpMix>0||fpFov){ const base=L.combat&&typeof COMBAT!=='undefined'&&COMBAT.aimCam?cam.fov:55, f=base*(1+(K._fpFov!==undefined?K._fpFov:0.45)*fpMix); if(Math.abs(cam.fov-f)>0.01){ cam.fov=f; cam.updateProjectionMatrix(); } fpFov=fpMix>0; } }   // a wider eye, so his hands are in it
+      if(fpMix>0||fpFov){ const base=L.combat&&typeof COMBAT!=='undefined'&&COMBAT.aimCam?cam.fov:(ENGINE.fov0||55), f=base*(1+(K._fpFov!==undefined?K._fpFov:0.45)*fpMix); if(Math.abs(cam.fov-f)>0.01){ cam.fov=f; cam.updateProjectionMatrix(); } fpFov=fpMix>0; } }   // a wider eye, so his hands are in it
     if(window.__view){ cam.position.set(...window.__view.p); cam.lookAt(...window.__view.l); }
     { const PO=window.KLK_POST; if(PO&&PO.on) PO.render(L.scene,cam); else R.render(L.scene,cam); } requestAnimationFrame(frame); }   /* V135: High/Ultra draw through post.js */
 

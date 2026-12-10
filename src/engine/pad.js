@@ -103,5 +103,5 @@ const PAD=(function(){
       tap('lock','f'); tap('mount','r'); tap('sprint','sprint'); tap('crouch','crouch'); tap('potion','p'); tap('pet','g'); tap('surface','u'); tap('menu','m'); }
     prev=gp.buttons.map(x=>x.pressed||x.value>0.5); }
   requestAnimationFrame(poll);
-  return { get mode(){ return padMode; }, get connected(){ return idx!==null; }, open:()=>{ msg=''; listen=null; draw(); }, binds:()=>binds };
+  return { get mode(){ return padMode; }, get connected(){ return idx!==null; }, open:()=>{ msg=''; listen=null; draw(); }, binds:()=>binds, opt:()=>opt, saveOpt:()=>save() };   /* V364: look speed, invert and swap from ☰ → System → Controls */
 })();

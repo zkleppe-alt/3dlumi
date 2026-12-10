@@ -117,30 +117,45 @@ const MENU=(function(){
               +(own?'':`<button class="gm-btn" style="flex:none;margin:0;min-width:84px" data-act="arbuy:${st.id}.${sl}" ${S.gold<pr?'disabled':''}>🪙 ${pr}</button>`)+`</div>`; }); });
         h+='</div>'; }
       return h; },
+    /* V364: the System page, cleaned up — five sub-pages (LT / RT on a controller): Game · Display · Sound · Controls · Saves.
+       The old test switches (classic/grand view, hand-keyed movement, classic art, flat ground) are gone; sliders have − / + for the pad. */
     System(S){ const slot=GAME.slot, hh=Math.floor(S.dayFrac*24), mm=Math.floor((S.dayFrac*24-hh)*60), ap=hh<12?'AM':'PM', h12=((hh+11)%12)+1;
-      let h=row('Playing',`Slot ${slot} · ${E(S.name)} · Lv ${S.level} · ${S.chapels}/10`)+row('Time',`☀️ Day ${S.day} · ${h12}:${String(mm).padStart(2,'0')}${ap} · ⏱ ${Math.floor(S.playMs/3600000)}H${String(Math.floor(S.playMs/60000)%60).padStart(2,'0')}M played`);
-      h+=sec('View')+['classic','grand'].map(m=>`<button class="gm-item ${VIEWMODE.mode===m?'worn':''}" data-act="view:${m}"><span>${m==='classic'?'🗺 Classic — the 2D game’s proportions':'🏔 Grand — people at 0.45×, the world towering over them (outdoors, for testing)'}</span>${VIEWMODE.mode===m?'<i>✓</i>':''}</button>`).join('')
-        /* V273: the test-look switch is retired */
-        +`<button class="gm-item ${ENGINE.fp?'worn':''}" data-act="fpcam"><span>👁 Camera: ${ENGINE.fp?'first person — through his eyes':'third person — behind him'} <span class="ds">tap to switch · takes effect at once</span></span><i>${ENGINE.fp?'1st':'3rd'}</i></button>`
-        +`<button class="gm-item ${S.goalOff?'':'worn'}" data-act="goal"><span>➤ Show the next goal <span class="ds">a line under the place name, and a gold star on the minimap</span></span><i>${S.goalOff?'off':'on'}</i></button>`
-        +`<button class="gm-item" data-act="unstick"><span>🧭 Unstick me <span class="ds">step out to the nearest open ground</span></span></button>`
-        /* V282: move saves between the browser, the installed app and the desktop launcher (the same file the launcher's Saves page backs up and imports) */
-        +`<button class="gm-item" data-act="saveExport"><span>💾 Export saves <span class="ds">a file with every save slot and setting — import it in the launcher or another browser</span></span><i>export</i></button>`
-        +`<button class="gm-item" data-act="saveImport"><span>📥 Import saves <span class="ds">from an exported file or a launcher backup — replaces this browser’s saves</span></span><i>import</i></button>`
-        +sec('Controls')+`<button class="gm-item" data-act="keys"><span>⌨ Keyboard Controls <span class="ds">see and change every key · 🧪 potion is ${typeof KEYS!=='undefined'?KEYS.keysFor('potion'):'P'}</span></span></button>`
-          +(typeof SFX!=='undefined'?sec('Sound')+`<button class="gm-item" data-act="vol:music"><span>🎵 Music ${SFX.volBar(SFX.musicVol)} ${Math.round(SFX.musicVol*100)}% <span class="ds">tap to change · the 2D game's own themes</span></span></button>`
-            +`<button class="gm-item" data-act="vol:sfx"><span>🔊 Sound effects ${SFX.volBar(SFX.sfxVol)} ${Math.round(SFX.sfxVol*100)}% <span class="ds">tap to change · blows, footsteps, wind and weather</span></span></button>`:'')
-          +sec('Graphics')+['auto','low','medium','high','ultra'].map(t=>{ const cur=typeof HUD!=='undefined'?HUD.pref:'auto', act=typeof HUD!=='undefined'?HUD.tier:'medium';
-            const lab={auto:`✨ Auto <span class="ds">chosen for this device — now ${act[0].toUpperCase()+act.slice(1)}</span>`,low:'Low <span class="ds">older phones: short view, plain light</span>',medium:'Medium <span class="ds">phones and tablets</span>',high:'High <span class="ds">computers: soft wide shadows, long views, glow and colour grading</span>',ultra:'Ultra <span class="ds">a strong graphics card: the longest views, the sharpest shadows</span>'}[t];
-            return `<button class="gm-item ${cur===t?'worn':''}" data-act="gfx:${t}"><span>${lab}</span>${cur===t?'<i>✓</i>':''}</button>`; }).join('')
-          +`<button class="gm-item" data-act="mocap"><span>🏃 Knight’s movement: ${ENGINE.K&&ENGINE.K.mocapOff?'classic (hand-keyed)':'motion-captured (new)'} <span class="ds">tap to switch</span></span></button>`
-          +`<button class="gm-item" data-act="artstyle"><span>🎨 Art style: ${typeof ART!=='undefined'&&ART.on?'painted':'classic'} <span class="ds">tap to switch · reloads the page</span></span></button>`
-          +`<button class="gm-item" data-act="look2"><span>🌄 World look: ${typeof LOOK2!=='undefined'&&LOOK2?'rolling meadows (new)':'classic flat ground'} <span class="ds">tap to switch · reloads the page</span></span></button>`
-          +`<button class="gm-item" data-act="pad"><span>🎮 Controller Controls <span class="ds">choose the button for every action · swap sticks · invert look</span></span></button>`
-        +sec('Save Profiles')+`<button class="gm-item" data-act="save"><span>💾 Save Game <span class="ds">write your progress to Slot ${slot}</span></span></button>`;
+      const tog=(act,ic,lab,ds,on,v)=>`<button class="gm-item ${on?'worn':''}" data-act="${act}"><span>${ic} ${lab}${ds?` <span class="ds">${ds}</span>`:''}</span><i>${v!==undefined?v:(on?'on':'off')}</i></button>`;
+      const sld=(key,ic,lab,ds,val,min,max,stp,show)=>`<div class="gm-item gm-sld"><span>${ic} ${lab}${ds?` <span class="ds">${ds}</span>`:''}</span><span class="gm-sldc"><button class="gm-pm" data-act="set:${key}.-">−</button><input type="range" min="${min}" max="${max}" step="${stp}" value="${val}" data-range="${key}"><button class="gm-pm" data-act="set:${key}.+">+</button><b data-rv="${key}">${show}</b></span></div>`;
+      let h=subBar([['game','⚔ Game'],['display','🖥 Display'],['sound','🔊 Sound'],['controls','🎮 Controls'],['saves','💾 Saves']],sysSub,'sys');
+      if(sysSub==='game'){
+        h+=row('Playing',`Slot ${slot} · ${E(S.name)} · Lv ${S.level} · ${S.chapels}/10`)+row('Time',`☀️ Day ${S.day} · ${h12}:${String(mm).padStart(2,'0')}${ap} · ⏱ ${Math.floor(S.playMs/3600000)}H${String(Math.floor(S.playMs/60000)%60).padStart(2,'0')}M played`);
+        if(typeof SETTINGS!=='undefined'){ h+=sec('Difficulty'); for(const k in SETTINGS.DIFF){ const d=SETTINGS.DIFF[k], on=SETTINGS.diff===k; h+=`<button class="gm-item ${on?'worn':''}" data-act="diff:${k}"><span>${k==='story'?'🕊':k==='normal'?'⚔':'🔥'} ${d.name} <span class="ds">${d.blurb}</span></span>${on?'<i>✓</i>':''}</button>`; } }
+        h+=sec('Play')+tog('fpcam','👁','Camera',ENGINE.fp?'first person — through his eyes':'third person — behind him',ENGINE.fp,ENGINE.fp?'1st':'3rd')
+          +tog('goal','➤','Show the next goal','a line under the place name, and a gold star on the minimap',!S.goalOff)
+          +`<button class="gm-item" data-act="unstick"><span>🧭 Unstick me <span class="ds">step out to the nearest open ground</span></span></button>`;
+        return h; }
+      if(sysSub==='display'){
+        const cur=typeof HUD!=='undefined'?HUD.pref:'auto', at=typeof HUD!=='undefined'?HUD.tier:'medium';
+        h+=sec('Graphics quality')+['auto','low','medium','high','ultra'].map(t=>{ const lab={auto:`✨ Auto <span class="ds">chosen for this device — now ${at[0].toUpperCase()+at.slice(1)}</span>`,low:'Low <span class="ds">older phones and Chromebooks: short view, plain light</span>',medium:'Medium <span class="ds">phones and tablets</span>',high:'High <span class="ds">computers: soft wide shadows, long views, glow and colour grading</span>',ultra:'Ultra <span class="ds">a strong graphics card: the longest views and the finest shadows</span>'}[t];
+          return `<button class="gm-item ${cur===t?'worn':''}" data-act="gfx:${t}"><span>${lab}</span>${cur===t?'<i>✓</i>':''}</button>`; }).join('');
+        if(typeof SETTINGS!=='undefined') h+=sec('Picture')+sld('bright','☀️','Brightness','for a dark room or a bright one',SETTINGS.bright,0.6,1.5,0.05,Math.round(SETTINGS.bright*100)+'%')
+          +sld('fov','🔭','Field of view','how wide the camera sees',SETTINGS.fov,45,80,1,SETTINGS.fov+'°')
+          +`<button class="gm-item" data-act="set:reset.0"><span>↺ Picture back to the defaults <span class="ds">brightness 100% · field of view 55°</span></span></button>`;
+        return h; }
+      if(sysSub==='sound'){
+        if(typeof SFX==='undefined') return h+'<p class="gm-hint">No sound on this device.</p>';
+        h+=sec('Volume')+sld('music','🎵','Music','the themes of Luminar',Math.round(SFX.musicVol*100),0,100,5,Math.round(SFX.musicVol*100)+'%')
+          +sld('sfx','🔊','Sound effects','blows, footsteps, wind and weather',Math.round(SFX.sfxVol*100),0,100,5,Math.round(SFX.sfxVol*100)+'%');
+        return h; }
+      if(sysSub==='controls'){
+        const M=typeof KEYS!=='undefined'?KEYS.mouse():null, PO=typeof PAD!=='undefined'&&PAD.opt?PAD.opt():null;
+        if(M) h+=sec('Mouse')+sld('msens','🖱','Look speed','',M.sens,0.3,2.5,0.1,'×'+(+M.sens).toFixed(1))+tog('minv','↕','Invert up and down','',!!M.inv);
+        if(PO) h+=sec('Controller')+sld('psens','🕹','Look speed','',PO.sens,0.3,2.5,0.1,'×'+(+PO.sens).toFixed(1))+tog('pinv','↕','Invert up and down','',!!PO.inv)+tog('pswap','⇄','Swap the sticks','look with the left, move with the right',!!PO.swap);
+        h+=sec('Buttons')+`<button class="gm-item" data-act="keys"><span>⌨ Keyboard keys <span class="ds">see and change every key · 🧪 potion is ${typeof KEYS!=='undefined'?KEYS.keysFor('potion'):'P'}</span></span><i>›</i></button>`
+          +`<button class="gm-item" data-act="pad"><span>🎮 Controller buttons <span class="ds">choose the button for every action</span></span><i>›</i></button>`;
+        return h; }
+      h+=sec('This journey')+`<button class="gm-item" data-act="save"><span>💾 Save Game <span class="ds">write your progress to Slot ${slot}</span></span></button>`+sec('Save slots');
       for(let n=1;n<=GAME.SLOTS;n++){ const o=GAME.peek(n); h+=`<button class="gm-item ${n===slot?'worn':''}" data-act="slot:${n}"><span>${o?'📜':'🆕'} Slot ${n}${n===slot?' ★':''} — ${o?`${E(o.name)} · Lv ${o.level} · ${o.gold}g`:'Empty'} <span class="ds">${o?(n===slot?'playing':'tap to load'):'begin a brand-new journey'}</span></span></button>`; }
-      h+=`<button class="gm-item" data-act="export"><span>📤 Export Save Code <span class="ds">back up this hero as a code you can keep</span></span></button>`
+      h+=sec('Back up and move')+`<button class="gm-item" data-act="export"><span>📤 Export Save Code <span class="ds">back up this hero as a code you can keep</span></span></button>`
         +`<button class="gm-item" data-act="import"><span>📥 Import Save Code <span class="ds">restore a hero from a code (into this slot)</span></span></button>`
+        +`<button class="gm-item" data-act="saveExport"><span>💾 Export save file <span class="ds">every slot and setting, for the launcher or another browser</span></span></button>`
+        +`<button class="gm-item" data-act="saveImport"><span>📂 Import save file <span class="ds">from an exported file or a launcher backup — replaces this browser’s saves</span></span></button>`
         +`<button class="gm-item" data-act="erase"><span>🗑 Erase a slot… <span class="ds">clear a profile to start fresh</span></span></button>`;
       if(sub==='export') h+=`<textarea id="gmCode" readonly rows="4">${GAME.exportCode()}</textarea><button class="gm-btn" data-act="copy">Copy code</button>`;
       if(sub==='import') h+=`<textarea id="gmCode" rows="4" placeholder="Paste a save code"></textarea><button class="gm-btn" data-act="doimport">Restore into Slot ${slot}</button>`;
@@ -149,7 +164,7 @@ const MENU=(function(){
       return h+'<p class="gm-hint">Profiles live in this browser on this device. Back up with 📤 Export Save Code. Auto-saves when you leave a building or finish a contest.</p>'; }
   };
   /* V353: the sub-page tabs (LT / RT on a controller), the quest cards, and the ten villages — each village's own deeds, counted */
-  let qSub='list', vTown=null;
+  let qSub='list', vTown=null, sysSub='game';
   const subBar=(items,cur,k)=>`<div class="sk-tabs" data-subbar><span class="gm-bump t" data-sub="-1">LT</span>${items.map(([v,l])=>`<button class="sk-tab ${cur===v?'sel':''}" data-act="${k}:${v}">${l}</button>`).join('')}<span class="gm-bump t" data-sub="1">RT</span></div>`;
   const quests=S=>R.QuestList(S);
   const AOG_AT={4:'shoes_peace',5:'breast_right',6:'shield_faith',8:'helm_salv',9:'belt_truth'};
@@ -258,6 +273,11 @@ const MENU=(function(){
     else if(k==='sksel'){ skSel=v; render(true); return; }
     else if(k==='sksub'){ skSub=v; skSel=null; render(); return; }
     else if(k==='qsub'){ qSub=v; vTown=null; render(); return; }
+    else if(k==='sys'){ sysSub=v; sub=null; render(); return; }
+    else if(k==='diff'&&typeof SETTINGS!=='undefined'){ SETTINGS.setDiff(v); note='Difficulty: '+SETTINGS.DIFF[v].name+' — change it any time.'; render(true); return; }
+    else if(k==='set'){ const [key,op]=v.split('.'); if(key==='reset'){ SETTINGS.bright=1; SETTINGS.fov=55; render(true); return; } setVal(key,null,op); render(true); return; }
+    else if(k==='minv'&&typeof KEYS!=='undefined'){ const M=KEYS.mouse(); M.inv=!M.inv; KEYS.saveMouse(); render(true); return; }
+    else if((k==='pinv'||k==='pswap')&&typeof PAD!=='undefined'&&PAD.opt){ const O=PAD.opt(); if(k==='pinv') O.inv=!O.inv; else O.swap=!O.swap; PAD.saveOpt(); render(true); return; }
     else if(k==='vtown'){ vTown=v===''||v===undefined?null:+v; render(); return; }
     else if(k==='goskills'){ tab=TABS.indexOf('Skills'); skSub='pet'; skSel=null; render(); return; }
     else if(k==='skill'){ const n=GAME.skillNode(v); if(GAME.buySkill(v)){ skJust=v; skSel=v; if(typeof SFX!=='undefined') try{ SFX.play('parry'); }catch(_){} const q=brOf(v), nx=q&&q.br.nodes[q.i+1]; if(nx&&GAME.canBuy(nx.id)) skSel=nx.id; } else note=S.skillPoints<n.cost?'Not enough skill points.':'Learn the skill above it first.'; }
@@ -311,6 +331,14 @@ const MENU=(function(){
   // V353: LB / RB turn the tabs; LT / RT turn a page's own sub-tabs (Skills: knight · companion · its skills; Quests: quests · villages)
   function step(d){ tab=(tab+d+TABS.length)%TABS.length; note=''; sub=null; render(); if(typeof SFX!=='undefined') try{ SFX.play('menu',true); }catch(e){} }
   function subStep(d){ const bar=pane.querySelector('[data-subbar]'); if(!bar) return false; const L=[...bar.querySelectorAll('.sk-tab')]; if(L.length<2) return false; const i=L.findIndex(b=>b.classList.contains('sel')); L[(i+d+L.length)%L.length].click(); return true; }
+  // V364: a setting's value, set from a slider (val) or stepped with its − / + buttons (op)
+  function setVal(key,val,op){ const st={bright:0.05,fov:1,music:5,sfx:5,msens:0.1,psens:0.1}[key]||1, step=x=>op?x+(op==='+'?st:-st):val;
+    if(key==='bright'&&typeof SETTINGS!=='undefined'){ SETTINGS.bright=step(SETTINGS.bright); return Math.round(SETTINGS.bright*100)+'%'; }
+    if(key==='fov'&&typeof SETTINGS!=='undefined'){ SETTINGS.fov=step(SETTINGS.fov); return SETTINGS.fov+'°'; }
+    if((key==='music'||key==='sfx')&&typeof SFX!=='undefined'){ const cur=Math.round((key==='music'?SFX.musicVol:SFX.sfxVol)*100), n=Math.max(0,Math.min(100,step(cur))); (key==='music'?SFX.setMusic:SFX.setSfx)(n/100); return n+'%'; }
+    if(key==='msens'&&typeof KEYS!=='undefined'){ const M=KEYS.mouse(); M.sens=Math.round(Math.max(0.3,Math.min(2.5,step(+M.sens)))*10)/10; KEYS.saveMouse(); return '×'+M.sens.toFixed(1); }
+    if(key==='psens'&&typeof PAD!=='undefined'&&PAD.opt){ const O=PAD.opt(); O.sens=Math.round(Math.max(0.3,Math.min(2.5,step(+O.sens)))*10)/10; PAD.saveOpt(); return '×'+O.sens.toFixed(1); } return ''; }
+  pane.addEventListener('input',e=>{ const r=e.target.closest('[data-range]'); if(!r) return; const k=r.dataset.range, out=setVal(k,+r.value,null), b=pane.querySelector(`[data-rv="${k}"]`); if(b) b.textContent=out; });
   pane.addEventListener('click',e=>{ const s=e.target.closest('[data-sub]'); if(s) subStep(+s.dataset.sub); });
   pane.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(b&&b.dataset.act) act(b.dataset.act); });
   // hover (or keyboard focus) reads a skill without a click; Enter learns the one in hand
