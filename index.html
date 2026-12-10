@@ -6,7 +6,7 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* V229: an installable web app — play offline, in its own window (sw.js); only where it is served over the web.
    V282: installed (its own window), it keeps the version you have until you choose to update, like the desktop launcher. */
-window.KLK_VER='V364';
+window.KLK_VER='V365';
 try{ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search))) addEventListener('load',async()=>{
   try{ const reg=await navigator.serviceWorker.register('sw.js'); const app=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
     if(!app) return; await navigator.serviceWorker.ready; const sw=navigator.serviceWorker.controller||reg.active; if(!sw) return; sw.postMessage({pin:true});
@@ -1717,7 +1717,7 @@ const SETTINGS=(function(){
   const DIFF={story:{name:'Story',dmg:0.5,pot:1,mend:true,blurb:'for the journey and the world — blows land at half weight, and out of a fight you slowly mend'},
               normal:{name:'Normal',dmg:1,pot:1,mend:false,blurb:'the game as it is meant to be played'},
               hard:{name:'Hard',dmg:1.4,pot:0.5,mend:false,blurb:'blows land harder, and the catacomb chests hold fewer potions'}};
-  let dev={bright:1,fov:55}; try{ const s=JSON.parse(localStorage.getItem('klk3d_settings')||'null'); if(s) dev=Object.assign(dev,s); }catch(e){}
+  let dev={bright:1,fov:55,amb:1}; try{ const s=JSON.parse(localStorage.getItem('klk3d_settings')||'null'); if(s) dev=Object.assign(dev,s); }catch(e){}
   const save=()=>{ try{ localStorage.setItem('klk3d_settings',JSON.stringify(dev)); }catch(e){} };
   const S=()=>{ try{ return typeof GAME!=='undefined'&&GAME.S?GAME.S:{}; }catch(e){ return {}; } }, D=()=>DIFF[S().diff]||DIFF.normal;
   function apply(){ try{ if(typeof ENGINE==='undefined'||!ENGINE.renderer) return false; }catch(e){ return false; }   /* (ENGINE is declared after this file: not yet, at first) */
@@ -1732,6 +1732,7 @@ const SETTINGS=(function(){
     dmg:()=>D().dmg, potions:q=>D().pot>=1?q:Math.floor(q*D().pot), mend:()=>D().mend,
     get bright(){ return dev.bright; }, set bright(v){ dev.bright=Math.max(0.6,Math.min(1.5,Math.round(v*100)/100)); save(); apply(); },
     set hitAt(v){ hitAt=v; },
+    get amb(){ return dev.amb; }, set amb(v){ dev.amb=Math.max(0,Math.min(1,Math.round(v*100)/100)); save(); },
     get fov(){ return dev.fov; }, set fov(v){ dev.fov=Math.max(45,Math.min(80,Math.round(v))); save(); apply(); }, apply };
 })();
 
@@ -5892,7 +5893,8 @@ const MENU=(function(){
       if(sysSub==='sound'){
         if(typeof SFX==='undefined') return h+'<p class="gm-hint">No sound on this device.</p>';
         h+=sec('Volume')+sld('music','🎵','Music','the themes of Luminar',Math.round(SFX.musicVol*100),0,100,5,Math.round(SFX.musicVol*100)+'%')
-          +sld('sfx','🔊','Sound effects','blows, footsteps, wind and weather',Math.round(SFX.sfxVol*100),0,100,5,Math.round(SFX.sfxVol*100)+'%');
+          +sld('sfx','🔊','Sound effects','blows, footsteps, doors and coins',Math.round(SFX.sfxVol*100),0,100,5,Math.round(SFX.sfxVol*100)+'%')
+          +(typeof SETTINGS!=='undefined'?sld('amb','🌿','Ambience','wind, rivers, birds, the bustle of the towns, bells (a share of the effects)',Math.round(SETTINGS.amb*100),0,100,5,Math.round(SETTINGS.amb*100)+'%'):'');
         return h; }
       if(sysSub==='controls'){
         const M=typeof KEYS!=='undefined'?KEYS.mouse():null, PO=typeof PAD!=='undefined'&&PAD.opt?PAD.opt():null;
@@ -6083,9 +6085,10 @@ const MENU=(function(){
   function step(d){ tab=(tab+d+TABS.length)%TABS.length; note=''; sub=null; render(); if(typeof SFX!=='undefined') try{ SFX.play('menu',true); }catch(e){} }
   function subStep(d){ const bar=pane.querySelector('[data-subbar]'); if(!bar) return false; const L=[...bar.querySelectorAll('.sk-tab')]; if(L.length<2) return false; const i=L.findIndex(b=>b.classList.contains('sel')); L[(i+d+L.length)%L.length].click(); return true; }
   // V364: a setting's value, set from a slider (val) or stepped with its − / + buttons (op)
-  function setVal(key,val,op){ const st={bright:0.05,fov:1,music:5,sfx:5,msens:0.1,psens:0.1}[key]||1, step=x=>op?x+(op==='+'?st:-st):val;
+  function setVal(key,val,op){ const st={bright:0.05,fov:1,music:5,sfx:5,amb:5,msens:0.1,psens:0.1}[key]||1, step=x=>op?x+(op==='+'?st:-st):val;
     if(key==='bright'&&typeof SETTINGS!=='undefined'){ SETTINGS.bright=step(SETTINGS.bright); return Math.round(SETTINGS.bright*100)+'%'; }
     if(key==='fov'&&typeof SETTINGS!=='undefined'){ SETTINGS.fov=step(SETTINGS.fov); return SETTINGS.fov+'°'; }
+    if(key==='amb'&&typeof SETTINGS!=='undefined'){ const n=Math.max(0,Math.min(100,step(Math.round(SETTINGS.amb*100)))); SETTINGS.amb=n/100; return n+'%'; }
     if((key==='music'||key==='sfx')&&typeof SFX!=='undefined'){ const cur=Math.round((key==='music'?SFX.musicVol:SFX.sfxVol)*100), n=Math.max(0,Math.min(100,step(cur))); (key==='music'?SFX.setMusic:SFX.setSfx)(n/100); return n+'%'; }
     if(key==='msens'&&typeof KEYS!=='undefined'){ const M=KEYS.mouse(); M.sens=Math.round(Math.max(0.3,Math.min(2.5,step(+M.sens)))*10)/10; KEYS.saveMouse(); return '×'+M.sens.toFixed(1); }
     if(key==='psens'&&typeof PAD!=='undefined'&&PAD.opt){ const O=PAD.opt(); O.sens=Math.round(Math.max(0.3,Math.min(2.5,step(+O.sens)))*10)/10; PAD.saveOpt(); return '×'+O.sens.toFixed(1); } return ''; }
@@ -29521,16 +29524,22 @@ const SFX=(function(){
     else if(surf==='sand'){ nz({dur:0.13,fc:2600,fc1:900,q:0.6,gain:0.07*k,decay:1.4}); }
     else if(surf==='snow'){ nz({dur:0.16,fc:flip?900:760,fc1:300,q:0.9,gain:0.1*k,decay:1.2}); nz({dur:0.06,fc:3200,q:2,gain:0.025*k,decay:2,delay:0.04}); }
     else if(surf==='water'){ nz({dur:0.22,fc:1800,fc1:600,q:0.7,gain:0.1*k,decay:1.3}); nz({dur:0.1,fc:3600,q:1.2,gain:0.04*k,decay:2,delay:0.05}); }
+    else if(surf==='plank'){ nz({dur:0.09,fc:flip?650:560,fc1:220,q:1.5,gain:0.13*k,decay:2.2}); tn({type:'sine',f0:flip?120:105,f1:60,dur:0.12,gain:0.08*k});
+      if(Math.random()<0.22) tn({type:'sawtooth',f0:170+Math.random()*60,f1:120,dur:0.28,gain:0.018*k,filter:'bandpass',fc:900,fc1:600,q:9,delay:0.05,attack:0.05}); }   /* V365: boards that give a little, and now and then creak */
+    else if(surf==='gravel'){ for(let i=0;i<3;i++) nz({dur:0.04,fc:1700+Math.random()*1400,q:1.4,gain:0.05*k,decay:2.2,delay:i*0.018+Math.random()*0.01}); nz({dur:0.08,fc:420,fc1:200,q:0.8,gain:0.06*k,decay:2.4}); }
+    else if(surf==='grass'){ nz({dur:0.12,fc:flip?3400:3000,fc1:1800,q:0.5,gain:0.035*k,decay:1.5}); nz({dur:0.07,fc:280,fc1:140,q:0.8,gain:0.06*k,decay:2.6}); }
     else { nz({dur:0.075,fc:flip?380:300,fc1:150,q:0.8,gain:0.1*k,decay:2.6}); tn({type:'sine',f0:flip?95:80,f1:52,dur:0.07,gain:0.045*k}); nz({dur:0.06,fc:2400,q:1.5,gain:0.016*k,decay:2.5}); } }
-  const WATER=new Set([3,20,21,29]), ROAD=new Set([2,12]);
+  const WATER=new Set([3,20,21,29]), STONE=new Set([5,6,8,10,14]), PLANK=new Set([12]), GRAVEL=new Set([2]), GRASS=new Set([0,18]), TREES=new Set([1,7,33]);
   function surface(){ const i=id(), L=lv(), P=ENGINE.P;
     if(/^in:/.test(i)) return /keep|forge|guard/.test(i)?'stone':'wood';
     if(/^(chapel|cata|sanct|keep|deep|mistral:|sunfall:|finale|monkcave|robbycave|school)/.test(i)) return 'stone';
     if(!L||!L.T) return 'earth'; const tx=Math.floor(P.x), tz=Math.floor(P.z), t=L.T(tx,tz);
-    if(WATER.has(t)) return 'water'; if(ROAD.has(t)) return 'stone';
+    /* V365: up in the trees, on a bridge or a wall: what's underfoot is the deck, not the ground below */
+    const TT=L.treetops; if(TT&&TT.up){ const q=TT.bridgeAt&&TT.bridgeAt(P.x,P.z); if(q&&q.b.stone) return 'stone'; return 'plank'; }
+    if(WATER.has(t)) return 'water'; if(STONE.has(t)) return 'stone'; if(PLANK.has(t)) return 'plank'; if(GRAVEL.has(t)) return 'gravel';
     if(L.desert&&L.desert(tx,tz)) return 'sand'; if(i==='pw:tabor'&&!(S().tabor&&S().tabor.thawed)) return 'snow';
     if(L.weather&&L.weather.climate&&L.weather.climate(P.x,P.z)==='snow'&&L.trek&&L.trek.box){ const b=L.trek.box; if(P.x>=b[0]&&P.x<=b[2]&&P.z>=b[1]&&P.z<=b[3]) return 'snow'; }
-    return 'earth'; }
+    return GRASS.has(t)?'grass':'earth'; }
   // ── the ambience: wind, rain, the sea, birds, crickets, a hearth — all made here, nothing to load ──
   let amb=null;
   function loopSrc(c,buf,type,fc,q){ const s=c.createBufferSource(); s.buffer=buf; s.loop=true; const f=c.createBiquadFilter(); f.type=type; f.frequency.value=fc; f.Q.value=q||0.7; const g=c.createGain(); g.gain.value=0; s.connect(f); f.connect(g); g.connect(amb.bus); s.start(); return {s,f,g}; }
@@ -29539,18 +29548,48 @@ const SFX=(function(){
     { const d=brown.getChannelData(0); let l=0; for(let i=0;i<n;i++){ l=(l+0.02*(Math.random()*2-1))/1.02; d[i]=l*3.2; } }
     { const d=white.getChannelData(0); for(let i=0;i<n;i++) d[i]=Math.random()*2-1; }
     { const d=fire.getChannelData(0); let lp=0; for(let i=0;i<n;i++){ lp=lp*0.985+(Math.random()*2-1)*0.015; d[i]=lp*1.6; if(Math.random()<0.0009){ const L=40+Math.random()*260, a=0.25+Math.random()*0.5; for(let j=0;j<L&&i+j<n;j++) d[i+j]+=(Math.random()*2-1)*a*Math.exp(-j/(L*0.25)); } } }
+    /* V365: a river's babble — water over stones, little gulps and trickles on a running bed */
+    const babble=c.createBuffer(1,n,c.sampleRate); { const d=babble.getChannelData(0); let lp=0; for(let i=0;i<n;i++){ lp=lp*0.9+(Math.random()*2-1)*0.1; d[i]=lp*0.9; } for(let k=0;k<n/900;k++){ const at=Math.random()*n|0, f=500+Math.random()*900, L=300+Math.random()*900, a=0.12+Math.random()*0.18; for(let j=0;j<L&&at+j<n;j++){ const e=Math.sin(Math.PI*j/L); d[at+j]+=Math.sin(2*Math.PI*f*(1+j/L*0.6)*j/c.sampleRate)*a*e; } } }
+    /* V365: a town's murmur — many voices far off, rising and falling (brown noise shaped like speech) */
+    const crowd=c.createBuffer(1,n,c.sampleRate); { const d=crowd.getChannelData(0); let l=0, env=0, tgt=0.5; for(let i=0;i<n;i++){ if(i%600===0) tgt=0.25+Math.random()*0.75; env+=(tgt-env)*0.004; l=(l+0.05*(Math.random()*2-1))/1.05; d[i]=l*4*env; } }
+    amb.river=loopSrc(c,babble,'bandpass',1400,0.55); amb.crowd=loopSrc(c,crowd,'bandpass',620,0.9); amb.leaves=loopSrc(c,white,'highpass',3800,0.5);
     amb.wind=loopSrc(c,brown,'lowpass',520,0.6); amb.rain=loopSrc(c,white,'bandpass',3200,0.35); amb.sea=loopSrc(c,brown,'lowpass',900,0.5); amb.fire=loopSrc(c,fire,'lowpass',2600,0.7);
-    amb.t={wind:0,rain:0,sea:0,fire:0}; amb.nextBird=2; amb.nextCrick=1; amb.nextThunder=12; amb.seaN=0; amb.scan=0; return amb; }
+    amb.t={wind:0,rain:0,sea:0,fire:0}; amb.next={}; amb.riverN=0; amb.treeN=0; amb.nextBird=2; amb.nextCrick=1; amb.nextThunder=12; amb.seaN=0; amb.scan=0; return amb; }
   function ease(node,v){ const c=au.ctx; node.g.gain.setTargetAtTime(v,c.currentTime,0.6); }
   function chirp(){ const b=2200+Math.random()*1800, n=2+(Math.random()*4|0); for(let i=0;i<n;i++) tn({type:'sine',f0:b*(1+Math.random()*0.1),f1:b*(1.25+Math.random()*0.35),dur:0.06+Math.random()*0.05,gain:0.018+Math.random()*0.012,delay:i*(0.09+Math.random()*0.05),attack:0.006}); }
   function crickets(){ for(let i=0;i<3;i++) tn({type:'sine',f0:4300,f1:4300,dur:0.03,gain:0.008,delay:i*0.05,attack:0.003}); }
+  // V365: the voices of the places — all on the ambience bus, so the ☰ → Sound slider for it turns them down together
+  const at=o=>AU.tone(amb.bus,o), an=o=>AU.noise(amb.bus,o);
+  const VOICE={
+    gull(){ const n=1+(Math.random()*3|0), f=1500+Math.random()*500; for(let i=0;i<n;i++){ at({type:'sawtooth',f0:f*1.25,f1:f*0.7,dur:0.32,gain:0.012,filter:'bandpass',fc:2200,q:3,delay:i*0.38,attack:0.02}); at({type:'sine',f0:f*1.3,f1:f*0.75,dur:0.3,gain:0.014,delay:i*0.38,attack:0.02}); } },
+    shipbell(){ [0,0.9].forEach(d=>[[880,0.03],[2210,0.012],[3150,0.007]].forEach(([f,g])=>at({type:'sine',f0:f,f1:f*0.995,dur:2.2,gain:g,delay:d,attack:0.002}))); },
+    anvil(){ const n=2+(Math.random()*3|0); for(let i=0;i<n;i++){ const d=i*0.42+Math.random()*0.05; [[1320,0.02],[2640,0.009],[3910,0.006]].forEach(([f,g])=>at({type:'triangle',f0:f,f1:f*0.99,dur:0.5,gain:g,delay:d,attack:0.001})); an({dur:0.04,fc:3000,q:1.5,gain:0.02,decay:2.5,delay:d}); } },
+    chapelbell(){ for(let i=0;i<3;i++){ const d=i*2.1; [[392,0.04],[784,0.018],[935,0.012],[1176,0.008],[1568,0.005]].forEach(([f,g])=>at({type:'sine',f0:f,f1:f*0.997,dur:4.2,gain:g,delay:d,attack:0.003})); } },
+    woodpecker(){ const n=8+(Math.random()*8|0); for(let i=0;i<n;i++) an({dur:0.02,fc:1500,q:4,gain:0.035,decay:3,delay:i*0.055}); },
+    owl(){ const f=330+Math.random()*40; [[0,0.35],[0.55,0.25],[0.85,0.5]].forEach(([d,L])=>at({type:'sine',f0:f*1.04,f1:f*0.92,dur:L,gain:0.03,delay:d,attack:0.06})); },
+    frog(){ const n=2+(Math.random()*3|0), f=180+Math.random()*120; for(let i=0;i<n;i++) at({type:'square',f0:f,f1:f*0.8,dur:0.09,gain:0.012,filter:'bandpass',fc:600,q:4,delay:i*0.16}); },
+    creak(){ at({type:'sawtooth',f0:140+Math.random()*80,f1:90+Math.random()*60,dur:0.5+Math.random()*0.4,gain:0.016,filter:'bandpass',fc:800,fc1:520,q:10,attack:0.12}); },
+    laugh(){ const f=240+Math.random()*120; for(let i=0;i<3+(Math.random()*3|0);i++) at({type:'sawtooth',f0:f*(1-i*0.04),f1:f*0.9,dur:0.12,gain:0.006,filter:'bandpass',fc:900,q:3,delay:i*0.16,attack:0.02}); },
+    hammer(){ const n=2+(Math.random()*3|0); for(let i=0;i<n;i++){ an({dur:0.06,fc:700,q:1.2,gain:0.04,decay:2.6,delay:i*0.5}); at({type:'sine',f0:180,f1:90,dur:0.08,gain:0.02,delay:i*0.5}); } },
+    camel(){ an({dur:0.5,fc:500,fc1:300,q:2,gain:0.02,decay:1.2}); }, // (a grumble from the caravan lines)
+    chime(){ const b=[1568,1760,2093,2349,2637]; for(let i=0;i<3+(Math.random()*3|0);i++){ const f=b[Math.random()*b.length|0]; at({type:'sine',f0:f,f1:f,dur:1.6,gain:0.008,delay:i*0.25+Math.random()*0.15,attack:0.002}); } } };
+  /* what each town sounds like beyond its murmur: [voice, how often (seconds), by day / by night / any] */
+  const TOWNV={ Hearthvale:[['hammer',14,'day'],['laugh',11,'day']], Ironhold:[['anvil',6,'day'],['hammer',10,'day']], Saltmere:[['gull',5,'day'],['shipbell',28,'any']],
+    Thornwood:[['woodpecker',12,'day'],['chime',9,'any'],['owl',14,'night']], Dusthaven:[['camel',20,'day'],['chime',13,'any']], Crystalpeak:[['chime',10,'any'],['hammer',16,'day']],
+    Ashfield:[['hammer',12,'day'],['anvil',18,'day']], Stormgate:[['laugh',8,'day'],['hammer',11,'day'],['anvil',16,'day']], Shadowmere:[['frog',6,'night'],['owl',12,'night']] };
+  let lastBell=-1;
   function thunder(){ nz({dur:2.6,fc:220,fc1:60,q:0.5,gain:0.34,decay:1.0,filter:'lowpass',delay:0.3+Math.random()*1.4}); nz({dur:0.5,fc:900,fc1:200,q:0.6,gain:0.12,decay:2,filter:'lowpass'}); }
-  function ambTick(dt){ if(!au.sfxOn){ if(amb) for(const k of ['wind','rain','sea','fire']) ease(amb[k],0); return; } if(!buildAmb()) return;
+  function ambTick(dt){ if(!au.sfxOn){ if(amb) for(const k of ['wind','rain','sea','fire','river','crowd','leaves']) ease(amb[k],0); return; } if(!buildAmb()) return;
+    amb.bus.gain.setTargetAtTime(typeof SETTINGS!=='undefined'?SETTINGS.amb:1,au.ctx.currentTime,0.2);   /* V365: ☰ → System → Sound → Ambience */
     const i=id(), L=lv(), P=ENGINE.P, s=S(); const out=i==='world'||/^pw:/.test(i)||/^road:/.test(i)||i==='northreach'||i==='glade'||i==='forest'||i==='surf'||i==='regatta';
     const wx=L&&L.weather&&L.weather.now, kind=wx?wx.kind:null, amt=wx?(wx.amount||0):0, R=RIDE(), flying=R&&R.mounted&&P.y>(L.ground?L.ground(P.x,P.z):0)+1.5;
     const night=(typeof DAYNIGHT!=='undefined'&&DAYNIGHT.state)?(DAYNIGHT.state().night||0):0;
     /* the sea: how much water lies round you (looked at a few times a second) */
-    amb.scan-=dt; if(amb.scan<=0){ amb.scan=0.4; let w=0; if(out&&L&&L.T){ const tx=Math.floor(P.x), tz=Math.floor(P.z); for(let dz=-7;dz<=7;dz+=2) for(let dx=-7;dx<=7;dx+=2) if(WATER.has(L.T(tx+dx,tz+dz))) w++; } amb.seaN=w/64; }
+    amb.scan-=dt; if(amb.scan<=0){ amb.scan=0.4; let w=0, rv=0, tr=0; if(out&&L&&L.T){ const tx=Math.floor(P.x), tz=Math.floor(P.z); for(let dz=-7;dz<=7;dz+=2) for(let dx=-7;dx<=7;dx+=2){ const t=L.T(tx+dx,tz+dz);
+        if(WATER.has(t)){ const k=L.waterKind?L.waterKind(tx+dx,tz+dz):1; if(k===2) rv++; else if(k===1||!k) w++; } else if(TREES.has(t)) tr++; } }
+      amb.seaN=w/64; amb.riverN=Math.min(1,rv/10); amb.treeN=tr/64;
+      /* V365: which town am I in, and how far in */
+      amb.town=null; amb.townK=0; if(out&&i==='world'&&typeof WORLD_DATA!=='undefined'){ for(const [n,x,y] of WORLD_DATA.towns||[]){ const R=n==='Stormgate'?36:(WORLD_DATA.townR&&WORLD_DATA.townR[n])||26, d=Math.hypot(P.x-x,P.z-y); if(d<R+10){ amb.town=n; amb.townK=Math.max(0,Math.min(1,(R+10-d)/14)); break; } } } }
     const high=Math.max(0,Math.min(1,((P.y||0)-3)/10));
     ease(amb.wind,out?0.035+high*0.07+(flying?0.12:0)+((kind==='storm'||kind==='snow'||kind==='sand')?0.09*amt:0):(/^(chapel|sanct)/.test(i)?0.012:0));
     amb.wind.f.frequency.setTargetAtTime(380+high*500+(flying?600:0)+Math.sin(performance.now()/2700)*120,au.ctx.currentTime,0.8);
@@ -29559,13 +29598,25 @@ const SFX=(function(){
     ease(amb.sea,out?Math.min(0.16,(s.boating?0.12:0)+amb.seaN*0.22)*sw:0);
     const camp=L&&L.sneak&&L.sneak.camps?L.sneak.camps.some(c=>Math.hypot(c.x-P.x,c.z-P.z)<7):false;
     ease(amb.fire,/^in:.*inn/.test(i)?0.07:camp?0.09:0);
+    /* V365: rivers babble; leaves hiss in the deep wood and when the wind is up; a town murmurs by day (an inn, all day and night) */
+    ease(amb.river,out?0.12*amb.riverN:0);
+    const shade=L&&L.shadeK||0; ease(amb.leaves,out?Math.min(0.03,0.006+amb.treeN*0.03+shade*0.012)*(0.6+0.4*Math.sin(performance.now()/1900)):0);
+    const busy=amb.town&&amb.town!=='Hellgate'?(amb.town==='Stormgate'?1.3:1)*(1-night*0.85):0; ease(amb.crowd,/^in:.*inn/.test(i)?0.05:out?0.045*amb.townK*busy:0);
+    if(out&&amb.town&&TOWNV[amb.town]){ for(const [v,every,when] of TOWNV[amb.town]){ if(when==='day'&&night>0.5||when==='night'&&night<0.5) continue; const key=amb.town+v; if(amb.next[key]===undefined) amb.next[key]=every*Math.random(); amb.next[key]-=dt*amb.townK; if(amb.next[key]<=0){ amb.next[key]=every*(0.6+Math.random()*0.8); VOICE[v](); } } }
+    /* the sea has gulls; the deep wood has its woodpecker by day and owl by night; ponds and marsh their frogs */
+    if(out&&amb.seaN>0.2&&night<0.4){ amb.next.gull=(amb.next.gull===undefined?4:amb.next.gull)-dt; if(amb.next.gull<=0){ amb.next.gull=5+Math.random()*9; VOICE.gull(); } }
+    if(out&&amb.treeN>0.3){ amb.next.wood=(amb.next.wood===undefined?6:amb.next.wood)-dt; if(amb.next.wood<=0){ amb.next.wood=10+Math.random()*16; (night>0.5?VOICE.owl:VOICE.woodpecker)(); } }
+    /* rope bridges creak under you */
+    if(L&&L.treetops&&L.treetops.up&&movingNow){ const q=L.treetops.bridgeAt(P.x,P.z); if(q&&!q.b.stone&&!q.b.stair){ amb.next.creak=(amb.next.creak||0)-dt; if(amb.next.creak<=0){ amb.next.creak=0.9+Math.random()*1.6; VOICE.creak(); } } }
+    /* a cleansed town's chapel bell rings at morning, noon and evening (three strokes, carrying over the roofs) */
+    if(out&&amb.town&&typeof SYS!=='undefined'){ const ti=SYS.TOWN_DATA.findIndex(q=>q.name===amb.town), hr=Math.floor((s.dayFrac||0)*24); if(ti>=0&&ti<s.chapels&&(hr===7||hr===12||hr===18)&&lastBell!==hr+':'+s.day){ lastBell=hr+':'+s.day; VOICE.chapelbell(); } }
     if(out&&!kind&&night<0.4&&!/^pw:sunfall/.test(i)){ amb.nextBird-=dt; if(amb.nextBird<=0){ amb.nextBird=2+Math.random()*6; chirp(); } }
     if(out&&night>0.6&&kind!=='rain'&&kind!=='storm'&&kind!=='snow'){ amb.nextCrick-=dt; if(amb.nextCrick<=0){ amb.nextCrick=0.5+Math.random()*0.9; crickets(); } }
     if(out&&kind==='storm'&&amt>0.5){ amb.nextThunder-=dt; if(amb.nextThunder<=0){ amb.nextThunder=9+Math.random()*16; thunder(); } } }
   // ── footsteps and hooves: a step each stride's worth of ground covered ──
-  let px=null, pz=null, acc=0, lastLv=null;
+  let px=null, pz=null, acc=0, lastLv=null, movingNow=false;
   function feetTick(dt){ const P=ENGINE.P, L=lv(); if(!P||!L) return; if(L!==lastLv||px===null){ lastLv=L; px=P.x; pz=P.z; acc=0; return; }
-    const d=Math.hypot(P.x-px,P.z-pz); px=P.x; pz=P.z; if(d>1.2||dt<=0) return; const v=d/dt, R=RIDE();
+    const d=Math.hypot(P.x-px,P.z-pz); px=P.x; pz=P.z; if(d>1.2||dt<=0) return; const v=d/dt, R=RIDE(); movingNow=v>0.4;
     if(ENGINE.airH>0.05||GAME.S.boating||/^deep:/.test(id())) { acc=0; return; }
     if(R&&R.mounted){ acc+=d; if(acc>1.25){ acc=0; play('hoof'); } return; }
     const stride=0.42+Math.min(0.5,v*0.08); acc+=d; if(acc>=stride){ acc=0; step(surface(),!!ENGINE.K.crouch); } }
@@ -29586,7 +29637,7 @@ const SFX=(function(){
     try{ if(typeof ENGINE!=='undefined'&&ENGINE.level&&typeof GAME!=='undefined'&&GAME.S){ if(!hooked){ hooked=true; hookUI(); } musicTick(dt); if(au.ctx&&au.ctx.state==='running'){ ambTick(dt); feetTick(dt); watch(); } } }catch(e){ if(!frame._e){ frame._e=1; console.warn('sound',e); } }
     requestAnimationFrame(frame); }
   requestAnimationFrame(frame);
-  return { play, step, get music(){ return want; }, setMusic:AU.setMusicVol, setSfx:AU.setSfxVol, stepVol:AU.stepVol, volBar:AU.volBar, get musicVol(){ return au.musicVol; }, get sfxVol(){ return au.sfxVol; } };
+  return { dbg:()=>({surf:surface(),town:amb&&amb.town,townK:amb&&amb.townK,sea:amb&&amb.seaN,river:amb&&amb.riverN,trees:amb&&amb.treeN,ctx:au.ctx&&au.ctx.state,g:amb?Object.fromEntries(['wind','sea','river','crowd','leaves','fire'].map(k=>[k,+amb[k].g.gain.value.toFixed(4)])):null}), play, step, voice:k=>{ try{ if(buildAmb()&&VOICE[k]) VOICE[k](); }catch(e){} }, get music(){ return want; }, setMusic:AU.setMusicVol, setSfx:AU.setSfxVol, stepVol:AU.stepVol, volBar:AU.volBar, get musicVol(){ return au.musicVol; }, get sfxVol(){ return au.sfxVol; } };
 })();
 
 // ── engine/look3.js ──

@@ -141,7 +141,8 @@ const MENU=(function(){
       if(sysSub==='sound'){
         if(typeof SFX==='undefined') return h+'<p class="gm-hint">No sound on this device.</p>';
         h+=sec('Volume')+sld('music','🎵','Music','the themes of Luminar',Math.round(SFX.musicVol*100),0,100,5,Math.round(SFX.musicVol*100)+'%')
-          +sld('sfx','🔊','Sound effects','blows, footsteps, wind and weather',Math.round(SFX.sfxVol*100),0,100,5,Math.round(SFX.sfxVol*100)+'%');
+          +sld('sfx','🔊','Sound effects','blows, footsteps, doors and coins',Math.round(SFX.sfxVol*100),0,100,5,Math.round(SFX.sfxVol*100)+'%')
+          +(typeof SETTINGS!=='undefined'?sld('amb','🌿','Ambience','wind, rivers, birds, the bustle of the towns, bells (a share of the effects)',Math.round(SETTINGS.amb*100),0,100,5,Math.round(SETTINGS.amb*100)+'%'):'');
         return h; }
       if(sysSub==='controls'){
         const M=typeof KEYS!=='undefined'?KEYS.mouse():null, PO=typeof PAD!=='undefined'&&PAD.opt?PAD.opt():null;
@@ -332,9 +333,10 @@ const MENU=(function(){
   function step(d){ tab=(tab+d+TABS.length)%TABS.length; note=''; sub=null; render(); if(typeof SFX!=='undefined') try{ SFX.play('menu',true); }catch(e){} }
   function subStep(d){ const bar=pane.querySelector('[data-subbar]'); if(!bar) return false; const L=[...bar.querySelectorAll('.sk-tab')]; if(L.length<2) return false; const i=L.findIndex(b=>b.classList.contains('sel')); L[(i+d+L.length)%L.length].click(); return true; }
   // V364: a setting's value, set from a slider (val) or stepped with its − / + buttons (op)
-  function setVal(key,val,op){ const st={bright:0.05,fov:1,music:5,sfx:5,msens:0.1,psens:0.1}[key]||1, step=x=>op?x+(op==='+'?st:-st):val;
+  function setVal(key,val,op){ const st={bright:0.05,fov:1,music:5,sfx:5,amb:5,msens:0.1,psens:0.1}[key]||1, step=x=>op?x+(op==='+'?st:-st):val;
     if(key==='bright'&&typeof SETTINGS!=='undefined'){ SETTINGS.bright=step(SETTINGS.bright); return Math.round(SETTINGS.bright*100)+'%'; }
     if(key==='fov'&&typeof SETTINGS!=='undefined'){ SETTINGS.fov=step(SETTINGS.fov); return SETTINGS.fov+'°'; }
+    if(key==='amb'&&typeof SETTINGS!=='undefined'){ const n=Math.max(0,Math.min(100,step(Math.round(SETTINGS.amb*100)))); SETTINGS.amb=n/100; return n+'%'; }
     if((key==='music'||key==='sfx')&&typeof SFX!=='undefined'){ const cur=Math.round((key==='music'?SFX.musicVol:SFX.sfxVol)*100), n=Math.max(0,Math.min(100,step(cur))); (key==='music'?SFX.setMusic:SFX.setSfx)(n/100); return n+'%'; }
     if(key==='msens'&&typeof KEYS!=='undefined'){ const M=KEYS.mouse(); M.sens=Math.round(Math.max(0.3,Math.min(2.5,step(+M.sens)))*10)/10; KEYS.saveMouse(); return '×'+M.sens.toFixed(1); }
     if(key==='psens'&&typeof PAD!=='undefined'&&PAD.opt){ const O=PAD.opt(); O.sens=Math.round(Math.max(0.3,Math.min(2.5,step(+O.sens)))*10)/10; PAD.saveOpt(); return '×'+O.sens.toFixed(1); } return ''; }

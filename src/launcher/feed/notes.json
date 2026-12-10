@@ -1,5 +1,19 @@
 [
  {
+  "v": "V365",
+  "date": "2026-12-10",
+  "title": "The sounds of Luminar",
+  "notes": [
+   "Footsteps know what's underfoot: wooden decks, rope bridges and planks (which creak now and then), cobbles and city walls, gravel paths, soft grass, earth, sand, snow and shallows. Up in Thornwood's trees you hear the boards, not the ground below.",
+   "Rope bridges creak as you cross.",
+   "Rivers babble as you pass, and they sound different from the sea.",
+   "Towns murmur with far-off voices by day, quieter at night, and the inns all the time. Each town has its own sounds: hammers in Hearthvale, the anvil in Ironhold, gulls and the ship's bell in Saltmere, a woodpecker and wind-chimes in Thornwood, chimes over Dusthaven's caravans, frogs and owls at Shadowmere, and the bustle of Stormgate.",
+   "Gulls along the coast. A woodpecker in deep woods by day, and an owl by night.",
+   "A cleansed town's chapel bell rings three strokes at morning, noon and evening.",
+   "New Ambience slider in ☰ → System → Sound, for all of the above."
+  ]
+ },
+ {
   "v": "V364",
   "date": "2026-12-10",
   "title": "A cleaner settings menu",

@@ -2146,3 +2146,19 @@ Zak: the normal houses look too skinny.
 - **pad.js / keys.js:** expose `opt()` / `saveOpt()` and `saveMouse()`.
 - **shell.html:** slider styles.
 - **Tested:** all five pages; brightness and FOV apply live; the FOV slider; reset; difficulty multipliers; Story mending (50→54 in 5 s; Normal unchanged); the music slider; mouse speed and invert.
+
+## V365 — the sounds of Luminar
+- **sound.js:**
+  - **Footsteps:** up in the trees (`treetops.up`) → plank, or stone on a stone bridge or rampart. Tiles: 5/6/8/10/14 → stone (cobble lanes and the wall-walk), 12 → plank, 2 → gravel, 0/18 → grass.
+  - New step sounds: plank (with a 22% creak), gravel (crunch), grass (swish).
+  - **New ambience loops:** river babble (made in code: noise plus bubble chirps), crowd murmur (speech-shaped brown noise), leaves (high-passed white noise).
+  - **The scan** now counts sea vs river tiles (`waterKind`), tree tiles, and which town you're in and how far in (`townK`; Stormgate counts out to 36 so its walls are town).
+  - **Levels:** river by river tiles; leaves by trees, Thornwood shade and gusts; crowd by town and daylight (Stormgate ×1.3, Hellgate silent, inns always).
+  - **Voices** (on the ambience bus): gull, ship's bell, anvil, chapel bell, woodpecker, owl, frog, creak, laugh, hammer, camel, chime.
+    - Each town has its own voices with a period and a day/night setting (`TOWNV`).
+    - Gulls by the sea by day; woodpecker by day and owl by night in woods.
+    - Rope bridges creak while you're moving on them.
+    - A cleansed town's chapel bell rings 3 strokes at 7, 12 and 18.
+  - The ambience bus gain follows `SETTINGS.amb`. Added `SFX.voice(k)` and `SFX.dbg()`.
+- **settings.js:** `amb` (0–1, on the device). **menu.js:** an Ambience slider on the Sound page.
+- **Tested in game:** surface, town, water and tree readings, and loop gains, at Hearthvale, Saltmere, Ironhold, a Thornwood deck and rope bridge, the Stormgate wall, a path and a river bank.
