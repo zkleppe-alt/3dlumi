@@ -2268,3 +2268,32 @@ Zak: the normal houses look too skinny.
   - `tent` → `bedouinTent`: low ridge, striped black/brown panels, a back wall, a rug, cushions, a coffee pot.
   - `lantern` → `brassLamp`.
 - **Tested:** villager steps through the Date-Grower's south wall are refused (both a tile-centre step and a short step); the gate lets them through; walking inside works; with the knight up on a roof, a street step is allowed and a wall step refused.
+
+## V371 — Ironhold rebuilt (engine/ironhold.js), shared roof-walking (engine/roofwalk.js)
+- **roofwalk.js:** `ROOFWALK.attach(world,{box,SURF,RAMP,OBU,OBG,LAD,key,ladWho})` is dusthaven.js's walking, taken out to share.
+  - It covers surf, ramps, ladders (spots and climbing), the ground and canMove wrappers (non-knight movers judged on the ground, `segHit` traced steps), onEnter restore, and the per-frame climb.
+  - `S[key]/[key+'Y']` are kept only while you're inside the box. Dusthaven now calls it (key atDh), and its walk test is unchanged.
+- **IRONHOLD.draw:** world.js `WSTYLE.keep` (c.iron) and `WSTYLE.house` (c.iron) for ih_keep, ih_home7/3/4. village3.js `swap` skips anything in `IRONHOLD.REG`.
+  - **Keep:** KH 7.2, battered plinth, string courses, pilasters, slits low and lit windows high, a round-arched door with the red shield, merlons (a gap where the stair arrives), four corbelled corner turrets with slate cones, a banner pole.
+  - **Cottages:** a terrace of 3 for the Row (painted doors on the two units without the real door), quoins, gable slate roofs, chimneys, a coal-house.
+- **IRONHOLD.attach** (cities/luminar.js after DUSTHAVEN). The circuit is nodes (towers 't', gates 'g', the postern 'p'); each node's walk height is ground(node)−0.1+H+0.22 (H=4.2), because the land rolls.
+  - **Loops:** NW→N1→N2→N3→NE→E1→E2→E3 (the cliff takes over) and E4→E5→SE→S3→S2→GS→S1→SW→PO→W2→GW→W1→NW.
+  - **Wall runs:** pieces of ≤1.2 following the ground, each an OBG; one walk ramp per run, sloping node to node.
+  - **Towers:** R 1.3/1.6. Corners have conical roofs on posts and a ballista (OBU); the rest have a brazier (OBU). The platform is a SURF.
+  - **Gatehouses** W (74.6,258.65, w5.3) and S (93.5,280.5, w4.2): twin towers, an ExtrudeGeometry arch, a raised portcullis, open gates, arms and banners. One top SURF.
+  - **Postern** (74.6,277.6).
+  - **Stairs** up the inside (W 75.85/270.15→264.4, S 105→99, E 124.75/240.8→234.4, N 83.6→77.2), with tops at the walk's own height (`walkAt`).
+  - **Keep stairs:** up the east face to mid height, then along the north face to the top.
+  - **Stakes** before the south wall (z 283.2), the road left clear.
+- **Mine:**
+  - **Rails:** the old line to the Deepcut (catacomb.js's adit at 123.5,257.5, untouched), a spur to the headframe, a spur to the new working adit (126.9,254.3; rock mound, timbering, lamp, sign, ore cart).
+  - **Headframe** (121.5,248): legs, back-stays, a turning sheave, the cage in the shaft collar, a winch-house with a turning drum.
+  - **Smelter** (113.5,251.4): a tapered stone stack, glowing mouth and tap channel, smoke puffs, a bellows-house, and a 3.5 m waterwheel (turning) fed by a flume on trestles from a cliff spring.
+  - **Sorting shed** (120.8–125.4, 260.4–263.6), ore bins, spoil heaps.
+- **People:** a sentry on the north wall and the watch captain atop the keep (`addPerson` 'guard', still).
+- **Tested:**
+  - Every ramp end meets a floor.
+  - A walk from the south stair's foot over the south gate, round by the postern, the west gate and the north wall, to the cliff tower: no height jumps.
+  - The keep: ground → east stair → north stair → top.
+  - You can't step off the keep's edge.
+  - Villagers are refused through the curtain wall and pass the south and west gates.
