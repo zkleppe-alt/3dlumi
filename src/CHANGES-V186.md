@@ -2116,3 +2116,12 @@ Zak: the normal houses look too skinny.
   - ch5: up to Dusthaven trusted.
   - The Hellgate ring still blocks; the other rings don't.
   - The Ironhold smith's wary line comes first, then the shop.
+
+## V363 — garlands in the trees
+- **treetops.js:** `festoon()` gathers leaves (`GL`), lamp-jars (`GJ`) and moss strands (`GM`) along a drooping curve.
+  - Used on: deck rails (every other post pair), stair hand-ropes, and both hand-ropes of each deck-to-deck rope bridge (one festoon per ~2.2 m).
+  - Lanterns go on the rope bridges' end-posts.
+  - Built at the end as 3 instanced meshes: leaves as double-sided diamonds in 5 greens, jars using `glow(0xffd27a)` so they dim by day, moss as thin cones.
+- **streets.js:**
+  - Bunting is capped at 3 lines per town.
+  - Thornwood's lines render as leaf garlands plus lamp-jars, no pennants. The lamp-post rods stay.

@@ -53,6 +53,15 @@ const TREETOPS=(function(){
     const lampAt=(x,y,z,par,big)=>{ const lg=group(x,y,z,par); B(0.05,0.42,0.05,0x2a2622,0,0,0,lg); const cg=group(0,-0.16,0,lg);
       B(0.2,0.05,0.2,0x2a2622,0,0.18,0,cg); B(0.16,0.2,0.16,0x2a2622,0,-0.04,0,cg).material=glow(0xffd27a); B(0.22,0.04,0.22,0x2a2622,0,-0.06,0,cg);
       if(typeof DAYNIGHT!=='undefined') DAYNIGHT.lamp(cg,big?2.2:1.5); return lg; };
+    // V363: GARLANDS — the walkways dressed the woodsmen's way: festoons of ivy and leaves along every hand-rope and rail, little
+    //   lamp-jars hung among them, and moss trailing below. All the leaves are one instanced mesh, the jars another (built at the end).
+    const GL=[], GJ=[], GM=[];
+    const festoon=(x0,y0,z0,x1,y1,z1,droop,seed,jars)=>{ const L=Math.hypot(x1-x0,z1-z0,y1-y0), n=Math.max(3,Math.round(L*7));
+      for(let i=0;i<=n;i++){ const u=i/n, x=x0+(x1-x0)*u, z=z0+(z1-z0)*u, y=y0+(y1-y0)*u-droop*4*u*(1-u); const h=hsh(seed,i);
+        GL.push([x+(h-0.5)*0.08,y+(hsh(i,seed)-0.5)*0.08,z+(hsh(seed+1,i)-0.5)*0.08,h*6.28,(hsh(i,seed+2)-0.5)*1.6,(i+seed)%5]);
+        if(h<0.5) GL.push([x+(hsh(i+7,seed)-0.5)*0.1,y-0.06,z+(hsh(seed,i+7)-0.5)*0.1,hsh(i,seed+5)*6.28,(h-0.25)*2,(i+seed+2)%5]);
+        if(jars&&i%Math.max(2,Math.round(n/jars))===Math.round(n/jars/2)) GJ.push([x,y-0.16,z]);
+        if(hsh(seed+9,i)<0.1) GM.push([x,y-0.02,z,0.25+hsh(i,seed+9)*0.5]); } };
     const tree=(tx,tz,r,top,crownY,di,tall)=>{ const g0=G0(tx,tz), tg=group(0,0,0,scene), H2=crownY-g0+0.5;
       Cy(r*0.72,r,H2,14,BARK[di%3],tx,g0-0.3,tz,tg);
       for(let i=0;i<10;i++){ const a=i/10*Math.PI*2+hsh(di,i); Cy(0.06,0.09,H2*0.8,4,0x3e2c1e,tx+Math.cos(a)*r*0.93,g0,tz+Math.sin(a)*r*0.93,tg); }
@@ -86,7 +95,7 @@ const TREETOPS=(function(){
       // the rail: posts round the rim with a rail along them, open where a bridge, a ladder or a stair comes on
       const gaps=rimGaps(d), ng=Math.round(R*Math.PI*2/1.05), gap=a=>gaps.some(g=>{ let e=Math.abs(a-g)%(Math.PI*2); e=Math.min(e,Math.PI*2-e); return e*R<0.8; });
       let prev=null; for(let i=0;i<=ng;i++){ const a=i/ng*Math.PI*2, x=cx+Math.cos(a)*(R-0.08), z=cz+Math.sin(a)*(R-0.08); if(gap(a)){ prev=null; continue; }
-        B(0.1,1.0,0.1,0x6a4a2c,x,Tp,z,dg); if(prev){ const L=Math.hypot(x-prev[0],z-prev[1])+0.06, rl=B(L,0.07,0.08,0x7a5a36,0,0,0,dg); rl.position.set((x+prev[0])/2,Tp+0.92,(z+prev[1])/2); rl.rotation.y=-Math.atan2(z-prev[1],x-prev[0]); const r2=B(L,0.05,0.05,0x7a5a36,0,0,0,dg); r2.position.set((x+prev[0])/2,Tp+0.5,(z+prev[1])/2); r2.rotation.y=rl.rotation.y; }
+        B(0.1,1.0,0.1,0x6a4a2c,x,Tp,z,dg); if(prev&&i%2===0) festoon(prev[0],Tp+0.95,prev[1],x,Tp+0.95,z,0.18,di*97+i,1); if(prev){ const L=Math.hypot(x-prev[0],z-prev[1])+0.06, rl=B(L,0.07,0.08,0x7a5a36,0,0,0,dg); rl.position.set((x+prev[0])/2,Tp+0.92,(z+prev[1])/2); rl.rotation.y=-Math.atan2(z-prev[1],x-prev[0]); const r2=B(L,0.05,0.05,0x7a5a36,0,0,0,dg); r2.position.set((x+prev[0])/2,Tp+0.5,(z+prev[1])/2); r2.rotation.y=rl.rotation.y; }
         prev=[x,z]; if(i%Math.max(3,Math.round(ng/7))===0&&i<ng) lampAt(x,Tp+1.42,z,dg); }
       // a lantern hung on the trunk, and benches and barrels about
       lampAt(cx+Math.cos(-1.2)*(r+0.12),Tp+2.4,cz+Math.sin(-1.2)*(r+0.12),dg,true);
@@ -135,6 +144,7 @@ const TREETOPS=(function(){
         const ox=(s.a[0]+s.b[0])/2-cx, oz=(s.a[1]+s.b[1])/2-cz, oL=Math.hypot(ox,oz), sd=Math.sign(nx*ox+nz*oz)||1;
         const pa=[s.a[0]+nx*sd*(s.w/2-0.06),s.a[1]+nz*sd*(s.w/2-0.06)], pb=[s.b[0]+nx*sd*(s.w/2-0.06),s.b[1]+nz*sd*(s.w/2-0.06)];
         B(0.08,1.0,0.08,0x6a4a2c,pa[0],s.ya,pa[1],g); const rp=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,Math.hypot(L,s.yb-s.ya),5),mt(0xb09868)); rp.position.set((pa[0]+pb[0])/2,(s.ya+s.yb)/2+0.95,(pa[1]+pb[1])/2); rp.lookAt(pb[0],s.yb+0.95,pb[1]); rp.rotateX(Math.PI/2); g.add(rp);
+        festoon(pa[0],s.ya+0.97,pa[1],pb[0],s.yb+0.97,pb[1],0.1,si*131+k,k%2?1:0);
         if(k%3===1) lampAt(pa[0],s.ya+1.38,pa[1],g); });
       shade(g); mergeStatic(g); });
     // ── the pools: a round tub of staves, hooped, brimful of water that glows soft and blue-green, moss on the rim ──
@@ -224,8 +234,19 @@ const TREETOPS=(function(){
         const tube=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),24,0.035,5,false),mt(0xb09868)); sw.add(tube);
         const lo=[]; for(let i=0;i<=16;i++){ const u=i/16; lo.push(new THREE.Vector3((u-0.5)*b.L,bY(b,u)-py-0.02,sd*(w/2-0.04))); } sw.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lo),24,0.03,4,false),mt(0x9a8458)));
         for(let i=1;i<8;i++){ const u=i/8, y0=bY(b,u)-py, y1=y0+0.95+b.sag*0.35*Math.sin(Math.PI*u); Cy(0.015,0.015,y1-y0,4,0xb09868,(u-0.5)*b.L,y0,sd*w/2,sw); } });
-      [[b.a,b.ya],[b.b,b.yb]].forEach(([p,y])=>{ const nx=-b.dz/b.L, nz=b.dx/b.L; [-1,1].forEach(sd=>{ Cy(0.07,0.08,1.25,6,0x5a3e24,p[0]+nx*sd*w/2,y,p[1]+nz*sd*w/2,scene); }); });
+      [[b.a,b.ya],[b.b,b.yb]].forEach(([p,y])=>{ const nx=-b.dz/b.L, nz=b.dx/b.L; [-1,1].forEach(sd=>{ Cy(0.07,0.08,1.25,6,0x5a3e24,p[0]+nx*sd*w/2,y,p[1]+nz*sd*w/2,scene); });; if(b.da!==undefined||b.db!==undefined) lampAt(p[0]+nx*w/2,y+1.62,p[1]+nz*w/2,scene); });
+      if(b.da!==undefined&&b.db!==undefined){ const nx=-b.dz/b.L, nz=b.dx/b.L; [-1,1].forEach(sd=>{ const seg=Math.max(2,Math.round(b.L/2.2)); for(let k=0;k<seg;k++){ const u0=k/seg, u1=(k+1)/seg, ry=u=>bY(b,u)+0.95+b.sag*0.35*Math.sin(Math.PI*u);
+        festoon(b.a[0]+b.dx*u0+nx*sd*w/2,ry(u0),b.a[1]+b.dz*u0+nz*sd*w/2,b.a[0]+b.dx*u1+nx*sd*w/2,ry(u1),b.a[1]+b.dz*u1+nz*sd*w/2,0.22,bi*71+k*7+(sd>0?3:0),sd>0?1:0); } }); }
       shade(g); });
+    if(GL.length){ const lg=new THREE.BufferGeometry(); lg.setAttribute('position',new THREE.Float32BufferAttribute([0,0.075,0, 0.05,0,0, 0,-0.075,0, 0,0.075,0, 0,-0.075,0, -0.05,0,0],3)); lg.computeVertexNormals();
+      const LC=[0x3e6a30,0x4f7f38,0x2f5a2a,0x5e8a3e,0x6a8a30], im=new THREE.InstancedMesh(lg,new THREE.MeshLambertMaterial({side:THREE.DoubleSide}),GL.length), M=new THREE.Matrix4(), Q=new THREE.Quaternion(), Eu=new THREE.Euler(), V=new THREE.Vector3(), S1=new THREE.Vector3(1,1,1), col=new THREE.Color();
+      GL.forEach((l,i)=>{ V.set(l[0],l[1],l[2]); Q.setFromEuler(Eu.set(l[4],l[3],0.6)); im.setMatrixAt(i,M.compose(V,Q,S1.set(1.4,1.4,1.4))); im.setColorAt(i,col.setHex(LC[l[5]])); });
+      im.instanceMatrix.needsUpdate=true; im.instanceColor.needsUpdate=true; scene.add(im);
+      if(GJ.length){ const jg=new THREE.SphereGeometry(0.055,8,6), jm=new THREE.InstancedMesh(jg,glow(0xffd27a),GJ.length), cm=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.035,0.035,0.035,6),mt(0x2a2622),GJ.length);
+        GJ.forEach((j,i)=>{ V.set(j[0],j[1],j[2]); jm.setMatrixAt(i,M.compose(V,Q.identity(),S1.set(1,1.3,1))); V.y+=0.08; cm.setMatrixAt(i,M.compose(V,Q,S1.set(1,1,1))); });
+        [jm,cm].forEach(o=>{ o.instanceMatrix.needsUpdate=true; scene.add(o); }); }
+      if(GM.length){ const mg=new THREE.CylinderGeometry(0.02,0.005,1,4), mm=new THREE.InstancedMesh(mg,mt(0x6a7a4a),GM.length);
+        GM.forEach((m,i)=>{ V.set(m[0],m[1]-m[3]/2,m[2]); mm.setMatrixAt(i,M.compose(V,Q.identity(),S1.set(1,m[3],1))); }); mm.instanceMatrix.needsUpdate=true; scene.add(mm); } }
     // ── the ladders: from the forest floor to a gap in the rail ──
     ladders.forEach(L=>{ const ex=L.x+0.5+L.dx*0.5, ez=L.y+0.5+L.dy*0.5, gy=G0(ex+L.dx*0.6,ez+L.dy*0.6), hiY=L.ground?G0(ex-L.dx*0.6,ez-L.dy*0.6):decks[L.deck].top, Hh=hiY-gy;
       const g=group(ex+L.dx*0.18,gy,ez+L.dy*0.18,scene); g.rotation.y=Math.atan2(L.dx,L.dy); g.rotation.x=0;

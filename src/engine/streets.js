@@ -12,11 +12,20 @@ const STREETS=(()=>{
     const V=new THREE.Vector3(), Q=new THREE.Quaternion(), Eu=new THREE.Euler(), SC=new THREE.Vector3(1,1,1), M4=new THREE.Matrix4(), col=new THREE.Color();
     // ── bunting ──
     const pen=[], rods=[];
-    for(const [x0,z0,x1,z1,town,post] of S.bunting||[]){ const pal=PAL[town]||PAL.Stormgate, L=Math.hypot(x1-x0,z1-z0), n=Math.max(3,Math.floor(L/0.42)), ry=-Math.atan2(z1-z0,x1-x0);
+    // V363: fewer strings — three to a town; and in Thornwood no bunting at all but garlands of ivy and leaves with little lamp-jars
+    const per={}, lines=(S.bunting||[]).filter(l=>{ per[l[4]]=(per[l[4]]||0)+1; return per[l[4]]<=3; }), leaves=[], jars=[];
+    for(const [x0,z0,x1,z1,town,post] of lines){ const pal=PAL[town]||PAL.Stormgate, L=Math.hypot(x1-x0,z1-z0), n=Math.max(3,Math.floor(L/0.42)), ry=-Math.atan2(z1-z0,x1-x0);
       const ux=(x1-x0)/L, uz=(z1-z0)/L, inset=post?0:0.35;   // read the ground a step out from the walls, in the lane
       const ya=G(x0+ux*inset,z0+uz*inset)+2.45, yb=G(x1-ux*inset,z1-uz*inset)+2.45;
       if(post){ rods.push([x0,ya-0.45,z0],[x1,yb-0.45,z1]); }
+      if(town==='Thornwood'){ const m=Math.round(L*7); for(let i=0;i<=m;i++){ const u=i/m, sag=Math.sin(u*Math.PI)*Math.min(0.5,L*0.06), x=x0+(x1-x0)*u, z=z0+(z1-z0)*u, y=ya+(yb-ya)*u-sag, h=Math.abs(Math.sin(i*12.9898+x0*78.233)*43758.5453)%1;
+          leaves.push([x+(h-0.5)*0.08,y+(h*7%1-0.5)*0.08,z+(h*13%1-0.5)*0.08,h*6.28,(h*3%1-0.5)*1.6,i%5]); if(h<0.5) leaves.push([x,y-0.07,z,h*9,(h-0.25)*2,(i+2)%5]); if(i%6===3) jars.push([x,y-0.16,z]); } continue; }
       for(let i=0;i<n;i++){ const u=(i+0.5)/n, sag=Math.sin(u*Math.PI)*Math.min(0.45,L*0.05); pen.push([x0+(x1-x0)*u,ya+(yb-ya)*u-sag,z0+(z1-z0)*u,ry,pal[i%pal.length]]); } }
+    if(leaves.length){ const lg=new THREE.BufferGeometry(); lg.setAttribute('position',new THREE.Float32BufferAttribute([0,0.075,0, 0.05,0,0, 0,-0.075,0, 0,0.075,0, 0,-0.075,0, -0.05,0,0],3)); lg.computeVertexNormals();
+      const LC=[0x3e6a30,0x4f7f38,0x2f5a2a,0x5e8a3e,0x6a8a30], im=new THREE.InstancedMesh(lg,new THREE.MeshLambertMaterial({side:THREE.DoubleSide}),leaves.length);
+      leaves.forEach((l,i)=>{ V.set(l[0],l[1],l[2]); Q.setFromEuler(Eu.set(l[4],l[3],0.6)); im.setMatrixAt(i,M4.compose(V,Q,SC.set(1.4,1.4,1.4))); im.setColorAt(i,col.setHex(LC[l[5]])); }); SC.set(1,1,1);
+      im.instanceMatrix.needsUpdate=true; im.instanceColor.needsUpdate=true; g.add(im);
+      if(jars.length&&typeof glow==='function'){ const jm=new THREE.InstancedMesh(new THREE.SphereGeometry(0.055,8,6),glow(0xffd27a),jars.length); jars.forEach((j,i)=>{ V.set(j[0],j[1],j[2]); jm.setMatrixAt(i,M4.compose(V,Q.identity(),SC.set(1,1.3,1))); }); SC.set(1,1,1); jm.instanceMatrix.needsUpdate=true; g.add(jm); } }
     if(pen.length){ const tri=new THREE.BufferGeometry(); tri.setAttribute('position',new THREE.Float32BufferAttribute([-0.12,0,0, 0.12,0,0, 0,-0.28,0],3)); tri.computeVertexNormals();
       const im=new THREE.InstancedMesh(tri,new THREE.MeshLambertMaterial({side:THREE.DoubleSide}),pen.length);
       pen.forEach((p,i)=>{ V.set(p[0],p[1],p[2]); Q.setFromEuler(Eu.set(0,p[3],0)); im.setMatrixAt(i,M4.compose(V,Q,SC)); im.setColorAt(i,col.setHex(p[4])); });
