@@ -2257,3 +2257,14 @@ Zak: the normal houses look too skinny.
   - Inn: street → stair → roof → terrace stair → second storey.
   - South row: K's ladder (climbed) → bridge → C → bridge → arch → D → bridge → J, no height jumps.
   - Walking off a roof edge is refused.
+
+## V370 — Dusthaven's walkers and old decor
+- **dusthaven.js `world.canMove`:**
+  - Anyone who isn't the knight (`fx,fz` ≠ `P.x,P.z`; the routine walkers, pets) is judged on the ground rules, whatever `up`/`climb` say.
+  - `segHit` traces every step every 0.12 against OBG (margin 0.12), so a thin courtyard wall between two tile centres blocks routine.js's tile-centre route steps. You can always step out of an obstacle you start in.
+  - The knight's ground moves also use `segHit`.
+- **DUSTHAVEN.decor(d)** is used by world.js's decor loop ahead of `DECOR_KINDS` for decor in Dusthaven's box (x 250–320, y 236–300):
+  - `awning`/`marketStall` → `soukStall`: back posts 2.35 and front 1.95, a slanted striped cloth and scalloped valance, a hanging rug, a brass lamp, a rug-draped counter. Wares by hash: spices / pots / rugs / brass lamps / dates. Stalls south of the road turn to face it.
+  - `tent` → `bedouinTent`: low ridge, striped black/brown panels, a back wall, a rug, cushions, a coffee pot.
+  - `lantern` → `brassLamp`.
+- **Tested:** villager steps through the Date-Grower's south wall are refused (both a tile-centre step and a short step); the gate lets them through; walking inside works; with the knight up on a roof, a street step is allowed and a wall step refused.

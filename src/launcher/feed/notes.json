@@ -1,5 +1,17 @@
 [
  {
+  "v": "V370",
+  "date": "2026-12-10",
+  "title": "Dusthaven's townsfolk and stalls catch up",
+  "notes": [
+   "Dusthaven's townsfolk know their town again: they walk round the new courtyard walls, the arch's piers and the caravanserai's gallery instead of through them, and use the courtyard gates.",
+   "They keep walking the streets normally while you're up on the roofs.",
+   "The old striped stalls along the souk are dressed to match. Each one has a scalloped canopy, a rug hanging at the back, a brass lamp, and a rug over the counter. They sell spice cones, pottery, rolled rugs, brass lamps, or dates and figs.",
+   "The tents are low striped Bedouin tents with rugs and cushions inside.",
+   "Dusthaven's street lamps are pierced brass lanterns."
+  ]
+ },
+ {
   "v": "V369",
   "date": "2026-12-10",
   "title": "Dusthaven rebuilt: rooftops, the souk and the caravanserai",

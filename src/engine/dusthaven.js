@@ -291,11 +291,16 @@ const DUSTHAVEN=(function(){
         else if(dP<1.6){ const s=surf(x,z,P.y); if(s&&Math.abs(s.h-P.y)<0.8) return s.h; } return G0(x,z); }
       if(me){ const s=surf(x,z,P.y,0,0); if(s&&s.r&&s.r.ground&&Math.abs(s.h-P.y)<0.9){ up=true; return s.h; } }
       return G0(x,z); };
-    world.canMove=(fx,fz,tx,tz)=>{ if(!inBox(tx,tz)) return M0(fx,fz,tx,tz); if(climb) return false;
+    // a step that crosses a wall (traced along its length, so a thin courtyard wall between two tile centres still counts)
+    const segHit=(fx,fz,tx,tz)=>{ if(hitG(fx,fz,0.05)) return false; const d=Math.hypot(tx-fx,tz-fz), n=Math.max(1,Math.ceil(d/0.12)); for(let i=1;i<=n;i++){ const x=fx+(tx-fx)*i/n, z=fz+(tz-fz)*i/n; if(hitG(x,z,0.12)) return true; } return false; };
+    world.canMove=(fx,fz,tx,tz)=>{ if(!inBox(tx,tz)&&!inBox(fx,fz)) return M0(fx,fz,tx,tz);
+      // V369b: the townsfolk (and anyone who isn't the knight) go by the ground — whatever the knight is doing up on the roofs — and walk round the new walls
+      if(!(fx===P.x&&fz===P.z)){ if(segHit(fx,fz,tx,tz)) return false; return M0(fx,fz,tx,tz); }
+      if(climb) return false;
       if(up){ const s=surf(tx,tz,P.y,0.22,0.18); if(!s||Math.abs(s.h-P.y)>0.75){ const q=surf(fx,fz,P.y,0,0); return !!(q&&q.r&&q.r.ground&&Math.abs(G0(tx,tz)-q.h)<0.7&&!hitG(tx,tz)); }
         if(s.r) return true; if(blockedUp(tx,tz,P.y)&&!blockedUp(fx,fz,P.y)) return false; return true; }
       { const q=surf(tx,tz,G0(fx,fz),0,0.18); if(q&&q.r&&q.r.ground&&Math.abs(q.h-G0(fx,fz))<0.7) return true; }
-      if(hitG(tx,tz,0.18)&&!hitG(fx,fz,0.18)) return false;
+      if((hitG(tx,tz,0.18)&&!hitG(fx,fz,0.18))||segHit(fx,fz,tx,tz)) return false;
       return M0(fx,fz,tx,tz); };
     const OE=world.onEnter; world.onEnter=sp=>{ climb=null; const S0=GAME.S; up=false;
       if(sp&&S0&&S0.atDh&&inBox(sp.x,sp.z)){ const s=surf(sp.x,sp.z,S0.atDhY||0); if(s){ up=true; P.y=s.h; } }
@@ -306,5 +311,36 @@ const DUSTHAVEN=(function(){
       if(up&&!climb&&P.y<G0(P.x,P.z)-0.5) up=false;
       if(S0){ S0.atDh=up; if(up) S0.atDhY=P.y; } });
     world.dusthaven={get up(){ return up; },set up(v){ up=!!v; },surf,SURF,RAMP,LAD,OBG,OBU,REG,go}; }
-  return {draw,attach,REG,SPEC};
+  // ═══ V369b: the town's older pieces in the souk's dress — stalls, tents and street lamps — drawn in their old places ═══
+  const inTown=d=>d&&d.x>=250&&d.x<=320&&d.y>=236&&d.y<=300;
+  const PAL=[[0xc8502e,0xf2e6cc],[0x2a8a8a,0xf2e6cc],[0xe8b84a,0x8a3a2a],[0x8a3a6a,0xf2e6cc]];
+  function soukStall(d,g){ g.position.x+=0.5; g.position.z+=0.5; const h=hsh(d.x,d.y), C=PAL[Math.floor(h*4)], s=g;
+    if(d.y>277) s.rotation.y=Math.PI;   // the stalls south of the road face north, onto it
+    // the frame: tall at the back, lower at the front, the cloth slanting down to a scalloped edge
+    [[-0.85,-0.72,2.35],[0.85,-0.72,2.35],[-0.85,0.72,1.95],[0.85,0.72,1.95]].forEach(([x,z,hh])=>Cy(0.04,0.05,hh,6,COL.viga,x,0,z,s));
+    for(let i=0;i<6;i++){ const st=B(1.85/6,0.03,1.62,i%2?C[1]:C[0],-0.925+1.85/6*(i+0.5),2.1,0,s); st.rotation.x=0.26; }
+    for(let i=0;i<9;i++) Co(0.1,0.2,3,i%2?C[1]:C[0],-0.82+i*0.205,1.68,0.82,s).rotation.x=Math.PI;
+    // a hanging rug across the back, and a brass lamp under the cloth
+    B(1.5,1.1,0.03,COL.awn[(Math.floor(h*7))%4],0,0.75,-0.72,s); for(let j=0;j<4;j++) B(1.5,0.05,0.035,C[1],0,0.86+j*0.24,-0.71,s);
+    Cy(0.008,0.008,0.3,4,0x3a2a1a,0.5,1.62,0.1,s); Sp(0.09,glow(0xffc86a),0.5,1.52,0.1,s,8,6); Co(0.1,0.12,8,COL.gold,0.5,1.58,0.1,s);
+    // the counter, a rug draped over its front
+    B(1.55,0.72,0.5,0x8a5a32,0,0,0.3,s); B(1.6,0.05,0.56,0x6a4426,0,0.72,0.3,s); B(1.4,0.5,0.03,C[0],0,0.18,0.56,s); for(let j=0;j<3;j++) B(1.4,0.04,0.035,C[1],0,0.26+j*0.14,0.565,s);
+    // what it sells
+    const kind=Math.floor(hsh(d.y,d.x)*5), y=0.77;
+    if(kind===0) [0xc8402e,0xe8b84a,0xd88a3a,0x6a8a3a,0x8a3a2a,0xe0c070].forEach((col,j)=>{ const x=-0.62+j*0.25; Cy(0.1,0.08,0.07,10,0x9a6a3a,x,y,0.3,s); Co(0.09,0.15,10,col,x,y+0.07,0.3,s); });   // spices
+    else if(kind===1) for(let j=0;j<5;j++){ const sc=0.55+hsh(j,d.x)*0.35; jar(s,-0.6+j*0.3,y,0.3,sc,j%2?0x9a5a34:COL.clay); }   // pots
+    else if(kind===2) for(let j=0;j<3;j++){ const r=Cy(0.1,0.1,0.48,10,COL.awn[(j+1)%4],0,0,0,s); r.rotation.x=Math.PI/2; r.position.set(-0.45+j*0.45,y+0.1,0.3); }   // rolled rugs
+    else if(kind===3) for(let j=0;j<4;j++){ const x=-0.55+j*0.36; Sp(0.08,COL.gold,x,y+0.06,0.3,s,8,6); Co(0.04,0.14,6,COL.gold,x+0.08,y+0.05,0.3,s).rotation.z=-1.1; }   // brass lamps
+    else { [[-0.45,0x6a3a2a],[0.05,0x4a2a3a],[0.5,0x8a6a2a]].forEach(([x,col])=>{ Cy(0.2,0.15,0.14,10,0xa87a44,x,y,0.3,s); for(let k=0;k<5;k++) Sp(0.05,col,x+Math.cos(k*1.3)*0.09,y+0.16,0.3+Math.sin(k*1.3)*0.09,s,5,4); }); }   // dates and figs
+  }
+  function bedouinTent(d,g){ g.position.x+=0.5; g.position.z+=0.5; const ST=[0x3a2a22,0x6a4a32];
+    [[-0.9,-0.8],[0.9,-0.8],[-0.9,0.8],[0.9,0.8]].forEach(([x,z])=>Cy(0.035,0.04,1.0,5,COL.viga,x,0,z,g)); [-0.3,0.3].forEach(x=>Cy(0.045,0.05,1.55,5,COL.viga,x,0,0,g));
+    [-1,1].forEach(sd=>{ for(let i=0;i<5;i++){ const st=B(2.0,0.03,0.23,ST[i%2],0,0,0,g); const z=sd*(0.1+i*0.18), y=1.55-(0.1+i*0.18)*0.62; st.position.set(0,y,z); st.rotation.x=sd*0.55; } });
+    B(1.9,0.5,0.03,ST[0],0,0.5,-0.82,g); B(1.6,0.03,1.3,COL.awn[Math.floor(hsh(d.x,d.y)*4)],0,0.01,0.1,g); for(let k=0;k<3;k++) B(0.36,0.14,0.36,COL.awn[(k+2)%4],-0.5+k*0.5,0.03,-0.35,g);
+    Cy(0.06,0.08,0.18,8,COL.gold,0.55,0.04,0.45,g); Co(0.05,0.1,8,COL.gold,0.55,0.22,0.45,g); }
+  function brassLamp(d,g){ Cy(0.05,0.07,1.9,8,0x3a2e24,0,0,0,g); Cy(0.14,0.17,0.14,8,0x3a2e24,0,0,0,g); const a=B(0.04,0.04,0.34,0x3a2e24,0,1.86,0.12,g);
+    Cy(0.12,0.09,0.26,8,COL.gold,0,1.5,0.28,g); Sp(0.09,glow(0xffc86a),0,1.63,0.28,g,8,6); const dm=Co(0.13,0.2,8,COL.gold,0,1.76,0.28,g); Sp(0.025,COL.gold,0,1.98,0.28,g,5,4); Cy(0.01,0.01,0.12,4,0x3a2e24,0,1.88,0.28,g); }
+  const DECOR={awning:soukStall,marketStall:soukStall,tent:bedouinTent,lantern:brassLamp};
+  function decor(d){ return inTown(d)&&DECOR[d.kind]||null; }
+  return {draw,attach,decor,REG,SPEC};
 })();
