@@ -2297,3 +2297,39 @@ Zak: the normal houses look too skinny.
   - The keep: ground → east stair → north stair → top.
   - You can't step off the keep's edge.
   - Villagers are refused through the curtain wall and pass the south and west gates.
+
+## V372 — Saltmere: the port (engine/saltmere.js)
+- **SALTMERE.attach(world,WD)** (cities/luminar.js after IRONHOLD); walking via ROOFWALK (key atSm, box 44,660–160,740).
+- **SALTMERE.decor(d)** (world.js decor loop, after DUSTHAVEN.decor): the old `lighthouse` prop at (60,716) draws nothing; the `sandcastle` by the slip is a capstan.
+- **Heights:** water WL −0.06; quay/pier ≈0.02; the pier-end platform PLAT=ground(112.5,726)≈0.18.
+- **Harbour wall** HW 0.9: steps up from the quay (77.5, 694.9→698.3), a walk along the rocks to the breakwater (77.5→716.5), then west to the lighthouse.
+- **Lighthouse** (60.5,716.5):
+  - LH 11.5, banded red/white, tapering 1.5→1.15.
+  - The gallery is a SURF at TOP 12.4; the lamp room is an OBU; a beam cone sweeps (brighter at night).
+  - The stair: 2.25 turns of 54 'stair' ramps (`spiral`) at radius 2.1.
+- **Boardwalk on stilts:** z 702.2 from the harbour wall to x 110.2 at HW, then a ramp down onto the long pier (`ground`).
+- **T-head jetty:** SURFs at PLAT, west 89.4–109 and east 116–137.6, z 725.6–727.4. Short ground ramps from the platform tiles.
+- **Ships** (`ship()`: the hull is an ExtrudeGeometry of the plan, narrowed to the keel and sprung at the ends; `t` clamped, since a −0 under `pow` gave NaN):
+  - **Carrack** (127,731.6): deck 2.1, sterncastle 3.7, forecastle 3.3, three masts (square sails, a red cross, a lateen mizzen).
+  - **Junk** (126.5,721.4): deck 1.8, stern deck 2.9, three battened sails.
+  - **Longship** (99,730.3): deck 0.75, dragon prow, shields, oars, a striped sail.
+  - **Dhow** (99.5,721.7): deck 1.5, poop 2.5, a lateen and a mizzen.
+  - **Walking:** main deck and raised decks are SURFs; raised blocks are OBU with a ship stair; masts are OBU; the gangplank (plank ramp) runs from the jetty edge to 0.6 inside the deck.
+- **Fleet:** 8 small boats bobbing in the basin (ANIM); 3 drawn up on the beach (OBG).
+- **Quay:**
+  - A treadwheel crane (55.5,698.6) and the customs table.
+  - Cargo: chests, tea chests, bales, spice sacks.
+  - The fish market hall (61.8–71.6, 693.3–696.8): posts, a slate roof, ice slabs of fish.
+- **Beach:**
+  - A smokehouse (80.8,694.7) with smoke and two drying racks.
+  - Net lofts ×3 (86.2–93.6), a balcony SURF at NBY (ground+2.4), and a stair from x 97.6.
+  - The boatyard: hull on stocks (105,695.8), ribs, scaffold, slipway, timber.
+- **People** (`addPerson`, still): the four merchants aboard, the harbourmaster's clerk, a fishwife, the lighthouse keeper (gallery), the boatwright.
+- **Tested:**
+  - Every ramp end meets a floor.
+  - Quay → harbour wall → lighthouse → spiral → gallery (12.4), with 0 jumps.
+  - Wall → boardwalk → pier → jetty.
+  - Each ship: jetty → gangplank → deck → raised deck (carrack 3.7, junk 2.88, dhow 2.47).
+  - Net-loft stair → balcony.
+  - Can't step off the balcony.
+  - No NaN geometry.
