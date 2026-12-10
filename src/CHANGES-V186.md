@@ -2228,3 +2228,32 @@ Zak: the normal houses look too skinny.
 - **wilds.js `world.ground`:** the same climb fix for rock ladders, vines and pulleys.
 - **treetops.js stairs:** steps are solid blocks (tread down past the one below). The first reaches the ground or deck it leaves; the last tread is flush with the deck.
 - **Tested:** a still deer and a rabbit at 7 m both downed by free-aimed arrows, each leaving a Gather spot. Before the fix, 141 folk shifted mid-climb. The camp sheet opens with U.
+
+## V369 — Dusthaven rebuilt (engine/dusthaven.js)
+- **DUSTHAVEN.draw(b,g,c)** is called from world.js `WSTYLE.house/shop/inn` (the `c.sand` branches) for `dh_*` buildings at x>200; it returns true when drawn.
+  - The art is drawn square to the world in a group counter-turned by the building's `face` (N π, E π/2, W −π/2).
+  - `plan(b)` un-swaps the w/h that world.js swaps for E/W-facing houses (detected by `b._dx`).
+- **SPEC** per house: `st` (storeys), `hi` (the half or quadrant of the second storey), `h3` (the third's half), `wc` (wind-catcher), `tent`, `rugs`, `court` [x0,y0,x1,y1,gate], `lad` [[side,frac]].
+  - Storeys are SH=2.0; the roof walk is at base+k·SH+0.05.
+- **Bazaar:** 3.1 high, corner turrets with tiled domes, a ribbed great dome on a drum, a front arcade.
+- **DUSTHAVEN.attach(world,WD)** (cities/luminar.js, after WILDWAYS) works out plans from WD (the houses draw lazily in chunks). Base height is the drawn group's y if there is one, else `ground(door)+0.02`.
+  - **SURF:** each storey's top. **OBU:** upper storeys and wind-catchers as walls on the roof below.
+  - **RAMP:** terrace stairs (auto-placed against the upper storey's face over the most terrace), the inn's street stair plus a landing, and plank bridges home6↔home3, home8↔home1, home2↔home7.
+  - The arch home1→pier→arch→pier→home2 spans the N–S road.
+  - **LAD:** street ladders per SPEC.lad, and storey-2→3 ladders.
+  - Parapets have gaps where things come on.
+- **world.ground / canMove** wrap inside the box [255,240]–[318,299]:
+  - `up` picks the surface nearest your height; ramps win within 0.7.
+  - You can't walk off a roof edge; upper walls block.
+  - Stepping onto the inn stair from the street makes you `up`; the stair's upper mass blocks the street.
+  - **OBG:** ground walls (courtyards, piers, souk gates, gallery posts, trough, hay).
+  - `S.atDh/atDhY` restores you on a roof after loading.
+- **Ground:** three courtyards (palm, well, bench, pots); souk canopies over road rows 276–278 every 3.1 with lanterns, and gate arches at x 258.6/306.4.
+  - The caravanserai: adobe on the yard's tile-14 walls, gate towers and arch at the west opening (z 290–292), a north gallery (posts placed between the camels) with arches and vigas, packs, a trough, hay bales.
+  - The oasis: reeds on sand tiles next to water, five tall date palms.
+  - Three folk on roofs (`addPerson`, still).
+- **Tested:**
+  - Every ramp end meets its roof or street at its own height.
+  - Inn: street → stair → roof → terrace stair → second storey.
+  - South row: K's ladder (climbed) → bridge → C → bridge → arch → D → bridge → J, no height jumps.
+  - Walking off a roof edge is refused.
