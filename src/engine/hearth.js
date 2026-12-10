@@ -23,6 +23,33 @@ const HEARTH=(function(){
   if(typeof SYS!=='undefined'){ Object.assign(SYS.POTIONS,DISH);
     SYS.SHOP_ITEMS.firewood=SYS.SHOP_ITEMS.firewood||{name:'Bundle of Firewood',emoji:'🪵',price:3,note:'three sticks · for a campfire'};
     SYS.SHOP_ITEMS.snare=SYS.SHOP_ITEMS.snare||{name:'Rabbit Snare',emoji:'🪢',price:5,note:'set it in the woods, come back later'}; }
+  /* V367b: RECIPES — up to three things into the pan: what you caught, hunted, grew or bought. A known match is a named dish (and goes
+     in the recipe book the first time); anything else is a plain, honest meal. KIND: what each ingredient counts as. */
+  const KIND=k=>FISH.includes(k)?'fish':k;
+  const ING={perch:['🐟','Pond Perch'],trout:['🐟','Forest Trout'],oasisCarp:['🐠','Oasis Carp'],seabass:['🐟','Sea Bass'],kingfish:['🐠','Kingfish'],goldenFish:['🪙','Golden Fish'],
+    venison:['🥩','Venison'],rabbitMeat:['🍖','Rabbit'],fowl:['🍗','Wild Fowl'],wheat:['🌾','Wheat'],barley:['🌾','Barley'],grapes:['🍇','Grapes'],mustard:['🌱','Mustard'],salt:['🧂','Salt'],spices:['🌶','Spices'],bread:['🍞','Bread']};
+  const RECIPES=[
+    ['grilledFish',['fish']],['venisonSteak',['venison']],['rabbitStew',['rabbitMeat']],['roastFowl',['fowl']],['goldenFillet',['goldenFish']],
+    ['saltFish',['fish','salt']],['loavesFishes',['bread','fish']],['fishermansBread',['fish','wheat']],['spicedVenison',['spices','venison']],['huntersStew',['barley','salt','venison']],
+    ['rabbitPie',['mustard','rabbitMeat','wheat']],['glazedFowl',['fowl','grapes']],['raisinCake',['grapes','wheat']],['barleyPorridge',['barley']],['flatbread',['wheat']],
+    ['pilgrimsBroth',['barley','fowl','mustard']],['harvestBread',['barley','grapes','wheat']],['feastPlatter',['fowl','grapes','venison']]];
+  Object.assign(DISH,{
+    saltFish:{name:'Salt-Baked Fish',emoji:'🐟',heal:65,fx:'swift',ms:360000,note:'+65 HP · light on your feet for 6 min',food:true},
+    loavesFishes:{name:'Loaves and Fishes',emoji:'🧺',heal:110,fx:'might',ms:360000,note:'+110 HP · +25% attack for 6 min',food:true,verse:['And they did all eat, and were filled.','Matthew 14:20']},
+    fishermansBread:{name:'Fisherman’s Bread',emoji:'🥖',heal:75,fx:'eagle',ms:300000,note:'+75 HP · +15% crit for 5 min',food:true},
+    spicedVenison:{name:'Spiced Venison',emoji:'🍖',heal:110,fx:'might',ms:480000,note:'+110 HP · +25% attack for 8 min',food:true},
+    huntersStew:{name:'Hunter’s Stew',emoji:'🍲',heal:130,fx:'iron',ms:480000,note:'+130 HP · +25% defence for 8 min',food:true},
+    rabbitPie:{name:'Rabbit Pie',emoji:'🥧',heal:95,fx:'iron',ms:420000,note:'+95 HP · +25% defence for 7 min',food:true},
+    glazedFowl:{name:'Grape-Glazed Fowl',emoji:'🍗',heal:85,fx:'eagle',ms:420000,note:'+85 HP · +15% crit for 7 min',food:true},
+    raisinCake:{name:'Raisin Cake',emoji:'🍰',heal:50,fx:'swift',ms:300000,note:'+50 HP · light on your feet for 5 min',food:true},
+    barleyPorridge:{name:'Barley Porridge',emoji:'🥣',heal:30,note:'+30 HP · warm and plain',food:true},
+    flatbread:{name:'Flatbread',emoji:'🫓',heal:25,note:'+25 HP',food:true},
+    pilgrimsBroth:{name:'Pilgrim’s Broth',emoji:'🍵',heal:90,fx:'swift',ms:480000,note:'+90 HP · light on your feet for 8 min',food:true},
+    harvestBread:{name:'Harvest Bread',emoji:'🍞',heal:80,fx:'iron',ms:360000,note:'+80 HP · +25% defence for 6 min',food:true},
+    feastPlatter:{name:'Feast Platter',emoji:'🍽',heal:9999,fx:'might',ms:600000,note:'full health · +25% attack for 10 min',food:true,verse:['A feast is made for laughter, and wine maketh merry.','Ecclesiastes 10:19']},
+    plainMeal:{name:'A Plain Meal',emoji:'🍲',heal:40,note:'+40 HP · simple, honest food',food:true}});
+  if(typeof SYS!=='undefined') Object.assign(SYS.POTIONS,DISH);
+  const recipeFor=picks=>{ const key=picks.map(KIND).sort().join('+'); const r=RECIPES.find(([,ks])=>ks.slice().sort().join('+')===key); return r?r[0]:'plainMeal'; };
   const COOK=k=>FISH.includes(k)?'grilledFish':k==='goldenFish'?'goldenFillet':k==='venison'?'venisonSteak':k==='rabbitMeat'?'rabbitStew':k==='fowl'?'roastFowl':null;
   const FISHN={perch:'Pond Perch',trout:'Forest Trout',oasisCarp:'Oasis Carp',seabass:'Sea Bass',kingfish:'Kingfish',goldenFish:'Golden Fish'};
   const VERSES=[['Come unto me, all ye that labour and are heavy laden, and I will give you rest.','Matthew 11:28'],['He maketh me to lie down in green pastures: he leadeth me beside the still waters. He restoreth my soul.','Psalm 23:2–3'],
@@ -32,6 +59,7 @@ const HEARTH=(function(){
     ['Weeping may endure for a night, but joy cometh in the morning.','Psalm 30:5'],['And Jesus said unto them, Come and dine.','John 21:12']];
   const sfx=(n,...a)=>{ try{ if(typeof SFX!=='undefined') SFX.play(n,...a); }catch(e){} };
   function sizzle(){ try{ const AU=AUDIO2D; if(!AU.audio.sfxOn||!AU.A()) return; for(let i=0;i<10;i++) AU.noise(null,{dur:0.25,fc:4200+Math.random()*2000,q:0.7,gain:0.03,decay:1.4,delay:i*0.22+Math.random()*0.1}); }catch(e){} }
+  try{ const st=document.createElement('style'); st.textContent='.hearth-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px}.hearth-chips .gm-item{margin:0}.hearth-chips .gm-item[disabled]{opacity:.4}'; document.head.appendChild(st); }catch(e){}
   // ── the campfire ──
   let fire=null;
   function buildFire(L,x,z){ const g=new THREE.Group(), gy=L.ground(x,z); g.position.set(x,gy,z); L.scene.add(g);
@@ -43,7 +71,7 @@ const HEARTH=(function(){
     for(let i=0;i<5;i++){ const f=new THREE.Mesh(new THREE.ConeGeometry(0.11+(i%2)*0.04,0.5,6),fm[i%3]); f.position.set((Math.random()-0.5)*0.18,0.32,(Math.random()-0.5)*0.18); g.add(f); flames.push({f,ph:Math.random()*6,b:0.5+Math.random()*0.35}); }
     const ember=new THREE.Mesh(new THREE.CircleGeometry(0.28,12),new THREE.MeshBasicMaterial({color:0xff6a20})); ember.rotation.x=-Math.PI/2; ember.position.y=0.04; g.add(ember);
     let light=null; try{ if(typeof HUD==='undefined'||HUD.tier!=='low'){ light=new THREE.PointLight(0xff9a40,0,7,2); light.position.y=0.8; g.add(light); } }catch(e){}
-    const smM=new THREE.SpriteMaterial({color:0x9a9890,transparent:true,opacity:0,depthWrite:false}), smoke=[]; for(let i=0;i<5;i++){ const s=new THREE.Sprite(smM.clone()); g.add(s); smoke.push({s,t:i/5}); }
+    const smM=new THREE.SpriteMaterial({map:puff(),color:0x9a9890,transparent:true,opacity:0,depthWrite:false}), smoke=[]; for(let i=0;i<5;i++){ const s=new THREE.Sprite(smM.clone()); g.add(s); smoke.push({s,t:i/5}); }
     if(typeof DAYNIGHT!=='undefined'&&DAYNIGHT.lamp) try{ DAYNIGHT.lamp(flames[0].f,2.4); }catch(e){}
     const spot={x,z:z+1.0,r:1.6,label:'Sit by the fire',who:'Your campfire',action:()=>sit()}; L.spots.push(spot);
     fire={L,g,x,z,flames,ember,light,smoke,spot,born:performance.now(),life:8*60000,embers:60000}; L.campfire=fire; }
@@ -65,11 +93,16 @@ const HEARTH=(function(){
     const near=d>=4||(L.shadeK||0)>0.3; if(!near) return 'There’s no dead wood here — go in among the trees.'; if((inv().firewood||0)>=18) return 'You carry all the firewood you can.';
     ENGINE.hold(1.8,'kneel'); setTimeout(()=>{ inv().firewood=(inv().firewood||0)+3; GAME.save&&GAME.save(); UI.toast('🪵 +3 firewood — dry sticks from under the trees.',1800); },1700); return '🪵 Gathering sticks…'; }
   // ── sitting by the fire ──
-  function sit(){ if(!fire) return; const P=ENGINE.P; P.face=Math.atan2(fire.x-P.x,fire.z-P.z); if(ENGINE.K.sheathe) ENGINE.K.sheathe(); ENGINE.hold(9999,'sit'); menu(); }
-  function stand(){ ENGINE.hold(0); UI.close(); }
-  function menu(msg){ const I=inv(), raw=[...FISH,'goldenFish','venison','rabbitMeat','fowl'].filter(k=>I[k]>0), dishes=Object.keys(DISH).filter(k=>I[k]>0);
-    let h=msg?`<p class="gm-note">${msg}</p>`:''; h+=`<div class="gm-sec">🍳 Cook</div>`;
-    h+=raw.length?raw.map(k=>{ const d=DISH[COOK(k)], n=RAW[k]?RAW[k][1]:FISHN[k]; return `<button class="gm-item" data-act="cook:${k}"><span>${RAW[k]?RAW[k][0]:'🐟'} ${n} ×${I[k]} → ${d.emoji} ${d.name} <span class="ds">${d.note}</span></span><i>cook</i></button>`; }).join(''):'<p class="gm-empty">— nothing to cook · fish, or hunt in the deep woods —</p>';
+  let fireSit=false, lyreFire=false;
+  function sit(){ if(!fire) return; const P=ENGINE.P; P.face=Math.atan2(fire.x-P.x,fire.z-P.z); if(ENGINE.K.sheathe) ENGINE.K.sheathe(); ENGINE.hold(9999,'sit'); fireSit=true; menu(); }
+  function stand(){ ENGINE.hold(0); fireSit=false; UI.close(); }
+  let pan=[];
+  function menu(msg){ const I=inv(), have=Object.keys(ING).filter(k=>(I[k]||0)-pan.filter(p=>p===k).length>0||pan.includes(k)), dishes=Object.keys(DISH).filter(k=>I[k]>0), book=S().recipes||[];
+    let h=msg?`<p class="gm-note">${msg}</p>`:''; h+=`<div class="gm-sec">🍳 Cook — choose up to three</div>`;
+    if(!have.length) h+='<p class="gm-empty">— nothing to cook · fish, hunt, grow, or buy salt and spices from the traders —</p>';
+    else { h+='<div class="hearth-chips">'+have.map(k=>{ const n=pan.filter(p=>p===k).length, left=(I[k]||0)-n; return `<button class="gm-item hearth-chip ${n?'worn':''}" data-act="pick:${k}" ${left<=0&&!n?'disabled':''}><span>${ING[k][0]} ${ING[k][1]} <span class="ds">×${I[k]||0}</span></span><i>${n?'×'+n:'+'}</i></button>`; }).join('')+'</div>';
+      if(pan.length){ const r=recipeFor(pan), d=DISH[r], known=book.includes(r)||RECIPES.findIndex(q=>q[0]===r)<5;
+        h+=`<button class="gm-item worn" data-act="cookpan"><span>🍳 Cook: ${pan.map(k=>ING[k][0]).join(' + ')} → ${known||r==='plainMeal'?`${d.emoji} ${d.name} <span class="ds">${d.note}</span>`:'<b>something new?</b> <span class="ds">try it and see</span>'}</span><i>cook</i></button><button class="gm-item" data-act="clearpan"><span>↺ Empty the pan</span></button>`; } }
     if(dishes.length) h+=`<div class="gm-sec">🍽 Eat</div>`+dishes.map(k=>`<button class="gm-item" data-act="eat:${k}"><span>${DISH[k].emoji} ${DISH[k].name} ×${I[k]} <span class="ds">${DISH[k].note}</span></span><i>eat</i></button>`).join('');
     h+=`<div class="gm-sec">🔥 By the fire</div><button class="gm-item" data-act="sleep"><span>🌙 Sleep under the stars <span class="ds">until dawn · rested, and saved</span></span></button>`
       +(typeof LYRE!=='undefined'?`<button class="gm-item" data-act="lyre"><span>🎵 Play the lyre <span class="ds">a song by the fire</span></span></button>`:'')
@@ -77,16 +110,22 @@ const HEARTH=(function(){
       +`<button class="gm-item" data-act="douse"><span>💧 Put out the fire</span></button><button class="gm-item" data-act="stand"><span>✋ Stand up</span></button>`;
     UI.sheet({title:'🔥 By the campfire',html:h,act:a=>{ const [k,v]=a.split(':');
       if(k==='stand'){ stand(); return; }
-      if(k==='cook'){ const d=COOK(v); if(!d||!(I[v]>0)) return; I[v]--; I[d]=(I[d]||0)+1; GAME.save&&GAME.save(); sizzle(); menu(`${DISH[d].emoji} ${DISH[d].name} — sizzling, and done. It smells wonderful.`); return; }
-      if(k==='eat'){ const r=GAME.drink(v); if(ENGINE.hud) ENGINE.hud(); menu(`${DISH[v].emoji} ${r||''} — “And Jesus said unto them, Come and dine.”`); return; }
+      if(k==='pick'){ const n=pan.filter(p=>p===v).length; if(n&&(pan.length>=3||(I[v]||0)<=n)){ pan.splice(pan.indexOf(v),1); } else if(pan.length<3&&(I[v]||0)>n) pan.push(v); else if(n) pan.splice(pan.indexOf(v),1); menu(); return; }
+      if(k==='clearpan'){ pan=[]; menu(); return; }
+      if(k==='cookpan'){ if(!pan.length) return; for(const p of pan){ if(!(I[p]>0)){ pan=[]; menu(); return; } } const r=recipeFor(pan); pan.forEach(p=>I[p]--); pan=[]; I[r]=(I[r]||0)+1;
+        const book=S().recipes||(S().recipes=[]), fresh=r!=='plainMeal'&&!book.includes(r); if(fresh){ book.push(r); if(typeof JOURNAL!=='undefined') try{ JOURNAL.write('By the campfire I made '+DISH[r].name+' for the first time. It went in my recipe book.',{}); }catch(e){} }
+        GAME.save&&GAME.save(); sizzle(); menu(fresh?`📖 A new recipe! ${DISH[r].emoji} ${DISH[r].name} — written in your recipe book.`:`${DISH[r].emoji} ${DISH[r].name} — sizzling, and done. It smells wonderful.`); return; }
+      if(k==='eat'){ const r=GAME.drink(v); if(ENGINE.hud) ENGINE.hud(); const V=DISH[v].verse||['And Jesus said unto them, Come and dine.','John 21:12']; menu(`${DISH[v].emoji} ${r||''} — “${V[0]}” (${V[1]})`); return; }
       if(k==='read'){ const V=VERSES[Math.floor(Math.random()*VERSES.length)]; UI.close(); ENGINE.speak('By firelight',['You open the little book by the light of the fire.',`“${V[0]}” — ${V[1]}`],null,()=>menu()); return; }
-      if(k==='lyre'){ UI.close(); try{ LYRE.set(true); }catch(e){} UI.toast('🎵 You play by the fire. (Put the lyre away to stand.)',2400); return; }
+      if(k==='lyre'){ UI.close(); lyreFire=true; try{ LYRE.set(true); }catch(e){} UI.toast('🎵 You play by the fire. Put the lyre away when you’re done.',2400); return; }
       if(k==='douse'){ putOut(); stand(); UI.toast('💧 You put out the fire and scatter the ashes.',1800); return; }
       if(k==='sleep'){ UI.close(); const s=S(), fade=document.getElementById('fade'); fade.classList.add('on');
         setTimeout(()=>{ if(s.dayFrac>=0.27) s.day=(s.day||1)+1; s.dayFrac=0.27; s.hp=s.maxHp; if(fire) fire.born=performance.now()-fire.life+20000; GAME.changed&&GAME.changed(); GAME.save&&GAME.save(); fade.classList.remove('on');
           ENGINE.speak('Under the stars',['You sleep by the embers under a sky full of stars, and wake to grey light and birdsong, rested.','“I laid me down and slept; I awaked; for the LORD sustained me.” — Psalm 3:5','(Rested and saved.)'],null,()=>stand()); },1300); return; } }}); }
   // ── the hunt ──
   const GAME_OF={deer:'venison',rabbit:'rabbitMeat',bird:'fowl'};
+  let _puff=null; function puff(){ if(_puff) return _puff; const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d'), g=x.createRadialGradient(32,32,0,32,32,32);
+    g.addColorStop(0,'rgba(255,255,255,0.9)'); g.addColorStop(0.45,'rgba(255,255,255,0.45)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,64,64); _puff=new THREE.CanvasTexture(c); return _puff; }   /* soft round smoke, not squares */
   function beasts(){ const L=ENGINE.level; return L&&L.woodlife&&L.woodlife.beasts||[]; }
   function arrowHit(x,y,z){ const L=ENGINE.level; for(const b of beasts()){ if(b.tame||b.st==='down'||!GAME_OF[b.kind]) continue; const r=b.kind==='deer'?0.62:b.kind==='rabbit'?0.35:0.32, h=b.kind==='deer'?1.35:0.45;
       const gy=L.ground(b.x,b.z)+(b.st==='gone'?(b.y||0):0); if(Math.hypot(x-b.x,z-b.z)>r||y<gy-0.1||y>gy+h) continue; down(b); return true; } return false; }
@@ -116,17 +155,42 @@ const HEARTH=(function(){
     const rows=[['🪵 Firewood','firewood'],['🪢 Snares','snare'],['🥩 Venison','venison'],['🍖 Rabbit','rabbitMeat'],['🍗 Wild Fowl','fowl'],['🟫 Deer Hide','hide']].filter(([,k])=>I[k]>0);
     h+=rows.length?rows.map(([n,k])=>`<div class="gm-stat"><span>${n}</span><b>×${I[k]}</b></div>`).join(''):'';
     const dishes=Object.keys(DISH).filter(k=>I[k]>0); h+=dishes.map(k=>`<button class="gm-item" data-act="hearth:eat.${k}"><span>${DISH[k].emoji} ${E(DISH[k].name)} ×${I[k]} <span class="ds">${E(DISH[k].note)}</span></span><i>eat</i></button>`).join('');
+    { const book=SS.recipes||[], all=RECIPES.slice(5), known=all.filter(([r])=>book.includes(r)).length; h+=`<details class="gm-item" style="display:block"><summary>📖 Recipe book <span class="ds">${known} of ${all.length} found · cook at a campfire</span></summary>`+all.map(([r,ks])=>book.includes(r)?`<div class="gm-stat"><span>${DISH[r].emoji} ${E(DISH[r].name)}</span><b>${ks.map(k=>k==='fish'?'🐟':ING[k][0]).join(' + ')}</b></div>`:`<div class="gm-stat"><span>❔ ???</span><b>${ks.length} things</b></div>`).join('')+'</details>'; }
     h+=`<button class="gm-item" data-act="hearth:build"><span>🔥 Build a campfire <span class="ds">three sticks · face open ground outdoors</span></span></button>`
       +`<button class="gm-item" data-act="hearth:gather"><span>🪵 Gather sticks <span class="ds">in among the trees</span></span></button>`
       +(I.snare>0?`<button class="gm-item" data-act="hearth:snare"><span>🪢 Set a snare <span class="ds">in the woods · come back later</span></span></button>`:'');
     return h; }
   function act(cmd){ const [k,v]=cmd.split('.'); if(k==='build') return build(); if(k==='gather') return gather(); if(k==='snare') return setSnare();
     if(k==='eat'){ const r=GAME.drink(v); if(ENGINE.hud) ENGINE.hud(); return r?`${DISH[v].emoji} ${r}`:null; } return null; }
+  // V367b: REST — health no longer comes back on its own (but in Story); it comes from food, potions, and rest. Sitting heals:
+  //   by a fire (yours, an inn's hearth) 3% a second, anywhere else 1%; playing the lyre counts as sitting.
+  let restAcc=0;
+  function rest(dt){ const S0=S(), hm=ENGINE.holdMode, K=ENGINE.K, sat=hm==='sit'||(typeof LYRE!=='undefined'&&LYRE.on&&!ENGINE.moveInput().x&&!ENGINE.moveInput().z); if(!sat||S0.hp<=0||S0.hp>=S0.maxHp){ restAcc=0; return; }
+    const L=ENGINE.level, P=ENGINE.P, byFire=(L.campfire&&Math.hypot(L.campfire.x-P.x,L.campfire.z-P.z)<3.5)||/^in:.*inn/.test(L.id||''); restAcc+=dt;
+    if(restAcc>=1){ restAcc=0; S0.hp=Math.min(S0.maxHp,S0.hp+Math.max(1,Math.round(S0.maxHp*(byFire?0.03:0.01)))); if(ENGINE.hud) ENGINE.hud(); } }
+  // V367b: THE FIRESIDE VISITORS — play the lyre by your fire, and in a little while someone comes: a traveller to sit across from you,
+  //   your companion to lie down by the warmth, and at the edge of the light a deer or a rabbit, listening
+  const TRAVELLERS=[['peasant','Hob the woodcutter',['That was fine playing. I heard it from the ridge and followed it in.','“Is any merry? let him sing psalms.” — James 5:13. Good night to you, knight.']],
+    ['peasantF','Ada, a pilgrim',['I’ve walked since dawn. Thank you for the music — and the fire.','I’m bound for the chapel in the next town, if they’ll have me. God keep you on the road.']],
+    ['merchantD','Tamsin the peddler',['Not many play like that out here. I’ve trade in my pack, but tonight I’ll just listen.','“Every good gift and every perfect gift is from above.” — James 1:17. That song was one.']],
+    ['peasant','Old Gideon, a shepherd',['My flock’s bedded down in the hollow. Your tune put them to sleep, and nearly me.','The Lord is my shepherd. I think about that more, the older I get. Good night, lad.']]];
+  let vis=null, playT=0;
+  function visitors(dt){ const L=ENGINE.level, P=ENGINE.P, F=L&&L.campfire, playing=typeof LYRE!=='undefined'&&LYRE.on&&F&&Math.hypot(F.x-P.x,F.z-P.z)<4;
+    if(playing){ playT+=dt; if(!vis) vis={L,F,t:0};
+      const dx=F.x-P.x, dz=F.z-P.z, d=Math.hypot(dx,dz)||1, ox=F.x+dx/d*1.4, oz=F.z+dz/d*1.4;
+      if(!vis.f&&playT>6&&typeof addPerson==='function'){ const T=TRAVELLERS[(S().day||0)%TRAVELLERS.length]; try{ const f=addPerson(L,L.scene,T[0],ox,oz,L.ground(ox,oz)+0.02,T[1],T[2],{rest:Math.atan2(P.x-ox,P.z-oz)}); f.sit=true; f.still=true; f.g.rotation.y=Math.atan2(P.x-ox,P.z-oz); vis.f=f; vis.lines=T; UI.toast(`🔥 ${T[1]} comes in out of the dark and sits across the fire, listening.`,2600); }catch(e){} }
+      if(typeof PETS3D!=='undefined'&&PETS3D.shown){ const px=F.x+dz/d*1.2, pz=F.z-dx/d*1.2; PETS3D.dart(px,pz,0.5); }
+      if(!vis.b&&playT>12&&L.woodlife&&L.woodlife.make){ const a=Math.atan2(P.x-F.x,P.z-F.z)+2.4, bx=F.x+Math.sin(a)*6, bz=F.z+Math.cos(a)*6; try{ vis.b=L.woodlife.make((S().day||0)%2?'deer':'rabbit',bx,bz); vis.b.h=Math.atan2(F.x-bx,F.z-bz); }catch(e){} } }
+    else if(lyreFire&&!(typeof LYRE!=='undefined'&&LYRE.on)&&!vis){ lyreFire=false; if(fireSit&&fire) setTimeout(()=>{ if(fireSit) menu(); },300); }
+    else if(vis){ playT=0; const v=vis; vis=null; const back=lyreFire; lyreFire=false; if(v.f){ ENGINE.speak(v.lines[1],v.lines[2],v.f,()=>{ if(back&&fireSit&&fire) menu(); setTimeout(()=>{ try{ const i=v.L.folk.indexOf(v.f); if(i>=0) v.L.folk.splice(i,1); v.f.g.parent&&v.f.g.parent.remove(v.f.g); }catch(e){} },4000); }); }
+      if(v.b&&v.L.woodlife) setTimeout(()=>{ try{ v.b.tame=false; v.b.st='flee'; v.b.t=3; setTimeout(()=>v.L.woodlife.drop(v.b),5000); }catch(e){} },3000); } }
   // ── each frame ──
   let last=performance.now();
   function frame(){ requestAnimationFrame(frame); const t=performance.now(), dt=Math.min(0.1,(t-last)/1000); last=t;
     try{ if(typeof ENGINE==='undefined'||!ENGINE.level||typeof GAME==='undefined'||!GAME.S) return; const I=GAME.S.inventory; if(I&&I.firewood===undefined){ I.firewood=6; I.snare=I.snare||0; }
-      attach(ENGINE.level); fireTick(t/1000,dt); }catch(e){ if(!frame._e){ frame._e=1; console.warn('hearth',e); } } }
+      const rdt=Math.min(1,(t-(frame._rt||t))/1000); frame._rt=t; attach(ENGINE.level); fireTick(t/1000,dt); rest(rdt); visitors(rdt);   /* real seconds, however slow the frames */
+      if(fireSit&&!UI.open&&!(typeof LYRE!=='undefined'&&LYRE.on)&&!ENGINE.talking()){ const m=ENGINE.moveInput(); if(Math.hypot(m.x||0,m.z||0)>0.2){ ENGINE.hold(0); fireSit=false; } }   /* walk off, and you stand */
+      if(fireSit&&!fire){ ENGINE.hold(0); fireSit=false; } }catch(e){ if(!frame._e){ frame._e=1; console.warn('hearth',e); } } }
   requestAnimationFrame(frame);
-  return { arrowHit, provisions, act, get fire(){ return fire; }, build, DISH };
+  return { arrowHit, provisions, act, get fire(){ return fire; }, build, DISH, RECIPES, recipeFor };
 })();

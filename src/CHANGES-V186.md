@@ -2200,3 +2200,18 @@ Zak: the normal houses look too skinny.
 - **menu.js:** dishes are kept off the Potions list. A Provisions section (`HEARTH.provisions`) with `hearth:` actions.
 - **woodlife.js:** beasts that are down stay put (dropped beyond 60). Crouching cuts their scare distance to ×0.45.
 - **Tested:** gather 6→9, snare set and checked (returned), fire built (−3), cook trout → Grilled Fish, eat (+35, swift), a deer shot down and gathered (venison 2, hide 1).
+
+## V367 — fireside recipes, rest healing, fireside listeners, idle moments
+- **hearth.js:**
+  - **Ingredients** (`ING`): fish (any catch, via `KIND`), venison, rabbitMeat, fowl, wheat, barley, grapes, mustard, salt, spices, bread.
+  - **Recipes** (`RECIPES`, matched on sorted kinds by `recipeFor`): the five basic dishes plus saltFish, loavesFishes (Matthew 14:20), fishermansBread, spicedVenison, huntersStew, rabbitPie, glazedFowl, raisinCake, barleyPorridge, flatbread, pilgrimsBroth, harvestBread, feastPlatter. Anything else → plainMeal (+40).
+  - **The pan:** the fire sheet has ingredient chips (`pick:k`, max 3), `cookpan`, `clearpan`. A new recipe is stored in `S.recipes` with a journal note. Eating shows the dish's verse. Recipe book under Provisions.
+  - **Rest** `rest(dt)`: while `ENGINE.holdMode==='sit'`, or the lyre is on and you're still: 3%/s near a campfire (3.5) or indoors at an inn, else 1%/s.
+  - **Listeners** `visitors(dt)`: lyre on within 4 of the fire → after 6 s a traveller (`TRAVELLERS`: Hob, Ada, Tamsin, Old Gideon, by day) sits across the fire; the pet `PETS3D.dart`s beside it; after 12 s `woodlife.make` puts a tame deer or rabbit 6 m off. Lyre off → the traveller speaks a goodnight and leaves 4 s later; the beast flees and is dropped.
+  - rest/visitors run on real seconds (`performance.now()`), not frame time.
+  - Smoke sprites get a soft radial `puff()` texture (they drew as squares in V366).
+- **core.js:** `ENGINE.hold(s,mode)` keeps the mode; `ENGINE.holdMode` getter.
+- **woodlife.js:** `make(kind,x,z)` (tame `visitor` deer/rabbit) and `drop(b)`.
+- **immerse.js:** `idle()` after 14–30 s still in peace: by river/pond water, kneel to drink (`hold(2.6,'kneel')`); at night or with a blade drawn, look at the sky; otherwise stretch. Real-second timing.
+- **knight.js:** `K._ip` idle pose, applied after all arm overrides: stretch = back arch, a twist each way, head back and a neck roll; sky = head tilted up. Arms-overhead via rotation or IK didn't read in this rig (mocap layer), so the stretch is back and neck only.
+- **Tested:** venison+barley+salt → Hunter's Stew into the book; bread+fish → Loaves & Fishes; a random pair → Plain Meal. Sitting by the fire healed 163→190. Lyre at the fire: Ada sat down, a deer came, Ada said goodnight on stopping.

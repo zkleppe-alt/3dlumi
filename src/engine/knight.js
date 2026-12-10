@@ -689,6 +689,11 @@ function buildKnight(){
         // the reaching hand rises to a hold well above the head; the other is down by the chest, pulling — the wall is a hand's breadth before him
         const hi=sh.y+0.36, lo=sh.y-0.06, zf=sh.z+0.2;
         handAt(AL,0.17,lo+(hi-lo)*(0.5+0.5*(eD-eU)),zf,[1,-0.5,-0.2],1); handAt(AR,-0.17,lo+(hi-lo)*(0.5+0.5*(eU-eD)),zf,[-1,-0.5,-0.2],1);   /* the hand opposite the rising knee reaches */ } }
+    /* V367b: idle moments (immerse.js sets K._ip = {n,dur}): a long stretch, arms up and back arched; or a look up at the night sky */
+    if(K._ip){ K._ip.t=(K._ip.t||0)+dt; const u=K._ip.t/K._ip.dur; if(u>=1||mode!=='idle') K._ip=null; else { const w=Math.pow(Math.sin(Math.PI*u),0.7), mix=(a,b)=>a+(b-a)*w;
+      if(K._ip.n==='stretch'){ /* a long stretch of the back: he arches, twists to one side and the other, and rolls his neck */
+        const tw=Math.sin(Math.PI*2*u); torso.rotation.x-=0.26*w; torso.rotation.y+=0.42*tw*w; head.rotation.x-=0.38*w; head.rotation.z+=0.25*Math.sin(Math.PI*4*u)*w; chest.scale.y*=1+0.03*w; hips.rotation.y-=0.1*tw*w; }
+      else if(K._ip.n==='sky'){ head.rotation.x-=0.62*w; torso.rotation.x-=0.08*w; } } }
     /* V354: SPECIAL MOVES, EASED — sitting, riding, swimming, climbing, kneeling, lying, fishing, the lyre and the dives used to snap
        into their poses and out again. Now each pivot is carried from where it was toward the new pose: briskly across a change of
        mode, and with a little give while the move goes on, so a stroke or a pull flows instead of ticking. */

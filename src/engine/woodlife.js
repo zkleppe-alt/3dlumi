@@ -196,7 +196,9 @@ const WOODLIFE=(function(){
       if(GL&&GL.g){ GL.tick&&GL.tick(t); const vsc=vs(); for(const f of flies){ const a=t*f.sp+f.ph; f.b.position.set(f.cx+Math.sin(a)*2.2+Math.sin(a*2.3)*0.6,gAt(GL.x+f.cx,GL.z+f.cz)-GL.g.position.y+0.6+Math.abs(Math.sin(a*1.7))*0.9,f.cz+Math.cos(a*0.8)*1.8); f.b.rotation.y=-a; f.wg.forEach((w,k)=>w.rotation.z=(k?1:-1)*Math.sin(t*18+f.ph)*0.9); f.b.scale.setScalar(vsc); } }
       tickBeasts(P,t,dt,GL&&GL.g?{x:GL.x,z:GL.z+2,r:9}:null); });
     const pl=world.onLeave; world.onLeave=()=>{ for(let i=beasts.length-1;i>=0;i--) if(!beasts[i].tame){ drop(beasts[i]); beasts.splice(i,1); } if(pl) pl(); };
-    return {beasts,sites:SITES,glade:GL,_spawn:()=>spawn(ENGINE.P)};
+    /* V367: a visitor at the edge of the firelight (hearth.js) — tame, so it stays near while you play */
+    const make=(kind,x,z)=>{ const g=kind==='deer'?deer():rabbit(); scene.add(g); const b={g,kind,tame:true,visitor:true,x,z,y:0,h:rnd()*TAU,st:'graze',t:3,ph:rnd()*6}; beasts.push(b); return b; };
+    return {beasts,sites:SITES,glade:GL,_spawn:()=>spawn(ENGINE.P),make,drop:b=>{ drop(b); const i=beasts.indexOf(b); if(i>=0) beasts.splice(i,1); }};
   }
   return {attach};
 })();

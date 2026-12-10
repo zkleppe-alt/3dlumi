@@ -89,12 +89,21 @@ const IMMERSE=(function(){
     const c=L.combat, danger=c&&c.foes&&c.foes.some(d=>d.alive&&(d.alert||d.boss)&&Math.hypot(d.x-P.x,d.z-P.z)<16), hurt=S.hp<S.maxHp*0.6, busy=(typeof MENU!=='undefined'&&MENU.open)||!!look;
     const hide=!danger&&!hurt&&!busy&&still<1.6&&(L.id==='world'||/^pw:/.test(L.id));
     if(hide!==calmOn){ calmOn=hide; document.body.classList.toggle('calm',hide); document.body.classList.toggle('nt',!matchMedia('(pointer: coarse)').matches); } }
+  // ════ V367b: IDLE MOMENTS — stand still a while in peace and he isn't a statue: he stretches; at night he looks up at the stars;
+  //   by a stream or a pond he kneels and drinks ════
+  let idleT=0, idleCool=8;
+  function idle(L,P,K,dt,S){ const mv=Math.hypot(ENGINE.moveInput().x||0,ENGINE.moveInput().z||0); if(mv>0.05||ENGINE.holdMode||K.guarding||K.swimming||K.climbing||look||(typeof LYRE!=='undefined'&&LYRE.on)||(L.riding&&L.riding.mounted)||!(L.id==='world'||/^pw:/.test(L.id))){ idleT=0; return; }
+    const c=L.combat; if(c&&c.foes&&c.foes.some(d=>d.alive&&d.alert)){ idleT=0; return; } idleT+=dt; if(idleT<idleCool) return; idleT=0; idleCool=14+Math.random()*16;
+    let night=0; try{ night=DAYNIGHT.state().night||0; }catch(e){}
+    let wx=null; if(L.T){ const tx=Math.floor(P.x), tz=Math.floor(P.z); for(let dz=-2;dz<=2&&!wx;dz++) for(let dx=-2;dx<=2;dx++){ const t=L.T(tx+dx,tz+dz), k=L.waterKind?L.waterKind(tx+dx,tz+dz):0; if((t===20||t===21||t===3)&&(k===2||k===3||k===4)){ wx=[tx+dx+0.5,tz+dz+0.5]; break; } } }
+    if(wx&&Math.random()<0.7){ P.face=Math.atan2(wx[0]-P.x,wx[1]-P.z); ENGINE.hold(2.6,'kneel'); setTimeout(()=>{ try{ if(typeof SFX!=='undefined') SFX.play('splash'); }catch(e){} },900); UI.toast('💧 You kneel and drink. The water is cold and clean.',1800); return; }
+    K._ip=night>0.6||K._st!=='sheathed'?{n:'sky',dur:4.5,t:0}:{n:'stretch',dur:3.6,t:0}; }
   // ── each frame ──
   let last=performance.now();
   function frame(){ requestAnimationFrame(frame); const now=performance.now(), dt=Math.min(0.1,(now-last)/1000); last=now;
     try{ const En=E(); if(!En||!En.level||typeof GAME==='undefined'||!GAME.S) return; hookRumble(); const L=En.level, P=En.P, K=En.K; if(!P||!K) return;
       if(L.custom||window.TITLE_UP){ K.lookYaw=0; K.lookPitch=0; return; }
-      gaze(L,P,K,dt); marks(L,P,K,dt,GAME.S); discover(L,P,GAME.S); lookouts(L); lookTick(dt); calm(L,P,GAME.S,dt); }catch(e){ if(!frame._e){ frame._e=1; console.warn('immerse',e); } } }
+      gaze(L,P,K,dt); marks(L,P,K,dt,GAME.S); discover(L,P,GAME.S); lookouts(L); lookTick(dt); calm(L,P,GAME.S,dt); const rdt=Math.min(1,(now-(frame._rt||now))/1000); frame._rt=now; idle(L,P,K,rdt,GAME.S); }catch(e){ if(!frame._e){ frame._e=1; console.warn('immerse',e); } } }
   requestAnimationFrame(frame);
   return { get wet(){ return fx?fx.wet:0; }, print, get lookouts(){ return LK; }, sitLook:o=>{ const L=ENGINE.level; sitLook(L,o); } };
 })();
