@@ -60,7 +60,7 @@ const GAME=(function(){
   // ── potions: heal ×healMult; tonics are timed (not saved, as in the game) ──
   const fx={};
   function drink(id){ const P=SYS.POTIONS[id]; if(!P||!(S.inventory[id]>0)) return null; S.inventory[id]--; let msg='';
-    if(P.heal){ const h=Math.round(P.heal*S.healMult); const before=S.hp; S.hp=Math.min(S.maxHp,S.hp+h); msg=`+${S.hp-before} HP`; if(P.cure) for(const k in fx) delete fx[k]; }
+    if(P.heal){ const h=Math.round(P.heal*S.healMult); const before=S.hp; S.hp=Math.min(S.maxHp,S.hp+h); msg=`+${S.hp-before} HP`; if(P.cure) for(const k in fx) delete fx[k]; if(P.fx){ fx[P.fx]=P.ms/1000; msg=P.note; } }   /* V367: a meal heals and blesses */
     else if(P.fx){ fx[P.fx]=P.ms/1000; msg=P.note; }
     else if(P.murky){ const roll=Math.random()*100; let acc=0, out='heal'; for(const [w,k] of SYS.MURKY_TABLE){ acc+=w; if(roll<acc){ out=k; break; } }
       if(out==='heal'){ S.hp=Math.min(S.maxHp,S.hp+60); msg='It tastes of honey. +60 HP'; } else if(out==='gold'){ const g=15+Math.floor(Math.random()*26); S.gold+=g; msg=`A coin at the bottom! +${g}g`; }

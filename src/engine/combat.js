@@ -459,6 +459,7 @@ const COMBAT=(function(){
           if(d.boss&&typeof BOSSMOVE!=='undefined'&&BOSSMOVE.air(d)&&d.bossForm===0){ BOSSMOVE.down(d,BFK,'shot'); s.t=0; s.stuck={d,ox:s.x-d.x,oz:s.z-d.z,h:Math.max(0.35,(s.y-fb)/ps),t:300}; d.hurt=3; d.flash=4; hit=true; break; }   /* V313: up on the wall or in the air: the shot brings it down */
           let dmg=Math.max(1,Math.round(S().atk*(s.pow||1))+(Math.random()*5|0)-2); const crit=Math.random()<S().crit; if(crit) dmg=Math.round(dmg*1.8);
           dmg=bossHitGate(d,dmg); s.t=0; s.stuck=s.kind==='stone'?{g:1,t:150,x:s.x,z:s.z}:{d,ox:s.x-d.x,oz:s.z-d.z,h:Math.max(0.35,(s.y-fb)/ps),t:300}; hit=true; if(dmg<0){ d.hurt=3; break; } hitFoe(d,dmg,crit,vx,vz,dist,4); pl.comboT=48; break; }
+        if(!hit&&typeof HEARTH!=='undefined'&&HEARTH.arrowHit(s.x,s.y,s.z)){ s.t=0; s.stuck={g:1,t:200,x:s.x,z:s.z}; hit=true; }   /* V367: the hunt */
         if(hit) break;
         const gy=gnd(s.x,s.z); if(s.y<=gy){ s.t=0; s.stuck={g:1,t:420,x:s.x,z:s.z,pitch:Math.atan2(-s.vy,Math.hypot(s.vx,s.vz))}; break; }
         const wh=s.d0>0.6&&projSolid(s.x,s.z,s.y); if(wh){ s.t=0; const bk=s.kind==='stone'?0.25:0.05; s.stuck=s.kind==='stone'?{g:1,t:150,x:ox-s.vx*bk,z:oz-s.vz*bk}:{w:1,t:480,x:ox+(s.x-ox)*0.6,z:oz+(s.z-oz)*0.6,y:oy+(s.y-oy)*0.6,pitch:Math.atan2(-s.vy,Math.hypot(s.vx,s.vz)),tree:wh==='tree'}; break; } }

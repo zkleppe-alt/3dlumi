@@ -208,6 +208,9 @@ function A(){   // lazily build the graph; returns a running context or null
     audio.master=c.createGain(); audio.master.gain.value=0.9; audio.master.connect(comp);
     audio.musicBus=c.createGain(); audio.musicBus.gain.value=audio.MUSIC_BUS_BASE*audio.musicVol; audio.musicBus.connect(audio.master);
     audio.sfxBus=c.createGain();   audio.sfxBus.gain.value=audio.SFX_BUS_BASE*audio.sfxVol;       audio.sfxBus.connect(audio.master);
+    /* V366: an echo for stone halls — the effects bus also feeds a convolver (a made impulse: two and a half seconds of dying noise), its wet level set by place (sound.js) */
+    try{ const L=Math.floor(c.sampleRate*2.5), ir=c.createBuffer(2,L,c.sampleRate); for(let ch=0;ch<2;ch++){ const d=ir.getChannelData(ch); for(let i=0;i<L;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/L,3.2)*(i<c.sampleRate*0.012?0.3:1); }
+      audio.verb=c.createConvolver(); audio.verb.buffer=ir; audio.verbWet=c.createGain(); audio.verbWet.gain.value=0; audio.sfxBus.connect(audio.verb); audio.verb.connect(audio.verbWet); audio.verbWet.connect(audio.master); }catch(e){}
     audio.ctx=c; if(c.state==='suspended') c.resume();
     return c.state==='running'?c:null;
   }catch(e){ audio.ctx=null; return null; }
@@ -237,7 +240,7 @@ function tone(bus, o){
   if(o.filter){ const f=c.createBiquadFilter(); f.type=o.filter; f.frequency.setValueAtTime(o.fc||1200,t0);
     if(o.fc1) f.frequency.exponentialRampToValueAtTime(Math.max(1,o.fc1), t0+o.dur);
     if(o.q!==undefined) f.Q.value=o.q; node.connect(f); node=f; }
-  node.connect(g); g.connect(bus||audio.sfxBus);
+  node.connect(g); let out=g; if(o.pan){ const pn=c.createStereoPanner(); pn.pan.value=Math.max(-1,Math.min(1,o.pan)); g.connect(pn); out=pn; } out.connect(bus||audio.sfxBus);   /* V366: o.pan — where it comes from */
   osc.start(t0); osc.stop(t0+o.dur+0.02);
 }
 // one shaped noise burst
@@ -252,7 +255,7 @@ function noise(bus, o){
     f.Q.value=o.q===undefined?1.0:o.q; src.connect(f); node=f; }
   const g=c.createGain(); g.gain.setValueAtTime(o.gain||0.2,t0);
   g.gain.exponentialRampToValueAtTime(0.0001, t0+o.dur);
-  node.connect(g); g.connect(bus||audio.sfxBus);
+  node.connect(g); let out=g; if(o.pan){ const pn=c.createStereoPanner(); pn.pan.value=Math.max(-1,Math.min(1,o.pan)); g.connect(pn); out=pn; } out.connect(bus||audio.sfxBus);
   src.start(t0);
 }
 const sfxAllowed=()=>audio.sfxOn && A();

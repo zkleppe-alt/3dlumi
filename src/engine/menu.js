@@ -20,10 +20,11 @@ const MENU=(function(){
         h+=row(`${ic} ${nm}`, e&&!/^none/.test(S.equip[s])?E(e.name)+(s==='weapon'?` <span class="tag">[${e.type}]</span>`:''):(s==='body'&&e?E(e.name):'— none —'));
         if(s==='weapon') h+=row('✦ Combo Special','Ground Pound','gold'); }
       return h; },
-    Items(S){ let h=sec('Potions'); const pots=Object.keys(SYS.POTIONS).filter(k=>S.inventory[k]>0);
+    Items(S){ let h=sec('Potions'); const pots=Object.keys(SYS.POTIONS).filter(k=>S.inventory[k]>0&&!SYS.POTIONS[k].food);
       if(!pots.length) h+='<p class="gm-empty">— none · Healing Potions at any village shop, and more from Reuben’s wagon —</p>';
       pots.forEach(k=>{ const P=SYS.POTIONS[k]; h+=`<button class="gm-item" data-act="drink:${k}"><span>${P.emoji} ${E(P.name)} ×${S.inventory[k]} <span class="ds">${E(P.note)}</span></span><i>drink</i></button>`; });
       const fx=Object.keys(GAME.fx); if(fx.length) h+=`<p class="gm-hint">Active: ${fx.map(k=>k+' '+Math.ceil(GAME.fx[k])+'s').join(' · ')}</p>`;
+      if(typeof HEARTH!=='undefined') h+=HEARTH.provisions(S);   /* V367: firewood, snares, the hunt's meat, cooked meals */
       h+=sec('Food'); h+= S.inventory.bread>0?`<button class="gm-item" data-act="eat:bread"><span>🍞 Loaf of Bread ×${S.inventory.bread}</span><i>eat</i></button>`:'<p class="gm-empty">— none —</p>';
       const seeds=['mustardSeed','wheatSeed','barleySeed','grapeSeed'].filter(k=>S.inventory[k]>0);
       h+=sec('Seed Pouch')+(seeds.length?seeds.map(k=>row(`${SYS.SHOP_ITEMS[k].emoji} ${SYS.SHOP_ITEMS[k].name}`,'×'+S.inventory[k])).join(''):'<p class="gm-empty">— empty · seed is sold at any village shop —</p>');
@@ -136,7 +137,8 @@ const MENU=(function(){
           return `<button class="gm-item ${cur===t?'worn':''}" data-act="gfx:${t}"><span>${lab}</span>${cur===t?'<i>✓</i>':''}</button>`; }).join('');
         if(typeof SETTINGS!=='undefined') h+=sec('Picture')+sld('bright','☀️','Brightness','for a dark room or a bright one',SETTINGS.bright,0.6,1.5,0.05,Math.round(SETTINGS.bright*100)+'%')
           +sld('fov','🔭','Field of view','how wide the camera sees',SETTINGS.fov,45,80,1,SETTINGS.fov+'°')
-          +`<button class="gm-item" data-act="set:reset.0"><span>↺ Picture back to the defaults <span class="ds">brightness 100% · field of view 55°</span></span></button>`;
+          +`<button class="gm-item" data-act="set:reset.0"><span>↺ Picture back to the defaults <span class="ds">brightness 100% · field of view 55°</span></span></button>`
+          +sec('Screen')+tog('calm','🌄','Immersive screen','while you walk in peace, the place name, map and buttons fade away — they come back when you stop, when danger is near, or when you are hurt',SETTINGS.calm);
         return h; }
       if(sysSub==='sound'){
         if(typeof SFX==='undefined') return h+'<p class="gm-hint">No sound on this device.</p>';
@@ -147,7 +149,7 @@ const MENU=(function(){
       if(sysSub==='controls'){
         const M=typeof KEYS!=='undefined'?KEYS.mouse():null, PO=typeof PAD!=='undefined'&&PAD.opt?PAD.opt():null;
         if(M) h+=sec('Mouse')+sld('msens','🖱','Look speed','',M.sens,0.3,2.5,0.1,'×'+(+M.sens).toFixed(1))+tog('minv','↕','Invert up and down','',!!M.inv);
-        if(PO) h+=sec('Controller')+sld('psens','🕹','Look speed','',PO.sens,0.3,2.5,0.1,'×'+(+PO.sens).toFixed(1))+tog('pinv','↕','Invert up and down','',!!PO.inv)+tog('pswap','⇄','Swap the sticks','look with the left, move with the right',!!PO.swap);
+        if(PO) h+=sec('Controller')+sld('psens','🕹','Look speed','',PO.sens,0.3,2.5,0.1,'×'+(+PO.sens).toFixed(1))+tog('pinv','↕','Invert up and down','',!!PO.inv)+tog('pswap','⇄','Swap the sticks','look with the left, move with the right',!!PO.swap)+(typeof SETTINGS!=='undefined'?tog('rumble','📳','Rumble','feel the blows, the planks underfoot, a fish on the line, thunder',SETTINGS.rumble):'');
         h+=sec('Buttons')+`<button class="gm-item" data-act="keys"><span>⌨ Keyboard keys <span class="ds">see and change every key · 🧪 potion is ${typeof KEYS!=='undefined'?KEYS.keysFor('potion'):'P'}</span></span><i>›</i></button>`
           +`<button class="gm-item" data-act="pad"><span>🎮 Controller buttons <span class="ds">choose the button for every action</span></span><i>›</i></button>`;
         return h; }
@@ -275,9 +277,12 @@ const MENU=(function(){
     else if(k==='sksub'){ skSub=v; skSel=null; render(); return; }
     else if(k==='qsub'){ qSub=v; vTown=null; render(); return; }
     else if(k==='sys'){ sysSub=v; sub=null; render(); return; }
+    else if(k==='hearth'&&typeof HEARTH!=='undefined'){ const r=HEARTH.act(v); if(r) note=r; if(v==='build'||v==='gather'||v==='snare'){ if(r&&/…|set\./.test(r)) toggle(false); else render(true); return; } render(true); return; }
     else if(k==='diff'&&typeof SETTINGS!=='undefined'){ SETTINGS.setDiff(v); note='Difficulty: '+SETTINGS.DIFF[v].name+' — change it any time.'; render(true); return; }
     else if(k==='set'){ const [key,op]=v.split('.'); if(key==='reset'){ SETTINGS.bright=1; SETTINGS.fov=55; render(true); return; } setVal(key,null,op); render(true); return; }
     else if(k==='minv'&&typeof KEYS!=='undefined'){ const M=KEYS.mouse(); M.inv=!M.inv; KEYS.saveMouse(); render(true); return; }
+    else if(k==='calm'&&typeof SETTINGS!=='undefined'){ SETTINGS.calm=!SETTINGS.calm; render(true); return; }
+    else if(k==='rumble'&&typeof SETTINGS!=='undefined'){ SETTINGS.rumble=!SETTINGS.rumble; if(SETTINGS.rumble&&typeof PAD!=='undefined'&&PAD.rumble) PAD.rumble(0.4,0.4,200); render(true); return; }
     else if((k==='pinv'||k==='pswap')&&typeof PAD!=='undefined'&&PAD.opt){ const O=PAD.opt(); if(k==='pinv') O.inv=!O.inv; else O.swap=!O.swap; PAD.saveOpt(); render(true); return; }
     else if(k==='vtown'){ vTown=v===''||v===undefined?null:+v; render(); return; }
     else if(k==='goskills'){ tab=TABS.indexOf('Skills'); skSub='pet'; skSel=null; render(); return; }

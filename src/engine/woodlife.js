@@ -69,8 +69,9 @@ const WOODLIFE=(function(){
     let lastP=null, pv=0;
     function tickBeasts(P,t,dt,home){ const vsc=vs(), riding=(world.mounted&&world.mounted())||pv>5.5;
       for(let i=beasts.length-1;i>=0;i--){ const b=beasts[i], d=Math.hypot(b.x-P.x,b.z-P.z);
+        if(b.st==='down'){ if(d>60){ drop(b); beasts.splice(i,1); } continue; }   /* V367: brought down by the hunt — it lies still until gathered */
         if(!b.tame&&(d>35||(b.st==='gone'&&b.y>14))){ drop(b); beasts.splice(i,1); continue; }
-        const base={deer:5.5,rabbit:4,fox:5,bird:3.5}[b.kind]*(b.tame?0.55:1), scare=riding?base*1.8:base;
+        const base={deer:5.5,rabbit:4,fox:5,bird:3.5}[b.kind]*(b.tame?0.55:1)*(ENGINE.K&&ENGINE.K.crouch?0.45:1), scare=riding?base*1.8:base;   /* V367: creep up (crouch) and they let you nearer */
         if(b.st==='graze'&&d<scare){ b.st=b.kind==='bird'?'gone':'flee'; b.h=Math.atan2(b.x-P.x,b.z-P.z)+(rnd()-0.5)*0.7; b.t=b.tame?2:4+rnd()*2; }
         const gy=gAt(b.x,b.z);
         if(b.st==='gone'){ b.vy=(b.vy||2.5)+dt*1.5; b.y+=b.vy*dt; b.x+=Math.sin(b.h)*3.5*dt; b.z+=Math.cos(b.h)*3.5*dt; b.g.position.set(b.x,gy+b.y,b.z); b.g.userData.wings.forEach((w,k)=>w.rotation.z=(k?-1:1)*Math.sin(t*30+b.ph)*0.9); b.g.rotation.y=b.h; b.g.scale.setScalar(vsc); continue; }

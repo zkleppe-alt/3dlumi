@@ -6,7 +6,7 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* V229: an installable web app — play offline, in its own window (sw.js); only where it is served over the web.
    V282: installed (its own window), it keeps the version you have until you choose to update, like the desktop launcher. */
-window.KLK_VER='V365';
+window.KLK_VER='V366';
 try{ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search))) addEventListener('load',async()=>{
   try{ const reg=await navigator.serviceWorker.register('sw.js'); const app=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
     if(!app) return; await navigator.serviceWorker.ready; const sw=navigator.serviceWorker.controller||reg.active; if(!sw) return; sw.postMessage({pin:true});
@@ -1717,7 +1717,7 @@ const SETTINGS=(function(){
   const DIFF={story:{name:'Story',dmg:0.5,pot:1,mend:true,blurb:'for the journey and the world — blows land at half weight, and out of a fight you slowly mend'},
               normal:{name:'Normal',dmg:1,pot:1,mend:false,blurb:'the game as it is meant to be played'},
               hard:{name:'Hard',dmg:1.4,pot:0.5,mend:false,blurb:'blows land harder, and the catacomb chests hold fewer potions'}};
-  let dev={bright:1,fov:55,amb:1}; try{ const s=JSON.parse(localStorage.getItem('klk3d_settings')||'null'); if(s) dev=Object.assign(dev,s); }catch(e){}
+  let dev={bright:1,fov:55,amb:1,rumble:true,calm:false}; try{ const s=JSON.parse(localStorage.getItem('klk3d_settings')||'null'); if(s) dev=Object.assign(dev,s); }catch(e){}
   const save=()=>{ try{ localStorage.setItem('klk3d_settings',JSON.stringify(dev)); }catch(e){} };
   const S=()=>{ try{ return typeof GAME!=='undefined'&&GAME.S?GAME.S:{}; }catch(e){ return {}; } }, D=()=>DIFF[S().diff]||DIFF.normal;
   function apply(){ try{ if(typeof ENGINE==='undefined'||!ENGINE.renderer) return false; }catch(e){ return false; }   /* (ENGINE is declared after this file: not yet, at first) */
@@ -1732,6 +1732,8 @@ const SETTINGS=(function(){
     dmg:()=>D().dmg, potions:q=>D().pot>=1?q:Math.floor(q*D().pot), mend:()=>D().mend,
     get bright(){ return dev.bright; }, set bright(v){ dev.bright=Math.max(0.6,Math.min(1.5,Math.round(v*100)/100)); save(); apply(); },
     set hitAt(v){ hitAt=v; },
+    get rumble(){ return dev.rumble!==false; }, set rumble(v){ dev.rumble=!!v; save(); },
+    get calm(){ return !!dev.calm; }, set calm(v){ dev.calm=!!v; save(); },
     get amb(){ return dev.amb; }, set amb(v){ dev.amb=Math.max(0,Math.min(1,Math.round(v*100)/100)); save(); },
     get fov(){ return dev.fov; }, set fov(v){ dev.fov=Math.max(45,Math.min(80,Math.round(v))); save(); apply(); }, apply };
 })();
@@ -3005,6 +3007,9 @@ function buildKnight(){
         // the springs that keep the left arm loose follow the pose he's now in, so nothing snaps when the clips ease out
         sArmL.x.x=AL.sh.rotation.x; sArmL.z.x=AL.sh.rotation.z; sArmL.e.x=AL.el.rotation.x; } }
     if(K.crouch&&!(K.mocap&&!K.mocapOff&&K._mw>0.5)){ hips.position.y-=0.13; torso.rotation.x+=0.3; L.hip.rotation.x-=0.45; R.hip.rotation.x-=0.45; L.knee.rotation.x+=0.75; R.knee.rotation.x+=0.75; }   /* V140: crouched, the hand-keyed way */
+    /* V366: he looks at things — a villager, a deer, a demon in the trees (immerse.js sets K.lookYaw / K.lookPitch, in his own frame) */
+    { const ly=K.lookYaw||0, lp=K.lookPitch||0; K._ly=(K._ly||0)+(ly-(K._ly||0))*Math.min(1,dt*4.5); K._lp=(K._lp||0)+(lp-(K._lp||0))*Math.min(1,dt*4.5);
+      if(Math.abs(K._ly)>0.002||Math.abs(K._lp)>0.002){ head.rotation.y+=K._ly*0.72; torso.rotation.y+=K._ly*0.22; head.rotation.x+=K._lp; } }
     K.mot.v=vS; K.mot.acc=acc; K.mot.vy=vy; K.mot.a=a; K.mot.rf=rf; K.mot.ph=ph;
     // the guard, eased in and out (~0.1 s): upper arm forward and in, forearm level across the chest, the shield squarely
     //  in front of him with its point down; a slight crouch and the torso turned shield-side into the blow
@@ -4918,7 +4923,7 @@ const GAME=(function(){
   // ── potions: heal ×healMult; tonics are timed (not saved, as in the game) ──
   const fx={};
   function drink(id){ const P=SYS.POTIONS[id]; if(!P||!(S.inventory[id]>0)) return null; S.inventory[id]--; let msg='';
-    if(P.heal){ const h=Math.round(P.heal*S.healMult); const before=S.hp; S.hp=Math.min(S.maxHp,S.hp+h); msg=`+${S.hp-before} HP`; if(P.cure) for(const k in fx) delete fx[k]; }
+    if(P.heal){ const h=Math.round(P.heal*S.healMult); const before=S.hp; S.hp=Math.min(S.maxHp,S.hp+h); msg=`+${S.hp-before} HP`; if(P.cure) for(const k in fx) delete fx[k]; if(P.fx){ fx[P.fx]=P.ms/1000; msg=P.note; } }   /* V367: a meal heals and blesses */
     else if(P.fx){ fx[P.fx]=P.ms/1000; msg=P.note; }
     else if(P.murky){ const roll=Math.random()*100; let acc=0, out='heal'; for(const [w,k] of SYS.MURKY_TABLE){ acc+=w; if(roll<acc){ out=k; break; } }
       if(out==='heal'){ S.hp=Math.min(S.maxHp,S.hp+60); msg='It tastes of honey. +60 HP'; } else if(out==='gold'){ const g=15+Math.floor(Math.random()*26); S.gold+=g; msg=`A coin at the bottom! +${g}g`; }
@@ -5772,10 +5777,11 @@ const MENU=(function(){
         h+=row(`${ic} ${nm}`, e&&!/^none/.test(S.equip[s])?E(e.name)+(s==='weapon'?` <span class="tag">[${e.type}]</span>`:''):(s==='body'&&e?E(e.name):'— none —'));
         if(s==='weapon') h+=row('✦ Combo Special','Ground Pound','gold'); }
       return h; },
-    Items(S){ let h=sec('Potions'); const pots=Object.keys(SYS.POTIONS).filter(k=>S.inventory[k]>0);
+    Items(S){ let h=sec('Potions'); const pots=Object.keys(SYS.POTIONS).filter(k=>S.inventory[k]>0&&!SYS.POTIONS[k].food);
       if(!pots.length) h+='<p class="gm-empty">— none · Healing Potions at any village shop, and more from Reuben’s wagon —</p>';
       pots.forEach(k=>{ const P=SYS.POTIONS[k]; h+=`<button class="gm-item" data-act="drink:${k}"><span>${P.emoji} ${E(P.name)} ×${S.inventory[k]} <span class="ds">${E(P.note)}</span></span><i>drink</i></button>`; });
       const fx=Object.keys(GAME.fx); if(fx.length) h+=`<p class="gm-hint">Active: ${fx.map(k=>k+' '+Math.ceil(GAME.fx[k])+'s').join(' · ')}</p>`;
+      if(typeof HEARTH!=='undefined') h+=HEARTH.provisions(S);   /* V367: firewood, snares, the hunt's meat, cooked meals */
       h+=sec('Food'); h+= S.inventory.bread>0?`<button class="gm-item" data-act="eat:bread"><span>🍞 Loaf of Bread ×${S.inventory.bread}</span><i>eat</i></button>`:'<p class="gm-empty">— none —</p>';
       const seeds=['mustardSeed','wheatSeed','barleySeed','grapeSeed'].filter(k=>S.inventory[k]>0);
       h+=sec('Seed Pouch')+(seeds.length?seeds.map(k=>row(`${SYS.SHOP_ITEMS[k].emoji} ${SYS.SHOP_ITEMS[k].name}`,'×'+S.inventory[k])).join(''):'<p class="gm-empty">— empty · seed is sold at any village shop —</p>');
@@ -5888,7 +5894,8 @@ const MENU=(function(){
           return `<button class="gm-item ${cur===t?'worn':''}" data-act="gfx:${t}"><span>${lab}</span>${cur===t?'<i>✓</i>':''}</button>`; }).join('');
         if(typeof SETTINGS!=='undefined') h+=sec('Picture')+sld('bright','☀️','Brightness','for a dark room or a bright one',SETTINGS.bright,0.6,1.5,0.05,Math.round(SETTINGS.bright*100)+'%')
           +sld('fov','🔭','Field of view','how wide the camera sees',SETTINGS.fov,45,80,1,SETTINGS.fov+'°')
-          +`<button class="gm-item" data-act="set:reset.0"><span>↺ Picture back to the defaults <span class="ds">brightness 100% · field of view 55°</span></span></button>`;
+          +`<button class="gm-item" data-act="set:reset.0"><span>↺ Picture back to the defaults <span class="ds">brightness 100% · field of view 55°</span></span></button>`
+          +sec('Screen')+tog('calm','🌄','Immersive screen','while you walk in peace, the place name, map and buttons fade away — they come back when you stop, when danger is near, or when you are hurt',SETTINGS.calm);
         return h; }
       if(sysSub==='sound'){
         if(typeof SFX==='undefined') return h+'<p class="gm-hint">No sound on this device.</p>';
@@ -5899,7 +5906,7 @@ const MENU=(function(){
       if(sysSub==='controls'){
         const M=typeof KEYS!=='undefined'?KEYS.mouse():null, PO=typeof PAD!=='undefined'&&PAD.opt?PAD.opt():null;
         if(M) h+=sec('Mouse')+sld('msens','🖱','Look speed','',M.sens,0.3,2.5,0.1,'×'+(+M.sens).toFixed(1))+tog('minv','↕','Invert up and down','',!!M.inv);
-        if(PO) h+=sec('Controller')+sld('psens','🕹','Look speed','',PO.sens,0.3,2.5,0.1,'×'+(+PO.sens).toFixed(1))+tog('pinv','↕','Invert up and down','',!!PO.inv)+tog('pswap','⇄','Swap the sticks','look with the left, move with the right',!!PO.swap);
+        if(PO) h+=sec('Controller')+sld('psens','🕹','Look speed','',PO.sens,0.3,2.5,0.1,'×'+(+PO.sens).toFixed(1))+tog('pinv','↕','Invert up and down','',!!PO.inv)+tog('pswap','⇄','Swap the sticks','look with the left, move with the right',!!PO.swap)+(typeof SETTINGS!=='undefined'?tog('rumble','📳','Rumble','feel the blows, the planks underfoot, a fish on the line, thunder',SETTINGS.rumble):'');
         h+=sec('Buttons')+`<button class="gm-item" data-act="keys"><span>⌨ Keyboard keys <span class="ds">see and change every key · 🧪 potion is ${typeof KEYS!=='undefined'?KEYS.keysFor('potion'):'P'}</span></span><i>›</i></button>`
           +`<button class="gm-item" data-act="pad"><span>🎮 Controller buttons <span class="ds">choose the button for every action</span></span><i>›</i></button>`;
         return h; }
@@ -6027,9 +6034,12 @@ const MENU=(function(){
     else if(k==='sksub'){ skSub=v; skSel=null; render(); return; }
     else if(k==='qsub'){ qSub=v; vTown=null; render(); return; }
     else if(k==='sys'){ sysSub=v; sub=null; render(); return; }
+    else if(k==='hearth'&&typeof HEARTH!=='undefined'){ const r=HEARTH.act(v); if(r) note=r; if(v==='build'||v==='gather'||v==='snare'){ if(r&&/…|set\./.test(r)) toggle(false); else render(true); return; } render(true); return; }
     else if(k==='diff'&&typeof SETTINGS!=='undefined'){ SETTINGS.setDiff(v); note='Difficulty: '+SETTINGS.DIFF[v].name+' — change it any time.'; render(true); return; }
     else if(k==='set'){ const [key,op]=v.split('.'); if(key==='reset'){ SETTINGS.bright=1; SETTINGS.fov=55; render(true); return; } setVal(key,null,op); render(true); return; }
     else if(k==='minv'&&typeof KEYS!=='undefined'){ const M=KEYS.mouse(); M.inv=!M.inv; KEYS.saveMouse(); render(true); return; }
+    else if(k==='calm'&&typeof SETTINGS!=='undefined'){ SETTINGS.calm=!SETTINGS.calm; render(true); return; }
+    else if(k==='rumble'&&typeof SETTINGS!=='undefined'){ SETTINGS.rumble=!SETTINGS.rumble; if(SETTINGS.rumble&&typeof PAD!=='undefined'&&PAD.rumble) PAD.rumble(0.4,0.4,200); render(true); return; }
     else if((k==='pinv'||k==='pswap')&&typeof PAD!=='undefined'&&PAD.opt){ const O=PAD.opt(); if(k==='pinv') O.inv=!O.inv; else O.swap=!O.swap; PAD.saveOpt(); render(true); return; }
     else if(k==='vtown'){ vTown=v===''||v===undefined?null:+v; render(); return; }
     else if(k==='goskills'){ tab=TABS.indexOf('Skills'); skSub='pet'; skSel=null; render(); return; }
@@ -13746,6 +13756,7 @@ const COMBAT=(function(){
           if(d.boss&&typeof BOSSMOVE!=='undefined'&&BOSSMOVE.air(d)&&d.bossForm===0){ BOSSMOVE.down(d,BFK,'shot'); s.t=0; s.stuck={d,ox:s.x-d.x,oz:s.z-d.z,h:Math.max(0.35,(s.y-fb)/ps),t:300}; d.hurt=3; d.flash=4; hit=true; break; }   /* V313: up on the wall or in the air: the shot brings it down */
           let dmg=Math.max(1,Math.round(S().atk*(s.pow||1))+(Math.random()*5|0)-2); const crit=Math.random()<S().crit; if(crit) dmg=Math.round(dmg*1.8);
           dmg=bossHitGate(d,dmg); s.t=0; s.stuck=s.kind==='stone'?{g:1,t:150,x:s.x,z:s.z}:{d,ox:s.x-d.x,oz:s.z-d.z,h:Math.max(0.35,(s.y-fb)/ps),t:300}; hit=true; if(dmg<0){ d.hurt=3; break; } hitFoe(d,dmg,crit,vx,vz,dist,4); pl.comboT=48; break; }
+        if(!hit&&typeof HEARTH!=='undefined'&&HEARTH.arrowHit(s.x,s.y,s.z)){ s.t=0; s.stuck={g:1,t:200,x:s.x,z:s.z}; hit=true; }   /* V367: the hunt */
         if(hit) break;
         const gy=gnd(s.x,s.z); if(s.y<=gy){ s.t=0; s.stuck={g:1,t:420,x:s.x,z:s.z,pitch:Math.atan2(-s.vy,Math.hypot(s.vx,s.vz))}; break; }
         const wh=s.d0>0.6&&projSolid(s.x,s.z,s.y); if(wh){ s.t=0; const bk=s.kind==='stone'?0.25:0.05; s.stuck=s.kind==='stone'?{g:1,t:150,x:ox-s.vx*bk,z:oz-s.vz*bk}:{w:1,t:480,x:ox+(s.x-ox)*0.6,z:oz+(s.z-oz)*0.6,y:oy+(s.y-oy)*0.6,pitch:Math.atan2(-s.vy,Math.hypot(s.vx,s.vz)),tree:wh==='tree'}; break; } }
@@ -27237,8 +27248,9 @@ const WOODLIFE=(function(){
     let lastP=null, pv=0;
     function tickBeasts(P,t,dt,home){ const vsc=vs(), riding=(world.mounted&&world.mounted())||pv>5.5;
       for(let i=beasts.length-1;i>=0;i--){ const b=beasts[i], d=Math.hypot(b.x-P.x,b.z-P.z);
+        if(b.st==='down'){ if(d>60){ drop(b); beasts.splice(i,1); } continue; }   /* V367: brought down by the hunt — it lies still until gathered */
         if(!b.tame&&(d>35||(b.st==='gone'&&b.y>14))){ drop(b); beasts.splice(i,1); continue; }
-        const base={deer:5.5,rabbit:4,fox:5,bird:3.5}[b.kind]*(b.tame?0.55:1), scare=riding?base*1.8:base;
+        const base={deer:5.5,rabbit:4,fox:5,bird:3.5}[b.kind]*(b.tame?0.55:1)*(ENGINE.K&&ENGINE.K.crouch?0.45:1), scare=riding?base*1.8:base;   /* V367: creep up (crouch) and they let you nearer */
         if(b.st==='graze'&&d<scare){ b.st=b.kind==='bird'?'gone':'flee'; b.h=Math.atan2(b.x-P.x,b.z-P.z)+(rnd()-0.5)*0.7; b.t=b.tame?2:4+rnd()*2; }
         const gy=gAt(b.x,b.z);
         if(b.st==='gone'){ b.vy=(b.vy||2.5)+dt*1.5; b.y+=b.vy*dt; b.x+=Math.sin(b.h)*3.5*dt; b.z+=Math.cos(b.h)*3.5*dt; b.g.position.set(b.x,gy+b.y,b.z); b.g.userData.wings.forEach((w,k)=>w.rotation.z=(k?-1:1)*Math.sin(t*30+b.ph)*0.9); b.g.rotation.y=b.h; b.g.scale.setScalar(vsc); continue; }
@@ -27701,7 +27713,7 @@ const PAD=(function(){
       tap('lock','f'); tap('mount','r'); tap('sprint','sprint'); tap('crouch','crouch'); tap('potion','p'); tap('pet','g'); tap('surface','u'); tap('menu','m'); }
     prev=gp.buttons.map(x=>x.pressed||x.value>0.5); }
   requestAnimationFrame(poll);
-  return { get mode(){ return padMode; }, get connected(){ return idx!==null; }, open:()=>{ msg=''; listen=null; draw(); }, binds:()=>binds, opt:()=>opt, saveOpt:()=>save() };   /* V364: look speed, invert and swap from ☰ → System → Controls */
+  return { get mode(){ return padMode; }, get connected(){ return idx!==null; }, open:()=>{ msg=''; listen=null; draw(); }, binds:()=>binds, rumble:(strong,weak,ms)=>{ try{ if(idx===null||(typeof SETTINGS!=='undefined'&&!SETTINGS.rumble)) return; const gp=navigator.getGamepads()[idx], va=gp&&gp.vibrationActuator; if(va&&va.playEffect) va.playEffect('dual-rumble',{duration:ms||80,strongMagnitude:strong||0,weakMagnitude:weak||0}); }catch(e){} }, opt:()=>opt, saveOpt:()=>save() };   /* V364: look speed, invert and swap from ☰ → System → Controls */
 })();
 
 // ── engine/hud.js ──
@@ -29124,6 +29136,9 @@ function A(){   // lazily build the graph; returns a running context or null
     audio.master=c.createGain(); audio.master.gain.value=0.9; audio.master.connect(comp);
     audio.musicBus=c.createGain(); audio.musicBus.gain.value=audio.MUSIC_BUS_BASE*audio.musicVol; audio.musicBus.connect(audio.master);
     audio.sfxBus=c.createGain();   audio.sfxBus.gain.value=audio.SFX_BUS_BASE*audio.sfxVol;       audio.sfxBus.connect(audio.master);
+    /* V366: an echo for stone halls — the effects bus also feeds a convolver (a made impulse: two and a half seconds of dying noise), its wet level set by place (sound.js) */
+    try{ const L=Math.floor(c.sampleRate*2.5), ir=c.createBuffer(2,L,c.sampleRate); for(let ch=0;ch<2;ch++){ const d=ir.getChannelData(ch); for(let i=0;i<L;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/L,3.2)*(i<c.sampleRate*0.012?0.3:1); }
+      audio.verb=c.createConvolver(); audio.verb.buffer=ir; audio.verbWet=c.createGain(); audio.verbWet.gain.value=0; audio.sfxBus.connect(audio.verb); audio.verb.connect(audio.verbWet); audio.verbWet.connect(audio.master); }catch(e){}
     audio.ctx=c; if(c.state==='suspended') c.resume();
     return c.state==='running'?c:null;
   }catch(e){ audio.ctx=null; return null; }
@@ -29153,7 +29168,7 @@ function tone(bus, o){
   if(o.filter){ const f=c.createBiquadFilter(); f.type=o.filter; f.frequency.setValueAtTime(o.fc||1200,t0);
     if(o.fc1) f.frequency.exponentialRampToValueAtTime(Math.max(1,o.fc1), t0+o.dur);
     if(o.q!==undefined) f.Q.value=o.q; node.connect(f); node=f; }
-  node.connect(g); g.connect(bus||audio.sfxBus);
+  node.connect(g); let out=g; if(o.pan){ const pn=c.createStereoPanner(); pn.pan.value=Math.max(-1,Math.min(1,o.pan)); g.connect(pn); out=pn; } out.connect(bus||audio.sfxBus);   /* V366: o.pan — where it comes from */
   osc.start(t0); osc.stop(t0+o.dur+0.02);
 }
 // one shaped noise burst
@@ -29168,7 +29183,7 @@ function noise(bus, o){
     f.Q.value=o.q===undefined?1.0:o.q; src.connect(f); node=f; }
   const g=c.createGain(); g.gain.setValueAtTime(o.gain||0.2,t0);
   g.gain.exponentialRampToValueAtTime(0.0001, t0+o.dur);
-  node.connect(g); g.connect(bus||audio.sfxBus);
+  node.connect(g); let out=g; if(o.pan){ const pn=c.createStereoPanner(); pn.pan.value=Math.max(-1,Math.min(1,o.pan)); g.connect(pn); out=pn; } out.connect(bus||audio.sfxBus);
   src.start(t0);
 }
 const sfxAllowed=()=>audio.sfxOn && A();
@@ -29518,7 +29533,7 @@ const SFX=(function(){
   // ── a sound for the ground underfoot ──
   const tn=(o)=>AU.tone(null,o), nz=(o)=>AU.noise(null,o);
   let flip=0;
-  function step(surf,soft){ if(!au.sfxOn||!AU.A()) return; flip^=1; const k=soft?0.55:1;
+  function step(surf,soft){ if(!au.sfxOn||!AU.A()) return; flip^=1; const k=soft?0.55:1; if(typeof PAD!=='undefined'&&PAD.rumble&&(surf==='plank'||surf==='stone')) PAD.rumble(0,surf==='plank'?0.12:0.06,45);
     if(surf==='stone') { nz({dur:0.08,fc:flip?1500:1300,fc1:520,q:1.0,gain:0.12*k,decay:2.4}); tn({type:'triangle',f0:flip?290:260,f1:140,dur:0.07,gain:0.04*k}); }
     else if(surf==='wood'){ nz({dur:0.09,fc:flip?700:600,fc1:240,q:1.4,gain:0.12*k,decay:2.2}); tn({type:'sine',f0:flip?150:130,f1:70,dur:0.1,gain:0.07*k}); }
     else if(surf==='sand'){ nz({dur:0.13,fc:2600,fc1:900,q:0.6,gain:0.07*k,decay:1.4}); }
@@ -29542,7 +29557,10 @@ const SFX=(function(){
     return GRASS.has(t)?'grass':'earth'; }
   // ── the ambience: wind, rain, the sea, birds, crickets, a hearth — all made here, nothing to load ──
   let amb=null;
-  function loopSrc(c,buf,type,fc,q){ const s=c.createBufferSource(); s.buffer=buf; s.loop=true; const f=c.createBiquadFilter(); f.type=type; f.frequency.value=fc; f.Q.value=q||0.7; const g=c.createGain(); g.gain.value=0; s.connect(f); f.connect(g); g.connect(amb.bus); s.start(); return {s,f,g}; }
+  function loopSrc(c,buf,type,fc,q){ const s=c.createBufferSource(); s.buffer=buf; s.loop=true; const f=c.createBiquadFilter(); f.type=type; f.frequency.value=fc; f.Q.value=q||0.7; const g=c.createGain(); g.gain.value=0; const pn=c.createStereoPanner(); s.connect(f); f.connect(g); g.connect(pn); pn.connect(amb.bus); s.start(0,Math.random()*3); return {s,f,g,pn}; }
+  /* V366: where a sound at (x,z) sits, left to right, from where the camera looks; and how loud it carries */
+  const panAt=(x,z)=>{ try{ const cam=ENGINE.cam, e=cam.matrixWorld.elements, dx=x-cam.position.x, dz=z-cam.position.z, L=Math.hypot(dx,dz)||1; return Math.max(-0.9,Math.min(0.9,(dx*e[0]+dz*e[2])/L)); }catch(e){ return 0; } };
+  const farAt=(x,z,R)=>{ const P=ENGINE.P; return Math.max(0,Math.min(1,1-Math.hypot(x-P.x,z-P.z)/(R||40))); };
   function buildAmb(){ const c=AU.A(); if(!c||amb) return amb; amb={bus:c.createGain()}; amb.bus.gain.value=1; amb.bus.connect(au.sfxBus);
     const n=c.sampleRate*4; const brown=c.createBuffer(1,n,c.sampleRate), white=c.createBuffer(1,n,c.sampleRate), fire=c.createBuffer(1,n,c.sampleRate);
     { const d=brown.getChannelData(0); let l=0; for(let i=0;i<n;i++){ l=(l+0.02*(Math.random()*2-1))/1.02; d[i]=l*3.2; } }
@@ -29559,7 +29577,8 @@ const SFX=(function(){
   function chirp(){ const b=2200+Math.random()*1800, n=2+(Math.random()*4|0); for(let i=0;i<n;i++) tn({type:'sine',f0:b*(1+Math.random()*0.1),f1:b*(1.25+Math.random()*0.35),dur:0.06+Math.random()*0.05,gain:0.018+Math.random()*0.012,delay:i*(0.09+Math.random()*0.05),attack:0.006}); }
   function crickets(){ for(let i=0;i<3;i++) tn({type:'sine',f0:4300,f1:4300,dur:0.03,gain:0.008,delay:i*0.05,attack:0.003}); }
   // V365: the voices of the places — all on the ambience bus, so the ☰ → Sound slider for it turns them down together
-  const at=o=>AU.tone(amb.bus,o), an=o=>AU.noise(amb.bus,o);
+  let vPan=0, vGain=1; const at=o=>AU.tone(amb.bus,Object.assign(o,{pan:vPan,gain:(o.gain||0.2)*vGain})), an=o=>AU.noise(amb.bus,Object.assign(o,{pan:vPan,gain:(o.gain||0.2)*vGain}));
+  function voiceAt(v,x,z){ vPan=panAt(x,z); vGain=0.35+0.65*farAt(x,z,34); try{ VOICE[v](); }finally{ vPan=0; vGain=1; } }
   const VOICE={
     gull(){ const n=1+(Math.random()*3|0), f=1500+Math.random()*500; for(let i=0;i<n;i++){ at({type:'sawtooth',f0:f*1.25,f1:f*0.7,dur:0.32,gain:0.012,filter:'bandpass',fc:2200,q:3,delay:i*0.38,attack:0.02}); at({type:'sine',f0:f*1.3,f1:f*0.75,dur:0.3,gain:0.014,delay:i*0.38,attack:0.02}); } },
     shipbell(){ [0,0.9].forEach(d=>[[880,0.03],[2210,0.012],[3150,0.007]].forEach(([f,g])=>at({type:'sine',f0:f,f1:f*0.995,dur:2.2,gain:g,delay:d,attack:0.002}))); },
@@ -29578,15 +29597,16 @@ const SFX=(function(){
     Thornwood:[['woodpecker',12,'day'],['chime',9,'any'],['owl',14,'night']], Dusthaven:[['camel',20,'day'],['chime',13,'any']], Crystalpeak:[['chime',10,'any'],['hammer',16,'day']],
     Ashfield:[['hammer',12,'day'],['anvil',18,'day']], Stormgate:[['laugh',8,'day'],['hammer',11,'day'],['anvil',16,'day']], Shadowmere:[['frog',6,'night'],['owl',12,'night']] };
   let lastBell=-1;
-  function thunder(){ nz({dur:2.6,fc:220,fc1:60,q:0.5,gain:0.34,decay:1.0,filter:'lowpass',delay:0.3+Math.random()*1.4}); nz({dur:0.5,fc:900,fc1:200,q:0.6,gain:0.12,decay:2,filter:'lowpass'}); }
+  function thunder(){ if(typeof PAD!=='undefined'&&PAD.rumble) setTimeout(()=>PAD.rumble(0.55,0.35,900),500); nz({dur:2.6,fc:220,fc1:60,q:0.5,gain:0.34,decay:1.0,filter:'lowpass',delay:0.3+Math.random()*1.4}); nz({dur:0.5,fc:900,fc1:200,q:0.6,gain:0.12,decay:2,filter:'lowpass'}); }
   function ambTick(dt){ if(!au.sfxOn){ if(amb) for(const k of ['wind','rain','sea','fire','river','crowd','leaves']) ease(amb[k],0); return; } if(!buildAmb()) return;
     amb.bus.gain.setTargetAtTime(typeof SETTINGS!=='undefined'?SETTINGS.amb:1,au.ctx.currentTime,0.2);   /* V365: ☰ → System → Sound → Ambience */
     const i=id(), L=lv(), P=ENGINE.P, s=S(); const out=i==='world'||/^pw:/.test(i)||/^road:/.test(i)||i==='northreach'||i==='glade'||i==='forest'||i==='surf'||i==='regatta';
     const wx=L&&L.weather&&L.weather.now, kind=wx?wx.kind:null, amt=wx?(wx.amount||0):0, R=RIDE(), flying=R&&R.mounted&&P.y>(L.ground?L.ground(P.x,P.z):0)+1.5;
     const night=(typeof DAYNIGHT!=='undefined'&&DAYNIGHT.state)?(DAYNIGHT.state().night||0):0;
     /* the sea: how much water lies round you (looked at a few times a second) */
-    amb.scan-=dt; if(amb.scan<=0){ amb.scan=0.4; let w=0, rv=0, tr=0; if(out&&L&&L.T){ const tx=Math.floor(P.x), tz=Math.floor(P.z); for(let dz=-7;dz<=7;dz+=2) for(let dx=-7;dx<=7;dx+=2){ const t=L.T(tx+dx,tz+dz);
-        if(WATER.has(t)){ const k=L.waterKind?L.waterKind(tx+dx,tz+dz):1; if(k===2) rv++; else if(k===1||!k) w++; } else if(TREES.has(t)) tr++; } }
+    amb.scan-=dt; if(amb.scan<=0){ amb.scan=0.4; let w=0, rv=0, tr=0, rx=0, rz=0, sx=0, sz=0; if(out&&L&&L.T){ const tx=Math.floor(P.x), tz=Math.floor(P.z); for(let dz=-7;dz<=7;dz+=2) for(let dx=-7;dx<=7;dx+=2){ const t=L.T(tx+dx,tz+dz);
+        if(WATER.has(t)){ const k=L.waterKind?L.waterKind(tx+dx,tz+dz):1; if(k===2){ rv++; rx+=dx; rz+=dz; } else if(k===1||!k){ w++; sx+=dx; sz+=dz; } } else if(TREES.has(t)) tr++; } }
+      amb.riverAt=rv?[P.x+rx/rv,P.z+rz/rv]:null; amb.seaAt=w?[P.x+sx/w,P.z+sz/w]:null;
       amb.seaN=w/64; amb.riverN=Math.min(1,rv/10); amb.treeN=tr/64;
       /* V365: which town am I in, and how far in */
       amb.town=null; amb.townK=0; if(out&&i==='world'&&typeof WORLD_DATA!=='undefined'){ for(const [n,x,y] of WORLD_DATA.towns||[]){ const R=n==='Stormgate'?36:(WORLD_DATA.townR&&WORLD_DATA.townR[n])||26, d=Math.hypot(P.x-x,P.z-y); if(d<R+10){ amb.town=n; amb.townK=Math.max(0,Math.min(1,(R+10-d)/14)); break; } } } }
@@ -29596,16 +29616,19 @@ const SFX=(function(){
     ease(amb.rain,out&&(kind==='rain'||kind==='storm')?0.11*amt:0);
     const sw=0.6+0.4*Math.sin(performance.now()/1000*0.7)*Math.sin(performance.now()/1000*0.23+1);
     ease(amb.sea,out?Math.min(0.16,(s.boating?0.12:0)+amb.seaN*0.22)*sw:0);
-    const camp=L&&L.sneak&&L.sneak.camps?L.sneak.camps.some(c=>Math.hypot(c.x-P.x,c.z-P.z)<7):false;
+    const camp=(L&&L.sneak&&L.sneak.camps?L.sneak.camps.some(c=>Math.hypot(c.x-P.x,c.z-P.z)<7):false)||!!(L&&L.campfire&&Math.hypot(L.campfire.x-P.x,L.campfire.z-P.z)<8);
     ease(amb.fire,/^in:.*inn/.test(i)?0.07:camp?0.09:0);
+    /* V366: the river and the sea from where they lie; the echo of stone halls and catacombs */
+    { const ct=au.ctx.currentTime; amb.river.pn.pan.setTargetAtTime(amb.riverAt?panAt(amb.riverAt[0],amb.riverAt[1])*0.8:0,ct,0.25); amb.sea.pn.pan.setTargetAtTime(amb.seaAt?panAt(amb.seaAt[0],amb.seaAt[1])*0.7:0,ct,0.3);
+      const wet=/^(cata|chapel\d)/.test(i)?0.5:/^(sanct|keep|deep|mistral:chapel|sunfall:cath|monkcave|robbycave)/.test(i)?0.36:/^in:/.test(i)?0.12:out&&(L&&L.shadeK||0)>0.3?0.05:0; if(au.verbWet) au.verbWet.gain.setTargetAtTime(wet,ct,0.4); }
     /* V365: rivers babble; leaves hiss in the deep wood and when the wind is up; a town murmurs by day (an inn, all day and night) */
     ease(amb.river,out?0.12*amb.riverN:0);
     const shade=L&&L.shadeK||0; ease(amb.leaves,out?Math.min(0.03,0.006+amb.treeN*0.03+shade*0.012)*(0.6+0.4*Math.sin(performance.now()/1900)):0);
     const busy=amb.town&&amb.town!=='Hellgate'?(amb.town==='Stormgate'?1.3:1)*(1-night*0.85):0; ease(amb.crowd,/^in:.*inn/.test(i)?0.05:out?0.045*amb.townK*busy:0);
-    if(out&&amb.town&&TOWNV[amb.town]){ for(const [v,every,when] of TOWNV[amb.town]){ if(when==='day'&&night>0.5||when==='night'&&night<0.5) continue; const key=amb.town+v; if(amb.next[key]===undefined) amb.next[key]=every*Math.random(); amb.next[key]-=dt*amb.townK; if(amb.next[key]<=0){ amb.next[key]=every*(0.6+Math.random()*0.8); VOICE[v](); } } }
+    if(out&&amb.town&&TOWNV[amb.town]){ for(const [v,every,when] of TOWNV[amb.town]){ if(when==='day'&&night>0.5||when==='night'&&night<0.5) continue; const key=amb.town+v; if(amb.next[key]===undefined) amb.next[key]=every*Math.random(); amb.next[key]-=dt*amb.townK; if(amb.next[key]<=0){ amb.next[key]=every*(0.6+Math.random()*0.8); const a=Math.random()*6.28, r=6+Math.random()*16; voiceAt(v,P.x+Math.cos(a)*r,P.z+Math.sin(a)*r); } } }
     /* the sea has gulls; the deep wood has its woodpecker by day and owl by night; ponds and marsh their frogs */
-    if(out&&amb.seaN>0.2&&night<0.4){ amb.next.gull=(amb.next.gull===undefined?4:amb.next.gull)-dt; if(amb.next.gull<=0){ amb.next.gull=5+Math.random()*9; VOICE.gull(); } }
-    if(out&&amb.treeN>0.3){ amb.next.wood=(amb.next.wood===undefined?6:amb.next.wood)-dt; if(amb.next.wood<=0){ amb.next.wood=10+Math.random()*16; (night>0.5?VOICE.owl:VOICE.woodpecker)(); } }
+    if(out&&amb.seaN>0.2&&night<0.4){ amb.next.gull=(amb.next.gull===undefined?4:amb.next.gull)-dt; if(amb.next.gull<=0){ amb.next.gull=5+Math.random()*9; const a=amb.seaAt||[P.x,P.z]; voiceAt('gull',a[0]+(Math.random()-0.5)*10,a[1]+(Math.random()-0.5)*10); } }
+    if(out&&amb.treeN>0.3){ amb.next.wood=(amb.next.wood===undefined?6:amb.next.wood)-dt; if(amb.next.wood<=0){ amb.next.wood=10+Math.random()*16; const a=Math.random()*6.28; voiceAt(night>0.5?'owl':'woodpecker',P.x+Math.cos(a)*14,P.z+Math.sin(a)*14); } }
     /* rope bridges creak under you */
     if(L&&L.treetops&&L.treetops.up&&movingNow){ const q=L.treetops.bridgeAt(P.x,P.z); if(q&&!q.b.stone&&!q.b.stair){ amb.next.creak=(amb.next.creak||0)-dt; if(amb.next.creak<=0){ amb.next.creak=0.9+Math.random()*1.6; VOICE.creak(); } } }
     /* a cleansed town's chapel bell rings at morning, noon and evening (three strokes, carrying over the roofs) */
@@ -29618,8 +29641,8 @@ const SFX=(function(){
   function feetTick(dt){ const P=ENGINE.P, L=lv(); if(!P||!L) return; if(L!==lastLv||px===null){ lastLv=L; px=P.x; pz=P.z; acc=0; return; }
     const d=Math.hypot(P.x-px,P.z-pz); px=P.x; pz=P.z; if(d>1.2||dt<=0) return; const v=d/dt, R=RIDE(); movingNow=v>0.4;
     if(ENGINE.airH>0.05||GAME.S.boating||/^deep:/.test(id())) { acc=0; return; }
-    if(R&&R.mounted){ acc+=d; if(acc>1.25){ acc=0; play('hoof'); } return; }
-    const stride=0.42+Math.min(0.5,v*0.08); acc+=d; if(acc>=stride){ acc=0; step(surface(),!!ENGINE.K.crouch); } }
+    if(R&&R.mounted){ acc+=d; if(acc>1.25){ acc=0; play('hoof'); if(typeof PAD!=='undefined'&&PAD.rumble) PAD.rumble(0.08,0.05,50); } return; }
+    const stride=0.42+Math.min(0.5,v*0.08); acc+=d; if(acc>=stride){ acc=0; const sf=surface(); step(sf,!!ENGINE.K.crouch); if(SFX.onStep) try{ SFX.onStep(sf); }catch(e){} } }
   // ── the knight's world, watched for what it says out loud ──
   let gold=null, level=null;
   function watch(){ const s=S(); if(gold!==null&&s.gold>gold) play('coin'); if(level!==null&&s.level>level) play('levelUp'); gold=s.gold; level=s.level; }
@@ -29637,7 +29660,243 @@ const SFX=(function(){
     try{ if(typeof ENGINE!=='undefined'&&ENGINE.level&&typeof GAME!=='undefined'&&GAME.S){ if(!hooked){ hooked=true; hookUI(); } musicTick(dt); if(au.ctx&&au.ctx.state==='running'){ ambTick(dt); feetTick(dt); watch(); } } }catch(e){ if(!frame._e){ frame._e=1; console.warn('sound',e); } }
     requestAnimationFrame(frame); }
   requestAnimationFrame(frame);
-  return { dbg:()=>({surf:surface(),town:amb&&amb.town,townK:amb&&amb.townK,sea:amb&&amb.seaN,river:amb&&amb.riverN,trees:amb&&amb.treeN,ctx:au.ctx&&au.ctx.state,g:amb?Object.fromEntries(['wind','sea','river','crowd','leaves','fire'].map(k=>[k,+amb[k].g.gain.value.toFixed(4)])):null}), play, step, voice:k=>{ try{ if(buildAmb()&&VOICE[k]) VOICE[k](); }catch(e){} }, get music(){ return want; }, setMusic:AU.setMusicVol, setSfx:AU.setSfxVol, stepVol:AU.stepVol, volBar:AU.volBar, get musicVol(){ return au.musicVol; }, get sfxVol(){ return au.sfxVol; } };
+  return { surface:()=>{ try{ return surface(); }catch(e){ return 'earth'; } }, onStep:null, dbg:()=>({surf:surface(),town:amb&&amb.town,townK:amb&&amb.townK,sea:amb&&amb.seaN,river:amb&&amb.riverN,trees:amb&&amb.treeN,ctx:au.ctx&&au.ctx.state,g:amb?Object.fromEntries(['wind','sea','river','crowd','leaves','fire'].map(k=>[k,+amb[k].g.gain.value.toFixed(4)])):null}), play, step, voice:k=>{ try{ if(buildAmb()&&VOICE[k]) VOICE[k](); }catch(e){} }, get music(){ return want; }, setMusic:AU.setMusicVol, setSfx:AU.setSfxVol, stepVol:AU.stepVol, volBar:AU.volBar, get musicVol(){ return au.musicVol; }, get sfxVol(){ return au.sfxVol; } };
+})();
+
+// ── engine/immerse.js ──
+// ════════════════════════════════════════════════════════════════
+//  IMMERSE (V366) — the knight in the world, and the world on him:
+//   · his GAZE: he turns his head to what's worth a look — a demon that has seen him, a villager near, a deer or a fox, a
+//     sign, a chest — and back to the road when there's nothing (knight.js springs K.lookYaw / K.lookPitch)
+//   · FOOTPRINTS in sand and snow, fading over half a minute
+//   · WET: rain, wading and swimming soak him; drops fall from him for a while after, and he dries
+//   · BREATH in the cold: a pale puff every few breaths on the snow, high in the mountains, and in Tabor before the thaw
+//   · RUMBLE (a controller): a blow landed, a blow taken, a shield ringing, a fish biting, a chest, a level gained
+//  Nothing to set up: IMMERSE runs itself once the world is there. ☰ → System → Controls has the rumble switch.
+// ════════════════════════════════════════════════════════════════
+const IMMERSE=(function(){
+  const E=()=>typeof ENGINE!=='undefined'?ENGINE:null;
+  // ── the gaze ──
+  let gT=0, tgt=null;
+  const wrap=a=>{ while(a>Math.PI) a-=Math.PI*2; while(a<-Math.PI) a+=Math.PI*2; return a; };
+  function pick(L,P){ let best=null, bs=-1e9; const add=(x,y,z,w,r)=>{ const dx=x-P.x, dz=z-P.z, d=Math.hypot(dx,dz); if(d<0.8||d>(r||9)) return; const rel=wrap(Math.atan2(dx,dz)-P.face); if(Math.abs(rel)>1.9) return;
+      const sc=w-d*0.35-Math.abs(rel)*0.6+(tgt&&tgt.x===x&&tgt.z===z?1.2:0); if(sc>bs){ bs=sc; best={x,y,z}; } };
+    const c=L.combat; if(c&&c.foes) for(const d of c.foes) if(d.alive&&(d.alert||d.boss)) add(d.x,(d.y||L.ground(d.x,d.z))+1.2,d.z,9,14);
+    if(L.folk) for(const f of L.folk){ if(f.g&&f.g.visible===false) continue; add(f.x,(f.y||0)+1.55,f.z,4,7); }
+    const wl=L.woodlife; if(wl&&wl.beasts) for(const b of wl.beasts) add(b.x,(b.y||L.ground(b.x,b.z))+0.5,b.z,5,12);
+    if(L.spots) for(const s of L.spots){ if(s.hide&&s.hide()) continue; if(/chest|Open|Read/i.test(s.label||'')) add(s.x,L.ground(s.x,s.z)+0.9,s.z,2.5,5); }
+    return best; }
+  function gaze(L,P,K,dt){ gT-=dt; if(gT<=0){ gT=0.35; tgt=pick(L,P); }
+    if(!tgt||K.guarding||K.climbing||K.swimming){ K.lookYaw=0; K.lookPitch=0; return; }
+    const dx=tgt.x-P.x, dz=tgt.z-P.z, d=Math.hypot(dx,dz), rel=wrap(Math.atan2(dx,dz)-P.face);
+    K.lookYaw=Math.max(-1.15,Math.min(1.15,rel)); K.lookPitch=Math.max(-0.45,Math.min(0.4,-Math.atan2(tgt.y-(P.y+1.6),d)*0.8)); }
+  // ── marks and weather on him: footprints, drops, breath ──
+  let fx=null; function fxInit(L){ const sc=L.scene, g=new THREE.Group(); g.name='immerse'; sc.add(g);
+    const pm=new THREE.MeshBasicMaterial({color:0x3a2e22,transparent:true,opacity:0.32,depthWrite:false}), pg=new THREE.CircleGeometry(0.1,10); pg.rotateX(-Math.PI/2); pg.scale(0.75,1,1.45);
+    const prints=[]; for(let i=0;i<60;i++){ const m=new THREE.Mesh(pg,pm.clone()); m.visible=false; g.add(m); prints.push({m,t:0}); }
+    const dm=new THREE.MeshBasicMaterial({color:0xbfe2f2,transparent:true,opacity:0.75}), dg=new THREE.SphereGeometry(0.018,5,4), drops=[]; for(let i=0;i<24;i++){ const m=new THREE.Mesh(dg,dm); m.visible=false; g.add(m); drops.push({m,vy:0,t:0}); }
+    const bm=new THREE.SpriteMaterial({color:0xeef4ff,transparent:true,opacity:0,depthWrite:false}), puffs=[]; for(let i=0;i<6;i++){ const s=new THREE.Sprite(bm.clone()); s.visible=false; g.add(s); puffs.push({s,t:0,vx:0,vz:0}); }
+    return {L,g,prints,pi:0,drops,di:0,puffs,bi:0,wet:0,breathT:2,lastSf:null}; }
+  function print(P,sf){ if(!fx) return; const k=fx.prints[fx.pi++%fx.prints.length], side=(fx.pi%2?1:-1)*0.13, L=fx.L;
+    const x=P.x+Math.cos(P.face)*side, z=P.z-Math.sin(P.face)*side; k.m.position.set(x,L.ground(x,z)+0.02,z); k.m.rotation.y=P.face; k.m.material.opacity=sf==='snow'?0.42:0.3; k.m.material.color.setHex(sf==='snow'?0x9aa8b8:0x8a6a44); k.m.visible=true; k.t=30; }
+  function marks(L,P,K,dt,S){ if(!fx||fx.L!==L){ if(fx) fx.g.parent&&fx.g.parent.remove(fx.g); fx=fxInit(L); }
+    /* a print each stride on sand or snow (its own count, so it works with the sound off too) */
+    if(fx.px!==undefined){ const d=Math.hypot(P.x-fx.px,P.z-fx.pz); if(d<1.5&&!K.swimming&&!(L.riding&&L.riding.mounted)){ fx.acc=(fx.acc||0)+d; if(fx.acc>0.55){ fx.acc=0; const sf=typeof SFX!=='undefined'&&SFX.surface?SFX.surface():null; if(sf==='sand'||sf==='snow') print(P,sf); } } } fx.px=P.x; fx.pz=P.z;
+    for(const k of fx.prints) if(k.m.visible){ k.t-=dt; if(k.t<=0) k.m.visible=false; else if(k.t<8) k.m.material.opacity*=0.985; }
+    // wet: rain, wading, swimming soak him; he dries over half a minute or so
+    const wx=L.weather&&L.weather.now, raining=wx&&(wx.kind==='rain'||wx.kind==='storm')&&(wx.amount||0)>0.2&&!/^in:/.test(L.id||''), inWater=K.swimming||(typeof SFX!=='undefined'&&SFX.surface&&SFX.surface()==='water');
+    fx.wet=Math.max(0,Math.min(1,fx.wet+(raining?dt*0.08:0)+(inWater?dt*0.6:0)-((!raining&&!inWater)?dt/40:0)));
+    if(fx.wet>0.08&&!K.swimming&&Math.random()<fx.wet*dt*14){ const d=fx.drops[fx.di++%fx.drops.length]; d.m.position.set(P.x+(Math.random()-0.5)*0.5,P.y+0.6+Math.random()*0.9,P.z+(Math.random()-0.5)*0.5); d.vy=0; d.t=1.2; d.m.visible=true; }
+    for(const d of fx.drops) if(d.m.visible){ d.vy-=9.8*dt; d.m.position.y+=d.vy*dt; d.t-=dt; if(d.t<=0||d.m.position.y<L.ground(d.m.position.x,d.m.position.z)) d.m.visible=false; }
+    // breath in the cold
+    const id=L.id||'', cold=(id==='pw:tabor'&&!(S.tabor&&S.tabor.thawed))||(L.weather&&L.weather.climate&&L.weather.climate(P.x,P.z)==='snow')||(id==='world'&&P.y>14)||/northreach/.test(id);
+    if(cold){ fx.breathT-=dt; if(fx.breathT<=0){ fx.breathT=2.6+Math.random()*1.6; const b=fx.puffs[fx.bi++%fx.puffs.length], hy=P.y+1.62; b.s.position.set(P.x+Math.sin(P.face)*0.28,hy,P.z+Math.cos(P.face)*0.28); b.vx=Math.sin(P.face)*0.35; b.vz=Math.cos(P.face)*0.35; b.t=1.6; b.s.visible=true; } }
+    for(const b of fx.puffs) if(b.s.visible){ b.t-=dt; const u=1-b.t/1.6; b.s.position.x+=b.vx*dt; b.s.position.z+=b.vz*dt; b.s.position.y+=0.18*dt; const sz=0.12+u*0.5; b.s.scale.set(sz,sz*0.8,1); b.s.material.opacity=0.38*Math.sin(Math.PI*Math.min(1,u*1.2)); if(b.t<=0) b.s.visible=false; } }
+  // ── rumble on what happens (the sound of it tells us) ──
+  const RUM={hit:[0.25,0.35,90],crit:[0.45,0.5,140],hurt:[0.6,0.4,180],block:[0.2,0.5,110],parry:[0.35,0.7,160],bite:[0.5,0.2,220],catch:[0.2,0.4,200],chestOpen:[0.15,0.3,260],levelUp:[0.2,0.35,400],knock:[0.7,0.5,300],door:[0.08,0.1,60]};
+  function hookRumble(){ if(typeof SFX==='undefined'||SFX._rum) return; SFX._rum=true; const p0=SFX.play; SFX.play=function(n,...a){ const r=RUM[n==='hit'&&a[0]?'crit':n]; if(r&&typeof PAD!=='undefined'&&PAD.rumble) PAD.rumble(r[0],r[1],r[2]); return p0.call(this,n,...a); }; }
+  // ════ V367: DISCOVERY — the first time you come into a place, its name in a painted card and a few notes of harp ════
+  const SUB={Hearthvale:'The Shepherd’s Village',Ironhold:'Town of the Forge',Saltmere:'Harbour of the Western Sea',Thornwood:'The Village in the Deep Wood',Dusthaven:'Oasis of the Caravans',
+    Crystalpeak:'Hold of the High Snows',Ashfield:'Town of the Embers',Stormgate:'The King’s City',Shadowmere:'Town on the Dark Water',Hellgate:'Ruins of the Old Kingdom',Homestead:'Your Father’s Land'};
+  let card=null, zT=0, zLast=null;
+  const clean=z=>String(z||'').replace(/^[^A-Za-z’'“]+/,'').split(/ · | — /)[0].trim();
+  function cardEl(){ if(card) return card; const st=document.createElement('style'); st.textContent=`#dcard{position:fixed;left:50%;top:24%;transform:translateX(-50%);text-align:center;pointer-events:none;z-index:30;opacity:0;transition:opacity 1.6s ease;color:#fff6e0;text-shadow:0 2px 14px rgba(0,0,0,.7),0 0 2px rgba(0,0,0,.9)}
+    #dcard .n{font:600 46px/1.1 'Cormorant Garamond',Georgia,serif;letter-spacing:.06em}#dcard .s{font:italic 400 20px/1.4 'Cormorant Garamond',Georgia,serif;opacity:.92;margin-top:6px}#dcard .r{width:0;height:1px;margin:12px auto 0;background:linear-gradient(90deg,transparent,#e8c766,transparent);transition:width 2.2s ease}#dcard.on .r{width:280px}
+    @media (max-width:700px){#dcard .n{font-size:32px}#dcard .s{font-size:15px}}
+    body.calm .plate,body.calm #minimap,body.calm #menuBtn,body.calm #help,body.calm.nt #swing,body.calm.nt #acts,body.calm.nt #look,body.calm.nt #stick{opacity:0!important;pointer-events:none}
+    .plate,#minimap,#menuBtn,#help,#swing,#acts,#look,#stick{transition:opacity .9s ease}`;
+    document.head.appendChild(st); card=document.createElement('div'); card.id='dcard'; card.innerHTML='<div class="n"></div><div class="s"></div><div class="r"></div>'; document.body.appendChild(card); return card; }
+  function harp(){ if(typeof AUDIO2D==='undefined') return; const AU=AUDIO2D; if(!AU.audio.sfxOn||!AU.A()) return; [392,494,587,784,988,1175].forEach((f,i)=>{ AU.tone(null,{type:'triangle',f0:f,f1:f,dur:2.2,gain:0.045,delay:i*0.13,attack:0.004}); AU.tone(null,{type:'sine',f0:f*2,f1:f*2,dur:1.2,gain:0.012,delay:i*0.13}); });
+    [196,294].forEach(f=>AU.tone(null,{type:'sine',f0:f,f1:f,dur:3.4,gain:0.03,attack:0.5})); }
+  function discover(L,P,S){ if(!(L.id==='world'||/^pw:/.test(L.id))) return; const now=performance.now(); if(now<zT) return; zT=now+500;
+    const n=clean(L.zone?L.zone(P):''); if(!n||n===zLast) return; zLast=n; const F=S.found||(S.found=[]); if(F.indexOf(n)>=0) return;
+    const c=L.combat, danger=c&&c.foes&&c.foes.some(d=>d.alive&&d.alert); if(danger){ zLast=null; return; }
+    F.push(n); if(GAME.save) GAME.save(); const el=cardEl(); el.querySelector('.n').textContent=n; el.querySelector('.s').textContent=SUB[n]||(/^pw:/.test(L.id)?'Beyond the portal':''); el.classList.add('on'); el.style.opacity=1; harp();
+    clearTimeout(el._t); el._t=setTimeout(()=>{ el.style.opacity=0; el.classList.remove('on'); },4800); }
+  // ════ V367: LOOKOUTS — high places to sit a while: the camera eases out over the view, and the day turns to evening (or night to dawn) ════
+  let look=null, LK=null;
+  function lookouts(L){ if(L.id!=='world'||L._lookouts) return; L._lookouts=true; const out=[];
+    const lm=L.lmarks; if(lm&&lm.towers) lm.towers.forEach(T=>{ if(T.y0===undefined) return; out.push({x:T.x,z:T.z,y:T.y0+7.0,face:(T.a0||0)+Math.PI,name:T.name,view:T.view,r:1.3}); });
+    const tt=L.treetops; if(tt&&tt.decks) tt.decks.forEach(d=>{ if(!d.upper) return; out.push({x:d.c[0],z:d.c[1]-d.tree[2]-1.0,y:d.top,face:Math.PI,name:d.name,view:'Above the roofs of the wood, the canopy runs on and on — green over green, and the lanterns of the village below like stars that came down to rest.',r:1.0}); });
+    if(typeof WORLD_DATA!=='undefined'&&WORLD_DATA.capital){ out.push({x:490.5,z:658.5,y:null,face:Math.PI,name:'Stormgate’s north wall',view:'The King’s city at your feet: the castle on its hill, the roofs and lanes running down to the harbour, the sea beyond.',r:1.2}); }
+    out.forEach(o=>{ L.spots.push({x:o.x,z:o.z,r:o.r,label:'Look out',who:o.name,hide:()=>{ const P=ENGINE.P; return look||(o.y!==null&&Math.abs(P.y-o.y)>1.2)||(o.y===null&&P.y<(L.floorAt||L.ground)(P.x,P.z)+3); },action:()=>sitLook(L,o)}); }); LK=out; }
+  function sitLook(L,o){ const P=ENGINE.P, S=GAME.S; if(look) return; P.face=o.face; if(ENGINE.K.sheathe) ENGINE.K.sheathe(); ENGINE.hold(13,'sit');
+    const f0=S.dayFrac||0, day=f0>0.27&&f0<0.72, f1=day?0.765:(f0>=0.72?1.27:0.27), cam=ENGINE.cam; look={t:0,at:performance.now(),dur:12.5,o,f0,f1,a0:P.face+Math.PI,c0:cam.position.clone()};
+    setTimeout(()=>{ ENGINE.speak(o.name,[o.view||'You sit a while and look out over the realm.','“The heavens declare the glory of God; and the firmament sheweth his handywork.” — Psalm 19:1']); },12600); }
+  function lookTick(dt){ if(!look) return; const P=ENGINE.P, S=GAME.S; look.t=(performance.now()-look.at)/1000; const u=Math.min(1,look.t/look.dur), e=u*u*(3-2*u);
+    S.dayFrac=((look.f0+(look.f1-look.f0)*Math.min(1,u*1.1))%1+1)%1;
+    const a=P.face+Math.PI+(-0.5+e*1.3), r=2.6+e*5.5, h=1.6+e*3.2, fx=Math.sin(P.face), fz=Math.cos(P.face);
+    window.__view={p:[P.x+Math.sin(a)*r,P.y+h,P.z+Math.cos(a)*r],l:[P.x+fx*(6+e*30),P.y+1.2-e*2.5,P.z+fz*(6+e*30)]};
+    if(u>=1){ window.__view=null; S.hp=S.maxHp; if(ENGINE.hud) ENGINE.hud(); look=null; } }
+  // ════ V367: THE IMMERSIVE SCREEN (☰ → System → Display): the plate, the map and the buttons fade while you walk in peace ════
+  let still=0, calmOn=false;
+  function calm(L,P,S,dt){ const want=typeof SETTINGS!=='undefined'&&SETTINGS.calm; if(!want){ if(calmOn){ document.body.classList.remove('calm'); calmOn=false; } return; }
+    const mv=fx&&fx.px!==undefined?Math.hypot(P.x-(calm.px||P.x),P.z-(calm.pz||P.z)):0; calm.px=P.x; calm.pz=P.z; still=mv>0.004?0:still+dt;
+    const c=L.combat, danger=c&&c.foes&&c.foes.some(d=>d.alive&&(d.alert||d.boss)&&Math.hypot(d.x-P.x,d.z-P.z)<16), hurt=S.hp<S.maxHp*0.6, busy=(typeof MENU!=='undefined'&&MENU.open)||!!look;
+    const hide=!danger&&!hurt&&!busy&&still<1.6&&(L.id==='world'||/^pw:/.test(L.id));
+    if(hide!==calmOn){ calmOn=hide; document.body.classList.toggle('calm',hide); document.body.classList.toggle('nt',!matchMedia('(pointer: coarse)').matches); } }
+  // ── each frame ──
+  let last=performance.now();
+  function frame(){ requestAnimationFrame(frame); const now=performance.now(), dt=Math.min(0.1,(now-last)/1000); last=now;
+    try{ const En=E(); if(!En||!En.level||typeof GAME==='undefined'||!GAME.S) return; hookRumble(); const L=En.level, P=En.P, K=En.K; if(!P||!K) return;
+      if(L.custom||window.TITLE_UP){ K.lookYaw=0; K.lookPitch=0; return; }
+      gaze(L,P,K,dt); marks(L,P,K,dt,GAME.S); discover(L,P,GAME.S); lookouts(L); lookTick(dt); calm(L,P,GAME.S,dt); }catch(e){ if(!frame._e){ frame._e=1; console.warn('immerse',e); } } }
+  requestAnimationFrame(frame);
+  return { get wet(){ return fx?fx.wet:0; }, print, get lookouts(){ return LK; }, sitLook:o=>{ const L=ENGINE.level; sitLook(L,o); } };
+})();
+
+// ── engine/hearth.js ──
+// ════════════════════════════════════════════════════════════════
+//  HEARTH (V367) — the campfire, the hunt, and the cooking:
+//   · FIREWOOD: gather sticks where the trees are thick (☰ → Items → Provisions), or buy a bundle at any village shop
+//   · A CAMPFIRE anywhere outdoors (three sticks): stones ringed round, logs, flames that dance, smoke, a glow at night.
+//     It burns about eight minutes, then sinks to embers. Sit by it, and from there: cook what you've caught or hunted,
+//     eat, sleep under the stars till dawn (it saves), play the lyre, or read a verse by firelight.
+//   · THE HUNT: in the deep woods, deer, rabbits and birds. Creep (crouch) and they'll let you nearer; an arrow brings one
+//     down — it lies still, no more — and you kneel, give thanks, and gather. The fox you leave be.
+//   · SNARES (bought at the shops): set one in the woods, come back after a while, and there may be a rabbit in it.
+//   · MEALS: grilled fish, venison steak, rabbit stew, roast fowl, a golden fillet — each heals, and lends a short blessing.
+//  State: GAME.S.inventory (firewood, snare, venison, rabbitMeat, fowl, hide; the dishes), GAME.S.snares [{x,z,at}].
+// ════════════════════════════════════════════════════════════════
+const HEARTH=(function(){
+  const S=()=>GAME.S, inv=()=>GAME.S.inventory;
+  const RAW={venison:['🥩','Venison'],rabbitMeat:['🍖','Rabbit'],fowl:['🍗','Wild Fowl'],hide:['🟫','Deer Hide']};
+  const FISH=['perch','trout','oasisCarp','seabass','kingfish'];
+  const DISH={grilledFish:{name:'Grilled Fish',emoji:'🐟',heal:35,fx:'swift',ms:180000,note:'+35 HP · light on your feet for 3 min',food:true},
+    venisonSteak:{name:'Venison Steak',emoji:'🥩',heal:70,fx:'might',ms:240000,note:'+70 HP · +25% attack for 4 min',food:true},
+    rabbitStew:{name:'Rabbit Stew',emoji:'🍲',heal:50,fx:'iron',ms:240000,note:'+50 HP · +25% defence for 4 min',food:true},
+    roastFowl:{name:'Roast Fowl',emoji:'🍗',heal:40,fx:'eagle',ms:240000,note:'+40 HP · +15% crit for 4 min',food:true},
+    goldenFillet:{name:'Golden Fillet',emoji:'✨',heal:9999,fx:'might',ms:300000,note:'full health · +25% attack for 5 min',food:true}};
+  // the dishes eat like potions (state.js drink: heal, then the blessing); the shops sell firewood and snares
+  if(typeof SYS!=='undefined'){ Object.assign(SYS.POTIONS,DISH);
+    SYS.SHOP_ITEMS.firewood=SYS.SHOP_ITEMS.firewood||{name:'Bundle of Firewood',emoji:'🪵',price:3,note:'three sticks · for a campfire'};
+    SYS.SHOP_ITEMS.snare=SYS.SHOP_ITEMS.snare||{name:'Rabbit Snare',emoji:'🪢',price:5,note:'set it in the woods, come back later'}; }
+  const COOK=k=>FISH.includes(k)?'grilledFish':k==='goldenFish'?'goldenFillet':k==='venison'?'venisonSteak':k==='rabbitMeat'?'rabbitStew':k==='fowl'?'roastFowl':null;
+  const FISHN={perch:'Pond Perch',trout:'Forest Trout',oasisCarp:'Oasis Carp',seabass:'Sea Bass',kingfish:'Kingfish',goldenFish:'Golden Fish'};
+  const VERSES=[['Come unto me, all ye that labour and are heavy laden, and I will give you rest.','Matthew 11:28'],['He maketh me to lie down in green pastures: he leadeth me beside the still waters. He restoreth my soul.','Psalm 23:2–3'],
+    ['I will both lay me down in peace, and sleep: for thou, LORD, only makest me dwell in safety.','Psalm 4:8'],['The LORD is my light and my salvation; whom shall I fear?','Psalm 27:1'],
+    ['Be still, and know that I am God.','Psalm 46:10'],['They that wait upon the LORD shall renew their strength; they shall mount up with wings as eagles.','Isaiah 40:31'],
+    ['Thy word is a lamp unto my feet, and a light unto my path.','Psalm 119:105'],['When I consider thy heavens, the work of thy fingers, the moon and the stars, which thou hast ordained; what is man, that thou art mindful of him?','Psalm 8:3–4'],
+    ['Weeping may endure for a night, but joy cometh in the morning.','Psalm 30:5'],['And Jesus said unto them, Come and dine.','John 21:12']];
+  const sfx=(n,...a)=>{ try{ if(typeof SFX!=='undefined') SFX.play(n,...a); }catch(e){} };
+  function sizzle(){ try{ const AU=AUDIO2D; if(!AU.audio.sfxOn||!AU.A()) return; for(let i=0;i<10;i++) AU.noise(null,{dur:0.25,fc:4200+Math.random()*2000,q:0.7,gain:0.03,decay:1.4,delay:i*0.22+Math.random()*0.1}); }catch(e){} }
+  // ── the campfire ──
+  let fire=null;
+  function buildFire(L,x,z){ const g=new THREE.Group(), gy=L.ground(x,z); g.position.set(x,gy,z); L.scene.add(g);
+    const st=new THREE.MeshLambertMaterial({color:0x7a766c}), lg=new THREE.MeshLambertMaterial({color:0x5a3c24}), ch=new THREE.MeshLambertMaterial({color:0x2a2420});
+    for(let i=0;i<9;i++){ const a=i/9*Math.PI*2, s=new THREE.Mesh(new THREE.IcosahedronGeometry(0.13+Math.random()*0.04,0),st); s.position.set(Math.cos(a)*0.48,0.06,Math.sin(a)*0.48); s.scale.y=0.7; g.add(s); }
+    const ash=new THREE.Mesh(new THREE.CircleGeometry(0.42,14),ch); ash.rotation.x=-Math.PI/2; ash.position.y=0.02; g.add(ash);
+    for(let i=0;i<4;i++){ const l=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.06,0.7,6),lg); l.position.set(0,0.16,0); l.rotation.set(Math.PI/2-0.55,i*Math.PI/2+0.3,0); l.position.x=Math.sin(i*Math.PI/2+0.3)*0.12; l.position.z=Math.cos(i*Math.PI/2+0.3)*0.12; g.add(l); }
+    const fm=[0xffb040,0xff7a20,0xffe080].map(c=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:0.92})), flames=[];
+    for(let i=0;i<5;i++){ const f=new THREE.Mesh(new THREE.ConeGeometry(0.11+(i%2)*0.04,0.5,6),fm[i%3]); f.position.set((Math.random()-0.5)*0.18,0.32,(Math.random()-0.5)*0.18); g.add(f); flames.push({f,ph:Math.random()*6,b:0.5+Math.random()*0.35}); }
+    const ember=new THREE.Mesh(new THREE.CircleGeometry(0.28,12),new THREE.MeshBasicMaterial({color:0xff6a20})); ember.rotation.x=-Math.PI/2; ember.position.y=0.04; g.add(ember);
+    let light=null; try{ if(typeof HUD==='undefined'||HUD.tier!=='low'){ light=new THREE.PointLight(0xff9a40,0,7,2); light.position.y=0.8; g.add(light); } }catch(e){}
+    const smM=new THREE.SpriteMaterial({color:0x9a9890,transparent:true,opacity:0,depthWrite:false}), smoke=[]; for(let i=0;i<5;i++){ const s=new THREE.Sprite(smM.clone()); g.add(s); smoke.push({s,t:i/5}); }
+    if(typeof DAYNIGHT!=='undefined'&&DAYNIGHT.lamp) try{ DAYNIGHT.lamp(flames[0].f,2.4); }catch(e){}
+    const spot={x,z:z+1.0,r:1.6,label:'Sit by the fire',who:'Your campfire',action:()=>sit()}; L.spots.push(spot);
+    fire={L,g,x,z,flames,ember,light,smoke,spot,born:performance.now(),life:8*60000,embers:60000}; L.campfire=fire; }
+  function putOut(){ if(!fire) return; const L=fire.L; L.scene.remove(fire.g); const i=L.spots.indexOf(fire.spot); if(i>=0) L.spots.splice(i,1); if(L.campfire===fire) L.campfire=null; fire=null; }
+  function fireTick(t,dt){ if(!fire) return; if(ENGINE.level!==fire.L){ return; } const age=performance.now()-fire.born, burning=age<fire.life, out=age>fire.life+fire.embers;
+    if(out){ putOut(); UI.toast('🌑 Your campfire has gone out.',1600); return; }
+    const k=burning?1:Math.max(0,1-(age-fire.life)/fire.embers);
+    fire.flames.forEach((f,i)=>{ const s=(burning?1:0.001)*(f.b+0.25*Math.sin(t*9+f.ph)+0.15*Math.sin(t*23+f.ph*2)); f.f.scale.set(1,Math.max(0.01,s),1); f.f.position.y=0.12+0.25*s; f.f.visible=burning; });
+    fire.ember.material.color.setRGB(0.6+0.4*k,0.25+0.18*k*Math.abs(Math.sin(t*3)),0.06);
+    if(fire.light){ let night=0.5; try{ night=DAYNIGHT.state().night||0; }catch(e){} fire.light.intensity=(0.4+night*1.6)*k*(0.85+0.15*Math.sin(t*17)); }
+    fire.smoke.forEach(p=>{ p.t+=dt*0.25; if(p.t>1) p.t-=1; const u=p.t; p.s.position.set(Math.sin(u*5+p.t)*0.15,0.6+u*2.4,Math.cos(u*4)*0.12); const sz=0.25+u*0.9; p.s.scale.set(sz,sz,1); p.s.material.opacity=(burning?0.28:0.14)*Math.sin(Math.PI*u)*k; }); }
+  function canBuild(){ const L=ENGINE.level, P=ENGINE.P; if(!L||!(L.id==='world'||/^pw:/.test(L.id))) return 'Only out under the sky.';
+    if(L.treetops&&L.treetops.up) return 'Not up on the boards — come down to the ground.'; if(S().boating) return 'Not on the water.';
+    const x=P.x+Math.sin(P.face)*1.3, z=P.z+Math.cos(P.face)*1.3, tx=Math.floor(x), tz=Math.floor(z); if(L.WK&&!L.WK(tx,tz)) return 'Not here — face open ground.';
+    const t=L.T?L.T(tx,tz):0; if([3,20,21,29].includes(t)) return 'Not in the water.'; if((inv().firewood||0)<3) return 'You need three sticks of firewood.'; return null; }
+  function build(){ const why=canBuild(); if(why) return why; const L=ENGINE.level, P=ENGINE.P; if(fire) putOut(); inv().firewood-=3; GAME.save&&GAME.save();
+    ENGINE.hold(1.6,'kneel'); setTimeout(()=>{ buildFire(L,P.x+Math.sin(P.face)*1.3,P.z+Math.cos(P.face)*1.3); sfx('chestOpen'); UI.toast('🔥 The kindling catches. Sit by the fire when you’re ready.',2200); },1500); return '🔥 You lay the fire…'; }
+  function gather(){ const L=ENGINE.level, P=ENGINE.P; if(!L||!L.fdens) return 'Find some woods first.'; const d=L.fdens(Math.floor(P.x),Math.floor(P.z));
+    const near=d>=4||(L.shadeK||0)>0.3; if(!near) return 'There’s no dead wood here — go in among the trees.'; if((inv().firewood||0)>=18) return 'You carry all the firewood you can.';
+    ENGINE.hold(1.8,'kneel'); setTimeout(()=>{ inv().firewood=(inv().firewood||0)+3; GAME.save&&GAME.save(); UI.toast('🪵 +3 firewood — dry sticks from under the trees.',1800); },1700); return '🪵 Gathering sticks…'; }
+  // ── sitting by the fire ──
+  function sit(){ if(!fire) return; const P=ENGINE.P; P.face=Math.atan2(fire.x-P.x,fire.z-P.z); if(ENGINE.K.sheathe) ENGINE.K.sheathe(); ENGINE.hold(9999,'sit'); menu(); }
+  function stand(){ ENGINE.hold(0); UI.close(); }
+  function menu(msg){ const I=inv(), raw=[...FISH,'goldenFish','venison','rabbitMeat','fowl'].filter(k=>I[k]>0), dishes=Object.keys(DISH).filter(k=>I[k]>0);
+    let h=msg?`<p class="gm-note">${msg}</p>`:''; h+=`<div class="gm-sec">🍳 Cook</div>`;
+    h+=raw.length?raw.map(k=>{ const d=DISH[COOK(k)], n=RAW[k]?RAW[k][1]:FISHN[k]; return `<button class="gm-item" data-act="cook:${k}"><span>${RAW[k]?RAW[k][0]:'🐟'} ${n} ×${I[k]} → ${d.emoji} ${d.name} <span class="ds">${d.note}</span></span><i>cook</i></button>`; }).join(''):'<p class="gm-empty">— nothing to cook · fish, or hunt in the deep woods —</p>';
+    if(dishes.length) h+=`<div class="gm-sec">🍽 Eat</div>`+dishes.map(k=>`<button class="gm-item" data-act="eat:${k}"><span>${DISH[k].emoji} ${DISH[k].name} ×${I[k]} <span class="ds">${DISH[k].note}</span></span><i>eat</i></button>`).join('');
+    h+=`<div class="gm-sec">🔥 By the fire</div><button class="gm-item" data-act="sleep"><span>🌙 Sleep under the stars <span class="ds">until dawn · rested, and saved</span></span></button>`
+      +(typeof LYRE!=='undefined'?`<button class="gm-item" data-act="lyre"><span>🎵 Play the lyre <span class="ds">a song by the fire</span></span></button>`:'')
+      +`<button class="gm-item" data-act="read"><span>📖 Read by firelight <span class="ds">a verse to sit with</span></span></button>`
+      +`<button class="gm-item" data-act="douse"><span>💧 Put out the fire</span></button><button class="gm-item" data-act="stand"><span>✋ Stand up</span></button>`;
+    UI.sheet({title:'🔥 By the campfire',html:h,act:a=>{ const [k,v]=a.split(':');
+      if(k==='stand'){ stand(); return; }
+      if(k==='cook'){ const d=COOK(v); if(!d||!(I[v]>0)) return; I[v]--; I[d]=(I[d]||0)+1; GAME.save&&GAME.save(); sizzle(); menu(`${DISH[d].emoji} ${DISH[d].name} — sizzling, and done. It smells wonderful.`); return; }
+      if(k==='eat'){ const r=GAME.drink(v); if(ENGINE.hud) ENGINE.hud(); menu(`${DISH[v].emoji} ${r||''} — “And Jesus said unto them, Come and dine.”`); return; }
+      if(k==='read'){ const V=VERSES[Math.floor(Math.random()*VERSES.length)]; UI.close(); ENGINE.speak('By firelight',['You open the little book by the light of the fire.',`“${V[0]}” — ${V[1]}`],null,()=>menu()); return; }
+      if(k==='lyre'){ UI.close(); try{ LYRE.set(true); }catch(e){} UI.toast('🎵 You play by the fire. (Put the lyre away to stand.)',2400); return; }
+      if(k==='douse'){ putOut(); stand(); UI.toast('💧 You put out the fire and scatter the ashes.',1800); return; }
+      if(k==='sleep'){ UI.close(); const s=S(), fade=document.getElementById('fade'); fade.classList.add('on');
+        setTimeout(()=>{ if(s.dayFrac>=0.27) s.day=(s.day||1)+1; s.dayFrac=0.27; s.hp=s.maxHp; if(fire) fire.born=performance.now()-fire.life+20000; GAME.changed&&GAME.changed(); GAME.save&&GAME.save(); fade.classList.remove('on');
+          ENGINE.speak('Under the stars',['You sleep by the embers under a sky full of stars, and wake to grey light and birdsong, rested.','“I laid me down and slept; I awaked; for the LORD sustained me.” — Psalm 3:5','(Rested and saved.)'],null,()=>stand()); },1300); return; } }}); }
+  // ── the hunt ──
+  const GAME_OF={deer:'venison',rabbit:'rabbitMeat',bird:'fowl'};
+  function beasts(){ const L=ENGINE.level; return L&&L.woodlife&&L.woodlife.beasts||[]; }
+  function arrowHit(x,y,z){ const L=ENGINE.level; for(const b of beasts()){ if(b.tame||b.st==='down'||!GAME_OF[b.kind]) continue; const r=b.kind==='deer'?0.62:b.kind==='rabbit'?0.35:0.32, h=b.kind==='deer'?1.35:0.45;
+      const gy=L.ground(b.x,b.z)+(b.st==='gone'?(b.y||0):0); if(Math.hypot(x-b.x,z-b.z)>r||y<gy-0.1||y>gy+h) continue; down(b); return true; } return false; }
+  function down(b){ const L=ENGINE.level; b.st='down'; b.y=0; b.g.rotation.z=Math.PI/2*0.92; b.g.position.y=L.ground(b.x,b.z)+(b.kind==='deer'?0.22:0.06);
+    const sp={x:b.x,z:b.z,r:1.4,label:'Gather',who:b.kind==='deer'?'The deer':b.kind==='rabbit'?'The rabbit':'The bird',action:()=>{ const I=inv(), k=GAME_OF[b.kind], n=b.kind==='deer'?2:1; I[k]=(I[k]||0)+n; if(b.kind==='deer') I.hide=(I.hide||0)+1;
+      const i=L.spots.indexOf(sp); if(i>=0) L.spots.splice(i,1); b.g.parent&&b.g.parent.remove(b.g); const bi=beasts().indexOf(b); if(bi>=0) beasts().splice(bi,1); ENGINE.hold(1.6,'kneel'); GAME.save&&GAME.save();
+      ENGINE.speak('The hunt',[`You kneel and give thanks for the life given. ${RAW[k][0]} +${n} ${RAW[k][1]}${b.kind==='deer'?' · 🟫 a hide':''}.`,'“Every moving thing that liveth shall be meat for you; even as the green herb have I given you all things.” — Genesis 9:3']); }};
+    L.spots.push(sp); UI.toast(b.kind==='deer'?'🦌 A clean shot.':b.kind==='rabbit'?'🐇 A clean shot.':'🐦 A clean shot.',1400); }
+  // ── snares ──
+  const snMeshes=[];
+  function snareMesh(L,s){ const g=new THREE.Group(); g.position.set(s.x,L.ground(s.x,s.z),s.z); const pg=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.02,0.32,5),new THREE.MeshLambertMaterial({color:0x6a4a2a})); pg.position.y=0.12; g.add(pg);
+    const lp=new THREE.Mesh(new THREE.TorusGeometry(0.12,0.01,4,12),new THREE.MeshLambertMaterial({color:0xb8a070})); lp.position.set(0.12,0.12,0); lp.rotation.y=Math.PI/2; g.add(lp); L.scene.add(g);
+    const sp={x:s.x,z:s.z,r:1.2,label:'Check snare',who:'Your snare',action:()=>checkSnare(L,s)}; L.spots.push(sp); snMeshes.push({s,g,sp,L}); }
+  const now=()=>{ const s=S(); return (s.day||1)+(s.dayFrac||0); };
+  function setSnare(){ const L=ENGINE.level, P=ENGINE.P; if(!L||L.id!=='world') return 'Snares are for the open country.'; if(!(inv().snare>0)) return 'You have no snare — the village shops sell them.';
+    if(L.fdens(Math.floor(P.x),Math.floor(P.z))<3) return 'Set it where the rabbits run — in among the trees.'; const SN=S().snares||(S().snares=[]); if(SN.length>=5) return 'You have five set already.';
+    inv().snare--; const s={x:P.x+Math.sin(P.face)*0.9,z:P.z+Math.cos(P.face)*0.9,at:now()}; SN.push(s); snareMesh(L,s); GAME.save&&GAME.save(); ENGINE.hold(1.4,'kneel'); return '🪢 Snare set. Leave it a while.'; }
+  function checkSnare(L,s){ const SN=S().snares||[], ready=now()-s.at>0.09, got=ready&&((s.x*13+s.z*7+s.at*101)%1+1)%1<0.8;
+    const i=SN.indexOf(s); if(i>=0) SN.splice(i,1); const m=snMeshes.findIndex(q=>q.s===s); if(m>=0){ const q=snMeshes[m]; q.g.parent&&q.g.parent.remove(q.g); const j=L.spots.indexOf(q.sp); if(j>=0) L.spots.splice(j,1); snMeshes.splice(m,1); }
+    inv().snare=(inv().snare||0)+1; if(got) inv().rabbitMeat=(inv().rabbitMeat||0)+1; GAME.save&&GAME.save();
+    ENGINE.speak('Your snare',[got?'🐇 A rabbit. You give thanks, and take up the snare again. 🍖 +1 Rabbit.':ready?'Empty — the cord is pulled, but whatever it was got away. You take the snare up again.':'Nothing yet. It’s too soon — leave it longer. (You take the snare up.)']); }
+  let attached=null;
+  function attach(L){ if(attached===L||L.id!=='world') return; attached=L; (S().snares||[]).forEach(s=>snareMesh(L,s)); }
+  // ── the menu's Provisions ──
+  function provisions(SS){ const I=SS.inventory, E=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+    let h='<div class="gm-sec">Provisions</div>';
+    const rows=[['🪵 Firewood','firewood'],['🪢 Snares','snare'],['🥩 Venison','venison'],['🍖 Rabbit','rabbitMeat'],['🍗 Wild Fowl','fowl'],['🟫 Deer Hide','hide']].filter(([,k])=>I[k]>0);
+    h+=rows.length?rows.map(([n,k])=>`<div class="gm-stat"><span>${n}</span><b>×${I[k]}</b></div>`).join(''):'';
+    const dishes=Object.keys(DISH).filter(k=>I[k]>0); h+=dishes.map(k=>`<button class="gm-item" data-act="hearth:eat.${k}"><span>${DISH[k].emoji} ${E(DISH[k].name)} ×${I[k]} <span class="ds">${E(DISH[k].note)}</span></span><i>eat</i></button>`).join('');
+    h+=`<button class="gm-item" data-act="hearth:build"><span>🔥 Build a campfire <span class="ds">three sticks · face open ground outdoors</span></span></button>`
+      +`<button class="gm-item" data-act="hearth:gather"><span>🪵 Gather sticks <span class="ds">in among the trees</span></span></button>`
+      +(I.snare>0?`<button class="gm-item" data-act="hearth:snare"><span>🪢 Set a snare <span class="ds">in the woods · come back later</span></span></button>`:'');
+    return h; }
+  function act(cmd){ const [k,v]=cmd.split('.'); if(k==='build') return build(); if(k==='gather') return gather(); if(k==='snare') return setSnare();
+    if(k==='eat'){ const r=GAME.drink(v); if(ENGINE.hud) ENGINE.hud(); return r?`${DISH[v].emoji} ${r}`:null; } return null; }
+  // ── each frame ──
+  let last=performance.now();
+  function frame(){ requestAnimationFrame(frame); const t=performance.now(), dt=Math.min(0.1,(t-last)/1000); last=t;
+    try{ if(typeof ENGINE==='undefined'||!ENGINE.level||typeof GAME==='undefined'||!GAME.S) return; const I=GAME.S.inventory; if(I&&I.firewood===undefined){ I.firewood=6; I.snare=I.snare||0; }
+      attach(ENGINE.level); fireTick(t/1000,dt); }catch(e){ if(!frame._e){ frame._e=1; console.warn('hearth',e); } } }
+  requestAnimationFrame(frame);
+  return { arrowHit, provisions, act, get fire(){ return fire; }, build, DISH };
 })();
 
 // ── engine/look3.js ──
@@ -32783,7 +33042,7 @@ const NIGHTLIFE=(()=>{
   if(typeof CATACOMB!=='undefined') Object.keys(CATACOMB.LV).map(Number).forEach(t=>{ if(CHAPELS[t]){ const sp0=world.spots.length; const r=CATACOMB.attach(world,{town:t,door:chapelDoor(t),near:t===4?WD.buildings.find(b=>b.id==='dh_bazaar'):t===7?WD.buildings.find(b=>b.id==='sg_keep'):null,td:CHAPELS[t].td,C:CHAPELS[t],tint:WD.generalTints[t],cleansed:q=>cleansed(q),nave:()=>chapel(t).enterTop()}); if(t===0) world.cata=r; if(t>0) TRUST_LOCKS.push({t,spots:world.spots.slice(sp0),r}); } });
   if(typeof SIDEQ!=='undefined') SIDEQ.world(world,{cleansed:q=>cleansed(q)});
   if(typeof WILDS!=='undefined') WILDS.attach(world,WD);   // V175: the heights, the rivers' crossings, the wayside shrines   /* V173: the villagers' errands and hints about the catacombs */   /* V147: Hearthvale's churchyard mausoleum and the catacombs under it */   /* V144: the sleeping demon camps */   /* V132: travellers, shepherds and wildlife on the roads between the towns */   /* V131: rain, snow, sand, ash and mist by the land */
-  if(typeof LANDMARKS!=='undefined') LANDMARKS.attach(world);
+  if(typeof LANDMARKS!=='undefined') world.lmarks=LANDMARKS.attach(world);
   if(typeof AOG!=='undefined') world.aog=AOG.attach(world);   // V339: the whole armour of God — the old pilgrim road and its waystation
   if(typeof TREETOPS!=='undefined') TREETOPS.attach(world,WD); if(typeof WILDWAYS!=='undefined') WILDWAYS.attach(world,WD); if(typeof ROUTINE!=='undefined') ROUTINE.attach(world); if(typeof MARKET!=='undefined') MARKET.attach(world); if(typeof HOMELIB!=='undefined') HOMELIB.attachWorld(world); if(typeof XMAS!=='undefined') XMAS.attach(world);   // V312: Christmas, on the real calendar   // V310: the farmhouse balcony, stood on   // V309: market day on the village greens   // V286: home at dusk, out at dawn; the watch changes   // V222: hidden islets — mossy logs, stepping stones, and what waits on them   // V202: Thornwood up in the trees — decks, rope bridges, ladders   // V127: watchtowers to climb, camps, the mill, the drowned chapel, a shrine, a spring   // V121: the Pilgrim's Pass — the mountain trek from Shadowmere to Hellgate   // V115: the high roads: the long journeys between distant towns   // V114: the Scholar's Way, the old road north to Mario's tower school
   if(typeof GREEK!=='undefined'){ const gx=SX(46.5), gz=SY(20.5); GREEK.place(world,world.scene,world.anim,gx,gz,'john14_6',{y:world.ground?world.ground(gx,gz):0}); }   // a scrap of John by Hearthvale's chapel door

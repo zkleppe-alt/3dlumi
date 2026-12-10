@@ -103,5 +103,5 @@ const PAD=(function(){
       tap('lock','f'); tap('mount','r'); tap('sprint','sprint'); tap('crouch','crouch'); tap('potion','p'); tap('pet','g'); tap('surface','u'); tap('menu','m'); }
     prev=gp.buttons.map(x=>x.pressed||x.value>0.5); }
   requestAnimationFrame(poll);
-  return { get mode(){ return padMode; }, get connected(){ return idx!==null; }, open:()=>{ msg=''; listen=null; draw(); }, binds:()=>binds, opt:()=>opt, saveOpt:()=>save() };   /* V364: look speed, invert and swap from ☰ → System → Controls */
+  return { get mode(){ return padMode; }, get connected(){ return idx!==null; }, open:()=>{ msg=''; listen=null; draw(); }, binds:()=>binds, rumble:(strong,weak,ms)=>{ try{ if(idx===null||(typeof SETTINGS!=='undefined'&&!SETTINGS.rumble)) return; const gp=navigator.getGamepads()[idx], va=gp&&gp.vibrationActuator; if(va&&va.playEffect) va.playEffect('dual-rumble',{duration:ms||80,strongMagnitude:strong||0,weakMagnitude:weak||0}); }catch(e){} }, opt:()=>opt, saveOpt:()=>save() };   /* V364: look speed, invert and swap from ☰ → System → Controls */
 })();

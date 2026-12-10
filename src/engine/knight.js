@@ -488,6 +488,9 @@ function buildKnight(){
         // the springs that keep the left arm loose follow the pose he's now in, so nothing snaps when the clips ease out
         sArmL.x.x=AL.sh.rotation.x; sArmL.z.x=AL.sh.rotation.z; sArmL.e.x=AL.el.rotation.x; } }
     if(K.crouch&&!(K.mocap&&!K.mocapOff&&K._mw>0.5)){ hips.position.y-=0.13; torso.rotation.x+=0.3; L.hip.rotation.x-=0.45; R.hip.rotation.x-=0.45; L.knee.rotation.x+=0.75; R.knee.rotation.x+=0.75; }   /* V140: crouched, the hand-keyed way */
+    /* V366: he looks at things — a villager, a deer, a demon in the trees (immerse.js sets K.lookYaw / K.lookPitch, in his own frame) */
+    { const ly=K.lookYaw||0, lp=K.lookPitch||0; K._ly=(K._ly||0)+(ly-(K._ly||0))*Math.min(1,dt*4.5); K._lp=(K._lp||0)+(lp-(K._lp||0))*Math.min(1,dt*4.5);
+      if(Math.abs(K._ly)>0.002||Math.abs(K._lp)>0.002){ head.rotation.y+=K._ly*0.72; torso.rotation.y+=K._ly*0.22; head.rotation.x+=K._lp; } }
     K.mot.v=vS; K.mot.acc=acc; K.mot.vy=vy; K.mot.a=a; K.mot.rf=rf; K.mot.ph=ph;
     // the guard, eased in and out (~0.1 s): upper arm forward and in, forearm level across the chest, the shield squarely
     //  in front of him with its point down; a slight crouch and the torso turned shield-side into the blow

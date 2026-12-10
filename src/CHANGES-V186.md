@@ -2162,3 +2162,41 @@ Zak: the normal houses look too skinny.
   - The ambience bus gain follows `SETTINGS.amb`. Added `SFX.voice(k)` and `SFX.dbg()`.
 - **settings.js:** `amb` (0–1, on the device). **menu.js:** an Ambience slider on the Sound page.
 - **Tested in game:** surface, town, water and tree readings, and loop gains, at Hearthvale, Saltmere, Ironhold, a Thornwood deck and rope bridge, the Stormgate wall, a path and a river bank.
+
+## V366 — living in the world (immersion, part 1)
+- **engine/immerse.js** (new, after sound.js):
+  - **Gaze:** every 0.35 s it scores targets in front of him (within ±110°): alert foes and bosses (14), folk (7), woodlife beasts (12), chest and read spots (5). The score weighs the kind, distance and angle, and keeps the current target. It sets `K.lookYaw` / `K.lookPitch`.
+  - **Footprints:** 60 pooled ovals laid on sand and snow every 0.55 units walked (its own stride count, not tied to sound), fading over 30 s.
+  - **Wet:** rain/storm (outdoors), water underfoot or swimming soak him; he dries over about 40 s. Up to 24 drops fall from him.
+  - **Breath:** puffs in cold places — Tabor before the thaw, snow climate, y>14, the Northern Reach.
+  - **Rumble:** a wrapper on `SFX.play` maps hit, crit, hurt, block, parry, bite, catch, chestOpen, levelUp, knock and door to rumbles.
+- **knight.js:** a sprung head turn (×0.72) and chest turn (×0.22) plus head pitch, from `K.lookYaw` / `K.lookPitch`, applied after the mocap pass.
+- **audio2d.js:**
+  - `o.pan` on tone and noise (a StereoPanner).
+  - A convolver echo (a generated 2.5 s impulse) fed from the effects bus, with its level in `audio.verbWet`.
+- **sound.js:**
+  - Loops get panners. The river and sea pan toward where their tiles lie.
+  - Town and wild voices play from a point (`voiceAt`), panned and quieter with distance.
+  - Echo level by place: catacomb/chapel 0.5, sanctuary/keep/caves 0.36, interiors 0.12, deep wood 0.05.
+  - Rumble on thunder, plank and stone steps, and hooves. Added `SFX.surface()`.
+- **pad.js:** `PAD.rumble(strong, weak, ms)`, using the gamepad's vibrationActuator and respecting `SETTINGS.rumble`.
+- **settings.js:** `rumble` (default on). **menu.js:** a Rumble toggle in Controls.
+- **Tested:** the gaze turns about 0.55 rad toward a nearby villager; the surface reads sand in the Dust Sea and prints are laid; water soaks; echo at 0.5 in cata1, falling outdoors.
+- **(V366, part 2) immerse.js:**
+  - **DISCOVERY:** checks the zone name every 0.5 s (real time). Leading emoji are stripped, and so is everything after " · " or " — ". A name not yet in `S.found` gets the `#dcard` title card (with a `SUB` subtitle for the eleven places), a harp arpeggio, and fades out after 4.8 s. It is skipped while foes are alert.
+  - **LOOKOUTS:** the 3 watchtower tops (`world.lmarks` = `LANDMARKS.attach`, which is now kept), the Thornwood upper decks, and Stormgate's north wall get "Look out" spots, hidden unless you're at the right height. Choosing one: `hold(13,'sit')`, a `window.__view` orbit that drifts out over 12.5 s (real time), day → 0.765 (night → dawn), full health, then the view text plus Psalm 19:1.
+  - **Immersive screen** (`SETTINGS.calm`, Display page): `body.calm` fades `.plate`, `#minimap`, `#menuBtn`, `#help` and, on non-touch devices, the action buttons. It applies while you're moving in the world with no danger within 16, health ≥ 60%, and no menu or lookout open. Things return after 1.6 s standing still.
+  - (`world.landmarks` was already in use by another module, hence `lmarks`.)
+- **(V366, part 3) engine/hearth.js** (new, after immerse.js):
+  - **Firewood:** "Gather sticks" (+3 when `fdens`≥4 or in shade, a cap of 18; new heroes start with 6). `SHOP_ITEMS.firewood` (3g) and `snare` (5g) are added, so the village shops sell them.
+  - **The campfire:** needs 3 firewood, outdoors (world/pw), on the ground, not up in the trees or on the water, 1.3 ahead of you.
+    - Drawn with a stone ring, logs, 5 flickering flame cones, embers, smoke sprites, and a PointLight (not on Low).
+    - Burns 8 min, then 60 s of embers. `L.campfire` drives the crackle in sound.js.
+    - "Sit by the fire" (hold sit) opens a sheet: cook raw→dish, eat, sleep (to dawn 0.27, next day, full health, saves; the fire burns down), the lyre (`LYRE.set(true)`), read a verse (10 KJV), put it out, stand.
+  - **Dishes** added to `SYS.POTIONS` with `food:true` (heal + fx, ms): grilledFish (swift 3 min), venisonSteak (might 4 min), rabbitStew (iron 4 min), roastFowl (eagle 4 min), goldenFillet (full + might 5 min).
+  - **The hunt:** `HEARTH.arrowHit` is called from the combat arrow loop. It hits deer, rabbits and birds (not foxes or tame animals). The animal lies still, and a "Gather" spot gives venison ×2 + hide, rabbitMeat or fowl, with thanks and Genesis 9:3.
+  - **Snares:** in the world where `fdens`≥3, up to 5, stored in `S.snares`. Ready after 0.09 of a day; 80% chance of a rabbit; the snare is returned.
+- **state.js:** `drink` applies `fx` after `heal` (meals).
+- **menu.js:** dishes are kept off the Potions list. A Provisions section (`HEARTH.provisions`) with `hearth:` actions.
+- **woodlife.js:** beasts that are down stay put (dropped beyond 60). Crouching cuts their scare distance to ×0.45.
+- **Tested:** gather 6→9, snare set and checked (returned), fire built (−3), cook trout → Grilled Fish, eat (+35, swift), a deer shot down and gathered (venison 2, hide 1).
