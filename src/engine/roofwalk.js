@@ -16,6 +16,8 @@ const ROOFWALK=(function(){
   const onR=(r,x,z,m)=>{ const u=((x-r.a[0])*r.dx+(z-r.a[1])*r.dz)/(r.L*r.L); if(u<-0.02||u>1.02) return -1; const px=r.a[0]+r.dx*u, pz=r.a[1]+r.dz*u; return Math.hypot(x-px,z-pz)<=r.w/2-(m||0)?Math.max(0,Math.min(1,u)):-1; };
   function attach(world,cfg){ const P=ENGINE.P, G0=world.ground, M0=world.canMove, {SURF,RAMP,OBU,OBG,LAD}=cfg, key=cfg.key, box=cfg.box;
     RAMP.forEach(prep); let up=false, climb=null;
+    // V373: the world can ask whether the knight is up on something (the engine's 'carried back to shore' and wading look at the tile beneath, not at you)
+    (world._aloftF=world._aloftF||[]).push(()=>up||!!climb); world.aloft=()=>world._aloftF.some(f=>f());
     const surf=(x,z,y,md,mb)=>{ let best=null, bd=1e9, wb=null, wd=1e9; for(const s of SURF) if(inR(s,x,z,md||0)){ const e=Math.abs(s.h-y); if(e<bd){ bd=e; best={h:s.h,s}; } }
       for(const r of RAMP){ const u=onR(r,x,z,mb||0); if(u<0) continue; const h=rY(r,u), e=Math.abs(h-y); if(e<bd){ bd=e; best={h,r,u}; } if(e<0.7&&e<wd){ wd=e; wb={h,r,u}; } } return wb||best; };
     LAD.forEach(L=>{ L.foot=L.foot||{x:L.x+L.nx*0.95,z:L.z+L.nz*0.95}; L.top=L.top||{x:L.x-L.nx*0.6,z:L.z-L.nz*0.6}; L.line=L.line||{x:L.x+L.nx*0.4,z:L.z+L.nz*0.4}; });

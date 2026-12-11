@@ -380,10 +380,10 @@ const ENGINE=(function(){
           if(L.waterKind&&L.waterKind(Math.floor(rx),Math.floor(rz))) ripple(L,rx,rz,0.28); } } }
       // V332: the river's current carries a swimmer downstream; wading and swimming leave rings spreading behind
       if(sw&&L.flowAt){ const f=L.flowAt(tx,tz); if(f){ const nx=P.x+f[0]*0.35*dt, nz=P.z+f[1]*0.35*dt; if(!L.canMove||L.canMove(P.x,P.z,nx,nz)){ P.x=nx; P.z=nz; J.lx=P.x; J.lz=P.z; } } }
-      { const tt=L.T?L.T(tx,tz):-1, wade=!sw&&!J.on&&(tt===20||tt===21||tt===29)&&L.waterKind, mv=l>0.08;
+      { const tt=L.T?L.T(tx,tz):-1, wade=!sw&&!J.on&&!(L.aloft&&L.aloft())&&(tt===20||tt===21||tt===29)&&L.waterKind, mv=l>0.08;
         if((sw||wade)&&(L._rpT=(L._rpT||0)-dt)<=0){ L._rpT=sw?(mv?0.32:0.9):(mv?0.26:1.2); ripple(L,P.x,P.z,sw?0.9:mv?0.7:0.45); if(wade&&mv&&!(L.mounted&&L.mounted())) kick(L,P); }
         tickRipples(L,dt); }
-      if(!sw&&!J.on&&!L.custom&&L.T&&L.swimAt){ const tt=L.T(tx,tz); if(tt!==3&&tt!==21&&tt!==29) L._safe={x:P.x,z:P.z};
+      if(!sw&&!J.on&&!L.custom&&L.T&&L.swimAt&&!(L.aloft&&L.aloft())){ const tt=L.T(tx,tz);   /* V373: not while you stand up on a jetty, a deck or a wall over the water */ if(tt!==3&&tt!==21&&tt!==29) L._safe={x:P.x,z:P.z};
         else if(tt===3&&!L.swimAt(tx,tz)&&!(L.mounted&&L.mounted())&&!(L.driving&&L.driving())&&L._safe&&!(L.flying&&L.flying())){ P.x=L._safe.x; P.z=L._safe.z; P.y=L.ground(P.x,P.z); UI.toast('🌊 The water is too rough out there — the current carries you back to the shore.',2600); } } }
     K.animate(dt,CL?'climb':hold&&holdMode?holdMode:K.diving?'dive':K._under>0?'under':K.swimming?'swim':l>0.08?'walk':'idle',Math.min(1,l)/ps);
     if(typeof ARMOR!=='undefined'&&ARMOR.tick) ARMOR.tick(K);   /* V245: cloth kept out of the body */ K.position.set(P.x,P.y+J.h+(typeof COMBAT!=='undefined'?COMBAT.pl.jumpY*ps:0)+(K._bob||0)-(K._under>0?0.3*Math.min(1,K._underT*4,K._under*4):0),P.z); K.falling=J.on&&J.fall&&!K.diving?J.fallT:0; if(J.on&&!K.diving) K.air=Math.max(K.air||0,J.fall?1:Math.min(1,J.h*1.4+0.25)); else if(K.diving) K.air=0; else if(!L.combat) K.air=0; K.rotation.y=P.face+(K.spinA||0);   // (small legs step faster to cover the same ground)

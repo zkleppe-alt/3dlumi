@@ -2333,3 +2333,34 @@ Zak: the normal houses look too skinny.
   - Net-loft stair → balcony.
   - Can't step off the balcony.
   - No NaN geometry.
+
+## V373 — Saltmere: relight the lighthouse; living ships
+- **Lighthouse, rebuilt as a building you enter** (`engine/saltmere.js`):
+  - Tower at (LX 60.5, LZ 716.5): LH 11.5, radius 2.6 → 2.2, TOP = HW + LH (12.4). A door gap faces east, where the harbour walk ends.
+  - Inside: a stone spiral of 60 stair ramps (radius 1.72, 2.5 turns) around a central post (OBU ±0.2). The floor at HW is a rough round (3 SURF rects), so the stair foot is reached.
+  - The shell fades to 0.16 opacity while you're inside, so you can see the stair.
+  - At the top: the lamp floor and gallery SURF ±(LR1+0.9), with the lantern as OBU ±1.05.
+  - The lamp: flame and halo show only when lit. The beam turns and is brighter at night.
+- **Quest** (`GAME.S.lh={s,oil,wick,flint,lit,t0,hint}`):
+  - Arrival toast (once).
+  - The keeper inside the tower (custom Talk spot, lines by stage; journal on start).
+  - Spots:
+    - "Buy lamp oil · 10g" at the fishwife.
+    - "Buy a lamp wick · 5g" at the chandlery.
+    - "Ask for a flint" at the boatwright.
+    - "Light the lamp" at the top: kneel 2.2 s, then lit, t0, +60 XP and a journal entry.
+    - "Look out" on the gallery once it's lit (`IMMERSE.sitLook`).
+- **Living ships:**
+  - Each ship is its own group with entry lists `o.E={surf,ramp,obu}`, registered on dock and removed on undock.
+  - Schedule (`SCHED`) on the day clock from t0: `away → arr → moor → dep → gone` (ARR = DEP = 0.045 days). Ships sail along paths to and from the horizon, with bob and heel, and are hidden when away.
+  - Nothing comes in before the lamp is lit.
+  - A ship holds in port while you're aboard.
+  - Two sailors per ship carry crates between the cargo pile, the gangplank and the hatch.
+  - Merchants are in `world.folk` only while their ship is docked.
+- **Fix (`core.js` + `roofwalk.js`):** the "water too rough, carried back" rule and wading looked at the tile under you. On the jetty arms, a ship's deck or Ironhold's north wall over the pond, that tile is sea, so it could teleport you. ROOFWALK now registers `world.aloft()`, and core.js skips both rules while you're up.
+- **Tested:**
+  - Door → floor → 60 treads → top (12.4) with 0 jumps.
+  - All three errands; lighting; the lookout appears.
+  - Schedule over 2.3 days.
+  - Aboard the carrack she holds at "moor"; step ashore and she departs.
+  - The Dusthaven and Ironhold walk tests still pass.

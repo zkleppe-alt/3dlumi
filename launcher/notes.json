@@ -1,5 +1,18 @@
 [
  {
+  "v": "V373",
+  "date": "2026-12-10",
+  "title": "Relight the Saltmere light",
+  "notes": [
+   "Saltmere's lighthouse has gone dark, and the foreign ships have stopped coming in. You can now go inside the tower: walk through the door at the end of the harbour wall, and a stone stair winds up around the inside to the lamp room and the gallery.",
+   "The keeper waits inside. Help him relight the lamp: buy lamp oil from the fishwife, a wick from the chandlery and ask the boatwright for a flint. Then climb to the top and light it.",
+   "Once it burns, the beam sweeps the sea at night, and you can stand on the gallery and look out over the harbour.",
+   "The trade ships are alive now. They come and go with the days: sailing in over the horizon, tying up at the jetty, and sailing out again. Each one stays about a day or so before it leaves, and comes back later.",
+   "While a ship is in, two of her sailors carry crates between the jetty and the hold, and her merchant comes aboard to trade. A ship won't leave while you're standing on her deck.",
+   "Fixed: standing on the jetty arms, a ship's deck or Ironhold's wall over the pond could carry you back to shore as if you were in rough water."
+  ]
+ },
+ {
   "v": "V372",
   "date": "2026-12-10",
   "title": "Saltmere: a port of the world",
