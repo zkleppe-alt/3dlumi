@@ -1,5 +1,18 @@
 [
  {
+  "v": "V376",
+  "date": "2026-12-10",
+  "title": "The Crystal River",
+  "notes": [
+   "The Crystal River, from the Crystalpeak foothills past Ashfield down to the sea at Stormgate, is now a wide, deep river you have to find a way across.",
+   "Up in the Frostfells it runs through a granite ravine, white with snowmelt rapids, with snow on the crags and a stream falling in off the east cliff. A rope bridge swings across between the cliff tops.",
+   "Through the Ashlands its banks are black basalt columns, stepped like stairs. A fallen pine lies across the river, and gravel landings let a swimmer climb out.",
+   "The old stepping-stones and the Tide Bell ford are kept just as they were: the river narrows to meet them. The ford is now a real shortcut, worth ringing the bell for.",
+   "Below Ashfield it widens into a slow meadow river with willows and reeds, and at its mouth a great stone bridge of arches carries Stormgate's east road across it.",
+   "You can still swim it, slowly: it runs cold and fast and carries you downstream, faster still in the ravine."
+  ]
+ },
+ {
   "v": "V375",
   "date": "2026-12-10",
   "title": "The West River runs deep",

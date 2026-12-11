@@ -2447,3 +2447,47 @@ Zak: the normal houses look too skinny.
   - The rope bridge and the fallen oak both ways, with 0 jumps.
   - Out of the water at a landing (both banks); blocked at a plain earth bank.
   - The river counts as river with flow along its length (the estuary as lake), and is swimmable except the wadeable stretches.
+
+## V376 — The Crystal River
+- **Kit:** `engine/westriver.js` is now `RIVERKIT(key, opts)`. It makes one river from `WORLD_DATA[key]`. `WESTRIVER` (as in V375) and the new `CRYSTALRIVER` are both made with it.
+  - Options:
+    - `bank` and `steep` heights per reach kind.
+    - `landKinds` (where the landings go) and extra `lands`.
+    - `crag` palettes per kind: sand or granite, with optional `snow`.
+    - `basalt` kinds (hexagonal columns up the faces).
+    - `wild` kinds (foam, and a stronger current).
+    - `walkKey`, `flag` and `toast`.
+  - The fall's side comes from `F.side`. A 'pinch' reach gets a gentler current (1.4).
+- **Data (`tools/crystalriver.py`, run once; `WD._crystalriver = 'V376'`):** made from westriver.py.
+  - Course: 50 points from (502,306) to (540.5,699).
+  - Reaches:
+    - Source: y 300–314.
+    - Ravine: hw 3, y 314–402.
+    - Basalt: hw 3.5, y 402–448, 466–504 and 522–576.
+    - Pinch, left untouched (the stepping-stones and the Tide Bell ford; WD.rivers stones and bellFord kept at r 2): y 448–466 and 504–522.
+    - Meadow: hw 4, y 576–684.
+    - Mouth: hw 4.
+  - Stormgate's east road (rows 693–694, x 536–543) becomes a bridge run.
+  - Stray shallows on the ravine's banks are dried, and trees cleared at the rope and log ends.
+  - No merchants' route crosses it.
+  - The menu map is repainted.
+  - Crossings:
+    - rope (496.3 → 507.7, y 372)
+    - fallen pine (527.5 → 539.5, y 564)
+  - Falls:
+    - a side fall off the east rim at y 352
+    - ledge falls at y 330 and 388
+- **world.js:**
+  - `CRYSTALRIVER.shape` after `WESTRIVER.shape`.
+  - The Crystal River's box down to y 691 is excluded from the sea's open water.
+  - Bridge runs inside a river plan's `bridge` rect are built even beside the sea (Stormgate's great bridge).
+- **Engine:**
+  - The ravine banks are +5.6 with a 2.8 face, with granite crags and snow caps.
+  - The basalt banks are +2.2 with a 2.0 face, and columns. Landings every 24 tiles in the basalt reaches (y 409, 433, 473, 497, 529, 553).
+  - Willows and reeds in the meadows. The current is 2.2, or 3.4 in the ravine. The first-swim toast is the river's own (`crystalSwim`).
+- **Tested:**
+  - The Stormgate bridge, the rope bridge and the fallen pine, each both ways.
+  - The stepping-stones still cross.
+  - Out of the water at a landing; blocked at a plain basalt bank.
+  - River kind 2 and swimmable along its length (except the pinches).
+  - West River re-tested unchanged.
