@@ -2409,3 +2409,41 @@ Zak: the normal houses look too skinny.
   - All 11 valley porches step up to the door.
   - Both footbridges, the mill deck, and the palisade walk end to end.
   - The barn and tower ladders up (top heights reached, "Look out" shown).
+
+## V375 — The West River runs deep
+- **Data (`tools/westriver.py`, run once; WD._westriver = 'V375'):**
+  - Lays the river along one course (COURSE, 45 points from (272,57) to (254.5,492), through the old stream's bed): deep water (3) down the middle and a strip of shallows (20) at each bank.
+  - Width by reach (REACHES). The deep is never more than 6 across, so the middle is always within swimming reach.
+  - The Dusthaven reach and the Thornwood end stay shallow and wadeable.
+  - Rows 94–95 of the north road become one run of bridge tiles (x 255–263). world.js builds it as a mossy stone bridge of arches on piers.
+  - No merchants' route crosses anywhere else (checked against ROAD_DATA).
+  - The old stream's other strands dry into meadow (182 tiles), so they no longer pull the gorge's rims down.
+  - Decor and 416 ford tiles under the new deep water are removed.
+  - The menu map is repainted.
+  - `WD.westriver` carries the course, reaches, bridge, rope bridge, fallen oak and falls.
+- **world.js:**
+  - `WESTRIVER.shape` is called after `HEARTHVALE.shape`.
+  - The sea's "open water" stops at the West River's box (y ≥ 68), so the estuary counts as river and its bridge is built (the bridge check rejects a run beside the sea).
+- **`engine/westriver.js`:**
+  - **`shape`:** raises the banks by reach:
+    - Earth banks: +1.35, with a face up to 1.7 steep.
+    - Gorge: +6.6, with a face up to 2.8 steep (cliffs).
+    - Rapids: +3.6, with a face up to 2.2 steep.
+    - The face is unclimbable except at the landings: gravel beaches about every 24 tiles in the earth reaches, plus y 190, 336 and 382.
+    - Level shelves (r 1.3) at the rope bridge's and the fallen oak's ends.
+  - **`attach`:**
+    - Sandstone crags (icosahedra) in tiers up the gorge and rapids walls, and boulders in the stream.
+    - Earth-bank faces with roots; willows and reeds along the meadows; gravel at the landings.
+    - Drifting foam in the gorge and the rapids.
+    - Two ledge falls (rocks, a white band, spray).
+    - A side fall: a brook off the west rim into the gorge (falling strips, spray, a foam pool).
+    - The rope bridge (243.4 → 254.4, y 164): sag 0.9, planks, hand ropes and posts, as a ROOFWALK ramp with `ground:1`.
+    - The fallen oak (249.2 → 259.4, y 361): a trunk with its root plate and a flat top, as a ramp.
+  - **Current:** `world.flowK` is 2.2 in the river and 3.4 in the gorge and rapids. core.js multiplies the swimmer's drift by it (it was a flat 0.35).
+  - A first-swim toast.
+  - ROOFWALK key `atWr`.
+- **Tested:**
+  - The great bridge both ways.
+  - The rope bridge and the fallen oak both ways, with 0 jumps.
+  - Out of the water at a landing (both banks); blocked at a plain earth bank.
+  - The river counts as river with flow along its length (the estuary as lake), and is swimmable except the wadeable stretches.

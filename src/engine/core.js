@@ -379,7 +379,7 @@ const ENGINE=(function(){
       if(L.weather&&!L.custom){ const wn=L.weather.now; if(wn&&(wn.kind==='rain'||wn.kind==='storm')&&wn.amount>0.2){ const n=dt*(wn.kind==='storm'?38:22)*wn.amount; for(let i=0;i<n||Math.random()<n-i;i++){ if(i>=n) break; const a=Math.random()*Math.PI*2, r=1+Math.random()*9, rx=P.x+Math.cos(a)*r, rz=P.z+Math.sin(a)*r;
           if(L.waterKind&&L.waterKind(Math.floor(rx),Math.floor(rz))) ripple(L,rx,rz,0.28); } } }
       // V332: the river's current carries a swimmer downstream; wading and swimming leave rings spreading behind
-      if(sw&&L.flowAt){ const f=L.flowAt(tx,tz); if(f){ const nx=P.x+f[0]*0.35*dt, nz=P.z+f[1]*0.35*dt; if(!L.canMove||L.canMove(P.x,P.z,nx,nz)){ P.x=nx; P.z=nz; J.lx=P.x; J.lz=P.z; } } }
+      if(sw&&L.flowAt){ const f=L.flowAt(tx,tz); if(f){ const fk=L.flowK?L.flowK(P.x,P.z):1, nx=P.x+f[0]*0.35*fk*dt, nz=P.z+f[1]*0.35*fk*dt;   /* V375: some rivers run stronger (the West River) */ if(!L.canMove||L.canMove(P.x,P.z,nx,nz)){ P.x=nx; P.z=nz; J.lx=P.x; J.lz=P.z; } } }
       { const tt=L.T?L.T(tx,tz):-1, wade=!sw&&!J.on&&!(L.aloft&&L.aloft())&&(tt===20||tt===21||tt===29)&&L.waterKind, mv=l>0.08;
         if((sw||wade)&&(L._rpT=(L._rpT||0)-dt)<=0){ L._rpT=sw?(mv?0.32:0.9):(mv?0.26:1.2); ripple(L,P.x,P.z,sw?0.9:mv?0.7:0.45); if(wade&&mv&&!(L.mounted&&L.mounted())) kick(L,P); }
         tickRipples(L,dt); }

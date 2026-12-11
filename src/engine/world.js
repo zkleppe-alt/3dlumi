@@ -1056,6 +1056,7 @@ function buildWorld(WD,opt){
       for(let y=H;y>=0;y--) for(let x=W;x>=0;x--){ const v=y*R1+x, G=GR[v]; if(x<W) U[v]=Math.min(U[v],U[v+1]+G); if(y<H) U[v]=Math.min(U[v],U[v+R1]+G); if(x<W&&y<H) U[v]=Math.min(U[v],U[v+R1+1]+G*1.41); if(y<H&&x) U[v]=Math.min(U[v],U[v+R1-1]+G*1.41); } }
     if(!opt.land&&typeof WILDS!=='undefined') WILDS.shape({U,GR,DD,R1,W,H,clear:(x,y)=>{ if(!inB(x,y)) return; const t=A[y*W+x]; if(t===1||t===0||t===4||t===7){ if(t===1) A[y*W+x]=0; const NN=W*H; A[NN+y*W+x]=(1<<4)|(A[NN+y*W+x]&15); } }});   // V175: the plateaus, flat-topped on their cliffs, and their paths
     if(!opt.land&&typeof HEARTHVALE!=='undefined'&&HEARTHVALE.shape) HEARTHVALE.shape({U,GR,DD,R1,W,H,T,clear:(x,y)=>{ if(inB(x,y)&&(A[y*W+x]===1||A[y*W+x]===33)){ A[y*W+x]=0; const NN=W*H; A[NN+y*W+x]=(1<<4)|(A[NN+y*W+x]&15); } }});   // V374: Hearthvale's valley sides — the hill quarter east of the stream, the downs to the west
+    if(!opt.land&&typeof WESTRIVER!=='undefined'&&WESTRIVER.shape) WESTRIVER.shape({U,GR,DD,R1,W,H,T});   // V375: the West River's banks — cut earth banks, the gorge's cliffs, the rocky rapids
     return U; })();
   const roll0=(fx,fz)=>{ if(!ROLL) return 0; const x=Math.floor(fx), y=Math.floor(fz); if(x<0||y<0||x>=W||y>=H) return 0; const u=fx-x, v=fz-y, r=W+1;
     return (ROLL[y*r+x]*(1-u)+ROLL[y*r+x+1]*u)*(1-v)+(ROLL[(y+1)*r+x]*(1-u)+ROLL[(y+1)*r+x+1]*u)*v; };
@@ -1135,6 +1136,7 @@ function buildWorld(WD,opt){
     while(h<t){ const k=q[h++], x=k%W, y=(k-x)/W; for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){ const X=x+a, Y=y+b; if(!inB(X,Y)) continue; const k2=Y*W+X; if(ld[k2]<0){ ld[k2]=ld[k]+1; q[t++]=k2; } } }
     // the sea: water reached from the edge with no long inland run (a river's mouth counts as river once 5 tiles in)
     const open=new Uint8Array(W*H); for(let k=0;k<W*H;k++) if(isW(A[k])&&sd[k]>=0&&(A[k]===3&&ld[k]>2||A[k]===21)) open[k]=1;
+    if(WD.westriver){ const [bx0,by0,bx1,by1]=WD.westriver.box; for(let y=Math.max(by0,68);y<=by1;y++) for(let x=bx0;x<=bx1;x++) open[y*W+x]=0; }   // V375: the West River's estuary is the river's own, not the sea's (its great bridge stands on it)
     // grow the sea out from the open water 4 tiles
     { const g=new Int32Array(W*H).fill(-1); h=0; t=0; for(let k=0;k<W*H;k++) if(open[k]){ g[k]=0; q[t++]=k; }
       while(h<t){ const k=q[h++], x=k%W, y=(k-x)/W; if(g[k]>=4) continue; for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){ const X=x+a, Y=y+b; if(!inB(X,Y)) continue; const k2=Y*W+X; if(g[k2]<0&&isW(A[k2])){ g[k2]=g[k]+1; q[t++]=k2; } } }
