@@ -2364,3 +2364,48 @@ Zak: the normal houses look too skinny.
   - Schedule over 2.3 days.
   - Aboard the carrack she holds at "moor"; step ashore and she departs.
   - The Dusthaven and Ironhold walk tests still pass.
+
+## V374 — Hearthvale: a hillside village (Riverwood-style revamp)
+- **New `engine/hearthvale.js`** (HEARTHVALE.attach / decor / shape). Walking via ROOFWALK, save key `atHv`, box [34,52,170,132].
+- **The land (`HEARTHVALE.shape`, called from world.js after `WILDS.shape`):**
+  - The valley sides are raised by their own field:
+    - East of the stream, up to +8.5.
+    - West downs, up to +5.
+  - The ground is held only where tiles are built or wet. Flowers, trees, rocks (33) and the sign (16) ride the hill.
+  - Each house pad is let into the hill at one level (cut at the back, k≈0.42) and held fixed.
+  - The grade near a pad may reach 1.3 within 1.5 tiles (a bank behind the house); elsewhere it stays at 0.52 (walkable).
+  - Forest (1) and rock (33) tiles under the new work are cleared to grass, with the walk flag set as WILDS does.
+  - Note: the Old Watch landmark (130.5,104.5) and the drovers' camp (155.5,98.5) are kept clear.
+- **Nine log houses on terraces** (HOUSES):
+  - Built from notched logs, with a steep shingled gable, crossed horns and a stone chimney that smokes.
+  - Windows are lit at night; red shutters and flower boxes.
+  - A deep porch on stilts, with a bench, a lantern and a barrel.
+  - The stair down is off the porch front or along the hill, whichever is shorter (`stair:'front'` overrides).
+  - Four two-storey houses have a balcony over the porch and an outside stair up a side lane (a 1.5-wide lane: walkway plus stair).
+  - The door spot says who lives there.
+- **Valley cottages** (11 houses, from `b.face`): each gets a porch as a flat `ground:1` deck ramp, so you step on anywhere and the door is at its back. Each has a bench, a lantern, flowers, and a lean-to roof.
+- **Sawmill** (deck at 119.2–125.4 × 102.8–108.2, cut into the bank):
+  - A waterwheel in the stream; a frame saw runs by day while a log advances through it.
+  - Logs and planks stacked, a sawdust heap, steps up to the yard.
+- **Two plank footbridges:** z 109.6 by the mill and z 72.6 in the north. Arched ramps.
+- **Barn** (152,113.6): plank walls, an open loft gable with hay, a hoist beam. A ladder goes to the loft landing and the loft floor, with a pig pen beside it.
+- **Watchtower** (148.6,89.4, top +7): braced legs, a roof and a brazier lit at night. A ladder goes up, and there is a "Look out" spot.
+- **Palisade and east gate** (x 151.8, z 86–101.6): sharpened logs, a walk on the inside carried over the gate's lintel, and stairs at both ends. The gate leaves stand open, with lanterns and a sign.
+- **Yards:**
+  - Gardens (fenced, OBG), woodpiles, washing lines (the cloths sway), hen houses.
+  - Log steps up the hill from the mill footbridge.
+- **Animals:**
+  - Hens and pigs use ANIM3 where it loads.
+  - Goats in a paddock and a dog on a route round the lanes are self-made.
+- **Folk:**
+  - Porch-sitters (`f.sit`): Grandmother Lois, Uncle Barnabas, Keturah, Old Jethro, Old Silas, Hannah.
+  - Workers: Gideon at the saw, Caleb on the tower, a gate guard on the walk, Mercy by the barn.
+  - Sitters go in at night (removed from folk); the watch stays.
+- **Night:** porch lanterns, the gate lanterns and the brazier light up, and log-house windows glow.
+- **roofwalk.js:** the attach result also returns `cm` (its own canMove), for tests.
+- **Tested:**
+  - Every log house: stair foot → porch → door spot, with 0 jumps.
+  - Every balcony house: porch → lane → stair → balcony.
+  - All 11 valley porches step up to the door.
+  - Both footbridges, the mill deck, and the palisade walk end to end.
+  - The barn and tower ladders up (top heights reached, "Look out" shown).

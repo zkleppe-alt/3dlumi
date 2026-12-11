@@ -53,6 +53,6 @@ const ROOFWALK=(function(){
         if(c.u>=1){ climb=null; if(c.up){ up=true; P.x=L.top.x; P.z=L.top.z; P.y=L.hi; } else { up=L.loUp; P.x=L.foot.x; P.z=L.foot.z; P.y=L.lo; } P.face=Math.atan2(c.up?-L.nx:L.nx,c.up?-L.nz:L.nz); } }
       if(up&&!climb&&P.y<G0(P.x,P.z)-0.5) up=false;
       if(S0&&inBox(P.x,P.z)){ S0[key]=up; if(up) S0[key+'Y']=P.y; } else if(S0&&S0[key]&&!inBox(P.x,P.z)) S0[key]=false; });
-    return {get up(){ return up; },set up(v){ up=!!v; },surf,go,hitG}; }
+    const CM=world.canMove; return {get up(){ return up; },set up(v){ up=!!v; },surf,go,hitG,cm:CM}; }
   return {attach,rY,onR,prep};
 })();
