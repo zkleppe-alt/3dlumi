@@ -2519,3 +2519,52 @@ Zak: the normal houses look too skinny.
   - The isle landing → chapel → back.
   - Both isle spots present.
   - The ferryman is in folk.
+
+## V378 — Crystalpeak, the mountain hold
+Zak's choices: dwarf-hold stone; stacked terraces, cliff walkways and a summit lookout; a crystal mine, a waterfall and mill, and the hot spring; snow, folk at work, day and night, and a basket lift.
+- **`tools/crystalpeak.py`** (stable when run again: `WD._crystalpeak`) reshapes the south face under the town in WORLD_DATA:
+  - The town's edge is squared off at y 260 (tier 10).
+  - **Smiths' Terrace:** tier 7, y 261–264, x 446–472.
+  - **Miners' Row:** tier 4, y 265–268.
+  - **The low village:** tier 0, y 269–277.
+  - **The Lift Cut:** x 473–476, y 261–268, floor at tier 0.
+  - **The mine's adit:** x 451–453, y 261–264, tier 4.
+  - **Stair tiles (10), a tier a step:** 466 and 449 (town↔Smiths'), 461 and 469 (Smiths'↔Miners'), and 458 (Miners'↔foot). The road at x 458 runs from the cairn up to the stair.
+  - `WD.crystalpeak` holds the plan. The menu map is repainted.
+- **`engine/crystalpeak.js`** (CRYSTALPEAK.draw / drawAlt / decor / attach; ROOFWALK key `atCp`):
+  - **`hold()`:** a granite hold-house. Battered plinth, coursed walls, a round arch with a keystone cross, an iron tympanum and iron door, crystal lamps, barred windows, a low slab roof under snow, a broad smoking stack, and rock lumps shouldering over the back.
+  - **The town's own houses:** treetops.js draws the 'cave' and 'inca' houses; `drawAlt` takes over its cp_ ones. VILLAGE3.swap skips `CRYSTALPEAK.REG`, and the WSTYLE frost branches ask `CRYSTALPEAK.draw`.
+  - **Six rock-cut houses** carved into the terrace cliffs. Each has an ashlar front, a hood, an iron door, lit windows and an oculus, and its chimney comes up on the terrace above. A Knock spot gives lines.
+  - **The Crystal Mine:**
+    - A headwall over a timbered portal; timber sets and lagging inside, with glowing crystal veins.
+    - Rails out to the ore heap, and a cart run by Japheth the carter.
+    - A "Look" spot at the vein (Job 28, journal `S.cpVein`).
+    - The roof is a `ground:1` walk on the Smiths' Terrace.
+  - **The snowmelt:**
+    - A spout in the town's cliff, with a falls → pool → flume down each terrace.
+    - It falls onto the launder of an overshot mill wheel (turning), then the tail-race and pool. Obed the miller.
+  - **The smithy:** an alcove in the town's cliff, with a breathing hearth, a hood and bellows, an anvil throwing sparks, a quench trough and a tool rack. Tubal the smith.
+  - **The gallery stair:** a timber stair on iron brackets up the Miners' Row cliff, from the foot (459.3) to a landing over the lip (472.3). Railed and lamp-lit.
+  - **The basket lift:**
+    - A deck, gantry, jib and pulley at the town's edge, with a winch drum and capstan spokes.
+    - The basket is a timber-and-wicker cage on a rope. The foot has a frame and a bell.
+    - "Ride down" / "Ride up": the basket is fetched first if it's at the other end, then a 9 s ride. world.ground follows the basket and canMove is locked. Journal `S.cpLift`.
+    - Old Asa (top) and Jabez (foot).
+  - **Hot spring:** a granite arcade with crystal lamps in its arches, a slate roof under snow, benches and a towel line.
+  - **Summit lookout:**
+    - A raised round dais (`ground:1`) with a parapet, a spyglass ("Look through"), a bench and a beacon (lit at night), and a pennant.
+    - "Sit and look" (`IMMERSE.sitLook`, Psalm 121, `S.cpLook`). Shammah the watchman.
+    - A snow plume blows off the top.
+  - **Around the terraces:**
+    - Iron rails along the edges; Miners' Row's rail holds you (OBG).
+    - Snowbanks, the low village's well, a snowman and a sled, a woodpile.
+    - Three free-standing hold-houses at the foot.
+  - **Day and night:** the crystal lamps brighten after dark. Folk go indoors at night, except Asa, Jabez and Shammah.
+  - The decor hook hides old decor under the new pieces.
+- **Tested:**
+  - The main stair up and down, the west stair, into the adit, and the roof walk both ways.
+  - The gallery stair up and down.
+  - Miners' Row's edge holds.
+  - The lookout dais.
+  - The lift down and up (journal written, movement free after).
+  - Folk at night.

@@ -264,7 +264,7 @@ const TREETOPS=(function(){
       world.spots.push({x:L.top.x,z:L.top.z,r:0.95,label:'Climb down',who:'The ladder',hide:()=>(L.ground?up||P.y<L.hi-1.0:!up)||!!climb,action:()=>go(L,false)}); });
     // ── V204: houses cut into the rock (b.cave): the building's footprint is a mass of the cliff it stands against, its front
     //   a face of dressed stone with an arched door, lit windows, a timber porch roof on two posts, a lantern ──
-    WD.buildings.filter(b=>b.cave).forEach(b=>{ const fz=b.y+b.h, cx=b.x+b.w/2, gy=G0(b.door.x+0.5,fz+0.6), top=Math.max(gy+2.6,G0(cx,b.y-0.8)+0.3), g=group(0,0,0,scene), ST=[0x8a8478,0x7e786c,0x948e82,0x6e6a62], Hh=top-gy;
+    WD.buildings.filter(b=>b.cave).forEach(b=>{ if(typeof CRYSTALPEAK!=='undefined'&&CRYSTALPEAK.drawAlt(b,scene,G0)) return; const fz=b.y+b.h, cx=b.x+b.w/2, gy=G0(b.door.x+0.5,fz+0.6), top=Math.max(gy+2.6,G0(cx,b.y-0.8)+0.3), g=group(0,0,0,scene), ST=[0x8a8478,0x7e786c,0x948e82,0x6e6a62], Hh=top-gy;
       // the rock: boulders heaped over the whole footprint up to the cliff top, overhanging the front above the door
       for(let i=0;i<b.w*2;i++) for(let j=0;j<3;j++){ const s=0.6+hsh(i+j*7,b.x)*0.35, x=b.x+0.35+i*(b.w-0.7)/(b.w*2-1)+(hsh(i,j)-0.5)*0.2, z=b.y+0.3+j*(b.h-0.55)/2, y=j===2?gy+2.35+s*0.5+hsh(j,i)*(Hh-2.6):gy+(0.3+hsh(i,j+3)*0.7)*Hh;
         const r=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),mt(ST[(i+j)%4])); r.scale.set(1.0,j===2?0.7:Math.max(0.8,Hh/(s*2.2)),0.9); r.position.set(x,Math.min(y,top-0.2),Math.min(z,fz-0.2)); r.rotation.set(hsh(i,9)*0.5,hsh(j,i)*3,0); g.add(r); }
@@ -279,7 +279,7 @@ const TREETOPS=(function(){
       shade(g); mergeStatic(g); });
     // ── V204.2: houses of fitted stone, as the Andes build (b.inca): walls of grey blocks laid in courses, each a little
     //   different, a trapezoid door under a lintel stone, trapezoid niches for windows, a steep roof of thatch on stone gables ──
-    WD.buildings.filter(b=>b.inca).forEach(b=>{ const g=group(0,0,0,scene), SC=[0x9a968c,0x8e8a80,0xa8a498,0x86827a,0x948f84], inn=b.style==='inn', Hw=inn?3.1:2.3, Hr=inn?2.2:1.8;
+    WD.buildings.filter(b=>b.inca).forEach(b=>{ if(typeof CRYSTALPEAK!=='undefined'&&CRYSTALPEAK.drawAlt(b,scene,G0)) return; const g=group(0,0,0,scene), SC=[0x9a968c,0x8e8a80,0xa8a498,0x86827a,0x948f84], inn=b.style==='inn', Hw=inn?3.1:2.3, Hr=inn?2.2:1.8;
       const x0=b.x+0.15, x1=b.x+b.w-0.15, z0=b.y+0.15, z1=b.y+b.h-0.15, dxc=b.door.x+0.5, gy=G0(dxc,b.y+b.h+0.6), TH=0.36;
       const wall=(ax,az,bx,bz,door)=>{ const L=Math.hypot(bx-ax,bz-az), ux=(bx-ax)/L, uz=(bz-az)/L; let yy=0, r=0;
         while(yy<Hw-0.05){ const h=Math.min(Hw-yy,0.24+hsh(r,b.x+b.y)*0.12); let s=(r%2)*0.22;
