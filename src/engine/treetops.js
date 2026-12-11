@@ -226,11 +226,11 @@ const TREETOPS=(function(){
       const lit=make(false), dark=make(true); world.anim.push(()=>{ const on=!!(world.chapelLit&&world.chapelLit(b)); lit.visible=on; dark.visible=!on; }); }
     // ── the rope bridges: planks on a sagging line, rope hand-lines and hangers, posts at both ends; they sway ──
     bridges.forEach((b,bi)=>{ if(!b.stone||b.log) return; if(b.river&&typeof BRIDGES!=='undefined'){ BRIDGES.build(scene,{a:b.a,b:b.b,w:Math.max(1.3,b.w),deck:u=>bY(b,u),style:world.bridgeStyle?world.bridgeStyle(b.a[0],b.a[1]):'moss'}); return; }   /* V336: the river bridges, built as bridges */ const mx=(b.a[0]+b.b[0])/2, mz=(b.a[1]+b.b[1])/2, g=group(mx,0,mz,scene); g.rotation.y=Math.atan2(-b.dz,b.dx);   /* V207: a stone bridge — the deck, its parapets, the arch under it, white stone of the old kingdom */
-      const L=b.L+0.4, w=b.w, ST=[0xe2ded2,0xd4d0c4,0xc8c4b8], n=Math.max(6,Math.round(L/0.5));
+      const hgB=WD.hgBox&&b.a[0]>=WD.hgBox[0]&&b.a[0]<WD.hgBox[2]&&b.a[1]>=WD.hgBox[1]&&b.a[1]<WD.hgBox[3], L=b.L+0.4, w=b.w, ST=hgB?[0x8f887b,0x857e71,0x9a9386]:[0xe2ded2,0xd4d0c4,0xc8c4b8], n=Math.max(6,Math.round(L/0.5));   /* V382: Hellgate's in the grey of its walls */
       for(let i=0;i<n;i++){ const u=(i+0.5)/n, x=(u-0.5)*L, y=b.ya+(b.yb-b.ya)*u; B(L/n+0.01,0.32,w,ST[i%3],x,y-0.32,0,g);
         const dep=0.35+2.2*Math.pow(Math.abs(u-0.5)*2,2.4); B(L/n+0.01,dep,w-0.1,ST[(i+1)%3],x,y-0.32-dep,0,g);
         [-1,1].forEach(sd=>{ B(L/n+0.01,0.62,0.2,ST[(i+2)%3],x,y,sd*(w/2-0.1),g); }); }
-      [-1,1].forEach(sd=>{ B(L+0.02,0.1,0.26,0xbcb8ac,0,b.ya+0.62,sd*(w/2-0.1),g); });
+      [-1,1].forEach(sd=>{ B(L+0.02,0.1,0.26,hgB?0xa8a294:0xbcb8ac,0,b.ya+0.62,sd*(w/2-0.1),g); });
       shade(g); mergeStatic(g); });
     bridges.forEach((b,bi)=>{ if(b.stone||b.stair) return; const mx=(b.a[0]+b.b[0])/2, mz=(b.a[1]+b.b[1])/2, py=(b.ya+b.yb)/2+0.95, g=group(mx,py,mz,scene); g.rotation.y=Math.atan2(-b.dz,b.dx);
       const sw=group(0,0,0,g); b.g=sw; const n=Math.max(4,Math.round(b.L/0.36)), w=b.w;

@@ -28,6 +28,8 @@ const TOWN_PREFIX=[['home_','homestead'],['ih_','ironhold'],['sm_','saltmere'],[
 const themeOf=id=>{ for(const [p,k] of TOWN_PREFIX) if(id.indexOf(p)===0) return k; return 'hearthvale'; };
 const TABOR_TILE=t=>[16,19,22,34,61,62,63,64,65,68,69,70,71,72,73,74,75,77,98,99,100].includes(t);
 const GRASS={mistral:0x78a862,hearthvale:0x6cb065,ironhold:0x6a9a5a,saltmere:0x79b26a,thornwood:0x4f8a48,dusthaven:0xcdb47e,crystalpeak:0x7aa47a,ashfield:0x77725e,stormgate:0x5fa860,shadowmere:0x55645a,hellgate:0x4a3a3a,homestead:0x7ab060};
+const HGSTAIR={a:0x8a8478,b:0x7e786c,nose:0xa39b8a,cheek:0x6e685c,ch:0.85};   // V382: Hellgate's stairs — its grey stone, balustrade-high cheeks
+const HGFLAG=[0x9d968a,0x948d80,0xa59e91,0x8f887b,0x99927f];   // and its streets: worn grey flags, no two alike
 const TILE_COL={2:0xbd9a66,4:0x6cb065,6:0xb3ada2,7:0x3f7a44,8:0xbd9a5e,9:0xa89c88,10:0xa89c88,11:0xa89c88,12:0x8a6a42,13:0x9a3b4a,17:0x7a6a4a,18:0x5b9e5c,19:0xe0cf9c,20:0x5fb0c8,21:0x3f8ec0,
   91:0x8a5a86,92:0x86b864,96:0xb4ac9c,22:0xeef2f6,23:0xcfe6f2,24:0x7fcad8,25:0x6a6460,26:0xff6a1a,27:0xa8845a,28:0x3a4038,29:0x1e2a2a,30:0x4a5048,31:0x6b4a2e,32:0x9a7a58,33:0x8a6a4a,34:0xd8dce4,35:0x1a2a1a,
   61:0xdde8f0,62:0xbfe0f0,63:0x7aa47a,64:0xf4f8fc,68:0x8a6a42,69:0x5a3c20,70:0x6a4a3a,71:0xf2d27a,72:0x8a6a42,73:0xdde8f0,74:0x9a7a48,75:0xbfe0f0,77:0x5a3c20,80:0xa8a49b};
@@ -1217,7 +1219,7 @@ function buildWorld(WD,opt){
   let CLF=null; const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
   const climbs=()=>{ if(CLF) return CLF; CLF=new Map(); if(opt.land) return CLF; const M=mainc();
     const face=(x,y,d)=>{ const [dx,dy]=DIRS[d], X=x+dx, Y=y+dy; if(!inB(X,Y)||!M[y*W+x]||!M[Y*W+X]) return null; const ta=T(x,y), tb=T(X,Y);
-      if(STAIRS.has(ta)||STAIRS.has(tb)||bAt.has(y*W+x)||bAt.has(Y*W+X)||ta===3||ta===20||ta===21) return null; const lo=ground(x+0.5,y+0.5), hi=ground(X+0.5,Y+0.5); if(hi-lo<1.2||hi-lo>18) return null; return {lo,hi}; };
+      if(STAIRS.has(ta)||STAIRS.has(tb)||bAt.has(y*W+x)||bAt.has(Y*W+X)||ta===3||ta===20||ta===21||inHG(x,y)) return null;   /* V382: Hellgate's walls are dressed masonry now (engine/hellgate.js) — no vines, no climbing */ const lo=ground(x+0.5,y+0.5), hi=ground(X+0.5,Y+0.5); if(hi-lo<1.2||hi-lo>18) return null; return {lo,hi}; };
     for(let y=1;y<H-1;y++) for(let x=1;x<W-1;x++) for(let d=0;d<4;d++){ const f=face(x,y,d); if(f) CLF.set((y*W+x)*4+d,Object.assign({x,y,d,dx:DIRS[d][0],dy:DIRS[d][1]},f)); }
     // runs along the face: neighbours across the line with the same side
     let run=0; const seen=new Set(); for(const [k,f] of CLF){ if(seen.has(k)) continue; run++; const st=[f]; seen.add(k); const mem=[];
@@ -1479,7 +1481,7 @@ function buildWorld(WD,opt){
     let MG=false; const snap=()=>[boxes.length,bush.length,fence.length,lava.length,tufts.length,cones.length,rocks.length,crystals.length,lamps.length,[ferns.length,fl2.length,logs.length,moss.length,shafts.length],Object.fromEntries(Object.entries(trees).map(([k,l])=>[k,l.length]))];
     const unsnap=S=>{ boxes.length=S[0]; bush.length=S[1]; fence.length=S[2]; lava.length=S[3]; tufts.length=S[4]; cones.length=S[5]; rocks.length=S[6]; crystals.length=S[7]; lamps.length=S[8]; [ferns,fl2,logs,moss,shafts].forEach((l,i)=>l.length=S[9][i]); Object.keys(trees).forEach(k=>trees[k].length=S[10][k]||0); };
     for(let y=Math.max(0,y0-1);y<Math.min(H,y0+CHUNK+1);y++) for(let x=Math.max(0,x0-1);x<Math.min(W,x0+CHUNK+1);x++){ MG=x<x0||y<y0||x>=x0+CHUNK||y>=y0+CHUNK; const S0=MG?snap():null;   // a one-tile margin from the neighbours, read only so the ground meets theirs
-     try{ const t=T(x,y), e=E(x,y), k=y*W+x, cx=x+0.5, cz=y+0.5, top=e*TIER*LIFT(x,y)+0.02, sg=LIFT(x,y)>1, jit=(hsh(x,y)-0.5)*0.05;
+     try{ const t=T(x,y), e=(lv.visE&&inHG(x,y))?lv.visE(x,y,E(x,y)):E(x,y), k=y*W+x, cx=x+0.5, cz=y+0.5, top=e*TIER*LIFT(x,y)+0.02, sg=LIFT(x,y)>1, jit=(hsh(x,y)-0.5)*0.05;
       if(t===3&&!opt.land){ const [by,bc]=bedOf(x,y); box(cx,cz,by-0.4,0.4,bc,1,1,0,0); continue; }   // V332: the sea- and river-bed under the see-through water
       if(t===3||(t>=36&&t<=38)) continue;
       // Mistral's own tiles (drawMistralTile): dry-stone walls, gorse, standing stones, stone bases, sea stacks
@@ -1607,7 +1609,7 @@ function buildWorld(WD,opt){
         else if(col&&!run){ box(cx,y+0.25,h+0.1,0.5,wc,0.9,0.42,0,0.04); if((x+y)%2===0) box(cx,y+0.75,h+0.1,0.5,wc,0.9,0.42,0,0.04); }
         else box(cx,cz,h+0.1,0.5,wc,0.6,0.6,0,0.04);
         continue; }
-      if(SD.has(k)&&!MS[k]){ stairBoxes(x,y,SD.get(k),ground,(a,b)=>inB(a,b)&&(T(a,b)===10||T(a,b)===11),q=>boxes.push(q)); continue; }
+      if(SD.has(k)&&!MS[k]){ stairBoxes(x,y,SD.get(k),ground,(a,b)=>inB(a,b)&&(T(a,b)===10||T(a,b)===11),q=>boxes.push(q),inHG(x,y)?HGSTAIR:undefined); continue; }   // V382: Hellgate's flights in its own grey stone, with stone balustrades
       if(t===33){ const h=rockH(x,y), ash=ashland(x,y)||region(x,y)==='hellgate'||region(x,y)==='ashfield', snowy=!ash&&(region(x,y)==='crystalpeak'||bio(x,y)===4||T(x+1,y)===22||T(x,y+1)===22||(BIO?bio(x,y)===7&&h>5.2:h>4.2)), rc=ash?0x625a54:snowy?0xa8a4a8:0x8a6a4a, rd=ash?0x4a4440:snowy?0x8c8890:0x765a40, r1=hsh(y,x), r2=hsh(x+7,y), r3=hsh(x*3,y*5);
         // a crag of real rock: a footing that keeps the range whole, then broken faceted masses leaning together, snow on the tall ones
         box(cx,cz,top-0.4,0.4+h*0.18,rd,1,1,0,jit*2); const b0=top+h*0.18;
@@ -1630,6 +1632,7 @@ function buildWorld(WD,opt){
       else if((t===20||t===21||t===29)&&!opt.land){ const [by,bc]=bedOf(x,y); c=bc; y1=by; }   // V332: the shallows' bed
       else if(t===20||t===21){ c=TILE_COL[t]; y1=-0.05; }
       else if(t===29){ c=0x1e2a2a; y1=-0.08; }
+      else if(t===6&&inHG(x,y)) c=HGFLAG[Math.floor(hsh(x*5,y*7)*HGFLAG.length)];
       else c=TILE_COL[t]||0x9a9a9a;
       if(t===26){ lava.push({x:cx,z:cz,y:y1-0.1,h:0.1,sx:1,sz:1}); continue; }
       box(cx,cz,y1-0.4,0.4,c,1,1,0,(t===0||t===4||t===16)?(ROLL?0:jit*0.25):(t===20||t===21||t===29)&&!opt.land?0:jit);   // the sward barely varies tile to tile, so no checkerboard
@@ -1805,7 +1808,8 @@ function buildWorld(WD,opt){
     m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,U); sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vFW;').replace('#include <project_vertex>','#include <project_vertex>\nvFW=(modelMatrix*vec4(transformed,1.0)).xyz;');
       sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vFW; uniform vec2 uC; uniform float uR;').replace('void main() {','void main() {\nif(distance(vFW.xz,uC)<uR) discard;'); };
     const mesh=new THREE.Mesh(g,m); mesh.frustumCulled=false; mesh.receiveShadow=false; scene.add(mesh); return {mesh,U}; })();
-  lv.setView=v=>{ VIEW=v; if(FAR) FAR.U.uR.value=Math.max(18,v-16); };   // V128: the quality governor (hud.js) draws the near land less far on a slow phone
+  lv.setView=v=>{ VIEW=v; if(FAR) FAR.U.uR.value=Math.max(18,v-16); };
+  lv.farMesh=FAR?FAR.mesh:null;   // V382: Hellgate's walls lower their band's tiles (lv.visE) and put them right in the far land too   // V128: the quality governor (hud.js) draws the near land less far on a slow phone
   lv.sunShadow=sun;
   /* V135: what the graphics tier sets (hud.js): fog near/far, how far things cast shadows, how far the grass tufts are drawn,
      and the size of the sun's shadow box round you */

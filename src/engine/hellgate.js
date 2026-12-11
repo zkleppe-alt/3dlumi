@@ -40,8 +40,152 @@ const HELLGATE=(function(){
       else { B(r*1.6,0.12,r*1.6,S_(0x5a3e28),0,0.02,0,L); for(let j=0;j<8;j++) Sp(0.08,S_(j%2?C.moss[j%3]:C.flower[j%4]),(hs(j,2)-0.5)*r*1.3,0.2,(hs(2,j)-0.5)*r*1.3,L,5,4); }
       [D,L].forEach(q=>q.traverse(m=>{ if(m.isMesh) m.userData.keep=true; })); }; return null; }
 
+  // ═══ V382: THE WALLS — each circle's wall one smooth curtain of dressed stone over the stepped tiles ═══
+  //  The circles' wall-walks are tile bands (engine/world.js), stepped like stairs round every curve. Here each wall is drawn
+  //  true to its circle — a battered foot, ashlar faces, a string course, a crenellated parapet on the outer edge, a kerb on
+  //  the inner, square towers at its gates with an arch between — and the ground under it follows the drawing, not the tiles:
+  //  inside the wall's line you stand on its walk, outside you stand in the street (the band's tiles that poke past the line
+  //  are drawn and walked as street, lv.visE). The walk's edges hold you (parapet, kerb); the stairs up onto it stand out from
+  //  its inner face (tools/hellgate.py). The middle towers of the great stair are dressed the same.
+  const CX=658, CY=50, KY=0.85, RR=[52,45,38,31,24,17,10], TIERH=2.55;
+  const lvlOf=k=>k===6?13:2*k+1, dE=(x,z)=>Math.hypot(x-CX,(z-CY)/KY), at=(r,ph)=>[CX+r*Math.cos(ph),CY+KY*r*Math.sin(ph)], phOf=(x,z)=>Math.atan2((z-CY)/KY,x-CX);
+  const ringOfT=(x,y)=>{ const d=dE(x+0.5,y+0.5); if(d>RR[0]) return -1; for(let k=0;k<6;k++) if(d>RR[k+1]) return k; return 6; };
+  const isBandT=(x,y)=>{ const k=ringOfT(x,y); return k>=0&&dE(x+0.5,y+0.5)>RR[k]-2; };
+  const ringNear=d=>{ for(let k=0;k<7;k++) if(d>RR[k]-3&&d<RR[k]+1) return k; return -1; };
+  let TEX=null; function texes(){ if(TEX) return TEX; let sd=7; const rnd=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
+    const mk=(draw)=>{ const c=document.createElement('canvas'); c.width=c.height=256; draw(c.getContext('2d')); const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=4; return t; };
+    const PAL=['#8f887b','#857e71','#9a9386','#7c766a','#a29b8e','#8a8376','#938c7e'];
+    const mason=mk(g=>{ g.fillStyle='#5a544b'; g.fillRect(0,0,256,256); for(let r=0;r<4;r++){ let x=-Math.floor(rnd()*60); const y=r*64;
+        while(x<256){ const w=52+Math.floor(rnd()*64); for(const ox of [0,256]){ const bx=x+2+ox-(x+w>256?256:0)*0; }
+          [0,-256,256].forEach(ox=>{ const bx=x+ox; if(bx+w<0||bx>256) return; g.fillStyle=PAL[Math.floor(rnd()*PAL.length)]; g.fillRect(bx+2,y+2,w-4,60);
+            g.fillStyle='rgba(255,255,255,0.10)'; g.fillRect(bx+2,y+2,w-4,3); g.fillStyle='rgba(0,0,0,0.16)'; g.fillRect(bx+2,y+57,w-4,5); g.fillRect(bx+w-5,y+2,3,60);
+            for(let i=0;i<14;i++){ g.fillStyle=rnd()<0.5?'rgba(0,0,0,0.07)':'rgba(255,255,255,0.06)'; g.fillRect(bx+4+rnd()*(w-10),y+5+rnd()*50,2+rnd()*6,2+rnd()*4); } });
+          x+=w; } }
+      const gr=g.createLinearGradient(0,0,0,256); gr.addColorStop(0,'rgba(0,0,0,0)'); gr.addColorStop(1,'rgba(30,26,20,0.10)'); g.fillStyle=gr; g.fillRect(0,0,256,256); });
+    const flag=mk(g=>{ g.fillStyle='#5e584e'; g.fillRect(0,0,256,256); let y=0; while(y<256){ const h=40+Math.floor(rnd()*30), hh=Math.min(h,256-y); let x=-Math.floor(rnd()*40);
+        while(x<256){ const w=44+Math.floor(rnd()*56); [0,256].forEach(ox=>{ const bx=x+ox; if(bx>256) return; g.fillStyle=PAL[Math.floor(rnd()*PAL.length)]; g.fillRect(bx+2,y+2,w-4,hh-4); g.fillStyle='rgba(0,0,0,0.08)'; g.fillRect(bx+2,y+hh-5,w-4,3); }); x+=w; } y+=h; } });
+    TEX={mason:new THREE.MeshLambertMaterial({map:mason,side:THREE.DoubleSide}),walk:new THREE.MeshLambertMaterial({map:flag,side:THREE.DoubleSide})}; return TEX; }
+  // a box of dressed stone, its texture to the world's scale (x0..x1 along its own x, z0..z1, y0..y1), in a group
+  function stoneBox(par,x0,x1,y0,y1,z0,z1,topWalk){ const M=texes(), mk=(pts,uv,mat)=>{ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.computeVertexNormals(); const m=new THREE.Mesh(g,mat); m.castShadow=m.receiveShadow=true; par.add(m); return m; };
+    const S=1/3, P=[], U=[], quad=(a,b,c,d,ua,ub,uc,ud)=>{ P.push(...a,...b,...c,...a,...c,...d); U.push(...ua,...ub,...uc,...ua,...uc,...ud); };
+    quad([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[x0*S,y0*S],[x1*S,y0*S],[x1*S,y1*S],[x0*S,y1*S]);
+    quad([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[x1*S,y0*S],[x0*S,y0*S],[x0*S,y1*S],[x1*S,y1*S]);
+    quad([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[z1*S,y0*S],[z0*S,y0*S],[z0*S,y1*S],[z1*S,y1*S]);
+    quad([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[z0*S,y0*S],[z1*S,y0*S],[z1*S,y1*S],[z0*S,y1*S]);
+    const T2=[], TU=[]; T2.push(x0,y1,z0, x0,y1,z1, x1,y1,z1, x0,y1,z0, x1,y1,z1, x1,y1,z0); TU.push(x0*S,z0*S,x0*S,z1*S,x1*S,z1*S,x0*S,z0*S,x1*S,z1*S,x1*S,z0*S);
+    mk(P,U,M.mason); mk(T2,TU,topWalk?M.walk:M.mason); }
+  // crenellations along a straight edge in a group's own frame: merlons on a low breastwork
+  function crenels(par,x0,x1,z,y,dep,cols){ const L=x1-x0, n=Math.max(1,Math.round(L/1.1)), w=L/n; for(let i=0;i<n;i++){ const cx=x0+(i+0.5)*w;
+      B(w*0.56,0.6,dep,cols[i%cols.length],cx,y,z,par); B(w*0.6,0.07,dep+0.06,C.cap,cx,y+0.6,z,par); if(i%2===0) B(0.07,0.34,dep+0.02,0x26221e,cx,y+0.12,z,par); } }
+
+  function walls(world,WD){
+    const T=world.T, E=world.E, G1=world.ground, M1=world.canMove, Wd=world.W, P=ENGINE.P, key=(x,y)=>y*Wd+x, plain=t=>t===6||t===0||t===2;
+    const LOW=new Map(), TOWT=new Map(), SOL=[], RING=[], WG=group(0,0,0,world.scene), MG=group(0,0,0,world.scene), M=texes();
+    const BR=((WD.treetops||{}).bridges||[]).filter(b=>b.a&&b.a[0]>620&&b.a[0]<700&&b.a[1]>40&&b.a[1]<100);
+    const nearBr=(x,z)=>BR.some(b=>[b.a,b.b].some(e=>Math.abs(x-e[0])<b.w/2+0.15&&Math.abs(z-e[1])<1.3));
+    const tileAt=(r,ph)=>{ const [x,z]=at(r,ph); return [Math.floor(x),Math.floor(z)]; };
+    for(let k=0;k<7;k++){ const R=RR[k], bE=lvlOf(k)+1, top=bE*TIERH+0.02, st=0.25/R;
+      const probe=ph=>{ const [tx,ty]=tileAt(R-1,ph); if(ty<45) return 0; const t=T(tx,ty); if(t===33) return 0; return E(tx,ty)>=bE?1:0; };
+      const a0=-Math.asin(Math.min(1,5.6/(KY*R))), a1=Math.PI-a0, runs=[]; let cur=null, pw=0, pph=a0;
+      for(let ph=a0; ph<=a1+1e-9; ph+=st){ const w=probe(ph); if(w!==pw){ let lo=pph, hi=ph; if(ph>a0) for(let j=0;j<12;j++){ const m=(lo+hi)/2; if(probe(m)===pw) lo=m; else hi=m; } else hi=ph;
+          if(w){ cur={a:hi,k}; } else if(cur){ cur.b=lo; runs.push(cur); cur=null; } } pw=w; pph=ph; }
+      if(cur){ cur.b=pph; runs.push(cur); }
+      const gateAt=ph=>{ const [tx,ty]=tileAt(R-1,ph); return ty>=45&&T(tx,ty)!==33&&E(tx,ty)<bE; };
+      runs.forEach(r=>{ r.top=top; r.gA=gateAt(r.a-0.6/R); r.gB=gateAt(r.b+0.6/R); const n=Math.max(2,Math.ceil((r.b-r.a)/st)); r.st=(r.b-r.a)/n; r.S=[];
+        for(let j=0;j<=n;j++){ const ph=r.a+j*r.st, g=(rr)=>{ const [x,z]=at(rr,ph); return G1(x,z); };
+          const [tx,ty]=tileAt(R-1,ph), tw=E(tx,ty)===bE+2&&plain(T(tx,ty));
+          const kt=[tileAt(R-2.3,ph),tileAt(R-1.8,ph)].some(([x,y])=>T(x,y)===10), pp=at(R-0.3,ph), kp=at(R-1.8,ph);
+          r.S.push({ph,fo:Math.min(g(R+0.7),g(R+1.6)),fi:Math.min(g(R-2.7),g(R-3.6)),pg:tw||nearBr(pp[0],pp[1]),kg:tw||kt||nearBr(kp[0],kp[1]),tw}); } });
+      RING.push({k,R,bE,top,runs});
+      // the band's tiles under the wall: drawn (and walked) as the street they stand out into
+      const ex=Math.ceil(R+1), y0=Math.max(45,Math.floor(CY-KY*ex)), y1=Math.ceil(CY+KY*ex);
+      for(let y=y0;y<=y1;y++) for(let x=CX-ex;x<=CX+ex;x++){ if(ringOfT(x,y)!==k||!isBandT(x,y)) continue; const ph=phOf(x+0.5,y+0.5); if(!runs.some(r=>ph>=r.a-1e-6&&ph<=r.b+1e-6)) continue;
+        const t=T(x,y), e=E(x,y); if(!plain(t)) continue;
+        if(e===bE+2){ TOWT.set(key(x,y),bE); continue; }
+        if(e!==bE) continue; const d=dE(x+0.5,y+0.5), [ox,oy]=tileAt(d>R-1?R+0.9:R-2.9,ph); let le=E(ox,oy); if(le>=bE) le=d>R-1?(k?lvlOf(k-1):0):lvlOf(k); LOW.set(key(x,y),le); } }
+    world.visE=(x,y,e)=>{ const k=key(x,y); return LOW.has(k)?LOW.get(k):TOWT.has(k)?TOWT.get(k):e; };
+    // where you stand: [height, solid?] inside a wall's line, else null
+    const runAt=(k,ph)=>RING[k].runs.find(r=>ph>=r.a&&ph<=r.b);
+    const onBr=(x,z)=>BR.some(b=>Math.abs(x-(b.a[0]+b.b[0])/2)<b.w/2+0.05&&z>=Math.min(b.a[1],b.b[1])-0.1&&z<=Math.max(b.a[1],b.b[1])+0.1);   // a stone bridge over the street is the bridge's own (treetops.js)
+    const zone=(x,z)=>{ if(onBr(x,z)) return null; const d=dE(x,z), k=ringNear(d); if(k<0) return null; const R=RR[k]; if(d>R||d<R-2) return null; const r=runAt(k,phOf(x,z)); if(!r) return null;
+      const tx=Math.floor(x), ty=Math.floor(z), kk=key(tx,ty); if(!LOW.has(kk)){ const t=T(tx,ty); if(t===10||TOWT.has(kk)||(ringOfT(tx,ty)===k&&isBandT(tx,ty))||!world.walkTile(tx,ty)) return null; }
+      const s=r.S[Math.max(0,Math.min(r.S.length-1,Math.round((phOf(x,z)-r.a)/r.st)))];
+      return [r.top,(d>R-0.6&&!s.pg)||(d<R-1.7&&!s.kg)]; };
+    const solidAt=(x,z)=>SOL.some(o=>{ const dx=x-o.x, dz=z-o.z; return Math.abs(dx*o.ux+dz*o.uz)<o.hu&&Math.abs(-dx*o.uz+dz*o.ux)<o.hv; });
+    const IN=(x,z)=>x>600&&x<716&&z>44&&z<97;
+    world.ground=(x,z)=>{ if(!IN(x,z)||onBr(x,z)) return G1(x,z); const zn=zone(x,z); if(zn) return zn[0]; const lo=LOW.get(key(Math.floor(x),Math.floor(z))); return lo!==undefined?lo*TIERH+0.02:G1(x,z); };
+    world.canMove=(fx,fz,tx,tz)=>{ if(!IN(tx,tz)) return M1(fx,fz,tx,tz); const me=fx===P.x&&fz===P.z; if(me&&world.hellgate&&world.hellgate.up) return M1(fx,fz,tx,tz);
+      const zt=zone(tx,tz); if((zt&&zt[1])||solidAt(tx,tz)) return false;
+      const zf=zone(fx,fz), bx=Math.floor(tx), by=Math.floor(tz), lt=LOW.has(key(bx,by));
+      if(zt||zf||lt||LOW.has(key(Math.floor(fx),Math.floor(fz)))){ if(world.barrierAt&&world.barrierAt(bx,by)>=0) return M1(fx,fz,tx,tz);
+        return Math.abs(world.ground(tx,tz)-world.ground(fx,fz))<=0.8&&(!!zt||lt||world.walkTile(bx,by)); }
+      const ok=M1(fx,fz,tx,tz); if(!ok||!me||onBr(tx,tz)||onBr(fx,fz)) return ok;
+      if(Math.floor(fx)!==bx||Math.floor(fz)!==by){ if(Math.abs(world.ground(tx,tz)-world.ground(fx,fz))>((T(Math.floor(fx),Math.floor(fz))===10||T(bx,by)===10)?1.4:1.1)) return false; }   // and no stepping off a ledge anywhere in the city
+      return ok; };
+
+    // ── the curtain: one strip of the profile per wall run ──
+    const prof=(t,s)=>{ const pg=s.pg, kg=s.kg, fo=Math.min(s.fo,t-1.2), fi=Math.min(s.fi,t-1.2);
+      return [[0.42,fo-1.4],[0.42,fo+0.04],[0.12,fo+1.25],[0.12,t-0.66],[0.27,t-0.66],[0.27,t-0.42],[0.08,t-0.42],
+        [0.08,pg?t+0.02:t+1.02],[-0.46,pg?t+0.02:t+1.02],[-0.46,t+0.02],[kg?-2.0:-1.72,t+0.02],[kg?-2.0:-1.72,kg?t+0.02:t+0.5],[-2.0,kg?t+0.02:t+0.5],
+        [-2.0,fi+0.85],[-2.2,fi+0.04],[-2.2,fi-1.4]]; };
+    const WALK=9;   // the segment from point 9 to 10 is the walk
+    const PM=[], UM=[], PW=[], UW=[];
+    const merl=group(0,0,0,MG);
+    RING.forEach(rg=>rg.runs.forEach(r=>{ const R=rg.R, S=r.S, pr=S.map(s=>prof(r.top,s)); let arc=0; const sAt=[0];
+      for(let j=1;j<S.length;j++){ const a=at(R,S[j-1].ph), b=at(R,S[j].ph); arc+=Math.hypot(b[0]-a[0],b[1]-a[1]); sAt.push(arc); }
+      for(let j=0;j<S.length-1;j++){ const A=pr[j], Bp=pr[j+1];
+        for(let p=0;p<A.length-1;p++){ const w=p===WALK, PP=w?PW:PM, UU=w?UW:UM, v=(q,ph)=>{ const [x,z]=at(R+q[0],ph); return [x,q[1],z]; };
+          const a=v(A[p],S[j].ph), b=v(A[p+1],S[j].ph), c=v(Bp[p+1],S[j+1].ph), d=v(Bp[p],S[j+1].ph);
+          const vert=Math.abs(A[p+1][1]-A[p][1])>Math.abs(A[p+1][0]-A[p][0]), uv=(q,s)=>vert?[s/3,q[1]/3]:[s/3,q[0]/3];
+          const ua=uv(A[p],sAt[j]), ub=uv(A[p+1],sAt[j]), uc=uv(Bp[p+1],sAt[j+1]), ud=uv(Bp[p],sAt[j+1]);
+          PP.push(...a,...b,...c,...a,...c,...d); UU.push(...ua,...ub,...uc,...ua,...uc,...ud); } }
+      // the ends: the profile itself, closed
+      [[0,r.gA],[S.length-1,r.gB]].forEach(([j])=>{ const sh=new THREE.Shape(pr[j].filter((q,i,a)=>!i||Math.abs(q[0]-a[i-1][0])+Math.abs(q[1]-a[i-1][1])>1e-4).map(q=>new THREE.Vector2(q[0],q[1]))), g=new THREE.ShapeGeometry(sh), pa=g.attributes.position, ph=S[j].ph, U2=[];
+        for(let i=0;i<pa.count;i++){ const q0=pa.getX(i), y=pa.getY(i), [x,z]=at(R+q0,ph); pa.setXYZ(i,x,y,z); U2.push(q0/3,y/3); } g.setAttribute('uv',new THREE.Float32BufferAttribute(U2,2)); g.computeVertexNormals(); const m=new THREE.Mesh(g,M.mason); m.castShadow=m.receiveShadow=true; WG.add(m); });
+      // merlons on the parapet, every 1.1 along it
+      let nx=0.6; for(let j=0;j<S.length-1;j++){ while(nx<=sAt[j+1]){ const u=(nx-sAt[j])/((sAt[j+1]-sAt[j])||1), ph=S[j].ph+(S[j+1].ph-S[j].ph)*u, s=u<0.5?S[j]:S[j+1];
+          if(!s.pg&&!S[j].pg&&!S[j+1].pg){ const [x,z]=at(R-0.19,ph), [x2,z2]=at(R-0.19,ph+0.01), g=group(x,r.top+1.02,z,merl); g.rotation.y=-Math.atan2(z2-z,x2-x); const i=Math.round(nx/1.1);
+            B(0.56,0.58,0.54,C.st[i%4],0,0,0,g); B(0.62,0.07,0.6,C.cap,0,0.58,0,g); if(i%2===0) B(0.07,0.32,0.56,0x26221e,0,0.1,0,g); }
+          nx+=1.1; } } }));
+    const mkMesh=(Pp,Uu,mat)=>{ if(!Pp.length) return; const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(Pp,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(Uu,2)); g.computeVertexNormals(); const m=new THREE.Mesh(g,mat); m.castShadow=m.receiveShadow=true; WG.add(m); };
+    mkMesh(PM,UM,M.mason); mkMesh(PW,UW,M.walk);
+
+    // ── the gates: a square tower each side, an arch between ──
+    const gateTower=(rg,ph,dir)=>{ const R=rg.R, t=rg.top, [ex,ez]=at(R-1,ph), [ex2,ez2]=at(R-1,ph+dir*0.02), tl=Math.hypot(ex2-ex,ez2-ez), ux=(ex2-ex)/tl, uz=(ez2-ez)/tl;
+      const [ox,oz]=at(R+1,ph); let nx=ox-ex, nz=oz-ez; const nl=Math.hypot(nx,nz); nx/=nl; nz/=nl;   // along the run, and outward
+      const cx=ex+ux*1.25+nx*0.35, cz=ez+uz*1.25+nz*0.35, foot=Math.min(G1(cx+nx*1.8,cz+nz*1.8),G1(cx,cz),t-TIERH)-1.2, th=t+2.9;
+      const g=group(cx,0,cz,WG); g.rotation.y=-Math.atan2(uz,ux);   // its x along the run, its z… outward or in, by the turn
+      const sz=(ux*nz-uz*nx)>0?1:-1;   // which way local z points: +1 outward
+      stoneBox(g,-1.25,1.25,foot,th,-1.75,1.75,true); B(2.74,0.2,3.74,C.stD,0,t-0.62,0,g); B(2.66,0.14,3.66,C.cap,0,th-0.7,0,g);
+      const cols=C.st; crenels(g,-1.25,1.25,1.53,th,0.44,cols); crenels(g,-1.25,1.25,-1.53,th,0.44,cols);
+      [[-1,1],[1,1]].forEach(([q])=>{ const zz=0; const gg=group(q*1.03,0,0,g); gg.rotation.y=Math.PI/2; crenels(gg,-1.3,1.3,0,th,0.44,cols); });
+      B(0.06,1.6,0.8,0x1a1612,-dir*0+(1.26),t,-sz*0.6,g);   // a doorway onto the walk
+      for(const yy of [t-3.2,t+1.3]) if(yy>foot+1.5){ B(0.08,0.62,0.05,0x26221e,0,yy,sz*1.77,g); }
+      SOL.push({x:cx,z:cz,ux,uz,hu:1.3,hv:1.8}); return {x:cx,z:cz,ux,uz,nx,nz,th,t}; };
+    RING.forEach(rg=>{ const towers=[]; rg.runs.forEach((r,i)=>{ if(r.gA) towers.push({ph:r.a,T:gateTower(rg,r.a,1)}); if(r.gB) towers.push({ph:r.b,T:gateTower(rg,r.b,-1)}); });
+      // an arch between the two towers of a gate
+      for(let i=0;i<towers.length;i++) for(let j=i+1;j<towers.length;j++){ const a=towers[i].T, b=towers[j].T, gap=Math.hypot(a.x-b.x,a.z-b.z); if(gap>6.2||gap<2.6) continue;
+        const ax=a.x-a.ux*1.25, az=a.z-a.uz*1.25, bx=b.x-b.ux*1.25, bz=b.z-b.uz*1.25, w=Math.hypot(bx-ax,bz-az), mx=(ax+bx)/2+(a.nx+b.nx)/2*1.0, mz=(az+bz)/2+(a.nz+b.nz)/2*1.0, t=a.t;
+        const g=group(mx,0,mz,WG); g.rotation.y=-Math.atan2(bz-az,bx-ax); const rr=w/2, yc=t+0.2, n=9;
+        for(let q=0;q<n;q++){ const a0=Math.PI*(q+0.5)/n, v=B(rr*Math.PI/n+0.06,0.5,0.9,C.st[q%4],Math.cos(a0)*rr,0,0,g); v.position.y=yc+Math.sin(a0)*rr; v.rotation.z=a0-Math.PI/2; }
+        const bt=Math.max(t+2.0,yc+rr+1.1); stoneBox(g,-rr-0.1,rr+0.1,yc+rr+0.2,bt,-0.45,0.45,false); crenels(g,-rr,rr,0.3,bt,0.3,C.st); crenels(g,-rr,rr,-0.3,bt,0.3,C.st);
+        B(w+0.3,0.14,1.0,C.cap,0,yc+rr+0.1,0,g); } });
+
+    // ── the middle towers of the great stair: dressed stone, crenellated front and back (the bridge's landing left open) ──
+    { const byK=new Map(); TOWT.forEach((e,kk)=>{ const x=kk%Wd, y=Math.floor(kk/Wd), k=ringOfT(x,y), o=byK.get(k)||{x0:1e9,x1:-1e9,y0:1e9,y1:-1e9,e}; o.x0=Math.min(o.x0,x); o.x1=Math.max(o.x1,x+1); o.y0=Math.min(o.y0,y); o.y1=Math.max(o.y1,y+1); byK.set(k,o); });
+      byK.forEach((o,k)=>{ const top=(o.e+2)*TIERH+0.02, g=group(0,0,0,WG); stoneBox(g,o.x0,o.x1,o.e*TIERH-0.4,top,o.y0,o.y1,true); B(o.x1-o.x0+0.16,0.16,o.y1-o.y0+0.16,C.stD,(o.x0+o.x1)/2,top-0.55,(o.y0+o.y1)/2,g);
+        const fz=o.y1-0.15, br=BR.find(b=>Math.abs(b.a[1]-o.y1)<0.5), gx0=br?br.a[0]-br.w/2:o.x1, gx1=br?br.a[0]+br.w/2:o.x1;   // the landing's front (the bridge up from the tower below lands in it); its back is the bridge on up
+        [[o.x0,gx0],[gx1,o.x1]].forEach(([a,b])=>{ if(b-a<0.3) return; B(b-a,0.36,0.3,C.st[2],(a+b)/2,top,fz,g); crenels(g,a,b,fz,top+0.36,0.3,C.st); SOL.push({x:(a+b)/2,z:fz,ux:1,uz:0,hu:(b-a)/2,hv:0.18}); });
+        }); }
+    mergeStatic(MG);
+    if(world.retile) try{ world.retile(598,30,747,119); }catch(e){}
+    if(world.farMesh) try{ const pa=world.farMesh.geometry.attributes.position; for(let i=0;i<pa.count;i++){ const x=Math.round(pa.getX(i)-0.5), y=Math.round(pa.getZ(i)-0.5); if(x<600||x>716||y<44||y>97) continue; const kk=key(x,y), e=LOW.has(kk)?LOW.get(kk):TOWT.has(kk)?TOWT.get(kk):null; if(e!==null) pa.setY(i,e*TIERH+0.02-0.45); } pa.needsUpdate=true; world.farMesh.geometry.computeVertexNormals(); }catch(e){}
+    return {RING,LOW,TOWT,SOL,zone};
+  }
+
   function attach(world,WD){ try{ attach0(world,WD); }catch(e){ console.warn('hellgate',e); } }
   function attach0(world,WD){ if(!world||!world.scene||world.hellgate) return; if(!(WD.buildings||[]).some(b=>b.id==='hg_keep')) return;
+    let WL=null; try{ WL=walls(world,WD); }catch(e){ console.warn('hellgate walls',e); }
     const scene=world.scene, G0=world.ground, P=ENGINE.P, SURF=[], RAMP=[], OBU=[], OBG=[], LAD=[], ANIM=[], SG=group(0,0,0,scene), MOV=group(0,0,0,scene);
     const DARK=group(0,0,0,scene), LIGHT=group(0,0,0,scene);   // what shows while Abaddon lives, and what shows after
     const gy=(x,z)=>G0(x,z), box=(x0,z0,x1,z1)=>OBG.push({x0:Math.min(x0,x1),z0:Math.min(z0,z1),x1:Math.max(x0,x1),z1:Math.max(z0,z1)});
@@ -70,7 +214,7 @@ const HELLGATE=(function(){
       g.rotation.y=face; if(fallen) for(let j=0;j<3;j++){ const r=Sp(0.12,S_(C.st[j]),(hs(k,j)-0.5)*1.4,0.08,(hs(j,k)-0.5)*1.4,g,5,3); r.scale.y=0.6; } return g; };
     const brazier=(x,z)=>{ const y=gy(x,z), g=group(x,y,z,SG); Cy(0.12,0.18,0.9,6,S_(C.iron),0,0,0,g); Cy(0.32,0.2,0.24,8,S_(C.iron),0,0.9,0,g);
       const fv=Co(0.2,0.5,6,FLAME_V,x,y+1.18,z,DARK), fg=Co(0.22,0.55,6,FLAME_G,x,y+1.18,z,LIGHT); ANIM.push((dt,t)=>{ const s=1+Math.sin(t*9+x)*0.12; fv.scale.set(1,s,1); fg.scale.set(1,s,1); }); box(x-0.25,z-0.25,x+0.25,z+0.25); };
-    LANDINGS.forEach((r,i)=>{ const z=r+0.5, y=gy(658.5,z); if(!(y>1)) return; statue(SG,656.6,y,z,0,i===1||i===3,i); statue(SG,660.4,y,z,0,i===2,i+7);
+    LANDINGS.forEach((r,i)=>{ const z=r+0.5, y=gy(658.5,z); if(!(y>1)) return; statue(SG,656.6,y,z-0.17,0,i===1||i===3,i); statue(SG,660.4,y,z-0.17,0,i===2,i+7);
       const ban=(par,col)=>{ const g=group(658.5,y,z,par); B(0.08,2.6,0.08,S_(C.woodD),0,0,0,g); B(0.7,0.06,0.06,S_(C.woodD),0,2.5,0,g); const b=B(0.62,1.2,0.03,S_(col),0,1.3,0.04,g); return b; };
       const bd=ban(DARK,0x3a1a4a); bd.scale.y=0.7; bd.position.y+=0.18; ban(LIGHT,C.banner); B(0.4,0.1,0.04,S_(C.trim),658.5,y+2.0,z+0.07,LIGHT); B(0.08,0.4,0.04,S_(C.trim),658.5,y+1.85,z+0.07,LIGHT);
       [652.0,665.0].forEach(bx=>{ const bz=r+1.5; if(walkable(bx,bz)&&Math.abs(gy(bx,bz)-gy(bx,bz+0.6))<0.2) brazier(bx,bz); }); });
@@ -179,9 +323,9 @@ const HELLGATE=(function(){
       after:['I saw it, knight. The night the light came down off the citadel. Every one of us did.','We’re mending the walls now — not to keep anyone out. So there’s somewhere to come home to.','My name’s Rook because that’s what I am — a crow on a dead city. I think I’ll go back to the one my mother gave me. Tobiah. “The Lord is good.”']});
     const CORVIN=pair({x:673.2,z:88.1,face:Math.PI,who:'Old Corvin',sit:1,before:['(He’s shivering under a pile of rags, burning with fever. He doesn’t look up.)'],ax:662.4,az:55.4,aface:Math.PI*0.75,after:['The fever broke the very morning the cathedral bell rang again. I don’t think that’s a coincidence.','I come up here every day now. Stairs nearly kill me. Worth it.']});
     const WREN=pair({x:675.6,z:88.6,face:Math.PI,who:'Wren',quest:1,lookAfter:'child',fem:1,before:['Don’t touch anything. That’s ours.','My father’s sick. The water here’s bad — but the cistern by the Great Gate is clean. If you’ve a skin… please.'],after:['We’ve got a real door now! With a latch!','Father says the light chased the cold out of the stones. I think so too.']});
-    const MARY=pair({x:644.0,z:84.6,face:Math.PI,who:'Ash-Mary',fem:1,before:['Rag-market. Everything for sale, nothing for free, no questions.','Where’d it come from? The dead don’t ask either.'],after:['Same stall, honest prices. I give back what I can’t prove is mine.','I used to sell the dead’s things. Now I sell bread and needles. It’s a better trade.']});
+    const MARY=pair({x:644.0,z:84.1,face:Math.PI,who:'Ash-Mary',fem:1,before:['Rag-market. Everything for sale, nothing for free, no questions.','Where’d it come from? The dead don’t ask either.'],after:['Same stall, honest prices. I give back what I can’t prove is mine.','I used to sell the dead’s things. Now I sell bread and needles. It’s a better trade.']});
     const TAM=pair({x:651.0,z:84.5,face:Math.PI/2,who:'Tam the Toll',before:['Stair’s three coin, knight. Toll of the Second Circle.','…It isn’t a real toll. But you could pay it anyway.'],after:['Here — I owe you something. Not the coin. An apology.','“Zacchaeus stood, and said… if I have taken any thing from any man by false accusation, I restore him fourfold.” I can’t do fourfold. I can do what’s right.']});
-    const JAEL=pair({x:669.6,z:83.9,face:Math.PI,who:'Silent Jael',fem:1,before:['…','(She watches you, hood pulled low, and says nothing.)'],ax:664.8,az:55.6,aface:-Math.PI*0.8,after:['I didn’t speak for nine years. Not a word. The night he fell I sang.','“He hath put a new song in my mouth, even praise unto our God.” That’s the one I sang.']});
+    const JAEL=pair({x:669.6,z:83.9,face:Math.PI,who:'Silent Jael',fem:1,before:['…','(She watches you, hood pulled low, and says nothing.)'],ax:663.3,az:55.6,aface:-Math.PI*0.8,after:['I didn’t speak for nine years. Not a word. The night he fell I sang.','“He hath put a new song in my mouth, even praise unto our God.” That’s the one I sang.']});
     // the redeemed gathered at the cathedral, after (two more who came up from the camps)
     pair({x:-1,z:-1,face:0,who:'—',before:[],ax:663.0,az:56.2,aface:Math.PI,whoAfter:'A redeemed scavenger',lookAfter:'peasant',after:['We used to curse this building. Now we sweep it.']}).b&&0;
     // (the before-figure of that last pair is off the map; hide it for good)

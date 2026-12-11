@@ -2671,3 +2671,46 @@ His answers:
   - The water errand's steps.
   - Both vaults, their finds and their exits.
   - The swap after the victory: every outcast, both state groups, the market price, and the cooled pits.
+
+## V382 — Hellgate: real fortress walls
+
+- **The walls** (`engine/hellgate.js`, `walls()`):
+  - Each circle's wall is drawn as one smooth curtain along its true circle (`CX 658, CY 50`, z squashed by 0.85, radii 52…10). The band is 2 wide.
+  - **Profile:** a battered foot, ashlar faces (a canvas texture), a string course, a crenellated parapet on the outer edge (merlons every 1.1 with slits) and a kerb on the inner edge. The walk is flagstones.
+  - The wall runs are found by probing the middle of the band (rock or a lower tile means a gap). Their ends are refined by bisection, and each end is capped with the profile.
+  - **Gates:** wherever a run ends at a gate, there's a square tower (it blocks), and an arch with a breastwork spans between the pair.
+  - **The middle towers** (band tiles at band+2) are stone boxes with a front parapet. The parapet leaves a gap where the bridge from the tower below lands, and the tower's back stays open to the bridge going on up.
+- **Ground follows the drawing, not the tiles:**
+  - `lv.visE` (new hook in `world.js` `buildChunk`): plain band tiles at band height inside a run are drawn at the street level beside them. Tower tiles are drawn at band height, since `hellgate.js` draws the towers.
+  - The far-land mesh gets the same heights (`lv.farMesh`).
+  - `world.ground`:
+    - Inside a wall's line, it returns the walk's height.
+    - On a lowered tile outside the line, it returns street height.
+    - Stone bridges' footprints are left to `treetops.js`.
+  - `world.canMove`:
+    - The parapet (`d > R-0.6`), the kerb (`d < R-1.7`, except at stair heads and bridges) and the tower and parapet solids block.
+    - Moves inside the wall zone or on lowered tiles go by height (≤0.8) instead of tile tiers.
+    - Anywhere in the city, the knight can't step off a ledge (>1.1, or >1.4 next to a stair).
+- **`world.js`:**
+  - No climbing faces or vines in Hellgate.
+  - Stairs use `HGSTAIR` (grey stone, cheeks 0.85 high, via a new `col.ch` in `city.js` `stairBoxes`).
+  - The streets are grey flags (`HGFLAG`).
+- **`treetops.js`:** Hellgate's stone bridges are in wall grey.
+- **`tools/hellgate.py` (new; safe to run again):**
+  - The 282 merlon decor cubes are cleared, and their tiles are wall-walk again.
+  - The 18 street-to-wall stairs at ±9 and ±30 are moved out of the band to stand against its inner face.
+  - The middle towers' side flights are relaid at bE, bE+1, bE+2 (they used to end in a full-tier step).
+  - A 3-wide stair goes down from the last bridge's landing into the citadel (657–659, rows 56–57). It used to be a drop.
+- **Moved:**
+  - Ash-Mary to z 84.1.
+  - Silent Jael (after the victory) to (663.3, 55.6), out of the new wall line.
+  - The landing statues back 0.17.
+- **Tested:**
+  - Up the stair onto the first wall and along it.
+  - Held by the parapet and by the kerb.
+  - Stopped at the wall's foot, both outside and inside.
+  - The great stair from the second circle all the way up, over every bridge and down into the citadel.
+  - Down a wall stair.
+  - The first circle's east gate and the citadel's west gate.
+  - The Great Gate.
+  - No folk or spots stuck in walls, before or after the victory.

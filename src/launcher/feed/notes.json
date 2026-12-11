@@ -1,5 +1,18 @@
 [
  {
+  "v": "V382",
+  "date": "2026-12-11",
+  "title": "Hellgate: real fortress walls",
+  "notes": [
+   "Hellgate's walls are now real fortress walls. Each circle's wall is one smooth curve of dressed stone, with a sloped foot, a stone band, crenellated battlements along the outer edge and a low kerb along the inner. The old stepped edges, the big white blocks and the vines are gone.",
+   "Every gate has a square tower on each side with an arch between them, the Great Gate included.",
+   "The middle towers of the great stair are dressed stone with battlements, and their stair flights now rise a step at a time instead of ending in a tall step. The stone bridges are the same grey stone as the walls, and the last bridge now ends in a short stair down into the citadel.",
+   "The stairs from each street up onto its wall now stand out from the wall's inner face, like a real flight built against a wall.",
+   "The streets are paved in worn grey flagstones, and the stairs are grey stone with balustrades.",
+   "You walk along the top of the walls between the battlements and the kerb, and they keep you from stepping off. In the streets you walk right up to the foot of the wall."
+  ]
+ },
+ {
   "v": "V381",
   "date": "2026-12-11",
   "title": "Hellgate: the ruins, and the healing",

@@ -42,7 +42,7 @@ function stairBoxes(x,y,d,gnd,isSt,emit,col){ col=col||{}; const at=s=>[d.dx?(d.
   for(let i=0;i<n;i++){ const sc=(i+0.5)/n, [fx,fz]=at(sc), h=gnd(fx,fz);
     box(sc,L,-0.4,h+0.4,i%2?(col.a||0xb8ae98):(col.b||0xaea48e),wid,off);
     const lo=d.up?i/n+0.03:(i+1)/n-0.03; box(lo,0.06,h-0.05,0.07,col.nose||0xd6ccb6,wid,off);                       // the worn pale nosing on the step's front
-    side.forEach((on,k)=>{ if(on) box(sc,L+0.002,-0.4,h+0.4+0.3,col.cheek||0x8e877a,0.12,(k?1:-1)*0.44); }); }       // the cheek walls, stepping with it
+    side.forEach((on,k)=>{ if(on) box(sc,L+0.002,-0.4,h+0.4+(col.ch||0.3),col.cheek||0x8e877a,col.ch?0.2:0.12,(k?1:-1)*(col.ch?0.4:0.44)); }); }       // the cheek walls, stepping with it
 }
   // a ship: a lofted hull (sheer rising to the bow and the stern, the sides tumbling home), planked and banded in the realm's
   // colours, a stern castle with its lantern, a forecastle, masts with yards and bellied sails, shrouds, a bowsprit and the ensign
