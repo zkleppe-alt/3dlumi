@@ -6,7 +6,7 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* V229: an installable web app — play offline, in its own window (sw.js); only where it is served over the web.
    V282: installed (its own window), it keeps the version you have until you choose to update, like the desktop launcher. */
-window.KLK_VER='V379';
+window.KLK_VER='V380';
 try{ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search))) addEventListener('load',async()=>{
   try{ const reg=await navigator.serviceWorker.register('sw.js'); const app=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
     if(!app) return; await navigator.serviceWorker.ready; const sw=navigator.serviceWorker.controller||reg.active; if(!sw) return; sw.postMessage({pin:true});
@@ -20026,7 +20026,7 @@ const HEARTHVALE=(function(){
     lodge:{floors:[["WWwWFWwWWWW","WS.......UW","W.........W","WC.cTc.rr.W","W.....rr..W","WRP.....P.W","WWWWWoWWWWW"],["WWwWWwWWW","WBD....dW","Wb..rr..W","W...rr.SW","WX.....PW","WWWWWoWWW"]],
       npcs:[{floor:0,x:6,y:2,name:'Dinah',look:'peasantF',lines:['Father Silas built every wall of this lodge himself. He’ll tell you so, more than once.','Go on up if you like — the view from the balcony is the best in the vale.']}],
       find:{f:1,x:6,y:3,kind:'book',who:'Old Silas’s Bible',lines:['A Bible worn soft as cloth, open on the bed-shelf. A pressed harebell marks Psalm 90:','“Let the beauty of the Lord our God be upon us: and establish thou the work of our hands upon us.”'],journal:'In Hilltop Lodge, Old Silas’s Bible, a harebell pressed at Psalm 90:17: “establish thou the work of our hands.” He built the lodge log by log and prayed over every one.'}},
-    goat:{floors:[["WWwWFWwWWWW","WBD.....SPW","Wb........W","W..cTc..R.W","WX.......xW","WR..P...RRW","WWWWWoWWWWW"]],
+    goat:{floors:[["WWwWFWwWWWW","WBDBD...SPW","Wb.b......W","W..cTc..R.W","WX.......xW","WR..P...RRW","WWWWWoWWWWW"]],
       npcs:[{floor:0,x:6,y:4,name:'Little Tom',look:'child',lines:['Hannah says I’m not to let the kid goats in the house. That one’s not a kid goat, it’s a visitor.','There’s cheese in the basket for you! Hannah said if a knight came by.']}],
       find:{f:0,x:2,y:3,kind:'basket',who:'A basket by the hearth',give:'potion',lines:['A basket with a cloth over it and a note: “For the knight, if he comes by — goat’s-milk cheese and a flask of honey-milk. God keep you. — Hannah.”','(You take the flask: a healing draught.)'],journal:'Hannah the goatherd left a basket out for me in her house up the hill at Hearthvale: cheese and a flask of honey-milk. “Given to hospitality.” (Romans 12:13)'}},
     high:{floors:[["WWwWFWwWWWW","WSS......UW","W.........W","W.cTTc....W","W..cc...rrW","WRP....C..W","WWWWWoWWWWW"],["WWwWWwWWW","WBDBD..dW","Wb.b....W","W...rr..W","WXX..P.SW","WWWWWoWWW"]],
@@ -20380,6 +20380,11 @@ const HEARTHVALE=(function(){
     worker(PW.WX,98.2,(PW.NODES[4][1]+PW.NODES[5][1])/2,Math.PI/2,'A gate guard','soldier',['The palisade’s new, but the timber’s good — Gideon cut every stake.','We open the gate at dawn and keep a lantern lit all night.']);
     { const o=BARN; const [x,z]=toW(o,-1.5,-o.d/2-1.2); worker(x,z,gy(x,z),ROT[o.face]+Math.PI,'Mercy','child',['I’m helping Hannah with the goats! I get to climb the hay-loft ladder.','The loft smells like summer. Go up and see — but don’t fall in the hay.']); }
     // folk go in at night and come out in the morning
+    // V379: at night the porch-sitters and the workers aren't just gone — they're indoors, in the house they sit by (or their own up the
+    //  hill), by the hearth and then abed, with the rest of the household (rooms.js reads ROUTINE.residents for a home's room at night)
+    const HOMEOF={'Grandmother Lois':'hv_home2','Uncle Barnabas':'hv_home6','Keturah':'hv_home7','Old Jethro':'hv_home4','Old Silas':'hvl_lodge','Hannah the goatherd':'hvl_goat','Gideon the sawyer':'hvl_saw','Mercy':'hvl_goat'};
+    if(typeof ROUTINE!=='undefined'&&ROUTINE.addResident) FOLK.forEach(f=>{ const id=HOMEOF[f.who]; if(!id) return; const look=f.look||(/Lois|Keturah|Hannah/.test(f.who)?'peasantF':/Silas|Jethro/.test(f.who)?'elder':/Mercy/.test(f.who)?'child':'peasant');
+      ROUTINE.addResident(id,{who:f.who.replace(' the goatherd',''),key:'hv:'+id+':'+look,town:'Hearthvale',lines:(f.lines||[]).slice(0,1).concat(['Come in out of the dark, knight. There’s room by the fire.']),idle:'clasped'}); });
     let wasNight=null; const setFolk=n=>{ FOLK.forEach(f=>{ if(!f.g) return; const out=!n||/watchman|gate guard/.test(f.who); f.g.visible=out; const k=world.folk.indexOf(f); if(out&&k<0) world.folk.push(f); if(!out&&k>=0) world.folk.splice(k,1); }); };
 
     mergeStatic(SG);
@@ -21190,7 +21195,9 @@ const ROUTINE=(()=>{ const API={spd:1};
     });
     lv.routine=true; }
   function adopt(f,mate){ if(!f||!mate||!mate.R) return; f.R={x0:f.x,z0:f.z,rest0:f.rest||0,ph:'out',path:null,i:0,house:mate.R.house,go:(mate.R.go||0.84)+0.004,back:(mate.R.back||0.28)+0.004,gate:mate.R.gate}; f.home=mate.home; }
-  return Object.assign(API,{attach,adopt,night,residents:id=>(RES[id]||[]),inNight});
+  // V379: a town's own module can say who sleeps where (Hearthvale's porch-sitters and workers go home to the houses they sit by)
+  const addResident=(id,v)=>{ const L=(RES[id]=RES[id]||[]); if(!L.some(q=>q.who===v.who)) L.push(v); };
+  return Object.assign(API,{attach,adopt,night,residents:id=>(RES[id]||[]),addResident,inNight});
 })();
 
 // ── engine/market.js ──

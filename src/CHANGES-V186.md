@@ -2610,3 +2610,15 @@ His Saltmere answers: the beach and lofts, the quay and market, and the harbour 
   - Crystalpeak's flights up and down with no gaps, and every lip held.
   - The lift both ways.
   - The Saltmere loft balcony and the errand spots.
+
+## V380 — Hearthvale goes home at night
+Zak: yes to having the porch-sitters turn up inside their homes at night.
+- **`engine/routine.js`:** new `ROUTINE.addResident(id,v)`, so a town's own module can say who sleeps in a building. `rooms.js` already brings a home's residents in after dark, and `sleep.js` puts them by the hearth and to bed.
+- **`engine/hearthvale.js`:** `HOMEOF` registers eight residents:
+  - Grandmother Lois (`hv_home2`), Uncle Barnabas (`hv_home6`), Keturah (`hv_home7`) and Old Jethro (`hv_home4`).
+  - Old Silas (`hvl_lodge`), Gideon (`hvl_saw`), Hannah and Mercy (`hvl_goat`).
+  - Each keeps their first line plus an evening one.
+  - Hannah is registered as plain "Hannah", because `sleep.js` reads "goat" in a name as an animal and skips it.
+  - Caleb and the gate guard stay out on watch.
+  - Hannah's house has a second bed.
+- **Tested:** at night each house's room has its person in it (abed, or up by the hearth), and they're gone from the porches outside. By day the rooms show only their day folk.

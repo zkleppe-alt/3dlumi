@@ -88,5 +88,7 @@ const ROUTINE=(()=>{ const API={spd:1};
     });
     lv.routine=true; }
   function adopt(f,mate){ if(!f||!mate||!mate.R) return; f.R={x0:f.x,z0:f.z,rest0:f.rest||0,ph:'out',path:null,i:0,house:mate.R.house,go:(mate.R.go||0.84)+0.004,back:(mate.R.back||0.28)+0.004,gate:mate.R.gate}; f.home=mate.home; }
-  return Object.assign(API,{attach,adopt,night,residents:id=>(RES[id]||[]),inNight});
+  // V379: a town's own module can say who sleeps where (Hearthvale's porch-sitters and workers go home to the houses they sit by)
+  const addResident=(id,v)=>{ const L=(RES[id]=RES[id]||[]); if(!L.some(q=>q.who===v.who)) L.push(v); };
+  return Object.assign(API,{attach,adopt,night,residents:id=>(RES[id]||[]),addResident,inNight});
 })();
