@@ -2622,3 +2622,52 @@ Zak: yes to having the porch-sitters turn up inside their homes at night.
   - Caleb and the gate guard stay out on watch.
   - Hannah's house has a second bed.
 - **Tested:** at night each house's room has its person in it (abed, or up by the hearth), and they're gone from the porches outside. By day the rooms show only their day folk.
+
+## V381 — Hellgate: the ruins, and the healing
+Zak's ask: Hellgate gets the same treatment, cleaned up and made into explorable ruins from the past, with Abaddon, his throne and the chapel up top. The outcast scavengers living in the abandoned fortress city are redeemed after you beat Abaddon and they see the light.
+His answers:
+- **Look:** dark, then healed.
+- **Explore:** ramparts and towers, ruined halls, the processional way, and the undercroft vaults.
+- **Outcasts:** shanty camps, wary and sketchy, a scavenger barter, small errands.
+- **Redeemed:** they rebuild, the cathedral lives, and the throne hall is opened.
+
+- **`engine/hellgate.js`** (`HELLGATE.attach` / `decor`; ROOFWALK key `atHg`). Everything is keyed to `GAME.S.abaddonWon`, through a DARK group and a LIGHT group plus toggled folk and decor.
+  - **The blight:** 46 violet pools on the circles' walkable ground, with rising motes. After the victory, moss and flowers sit at the same spots.
+  - **The processional way:** two crowned king statues on each great-stair landing (rows 87, 81, 75, 69, 63), some fallen, with a banner between (tattered violet before, white with a gold cross after). Braziers stand by the stairs, violet before and gold after. Four fallen columns.
+  - **Camps** a and b (first circle) and c (second circle):
+    - Before: lean-tos, a cookfire, salvage and a chained stake.
+    - After: two stone huts with thatch and a cross, a garden bed, and a fire.
+    - After, scaffolds stand on the walls in four places.
+  - **The rag-market** on the second circle, with three stalls.
+  - **Roofless halls on the third circle,** each with walls broken to uneven heights, a door gap under an arch, and rubble:
+    - The Hall of Records: shelves, a fallen shelf, scattered books, and the chained Bible's lectern (Psalm 137).
+    - The Old Barracks: bunks and the weapon rack (Zechariah 4:6).
+  - **The bastions,** west and east on the fourth circle:
+    - Each is two broken round towers with a door gap, an inside ladder (LAD), a top SURF at the higher ground plus 4.4, and a "Look out" spot on top.
+    - A plank walk with a missing plank runs between the tops, over a rubble heap.
+    - The edges of the tops block stepping off.
+  - **The undercroft:** arched stairs down at (645, 76.6) and (669, 76.6) lead to the grid rooms `in:hgv_kings` and `in:hgv_archive` (theme `keep`).
+    - **The kings' vault:** ten tombs with crowns laid down, the locket, a king's coffer (40g) and a "Read" spot.
+    - **The archive:** the chronicle tablet (Isaiah 14:12, journal), and a scribe's chest (two healing draughts).
+  - **The cistern** by the Great Gate.
+  - **The summit, after:**
+    - Candles and white banners on the cathedral steps, with Corvin, Jael and a redeemed scavenger gathered there.
+    - The throne hall's doorway fills with light, petals lie on the step, and a "Look" spot (Revelation 11:15) appears.
+    - Before, chains hang across both doors.
+  - **The outcasts:** each has two figures, a hooded `vill` shade figure before and a plain one after; they swap on the victory.
+    - Rook, Old Corvin, Wren, Ash-Mary, Tam the Toll and Silent Jael.
+    - Rook's and Wren's "before" figures are muted, so their errand spot is the only prompt.
+  - **Errands:**
+    - Water: Wren → the cistern → Wren (`S.hg.water`). Reward: a tin cross, a journal entry and 40 XP.
+    - Locket: Rook → the kings' vault → Rook (`S.hg.locket`). Reward: 30g, a journal entry and 50 XP.
+  - **Market:** a healing draught for 15g before, 8g after.
+  - **Toll:** Tam's 3g toll before; after, Thomas gives 12g back (Luke 19:8).
+  - **The old decor:** `emberPit` and `lavaAltar` are drawn by the decor hook in two states (burning; cooled to flower planters and a basin of clear water). They're re-applied whenever newly built decor appears.
+  - The decor under the new pieces gives way.
+- **Wiring:** `tools/build.py`, `cities/luminar.js` (attach), and `engine/world.js` (the decor hook).
+- **Tested:**
+  - Into both halls.
+  - The tower climb, across the plank walk, and can't step off the top.
+  - The water errand's steps.
+  - Both vaults, their finds and their exits.
+  - The swap after the victory: every outcast, both state groups, the market price, and the cooled pits.
