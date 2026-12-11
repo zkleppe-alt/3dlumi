@@ -16,8 +16,12 @@ const SALTMERE=(function(){
     red:0xb8402e,white:0xece6da,sail:0xe8dcc0,gold:0xe0b84a,iron:0x2e3034,fish:[0xb8c0c8,0xc89a8a,0x8a9aa8,0xd8c8b0]};
   const sm=c=>softMat(c);
   const inTown=d=>d&&d.x>=44&&d.x<=160&&d.y>=660&&d.y<=740;
+  // V379: the waterfront spread out — the cargo by the crane, the market hall toward the water, the smokehouse and the net lofts and the
+  //  boatyard moved east along the beach (the boatyard by the boatwright's own house), the cottages' fronts left open; decor under them gives way
+  const SPREAD=[[46.5,694.6,53.2,698.8],[61.9,693.8,71.0,698.5],[99.4,693.8,107.4,699.6],[121.4,694.4,135.2,699.2],[136.4,693.4,148.4,702.0]];
   function decor(d){ if(!inTown(d)) return null; if(d.kind==='lighthouse') return ()=>{};   // the new lighthouse stands here
-    if(d.kind==='sandcastle') return (d2,g)=>{ g.position.x+=0.5; g.position.z+=0.5; Cy(0.35,0.4,0.5,10,C.woodD,0,0,0,g); Cy(0.22,0.22,0.5,10,C.wood,0,0.5,0,g); for(let i=0;i<4;i++){ const b=B(1.3,0.08,0.08,C.woodL,0,0.8,0,g); b.rotation.y=i*Math.PI/4; } };   // a capstan for the slip
+    if(SPREAD.some(r=>d.x+0.5>=r[0]&&d.x+0.5<=r[2]&&d.y+0.5>=r[1]&&d.y+0.5<=r[3])) return ()=>{};
+    if(d.kind==='sandcastle'&&false) return (d2,g)=>{ g.position.x+=0.5; g.position.z+=0.5; Cy(0.35,0.4,0.5,10,C.woodD,0,0,0,g); Cy(0.22,0.22,0.5,10,C.wood,0,0.5,0,g); for(let i=0;i<4;i++){ const b=B(1.3,0.08,0.08,C.woodL,0,0.8,0,g); b.rotation.y=i*Math.PI/4; } };   // a capstan for the slip
     return null; }
   function attach(world,WD){ try{ attach0(world,WD); }catch(e){ console.warn('saltmere',e); } }
   function attach0(world,WD){ if(!world||!world.scene||world.saltmere) return; if(!(WD.buildings||[]).some(b=>b.id==='sm_market')) return;
@@ -105,9 +109,9 @@ const SALTMERE=(function(){
       if(L2.oil&&L2.wick&&L2.flint) setTimeout(()=>UI.toast('🕯️ You have everything. Climb the lighthouse and light the lamp.',2800),2400); GAME.save&&GAME.save(); };
     const P0=ENGINE.P, errand=k=>()=>{ const L2=LHS(); return !(L2.s>=1&&!L2.lit&&!L2[k]); };
     world.spots.push({x:KX+0.6,z:KZ+0.3,r:1.3,label:'Talk',who:'The lighthouse keeper',hide:()=>Math.abs(P0.y-HW)>0.6||Math.hypot(P0.x-LX,P0.z-LZ)>LR0,action:keeperTalk});
-    world.spots.push({x:66.5,z:695.9,r:1.4,label:'Buy lamp oil · 10g',who:'The fishwife',hide:errand('oil'),action:()=>buy('oil',10,'The fishwife','For the lighthouse? Then it’s the good oil — clear as honey, from this morning’s cod. God bless the keeper.')});
+    world.spots.push({x:66.4,z:696.6,r:1.4,label:'Buy lamp oil · 10g',who:'The fishwife',hide:errand('oil'),action:()=>buy('oil',10,'The fishwife','For the lighthouse? Then it’s the good oil — clear as honey, from this morning’s cod. God bless the keeper.')});
     world.spots.push({x:71.8,z:687.5,r:1.4,label:'Buy a lamp wick · 5g',who:'The Chandlery',hide:errand('wick'),action:()=>buy('wick',5,'The chandler','A lighthouse wick — the broad flat kind, woven cotton. I’ve kept one by for when the keeper came asking.')});
-    world.spots.push({x:103.2,z:695.1,r:1.4,label:'Ask for a flint',who:'The boatwright',hide:errand('flint'),action:()=>buy('flint',0,'The boatwright','A flint and a steel, for the light? Take them and welcome. I won’t take a coin for that.')});
+    world.spots.push({x:141.0,z:695.2,r:1.4,label:'Ask for a flint',who:'The boatwright',hide:errand('flint'),action:()=>buy('flint',0,'The boatwright','A flint and a steel, for the light? Take them and welcome. I won’t take a coin for that.')});
     const lightIt=()=>{ const L2=LHS(); if(L2.lit) return; if(!(L2.oil&&L2.wick&&L2.flint)){ UI.toast('The lamp is cold. You’ll need oil, a wick and a flint — ask the keeper below.',2600); return; }
       if(ENGINE.hold) ENGINE.hold(2.2,'kneel'); setTimeout(()=>{ L2.lit=1; L2.t0=(GAME.S.day||1)+((GAME.S.dayFrac%1)+1)%1; GAME.gainXp&&GAME.gainXp(60);
         if(typeof SFX!=='undefined') try{ SFX.play('chest'); }catch(e){} if(typeof PAD!=='undefined'&&PAD.rumble) try{ PAD.rumble(0.4,0.3,300); }catch(e){}
@@ -270,9 +274,9 @@ const SALTMERE=(function(){
     const smallBoat=(par,x,y,z,ry,col,mastH)=>{ const g=group(x,y,z,par); g.rotation.y=ry; hull(g,3.6,1.3,0.75,-0.25,{col,bow:1.2,sternW:0.45,sheer:0.35});
       B(2.6,0.05,1.0,sm(C.plank[2]),0,0.42,0,g); [-0.6,0.5].forEach(x2=>B(0.18,0.06,1.0,sm(C.woodL),x2,0.42,0,g)); if(mastH){ Cy(0.05,0.06,mastH,5,sm(C.woodD),0.4,0.4,0,g); sail(g,1.2,1.4,0xd8c8a8,0.45,0.4+mastH*0.55,0,Math.PI/2,0.15); }
       for(let k=0;k<3;k++) Sp(0.07,C.fish[k],-0.8+k*0.2,0.5,0.1,g,5,4); const nt=B(0.6,0.12,0.5,sm(0x6a7a6a),-0.9,0.45,-0.2,g); return g; };
-    [[60,704,0.1,0x2a5a8a,2.2],[60.2,710.5,-0.1,0xb8402e,0],[67,703.5,0.05,0x3a6a4a,2.0],[66.8,709.8,-0.06,0xe8b84a,0],[73.8,705.5,0.08,0x2a4a6a,2.4],[74,711.5,0,0x8a3a2a,0],[53.6,707.5,0.12,0x4a7a8a,1.8],[66.5,713.2,0.2,0xe0d8c8,0]].forEach(([x,z,r,col,mh],i)=>{
+    [[60,704,0.1,0x2a5a8a,2.2],[60.2,710.5,-0.1,0xb8402e,0],[67,703.5,0.05,0x3a6a4a,2.0],[66.8,709.8,-0.06,0xe8b84a,0],[73.8,705.5,0.08,0x2a4a6a,2.4]].forEach(([x,z,r,col,mh],i)=>{
       const b=smallBoat(BOB,x,WL,z,Math.PI/2+r,col,mh); const ph=i*1.7; ANIM.push((dt,t)=>{ b.position.y=WL+Math.sin(t*1.3+ph)*0.05; b.rotation.z=Math.sin(t*0.9+ph)*0.04; b.rotation.x=Math.sin(t*1.1+ph*0.7)*0.03; }); });
-    [[95.4,699.6,0.3,0x3a6a8a],[134.5,699.4,-0.2,0xb8402e],[142.8,699.8,0.15,0x4a7a4a]].forEach(([x,z,r,col])=>{ const b=smallBoat(SG,x,gy(x,z)+0.18,z,r,col,0); b.rotation.z=0.12; box(x-1.4,z-0.8,x+1.4,z+0.8); });
+    [[95.4,699.6,0.3,0x3a6a8a],[137.6,699.6,-0.2,0xb8402e],[112.0,699.4,0.15,0x4a7a4a]].forEach(([x,z,r,col])=>{ const b=smallBoat(SG,x,gy(x,z)+0.18,z,r,col,0); b.rotation.z=0.12; box(x-1.4,z-0.8,x+1.4,z+0.8); });
     // ═══ the traders' quay: a treadwheel crane over the water, cargo from abroad, the customs table ═══
     { const g=group(0,0,0,SG), x=55.5, z=698.6, y=gy(x,z);
       B(2.0,0.4,2.0,sm(C.st[1]),x,y,z,g); Cy(0.18,0.22,3.8,8,sm(C.woodD),x,y+0.4,z,g);
@@ -281,25 +285,24 @@ const SALTMERE=(function(){
       Cy(0.015,0.015,3.2,3,0x2a2622,x,y+3.9,z+4.3,g); B(0.9,0.7,0.9,sm(0x8a6a44),x,y+3.2,z+4.3,g); B(0.92,0.08,0.92,sm(C.iron),x,y+3.5,z+4.3,g);
       box(x-1.0,z-1.0,x+1.0,z+1.0); box(x-1.8,z-0.6,x-0.6,z+0.6);
       // cargo: bales of the North, Tarshish silver in iron-bound chests, Sinim's tea chests and silk, Sheba's spice sacks and frankincense
-      [[57.6,694.6,'chest',0x5a4a3a],[58.6,694.6,'chest',0x5a4a3a],[57.9,695.6,'tea',0x8a5a2a],[58.9,695.6,'tea',0x8a5a2a],[58.3,694.9,'tea2',0x8a5a2a],
-       [56.0,695.6,'bale',0xc8b890],[56.6,696.5,'bale',0xc8b890],[59.8,696.1,'sack',0xc8402e],[60.3,696.6,'sack',0xe8b84a],[60.6,695.6,'sack',0x8a6a3a]].forEach(([cx,cz,k,col])=>{ const cy=gy(cx,cz);
+      [[49.0,695.8,'chest',0x5a4a3a],[50.0,695.8,'chest',0x5a4a3a],[49.3,696.8,'tea',0x8a5a2a],[50.3,696.8,'tea',0x8a5a2a],[49.7,696.1,'tea2',0x8a5a2a],[47.4,696.8,'bale',0xc8b890],[48.0,697.7,'bale',0xc8b890],[51.2,697.3,'sack',0xc8402e],[51.7,697.8,'sack',0xe8b84a],[52.0,696.8,'sack',0x8a6a3a]].forEach(([cx,cz,k,col])=>{ const cy=gy(cx,cz);
         if(k==='chest'){ B(0.8,0.5,0.55,sm(col),cx,cy,cz,g); B(0.84,0.06,0.58,sm(C.iron),cx,cy+0.25,cz,g); }
         else if(k==='tea'){ B(0.6,0.6,0.6,sm(col),cx,cy,cz,g); B(0.62,0.05,0.62,sm(0xc8402e),cx,cy+0.3,cz,g); } else if(k==='tea2'){ B(0.6,0.6,0.6,sm(col),cx,cy+0.6,cz,g); }
         else if(k==='bale'){ const b=B(0.9,0.6,0.6,sm(col),cx,cy,cz,g); B(0.92,0.04,0.62,sm(C.rope),cx,cy+0.3,cz,g); } else { const s=Sp(0.32,sm(col),cx,cy+0.3,cz,g,7,5); s.scale.y=1.2; } });
-      box(55.5,694.1,61.0,697.0);
-      B(1.6,0.08,0.8,sm(C.wood),52.8,gy(52.8,694.6)+0.78,694.6,g); [-0.7,0.7].forEach(o=>[-0.3,0.3].forEach(q=>B(0.08,0.78,0.08,sm(C.woodD),52.8+o,gy(52.8,694.6),694.6+q,g))); B(0.5,0.04,0.35,0xe8dcc0,52.6,gy(52.8,694.6)+0.86,694.6,g); Sp(0.06,C.gold,53.2,gy(52.8,694.6)+0.9,694.6,g,6,5);
-      box(51.9,694.1,53.7,695.1); shade(g); }
+      box(46.9,695.3,52.5,698.3);
+      B(1.6,0.08,0.8,sm(C.wood),50.0,gy(50.0,694.4)+0.78,694.4,g); [-0.7,0.7].forEach(o=>[-0.3,0.3].forEach(q=>B(0.08,0.78,0.08,sm(C.woodD),50.0+o,gy(50.0,694.4),694.4+q,g))); B(0.5,0.04,0.35,0xe8dcc0,49.8,gy(50.0,694.4)+0.86,694.4,g); Sp(0.06,C.gold,50.4,gy(50.0,694.4)+0.9,694.4,g,6,5);
+      box(49.1,693.9,50.9,694.9); shade(g); }
     // ═══ the fish market: an open hall on posts, a slate roof, slabs of the catch on ice ═══
-    { const g=group(0,0,0,SG), x0=61.8, z0=693.3, x1=71.6, z1=696.8, y=gy(66,695), H=2.6;
+    { const g=group(0,0,0,SG), x0=62.4, z0=694.5, x1=70.4, z1=698.0, y=gy(66,696.2), H=2.6;
       for(let x=x0;x<=x1+0.01;x+=(x1-x0)/4) [z0,z1].forEach(z=>{ Cy(0.12,0.14,H,8,sm(C.white),x,y,z,g); box(x-0.16,z-0.16,x+0.16,z+0.16); });
       B(x1-x0+0.6,0.2,z1-z0+0.6,sm(C.woodD),(x0+x1)/2,y+H,(z0+z1)/2,g);
       const rh=1.1, half=(z1-z0)/2+0.5, sl=Math.hypot(half,rh), a=Math.atan2(rh,half); [-1,1].forEach(s=>{ const p=B(x1-x0+0.9,0.12,sl,sm(0x4a5a6a),(x0+x1)/2,0,(z0+z1)/2+s*half/2,g); p.position.y=y+H+0.2+rh/2; p.rotation.x=s*a; });
       B(1.2,0.7,0.06,sm(0x2a4a6a),(x0+x1)/2,y+H+0.5,z1+0.28,g); const fs=Sp(0.18,sm(C.fish[0]),(x0+x1)/2,y+H+0.85,z1+0.33,g,8,6); fs.scale.set(2.2,0.8,0.4);
-      [z0+0.9,z1-0.9].forEach(z=>{ for(let k=0;k<3;k++){ const cx=x0+1.6+k*3.2; B(2.4,0.8,0.8,sm(0x6a6a6a),cx,y,z,g); B(2.3,0.06,0.72,0xd8eaf0,cx,y+0.8,z,g);
-        for(let f=0;f<7;f++){ const fi=Sp(0.11,sm(C.fish[(f+k)%4]),cx-1.0+f*0.33,y+0.9,z+((f%2)-0.5)*0.25,g,6,4); fi.scale.set(2.0,0.6,0.7); } box(cx-1.2,z-0.42,cx+1.2,z+0.42); } });
+      [z0+0.9,z1-0.9].forEach(z=>{ for(let k=0;k<3;k++){ const cx=x0+1.45+k*2.55; B(2.0,0.8,0.8,sm(0x6a6a6a),cx,y,z,g); B(1.9,0.06,0.72,0xd8eaf0,cx,y+0.8,z,g);
+        for(let f=0;f<6;f++){ const fi=Sp(0.11,sm(C.fish[(f+k)%4]),cx-0.85+f*0.33,y+0.9,z+((f%2)-0.5)*0.25,g,6,4); fi.scale.set(2.0,0.6,0.7); } box(cx-1.0,z-0.42,cx+1.0,z+0.42); } });
       shade(g); }
     // ═══ the smokehouse and the drying racks ═══
-    { const g=group(0,0,0,SG), x=80.8, z=694.7, y=gy(x,z);
+    { const g=group(0,0,0,SG), x=104.0, z=695.4, y=gy(x,z);
       B(2.2,2.0,2.0,sm(C.tar),x,y,z,g); for(let k=0;k<6;k++) B(0.03,2.0,2.02,sm(C.tarL),x-1.0+k*0.4,y,z,g); B(0.7,1.5,0.04,0x1a1612,x,y,z+1.01,g);
       const rh=0.8, half=1.25, sl=Math.hypot(half,rh), a=Math.atan2(rh,half); [-1,1].forEach(s=>{ const p=B(2.4,0.1,sl,sm(C.tarL),x,0,z+s*half/2,g); p.position.y=y+2.0+rh/2; p.rotation.x=s*a; });
       B(0.9,0.5,0.6,sm(C.tar),x,y+2.6,z,g); B(1.1,0.08,0.8,sm(C.tarL),x,y+3.1,z,g);
@@ -307,12 +310,12 @@ const SALTMERE=(function(){
       ANIM.push(dt=>puffs.forEach(p=>{ p.t=(p.t+dt*0.15)%1; p.m.position.set(x+p.t*1.0,y+3.2+p.t*3,z-p.t*0.5); p.m.scale.setScalar(0.6+p.t*2); p.m.material.opacity=0.4*(1-p.t); }));
       box(x-1.15,z-1.05,x+1.15,z+1.05);
       // racks of fish hung to dry
-      [[79.4,82.4],[82.9,85.9]].forEach(([a,c])=>{ const rz=697.5, ry=gy((a+c)/2,rz); [a,c].forEach(px=>{ Cy(0.05,0.06,1.7,5,sm(C.woodD),px,ry,rz,g); box(px-0.1,rz-0.1,px+0.1,rz+0.1); });
+      [[100.0,103.0],[103.6,106.6]].forEach(([a,c])=>{ const rz=698.4, ry=gy((a+c)/2,rz); [a,c].forEach(px=>{ Cy(0.05,0.06,1.7,5,sm(C.woodD),px,ry,rz,g); box(px-0.1,rz-0.1,px+0.1,rz+0.1); });
         [1.0,1.5].forEach(h=>{ const bar=Cy(0.03,0.03,c-a,4,sm(C.woodL),0,0,0,g); bar.rotation.z=Math.PI/2; bar.position.set((a+c)/2,ry+h+0.15,rz); for(let f=0;f<9;f++){ const fi=Sp(0.08,sm(f%2?0xb89a6a:0xa8885a),a+0.25+f*(c-a-0.5)/8,ry+h-0.05,rz,g,5,4); fi.scale.set(0.6,2.4,0.4); } }); });
       shade(g); }
     // ═══ the net lofts: three tall tarred sheds, a stair up the east end to a balcony along their fronts ═══
-    const NL=[[86.2,88.4],[88.8,91.0],[91.4,93.6]], NZ0=693.3, NZ1=695.5, NBY=gy(90,694.5)+2.4;
-    { const g=group(0,0,0,SG); NL.forEach(([a,c],i)=>{ const y=gy((a+c)/2,694.4), H=6.2+i*0.35, x=(a+c)/2;
+    const NL=[[122.7,124.9],[125.3,127.5],[127.9,130.1]], NZ0=695.2, NZ1=697.4, NBY=gy(126.4,696.3)+2.4;
+    { const g=group(0,0,0,SG); NL.forEach(([a,c],i)=>{ const y=gy((a+c)/2,696.3), H=6.2+i*0.35, x=(a+c)/2;
         B(c-a,H,NZ1-NZ0,sm(C.tar),x,y,(NZ0+NZ1)/2,g); for(let k=0;k<6;k++) B(0.03,H,NZ1-NZ0+0.02,sm(C.tarL),a+0.18+k*(c-a-0.36)/5,y,(NZ0+NZ1)/2,g);
         const rh=1.0, half=(c-a)/2+0.2, sl=Math.hypot(half,rh), an=Math.atan2(rh,half); [-1,1].forEach(s=>{ const p=B(sl,0.1,NZ1-NZ0+0.4,sm(C.tarL),x+s*half/2,0,(NZ0+NZ1)/2,g); p.position.y=y+H+rh/2; p.rotation.z=-s*an; });
         B(0.7,1.6,0.05,0x6a2a1a,x,y,NZ1+0.01,g); B(0.65,1.3,0.05,0x6a2a1a,x,y+2.45,NZ1+0.01,g); B(0.55,0.7,0.05,0x1a1612,x,y+4.6,NZ1+0.01,g);
@@ -320,30 +323,30 @@ const SALTMERE=(function(){
         for(let k=0;k<5;k++){ const nt=B(0.9,1.4,0.04,sm(k%2?0x5a6a5a:0x6a7a6a),a+0.2+k*0.08,y+3.0,NZ0-0.04,g); nt.rotation.y=0.1; }
         box(a-0.05,NZ0-0.1,c+0.05,NZ1+0.05); });
       // the balcony and its posts
-      planks(g,86.2,NZ1,93.6,NZ1+1.0,NBY,true); for(let x=86.4;x<93.6;x+=1.8){ Cy(0.07,0.08,NBY-gy(x,NZ1+0.9),6,sm(C.woodD),x,gy(x,NZ1+0.9),NZ1+0.92,g); box(x-0.12,NZ1+0.8,x+0.12,NZ1+1.04); }
-      for(let x=86.3;x<93.6;x+=0.6) Cy(0.025,0.025,0.85,4,sm(C.woodL),x,NBY,NZ1+0.95,g); B(7.4,0.06,0.06,sm(C.woodL),89.9,NBY+0.85,NZ1+0.95,g);
-      shade(g); SURF.push({x0:86.25,z0:NZ1+0.1,x1:93.6,z1:NZ1+0.92,h:NBY}); OBU.push({x0:85,z0:NZ0-0.2,x1:94,z1:NZ1+0.02,y0:-5,y1:50}); }
-    { const sx0=97.6, sx1=93.2, sz=NZ1+0.5; ramp([sx0,sz],[sx1,sz],0.85,gy(sx0,sz),NBY,'stair',{ground:1});
+      planks(g,122.7,NZ1,130.1,NZ1+1.0,NBY,true); for(let x=122.9;x<130.1;x+=1.8){ Cy(0.07,0.08,NBY-gy(x,NZ1+0.9),6,sm(C.woodD),x,gy(x,NZ1+0.9),NZ1+0.92,g); box(x-0.12,NZ1+0.8,x+0.12,NZ1+1.04); }
+      for(let x=122.8;x<130.1;x+=0.6) Cy(0.025,0.025,0.85,4,sm(C.woodL),x,NBY,NZ1+0.95,g); B(7.4,0.06,0.06,sm(C.woodL),126.4,NBY+0.85,NZ1+0.95,g);
+      shade(g); SURF.push({x0:122.75,z0:NZ1+0.1,x1:130.1,z1:NZ1+0.92,h:NBY}); OBU.push({x0:121.5,z0:NZ0-0.2,x1:130.5,z1:NZ1+0.02,y0:-5,y1:50}); }
+    { const sx0=134.1, sx1=129.7, sz=NZ1+0.5; ramp([sx0,sz],[sx1,sz],0.85,gy(sx0,sz),NBY,'stair',{ground:1});
       const g=group(0,0,0,SG), n=Math.round((NBY-gy(sx0,sz))/0.22); for(let i=0;i<n;i++){ const u=(i+0.5)/n, x=sx0+(sx1-sx0)*u, t=gy(sx0,sz)+(NBY-gy(sx0,sz))*(i+1)/n; B(Math.abs(sx1-sx0)/n+0.02,0.08,0.85,sm(C.plank[i%4]),x,t-0.08,sz,g); }
       [sx0-0.1,(sx0+sx1)/2,sx1+0.1].forEach(x=>Cy(0.05,0.06,NBY-gy(x,sz),5,sm(C.woodD),x,gy(x,sz),sz+0.43,g)); railLine(g,sx0,sz+0.43,sx1,sz+0.43,0); g.children[g.children.length-1].position.y=(gy(sx0,sz)+NBY)/2+0.85; g.children[g.children.length-1].rotation.z=Math.PI/2+Math.atan2(NBY-gy(sx0,sz),sx0-sx1);
       shade(g); box(sx1-0.05,sz-0.45,sx1+(sx0-sx1)*0.55,sz+0.45); }
     // ═══ the boatyard: a hull half-planked on the stocks, scaffold, the slipway down to the water, timber ═══
-    { const g=group(0,0,0,SG), x=105.0, z=695.8, y=gy(x,z);
+    { const g=group(0,0,0,SG), x=143.0, z=696.0, y=gy(x,z);
       for(let i=0;i<5;i++) B(0.4,0.5,0.6,sm(C.woodD),x-3.2+i*1.6,y,z,g); B(8.4,0.22,0.22,sm(C.woodD),x,y+0.5,z,g);
       B(0.2,2.4,0.2,sm(C.wood),x+4.1,y+0.5,z,g); B(0.2,2.2,0.2,sm(C.wood),x-4.1,y+0.5,z,g);
       for(let i=0;i<9;i++){ const rx=x-3.6+i*0.9, w=1.3*Math.sin(Math.PI*(i+0.5)/9)+0.4; [-1,1].forEach(s=>{ const rb=new THREE.Mesh(new THREE.TorusGeometry(w,0.06,4,8,Math.PI/2),sm(C.woodL)); rb.position.set(rx,y+0.6+w,z); rb.rotation.set(0,Math.PI/2,s>0?Math.PI:Math.PI*1.5); g.add(rb); }); }
       for(let k=0;k<3;k++) [-1,1].forEach(s=>{ const p=B(6.0-k*0.8,0.08,0.18,sm(C.plank[k]),x-0.6,y+0.75+k*0.22,z+s*(0.5+k*0.28),g); });
       [[x-4.6,z-1.6],[x+4.6,z-1.6],[x-4.6,z+1.6],[x+4.6,z+1.6]].forEach(([px,pz])=>{ Cy(0.05,0.06,2.6,5,sm(C.woodD),px,y,pz,g); box(px-0.1,pz-0.1,px+0.1,pz+0.1); }); [-1.6,1.6].forEach(o=>{ B(9.3,0.06,0.3,sm(C.plank[1]),x,y+1.6,z+o,g); });
       [-1.2,1.2].forEach(o=>{ for(let k=0;k<6;k++) B(0.25,0.12,0.5,sm(C.woodD),x+o,gy(x+o,697.6+k*0.7)+0.02,697.6+k*0.7,g); const rl=B(0.12,0.1,4.4,sm(C.woodL),x+o,gy(x+o,699.6)+0.1,699.6,g); rl.rotation.x=0.05; });
-      [[100.6,694.0],[101.0,694.9]].forEach(([tx,tz],i)=>{ for(let k=0;k<4-i;k++){ const lg=Cy(0.12,0.12,3.0,6,sm(C.woodL),0,0,0,g); lg.rotation.z=Math.PI/2; lg.position.set(tx,gy(tx,tz)+0.12+k*0.22,tz+((k%2)-0.5)*0.15); } box(tx-1.5,tz-0.35,tx+1.5,tz+0.35); });
+      [[137.6,694.3],[138.0,695.2]].forEach(([tx,tz],i)=>{ for(let k=0;k<4-i;k++){ const lg=Cy(0.12,0.12,3.0,6,sm(C.woodL),0,0,0,g); lg.rotation.z=Math.PI/2; lg.position.set(tx,gy(tx,tz)+0.12+k*0.22,tz+((k%2)-0.5)*0.15); } box(tx-1.5,tz-0.35,tx+1.5,tz+0.35); });
       box(x-4.2,z-1.3,x+4.2,z+1.3); shade(g); }
     mergeStatic(SG);
     world.anim.push((t,dt)=>{ dt=Math.min(0.1,dt||0.016); const P=ENGINE.P; if(Math.abs(P.x-100)>90||Math.abs(P.z-705)>70) return; const tt=performance.now()/1000; ANIM.forEach(f=>f(dt,tt)); });
     // ═══ people: the merchants aboard, traders on the quay, the fishwife, the keeper, the boatwright ═══
     const FOLK=[
-      [57.0,697.3,gy(57,697.3),'The harbourmaster’s clerk','merchant',['Four ships in from four corners of the world. Every bale counted, every chest weighed.','Tarshish silver, Sinim tea, Sheba spice, furs from the North. Saltmere is a crossroads of the sea.']],
-      [66.5,695.0,gy(66.5,695),'A fishwife','fisher',['Fresh this morning — herring, mackerel, a fine cod. Eat it today, it won’t keep.','“Simon, Andrew, James and John — fishermen all, before they were called.” Our trade’s in good company.']],
-      [103.2,694.2,gy(103.2,694.2),'The boatwright','fisher',['She’ll be the finest smack in Saltmere when she’s planked. Oak keel, larch strakes.','Noah had the plans given him. I work from my father’s.']]];
+      [53.4,696.8,gy(53.4,696.8),'The harbourmaster’s clerk','merchant',['Four ships in from four corners of the world. Every bale counted, every chest weighed.','Tarshish silver, Sinim tea, Sheba spice, furs from the North. Saltmere is a crossroads of the sea.']],
+      [66.4,696.25,gy(66.4,696.25),'A fishwife','fisher',['Fresh this morning — herring, mackerel, a fine cod. Eat it today, it won’t keep.','“Simon, Andrew, James and John — fishermen all, before they were called.” Our trade’s in good company.']],
+      [141.0,694.4,gy(141.0,694.4),'The boatwright','fisher',['She’ll be the finest smack in Saltmere when she’s planked. Oak keel, larch strakes.','Noah had the plans given him. I work from my father’s.']]];
     if(typeof addPerson==='function') FOLK.forEach(([x,z,y,who,look,lines])=>{ try{ const f=addPerson(world,scene,look,x,z,y,who,lines); if(f){ f.still=true; f.y=y; if(f.g) f.g.position.y=y; } }catch(e){} });
     // the keeper, at the foot of his stair (his talk is the errand's own)
     try{ const f=addPerson(world,scene,'elder',KX,KZ,HW,'The lighthouse keeper',['…'],{mute:true}); if(f){ f.still=true; f.y=HW; if(f.g) f.g.position.y=HW; const k=world.folk.indexOf(f); if(k>=0) world.folk.splice(k,1); scene.add(f.g); } }catch(e){}

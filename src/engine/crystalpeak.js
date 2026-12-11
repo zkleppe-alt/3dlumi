@@ -355,7 +355,11 @@ const CRYSTALPEAK=(function(){
     const W=ROOFWALK.attach(world,{box:[440,222,482,280],SURF,RAMP,OBU,OBG,LAD,key:'atCp',ladWho:'A ladder'});
     // the lift carries you: the ground under you is the basket's floor; nobody walks while it runs
     { const G1=world.ground, M1=world.canMove; world.ground=(x,z)=>{ if(x===P.x&&z===P.z){ const y=ATT.liftY(); if(y!==null) return y; } return G1(x,z); };
-      world.canMove=(fx,fz,tx,tz)=>{ if(LF.ride&&fx===P.x&&fz===P.z) return false; return M1(fx,fz,tx,tz); };
+      // V379: no stepping off a ledge here — the engine lets the knight drop off any edge onto the realm's main ground, and every terrace of the
+      //  hold is joined to it by its stairs, so he could walk off a terrace's lip, a stair's side, or the town's edge into the Lift Cut
+      const inCp=(x,z)=>x>=438&&x<=490&&z>=218&&z<=282;
+      world.canMove=(fx,fz,tx,tz)=>{ const me=fx===P.x&&fz===P.z; if(LF.ride&&me) return false; const ok=M1(fx,fz,tx,tz); if(!ok||!me||W.up||!inCp(tx,tz)) return ok;
+        if(Math.floor(fx)!==Math.floor(tx)||Math.floor(fz)!==Math.floor(tz)){ const gf=G0(fx,fz), gt=G0(tx,tz); if(Math.abs(gt-gf)>1.1) return false; } return ok; };
       const OE=world.onEnter; world.onEnter=sp=>{ LF.ride=null; if(OE) OE(sp); }; }
     world.anim.push((t,dt)=>{ dt=Math.min(0.1,dt||0.016); if(Math.abs(P.x-462)>60||Math.abs(P.z-252)>60) return; const tt=performance.now()/1000;
       const n=isNight(); if(n!==wasNight){ wasNight=n; CRY.color.setHex(n?C.cryN:C.cry); setFolk(n); }

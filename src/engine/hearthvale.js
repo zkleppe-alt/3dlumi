@@ -45,22 +45,23 @@ const HEARTHVALE=(function(){
 
   // ═══ the plan (static: the decor and the trees under it give way before the world is drawn) ═══
   const PD=1.7;   // porch depth
+  const LANE=2.4;   // V379: a balcony house's side lane: wide enough to walk past its outside stair to the foot of it at the back
   // the log houses: centre, front width w, depth d, which way the front looks, storeys, balcony
   const HOUSES=[
     {id:'saw', x:127.4,z:98.8,stair:'front',k:0.05, w:4.2,d:4.6,face:'W',st:1,name:'The Sawyer’s House',home:'Gideon the sawyer'},
     {id:'cooper',x:138.6,z:107.2,w:4.4,d:5.0,face:'W',st:1,name:'The Cooper’s House',home:'the cooper'},
-    {id:'lodge',x:143.0,z:99.4, w:4.6,d:5.0,face:'W',st:2,bal:1,name:'Hilltop Lodge',home:'Old Silas'},
+    {id:'lodge',x:143.0,z:98.8, w:4.6,d:5.0,face:'W',st:2,bal:1,name:'Hilltop Lodge',home:'Old Silas'},
     {id:'goat', x:147.0,z:82.2,w:4.4,d:4.8,face:'S',st:1,name:'Hannah’s House',home:'Hannah the goatherd'},
     {id:'high', x:143.8,z:112.9,stair:'front',w:4.8,d:5.2,face:'W',st:2,bal:1,name:'The High House',home:'the Ashby family'},
     {id:'trap', x:131.6,z:87.6, w:4.4,d:4.6,face:'S',st:1,name:'The Trapper’s House',home:'Jonas the trapper'},
-    {id:'watch',x:140.2,z:86.8, w:4.8,d:5.2,face:'S',st:2,bal:1,name:'The Watchman’s House',home:'Caleb the watchman'},
+    {id:'watch',x:138.9,z:86.8, w:4.8,d:5.2,face:'S',st:2,bal:1,name:'The Watchman’s House',home:'Caleb the watchman'},
     {id:'down1',x:55.4, z:72.4, w:4.4,d:4.8,face:'E',st:1,name:'The Down House',home:'Phoebe the dairywoman'},
     {id:'down2',x:53.4, z:84.2, w:4.6,d:5.0,face:'E',st:2,bal:1,name:'The Lake House',home:'the Ferrier family'}];
   const ROT={S:0,W:-Math.PI/2,E:Math.PI/2,N:Math.PI};
   const toW=(o,lx,lz)=>{ const f=o.face; return f==='S'?[o.x+lx,o.z+lz]:f==='W'?[o.x-lz,o.z+lx]:f==='E'?[o.x+lz,o.z-lx]:[o.x-lx,o.z-lz]; };
   const rectW=(o,a,b,c,d)=>{ const p=toW(o,a,b), q=toW(o,c,d); return [Math.min(p[0],q[0]),Math.min(p[1],q[1]),Math.max(p[0],q[0]),Math.max(p[1],q[1])]; };
   // the terrace: the house, its porch, a margin; a balcony house has a lane up its +x side for the outside stair
-  const plat=o=>[-o.w/2-0.5,-o.d/2-0.5,o.w/2+0.5+(o.bal?1.5:0),o.d/2+PD];
+  const plat=o=>[-o.w/2-0.5,-o.d/2-0.5,o.w/2+0.5+(o.bal?LANE:0),o.d/2+PD];
   const BARN={x:152.0,z:113.6,w:6.0,d:7.0,face:'W'};
   const MILL={x0:119.2,z0:102.8,x1:125.4,z1:108.2};   // the sawmill's deck, out over the east bank
   const TOWER={x:148.6,z:89.4};
@@ -72,7 +73,7 @@ const HEARTHVALE=(function(){
   RECTS.push([TOWER.x-1.8,TOWER.z-1.8,TOWER.x+1.8,TOWER.z+1.8]); RECTS.push([PAL.x-1.6,PAL.z0-3.2,PAL.x+0.8,PAL.z1+3.2]);
   BRIDGES.forEach(([a,b])=>RECTS.push([Math.min(a[0],b[0])-0.4,a[1]-1.0,Math.max(a[0],b[0])+0.4,a[1]+1.0]));
   CLEAR=RECTS.map(r=>[r[0]-1,r[1]-1,r[2]+1,r[3]+1]);
-  HOUSES.forEach(o=>{ PADS.push({id:o.id,k:o.k!==undefined?o.k:0.42,r:rectW(o,-o.w/2-0.6,-o.d/2-0.6,o.w/2+0.6+(o.bal?1.5:0),o.d/2+0.5),front:toW(o,0,o.d/2+PD+0.4)}); });
+  HOUSES.forEach(o=>{ PADS.push({id:o.id,k:o.k!==undefined?o.k:0.42,r:rectW(o,-o.w/2-0.6,-o.d/2-0.6,o.w/2+0.6+(o.bal?LANE:0),o.d/2+0.5),front:toW(o,0,o.d/2+PD+0.4)}); });
   PADS.push({id:'barn',k:0.42,r:rectW(BARN,-BARN.w/2-0.5,-BARN.d/2-0.5,BARN.w/2+0.5,BARN.d/2+1.2)});
   PADS.push({id:'mill',k:0.15,r:[MILL.x0+1.2,MILL.z0+0.2,MILL.x1+0.6,MILL.z1+0.4]});
   const inRects=(x,y)=>RECTS.some(r=>x>=r[0]-0.6&&x<=r[2]+0.6&&y>=r[1]-0.6&&y<=r[3]+0.6);
@@ -98,6 +99,74 @@ const HEARTHVALE=(function(){
   const S_=c=>softMat(c);
   const LIT=new THREE.MeshBasicMaterial({color:0xffcf78}), DARK=new THREE.MeshLambertMaterial({color:C.win});
 
+  // ═══ V379: INSIDE THE LOG HOUSES (and under the sawmill's deck). Grid rooms (rooms.js): a hall with the hearth, a bed, the
+  //  owner's trade about them; the two-storey houses an upstairs too (by the stair inside, or in off the balcony); one thing in
+  //  each worth a look — a gift left out for the knight, or a word to keep (the journal) ═══
+  const RM={W:5,'.':12,r:13,T:40,c:41,B:42,b:43,S:44,F:45,K:46,C:47,R:48,P:49,D:50,w:51,U:10,d:11,X:66,x:59,o:9};
+  const grid=rows=>rows.map(r=>r.split('').map(ch=>RM[ch]));
+  const PLANS={
+    saw:{floors:[["WWwWFWwWWWW","WBD....SKKW","Wb.......KW","W..rcTcr..W","WX.r....R.W","WR......PxW","WWWWWoWWWWW"]],
+      npcs:[{floor:0,x:6,y:2,name:'Martha',look:'peasantF',lines:['Gideon’s at the saw — you’ll hear him before you see him. Sit, sit. There’s bread.','He carves a dove for every child born in the vale. There’s one on the shelf he’s not given away yet.','Mind the sawdust. It gets everywhere. In the bread, some days!']}],
+      find:{f:0,x:7,y:1,kind:'dove',who:'A whittled dove',lines:['A little dove, whittled out of pale birch, every feather cut. A tag on its foot: “for the next one born.”','“And Jesus… saw the Spirit of God descending like a dove.” — Matthew 3:16'],journal:'In the Sawyer’s House in Hearthvale, a whittled dove on the shelf: Gideon carves one for every child born in the vale. “The Spirit of God descending like a dove.” (Matthew 3:16)'}},
+    cooper:{floors:[["WWwWFWwWWWW","WBD...SRRRW","Wb.......RW","W...cTc...W","WR.......KW","WRR..P.xxKW","WWWWWoWWWWW"]],
+      npcs:[{floor:0,x:7,y:4,name:'Eli the cooper',look:'peasant',lines:['Staves, hoops and patience — that’s a barrel. Rush any one of the three and it leaks.','Every hoop I set, I say a word for the one who’ll fill it. Wine for a wedding, salt pork for the winter, rainwater for a widow.']}],
+      find:{f:0,x:8,y:3,kind:'stave',who:'A stave on the bench',lines:['A barrel-stave with words burned into it, ready for a wedding cask: “A threefold cord is not quickly broken.” — Ecclesiastes 4:12'],journal:'Eli the cooper of Hearthvale burns a verse into the casks he makes for weddings: “A threefold cord is not quickly broken.” (Ecclesiastes 4:12) — a man, a woman, and the Lord.'}},
+    lodge:{floors:[["WWwWFWwWWWW","WS.......UW","W.........W","WC.cTc.rr.W","W.....rr..W","WRP.....P.W","WWWWWoWWWWW"],["WWwWWwWWW","WBD....dW","Wb..rr..W","W...rr.SW","WX.....PW","WWWWWoWWW"]],
+      npcs:[{floor:0,x:6,y:2,name:'Dinah',look:'peasantF',lines:['Father Silas built every wall of this lodge himself. He’ll tell you so, more than once.','Go on up if you like — the view from the balcony is the best in the vale.']}],
+      find:{f:1,x:6,y:3,kind:'book',who:'Old Silas’s Bible',lines:['A Bible worn soft as cloth, open on the bed-shelf. A pressed harebell marks Psalm 90:','“Let the beauty of the Lord our God be upon us: and establish thou the work of our hands upon us.”'],journal:'In Hilltop Lodge, Old Silas’s Bible, a harebell pressed at Psalm 90:17: “establish thou the work of our hands.” He built the lodge log by log and prayed over every one.'}},
+    goat:{floors:[["WWwWFWwWWWW","WBD.....SPW","Wb........W","W..cTc..R.W","WX.......xW","WR..P...RRW","WWWWWoWWWWW"]],
+      npcs:[{floor:0,x:6,y:4,name:'Little Tom',look:'child',lines:['Hannah says I’m not to let the kid goats in the house. That one’s not a kid goat, it’s a visitor.','There’s cheese in the basket for you! Hannah said if a knight came by.']}],
+      find:{f:0,x:2,y:3,kind:'basket',who:'A basket by the hearth',give:'potion',lines:['A basket with a cloth over it and a note: “For the knight, if he comes by — goat’s-milk cheese and a flask of honey-milk. God keep you. — Hannah.”','(You take the flask: a healing draught.)'],journal:'Hannah the goatherd left a basket out for me in her house up the hill at Hearthvale: cheese and a flask of honey-milk. “Given to hospitality.” (Romans 12:13)'}},
+    high:{floors:[["WWwWFWwWWWW","WSS......UW","W.........W","W.cTTc....W","W..cc...rrW","WRP....C..W","WWWWWoWWWWW"],["WWwWWwWWW","WBDBD..dW","Wb.b....W","W...rr..W","WXX..P.SW","WWWWWoWWW"]],
+      npcs:[{floor:0,x:7,y:2,name:'Mother Ashby',look:'peasantF',lines:['Six of us under this roof and the hens besides. It’s never quiet and I wouldn’t have it any other way.','The twins are upstairs, supposed to be napping. They are not napping.'] },{floor:1,x:5,y:2,name:'The Ashby twins',look:'child',lines:['We drew you! On the slate! Don’t look yet. All right, look.','Mama says Jesus let the children come to Him and didn’t send them off. So you can’t send us off either.']}],
+      find:{f:1,x:6,y:4,kind:'slate',who:'The twins’ slate',lines:['A slate covered in chalk: a knight on a very tall horse, a sun with a face, and underneath, in careful letters:','“Suffer the little children to come unto me, and forbid them not.” — Mark 10:14'],journal:'The Ashby twins at the High House in Hearthvale drew me on their slate, under the words “Suffer the little children to come unto me.” (Mark 10:14) The horse was very tall.'}},
+    trap:{floors:[["WWwWFWwWWWW","WBD..rr.S.W","Wb...rr...W","W..cTc..R.W","WX......xxW","WR.P....x.W","WWWWWoWWWWW"]],
+      npcs:[{floor:0,x:7,y:2,name:'Leah',look:'peasantF',lines:['Jonas sets his lines in the high wood and walks them every dawn. I mend what he wears out — which is everything.','He left something on the chest for you. He said you’d know what to do with it.']}],
+      find:{f:0,x:2,y:4,kind:'pouch',who:'A pouch on the chest',give:'gold',lines:['A leather pouch, a note tied to it in Jonas’s big hand: “Bounty for the wolf that took the Ashbys’ lambs. I don’t want money for keeping the hill safe. Give it to someone who needs it more — or use it on the road.”','(You take the pouch: 20 gold.)'],journal:'Jonas the trapper of Hearthvale wouldn’t keep the bounty for the wolf he killed — he left it for me to give to someone who needs it more.'}},
+    watch:{floors:[["WWwWFWwWWWW","WS.......UW","W..rrr....W","W.cTc..C..W","W.........W","WRP....X.PW","WWWWWoWWWWW"],["WWwWWwWWW","WBD....dW","Wb......W","WS.cT...W","WX...P..W","WWWWWoWWW"]],
+      npcs:[{floor:0,x:6,y:4,name:'Judith',look:'elder',lines:['My Caleb keeps the tower, and I keep Caleb fed. Somebody has to watch the watchman.','His logbook’s upstairs on the desk. He writes in it every night, even when nothing happens.']}],
+      find:{f:1,x:5,y:3,kind:'log',who:'Caleb’s watch-book',lines:['A logbook, every night entered in a careful hand: “Clear. Wind from the west. Nothing on the road.” Night after night. On the first page:','“Watchman, what of the night? The watchman said, The morning cometh.” — Isaiah 21:11-12'],journal:'Caleb the watchman of Hearthvale keeps a log of every night from his tower: “Watchman, what of the night? … The morning cometh.” (Isaiah 21:11-12)'}},
+    down1:{floors:[["WWwWFWwWWWW","WBD....KKKW","Wb........W","W..cTc..R.W","WRR.......W","WRP..X..RRW","WWWWWoWWWWW"]],
+      npcs:[{floor:0,x:7,y:2,name:'Phoebe the dairywoman',look:'peasantF',lines:['Churning since dawn. Butter won’t come if you hurry it — like most good things.','Take a crock with you — there, by the door. I always make too much.']}],
+      find:{f:0,x:5,y:4,kind:'crock',who:'A butter crock',give:'potion',lines:['A crock of new butter wrapped in a cloth, and beside it a stoppered flask: “For whoever’s on the road. — P.”','(You take the flask: a healing draught.)'],journal:'Phoebe the dairywoman on the Hearthvale downs always makes too much butter, so there’s always some for whoever’s on the road.'}},
+    down2:{floors:[["WWwWFWwWWWW","WSS......UW","W.........W","W..cTTc...W","W.rr...C..W","WP.....RX.W","WWWWWoWWWWW"],["WWwWWwWWW","WBD.BD.dW","Wb..b...W","W..rr...W","WX...PS.W","WWWWWoWWW"]],
+      npcs:[{floor:0,x:5,y:2,name:'Master Ferrier',look:'peasant',lines:['We keep the lake ferry-rope and the boats. The water’s been kind to us, mostly.','Our eldest went to sea, off past Saltmere. His letters come twice a year. My wife reads them till the ink wears off.']}],
+      find:{f:1,x:3,y:4,kind:'boat',who:'A model boat and a letter',lines:['A little carved boat on the chest, and a letter folded under it, from the Ferriers’ son at sea:','“They that go down to the sea in ships… they cry unto the Lord in their trouble, and he bringeth them out of their distresses. He maketh the storm a calm.” — Psalm 107'],journal:'The Ferriers’ son writes home from the sea to the Lake House at Hearthvale. He copied out Psalm 107 for them: “He maketh the storm a calm.”'}},
+    mill:{name:'Under the Sawmill',floors:[["WWwWWWWwWWW","WxxK...KKxW","Wx.......xW","W...R.R...W","WR........W","WRR..P..xxW","WWWWWoWWWWW"]],
+      npcs:[{floor:0,x:3,y:4,name:'Asher the mill-boy',look:'child',lines:['I grease the gears. Mister Gideon says a squeak is the mill asking for help.','The wheel turns the shaft, the shaft turns the cogs, the cogs push the saw up and down. All from the stream! Isn’t it wonderful?']}],
+      find:{f:0,x:8,y:3,kind:'file',who:'A saw-file on the bench',lines:['A saw-file worn to a sliver, G. cut in its handle, hung on its own nail. Under the nail, carved in the beam:','“Whatsoever thy hand findeth to do, do it with thy might.” — Ecclesiastes 9:10'],journal:'Under Hearthvale’s sawmill, Gideon’s worn-out saw-file hangs on its own nail under the words: “Whatsoever thy hand findeth to do, do it with thy might.” (Ecclesiastes 9:10)'}}};
+  function findProp(par,kind,x,z){ const g=group(x,0,z,par), M=c=>softMat(c);
+    const top=y=>{ B(0.5,0.42,0.4,M(0x7a5a3a),0,0,0,g); return 0.42; };   // a little stand or stool to set it on
+    if(kind==='dove'){ const y=top(); Sp(0.08,M(0xf2eee4),0,y+0.08,0,g,6,5).scale.set(1,0.8,1.5); Sp(0.05,M(0xf2eee4),0,y+0.16,0.09,g,6,5); B(0.18,0.02,0.08,M(0xe8e2d4),0,y+0.1,-0.02,g); }
+    else if(kind==='stave'){ const y=top(); const s=B(0.14,0.03,0.7,M(0xb08a5a),0,y,0,g); s.rotation.y=0.3; }
+    else if(kind==='book'||kind==='log'){ const y=top(); B(0.34,0.06,0.26,M(kind==='book'?0x5a2a1a:0x3a4a6a),0,y,0,g); B(0.3,0.02,0.24,M(0xf4eedc),0,y+0.06,0,g); }
+    else if(kind==='basket'){ Cy(0.2,0.16,0.24,10,M(0xb8904a),0,0,0,g); B(0.36,0.03,0.36,M(0xe8e0d0),0,0.24,0,g); Cy(0.04,0.04,0.14,6,M(0xd8c0a0),0.08,0.26,0,g); }
+    else if(kind==='slate'){ const y=top(); B(0.44,0.03,0.32,M(0x2a2e34),0,y,0,g); B(0.44,0.035,0.02,M(0x8a6a44),0,y,0.16,g); }
+    else if(kind==='pouch'){ Sp(0.1,M(0x7a4a2a),0,0.1,0,g,7,5); }
+    else if(kind==='crock'){ Cy(0.14,0.16,0.26,10,M(0xc8b49a),0,0,0,g); Cy(0.04,0.04,0.18,6,M(0xd8c8a0),0.22,0,0,g); }
+    else if(kind==='boat'){ const y=top(); B(0.4,0.08,0.12,M(0x8a5a3a),0,y,0,g); B(0.02,0.3,0.02,M(0x5a3a20),0,y+0.08,0,g); B(0.02,0.2,0.18,M(0xf0ece0),0,y+0.12,0.08,g); B(0.18,0.01,0.12,M(0xf4eedc),0.2,y,0.14,g); }
+    else if(kind==='file'){ const y=top(); B(0.04,0.02,0.36,M(0x8a8c90),0,y,0,g); B(0.05,0.05,0.12,M(0x6a4a2a),0,y,-0.22,g); }
+    g.traverse(m=>{ if(m.isMesh) m.userData.keepScale=true; }); return g; }
+  function rooms(world,MILLD){ if(typeof ENGINE==='undefined'||typeof gridRoom!=='function') return; const S=()=>GAME.S;
+    const give=(F,id)=>{ const s=S(); s.hvFind=s.hvFind||{}; if(s.hvFind[id]){ ENGINE.speak(F.who,[F.lines[0]]); return; } s.hvFind[id]=1;
+      if(F.give==='potion'){ const pot=(typeof SYS!=='undefined'&&SYS.POTIONS)?Object.keys(SYS.POTIONS)[0]:null; if(pot){ s.inventory=s.inventory||{}; s.inventory[pot]=(s.inventory[pot]||0)+1; } }
+      if(F.give==='gold') s.gold=(s.gold||0)+20;
+      ENGINE.speak(F.who,F.lines,null,()=>{ try{ if(typeof JOURNAL!=='undefined') JOURNAL.write(F.journal,{place:'Hearthvale'}); }catch(e){} try{ GAME.gainXp(25); }catch(e){} try{ GAME.changed&&GAME.changed(); GAME.save(); ENGINE.hud&&ENGINE.hud(); }catch(e){} }); };
+    const out=(o,y,lx)=>lv=>{ const s=S(); s.atHv=true; s.atHvY=y; const [x,z]=toW(o,lx,o.d/2+(lx?0.45:0.75)); return {x,z,face:ROT[o.face],yaw:ROT[o.face]}; };
+    const near=at=>lv=>at(lv)?Object.assign({face:Math.PI,yaw:0},at(lv)):lv.spawn;
+    const add=(id,P0,name,exits)=>{ const L=n=>'in:hvl_'+id+':'+n, fl=P0.floors;
+      fl.forEach((rows,n)=>ENGINE.add({id:L(n),lazy:()=>{ const G=grid(rows), lv=gridRoom({id:L(n),name,town:'Hearthvale',theme:'home',grid:G,npcs:P0.npcs,floor:n,exit:exits[n]||null,zone:fl.length>1?(n===0?'Downstairs':'Upstairs'):'',
+          stairs:{up:fl[n+1]?{level:L(n+1),spawn:near(l=>l.downAt)}:null,down:n>0?{level:L(n-1),spawn:near(l=>l.upAt)}:null}});
+        const F=P0.find; if(F&&F.f===n){ const x=F.x+0.5, z=F.y+0.5; findProp(lv.room,F.kind,x,z); lv.spots.push({x,z:z+0.55,r:1.0,label:'Look',who:F.who,action:()=>give(F,id)}); }
+        if(id==='mill'){ const cg=group(lv.W/2,1.6,1.05,lv.room), M=c=>softMat(c); const wheel=group(0,0,0,cg); const rim=new THREE.Mesh(new THREE.TorusGeometry(0.9,0.09,6,20),M(0x6a4a2a)); wheel.add(rim);
+          for(let k=0;k<4;k++){ const sp=B(0.1,1.8,0.08,M(0x5a3a20),0,-0.9,0,wheel); sp.position.set(0,0,0); sp.rotation.z=k*Math.PI/4; } for(let k=0;k<16;k++){ const a=k*Math.PI/8, t=B(0.16,0.2,0.12,M(0x7a5a3a),0,0,0,wheel); t.position.set(Math.cos(a)*1.02,Math.sin(a)*1.02-0.1,0); t.rotation.z=a; }
+          Cy(0.12,0.12,0.5,8,M(0x3a2a1a),0,-0.25,0,cg).rotation.x=Math.PI/2; cg.traverse(m=>{ if(m.isMesh) m.userData.keepScale=true; }); lv.anim.push((t)=>{ wheel.rotation.z=-t*0.9; }); }
+        return lv; }})); };
+    HOUSES.forEach(o=>{ const P0=PLANS[o.id]; if(!P0) return; const ex=[{level:'world',spawn:out(o,o.H,0)}]; if(o.bal&&P0.floors[1]) ex.push({level:'world',spawn:out(o,o.balY,0.9)}); add(o.id,P0,o.name,ex); });
+    // under the sawmill's deck: a hatch to go down by
+    if(MILLD&&MILLD.H!==undefined){ const hx=MILL.x0+0.85, hz=MILL.z0+0.85, Hs=MILLD.H, g=group(hx,Hs,hz,world.scene); B(0.9,0.04,0.9,softMat(0x4a3420),0,0,0,g); B(0.8,0.03,0.08,softMat(0x2e3034),0,0.04,0.2,g); B(0.8,0.03,0.08,softMat(0x2e3034),0,0.04,-0.2,g); Sp(0.05,0x2e3034,0.25,0.07,0,g,5,4);
+      world.spots.push({x:hx,z:hz,r:0.9,label:'Go down',who:'The hatch',hide:()=>Math.abs(ENGINE.P.y-Hs)>0.6,action:()=>ENGINE.go('in:hvl_mill:0')});
+      add('mill',PLANS.mill,PLANS.mill.name,[{level:'world',spawn:lv=>{ const s=S(); s.atHv=true; s.atHvY=Hs; return {x:hx+0.9,z:hz+0.2,face:Math.PI/2,yaw:Math.PI/2}; }}]); } }
   function attach(world,WD){ try{ attach0(world,WD); }catch(e){ console.warn('hearthvale',e); } }
   function attach0(world,WD){ if(!world||!world.scene||world.hearthvale) return; if(!(WD.buildings||[]).some(b=>b.id==='hv_mill')) return;
     const scene=world.scene, G0=world.ground, SURF=[], RAMP=[], OBU=[], OBG=[], LAD=[], ANIM=[], NIGHT=[], DAYF=[], SG=group(0,0,0,scene), MOV=group(0,0,0,scene);
@@ -119,8 +188,8 @@ const HEARTHVALE=(function(){
       const H=(PADH[o.id]!==undefined?PADH[o.id]:gMax(PR))+0.3, g0=gMin(PR)-0.35; o.H=H;
       const g=group(o.x,0,o.z,SG); g.rotation.y=ROT[o.face]; const W2=o.w/2, D2=o.d/2, WH=o.st===2?5.0:2.75, top=H+WH;
       // the terrace: dressed stone under the house, a timber deck on stilts under the porch
-      B(o.w+1.0+(o.bal?1.5:0),H-g0,o.d+1.0,S_(C.stone[1]),(o.bal?0.75:0),g0,-0.0,g); for(let k=0;k*0.5<H-g0-0.2;k++) B(o.w+1.04+(o.bal?1.5:0),0.04,o.d+1.04,S_(C.stone[3]),(o.bal?0.75:0),g0+0.45+k*0.5,0,g);
-      B(o.w+1.06+(o.bal?1.5:0),0.12,o.d+1.06,S_(C.cap),(o.bal?0.75:0),H-0.12,0,g);
+      B(o.w+1.0+(o.bal?LANE:0),H-g0,o.d+1.0,S_(C.stone[1]),(o.bal?LANE/2:0),g0,-0.0,g); for(let k=0;k*0.5<H-g0-0.2;k++) B(o.w+1.04+(o.bal?LANE:0),0.04,o.d+1.04,S_(C.stone[3]),(o.bal?LANE/2:0),g0+0.45+k*0.5,0,g);
+      B(o.w+1.06+(o.bal?LANE:0),0.12,o.d+1.06,S_(C.cap),(o.bal?LANE/2:0),H-0.12,0,g);
       // (the stone runs to the porch's back edge; the porch is planks)
       for(let i=0;i<Math.round((pr[2]-pr[0])/0.3);i++){ const x=pr[0]+0.15+i*0.3; B(0.28,0.07,PD-0.5,S_(C.plank[i%4]),x,H-0.07,D2+0.5+(PD-0.5)/2,g); }
       [[pr[0]+0.15,D2+PD-0.15],[pr[2]-0.15,D2+PD-0.15],[0,D2+PD-0.15],[pr[0]+0.15,D2+0.55],[pr[2]-0.15,D2+0.55]].forEach(([x,z])=>{ const [wx,wz]=toW(o,x,z); post(g,x,gy(wx,wz)-0.2,H,z,0.11); });
@@ -154,7 +223,7 @@ const HEARTHVALE=(function(){
         for(let x=pr[0]+0.15;x<=pr[2]-0.1;x+=0.32) post(g,x,py,py+0.85,pfr,0.03,C.woodL); B(pr[2]-pr[0],0.07,0.1,S_(C.woodL),(pr[0]+pr[2])/2,py+0.85,pfr,g);
         for(let z=D2+0.2;z<=pfr;z+=0.32) post(g,pr[0]+0.15,py,py+0.85,z,0.03,C.woodL); B(0.1,0.07,PD,S_(C.woodL),pr[0]+0.15,py+0.85,D2+PD/2,g);
         // the outside stair up the +x side, from the terrace's back corner to the balcony
-        const sx=W2+1.25, n=13; for(let i=0;i<n;i++){ const z=-D2+0.1+(o.d+0.1)*(i+0.5)/n; B(0.7,0.07,(o.d+0.1)/n+0.02,S_(C.plank[i%4]),sx,H+(py-H)*(i+1)/n-0.07,z,g); }
+        const sx=W2+0.5+LANE-0.48, n=13; for(let i=0;i<n;i++){ const z=-D2+0.1+(o.d+0.1)*(i+0.5)/n; B(0.7,0.07,(o.d+0.1)/n+0.02,S_(C.plank[i%4]),sx,H+(py-H)*(i+1)/n-0.07,z,g); }
         [-1,1].forEach(s=>{ const L=Math.hypot(o.d+0.1,py-H), st=B(0.06,0.2,L,S_(C.woodD),0,0,0,g); st.position.set(sx+s*0.37,(H+py)/2-0.1,0); st.rotation.x=-Math.atan2(py-H,o.d+0.1); });
         post(g,sx+0.37,H,py+0.9,-D2+0.1,0.04,C.woodD); }
       else { const lz=D2-0.02; [-1,1].forEach(()=>{}); const L2=Math.hypot(PD+0.1,0.3), pa=B(pr[2]-pr[0]+0.3,0.1,L2+0.2,S_(C.shingle[1]),(pr[0]+pr[2])/2,0,0,g); pa.position.set((pr[0]+pr[2])/2,py+0.18,D2+PD/2); pa.rotation.x=Math.atan2(0.3,PD); }
@@ -175,17 +244,18 @@ const HEARTHVALE=(function(){
         (side?[[pr[0]+0.15,pr[2]-0.15]]:[[pr[0]+0.15,-0.55],[0.55,pr[2]-0.15]]).forEach(([a,b])=>{ if(b-a<0.2) return; B(b-a,0.07,0.08,S_(C.woodL),(a+b)/2,H+0.82,pfr,g); for(let x=a;x<=b+0.01;x+=0.36) post(g,x,H,H+0.82,pfr,0.03,C.woodL); });
         (side?[[D2+0.55,zc-0.5]]:[[D2+0.55,pfr]]).forEach(([a,b])=>{ if(b-a<0.2) return; B(0.08,0.07,b-a,S_(C.woodL),pr[0]+0.1,H+0.82,(a+b)/2,g); for(let z=a;z<=b+0.01;z+=0.36) post(g,pr[0]+0.1,H,H+0.82,z,0.03,C.woodL); }); }
       // the walk: the terrace (house, porch, the balcony's stair lane), the house itself a wall up there
-      SURF.push({x0:PR[0],z0:PR[1],x1:PR[2],z1:PR[3],h:H});
+      SURF.push({x0:PR[0],z0:PR[1],x1:PR[2],z1:PR[3],h:H,step:0.6});   // V379: step on wherever the hill is near level with it
       OBU.push({x0:HR[0]-0.05,z0:HR[1]-0.05,x1:HR[2]+0.05,z1:HR[3]+0.05,y0:H-3,y1:H+20});
       if(!o.bal){ const c=rectW(o,W2-0.35-0.3,D2+0.2,W2-0.35+0.3,D2+0.8); OBU.push({x0:c[0],z0:c[1],x1:c[2],z1:c[3],y0:H-0.2,y1:H+0.7}); }   // the barrel
       { const c=rectW(o,-2.15,D2+0.25,-0.75,D2+0.65); OBU.push({x0:c[0],z0:c[1],x1:c[2],z1:c[3],y0:H-0.2,y1:H+0.5}); }       // the bench
       [pr[0]+0.15,pr[2]-0.15].forEach(x=>{ const c=rectW(o,x-0.1,pfr-0.1,x+0.1,pfr+0.1); OBU.push({x0:c[0],z0:c[1],x1:c[2],z1:c[3],y0:H-0.5,y1:H+3}); });
-      if(o.bal){ const BR=rectW(o,pr[0],D2+0.02,pr[2],D2+PD); SURF.push({x0:BR[0],z0:BR[1],x1:BR[2],z1:BR[3],h:py}); const sx=W2+1.25;
+      if(o.bal){ const BR=rectW(o,pr[0],D2+0.02,pr[2],D2+PD); SURF.push({x0:BR[0],z0:BR[1],x1:BR[2],z1:BR[3],h:py}); const sx=W2+0.5+LANE-0.48;
         const [a1,a2]=toW(o,sx,-D2+0.15), [b1,b2]=toW(o,sx,D2+0.35); ramp([a1,a2],[b1,b2],0.72,H,py,'stair'); o.balY=py;
         const c=rectW(o,sx-0.36,-D2+0.1+(o.d+0.1)*0.45,sx+0.36,D2+0.05); OBU.push({x0:c[0],z0:c[1],x1:c[2],z1:c[3],y0:H+0.45,y1:py-0.6,low:1}); }
       box(PR[0],PR[1],PR[2],PR[3]);
       // the door: closed; who lives here
-      { const [dx,dz]=toW(o,0,D2+0.5); world.spots.push({x:dx,z:dz,r:1.0,label:'Door',who:o.name,lines:[o.home?`Nobody answers. It’s ${o.home}’s house — they must be out and about.`:'Nobody answers.'],hide:()=>Math.abs(ENGINE.P.y-H)>0.6}); }
+      { const [dx,dz]=toW(o,0,D2+0.5); world.spots.push({x:dx,z:dz,r:1.0,label:'Go in',who:o.name,hide:()=>Math.abs(ENGINE.P.y-H)>0.6,action:()=>ENGINE.go('in:hvl_'+o.id+':0')});
+        if(o.bal){ const [ux,uz]=toW(o,0.9,D2+0.45); world.spots.push({x:ux,z:uz,r:0.9,label:'Go in',who:o.name+' (upstairs)',hide:()=>Math.abs(ENGINE.P.y-py)>0.6,action:()=>ENGINE.go('in:hvl_'+o.id+':1')}); } }
       o.g=g; o.top=top; o.rh=rh; return o; }
     HOUSES.forEach(o=>{ try{ logHouse(o); }catch(e){ console.warn('hv house',o.id,e); } });
 
@@ -245,7 +315,7 @@ const HEARTHVALE=(function(){
       for(let k=0;k<5;k++){ const lx=M.x1+1.6+(k%3)*0.5+(k>2?0.25:0), lz=(M.z0+M.z1)/2+0.6, ly=gy(lx,lz)+0.22+Math.floor(k/3)*0.42; logZ(SG,3.0,lx,ly,lz,C.log[k%4],0.22); } box(M.x1+1.2,(M.z0+M.z1)/2-1.0,M.x1+3.0,(M.z0+M.z1)/2+2.2);
       const stack=group(M.x1-0.6,Hs,M.z0+0.9,SG); for(let k=0;k<5;k++) B(0.9,0.08,2.0,S_(C.plank[k%4]),0,k*0.09,0,stack); OBU.push({x0:M.x1-1.1,z0:M.z0+0.0,x1:M.x1-0.1,z1:M.z0+1.9,y0:Hs-0.5,y1:Hs+0.6});
       const sawdust=Co(0.5,0.35,8,S_(0xd8b880),M.x1-0.7,Hs,M.z1-0.7,SG);
-      SURF.push({x0:M.x0,z0:M.z0,x1:M.x1,z1:M.z1,h:Hs}); box(M.x0,M.z0,M.x1,M.z1);
+      SURF.push({x0:M.x0,z0:M.z0,x1:M.x1,z1:M.z1,h:Hs,step:0.6}); box(M.x0,M.z0,M.x1,M.z1);
       // steps down off the deck's east side to the yard
       { const ax=M.x1, az=M.z0+1.3, L=Math.max(0.6,(Hs-gy(M.x1+1.2,az))/0.6), yb=gy(M.x1+L,az); ramp([M.x1+L,az],[ax-0.45,az],1.0,yb,Hs,'stair',{ground:1}); const n=Math.max(2,Math.round((Hs-yb)/0.2));
         for(let i=0;i<n;i++) B(L/n+0.03,0.07,1.0,S_(C.plank[i%4]),ax+L*(1-(i+0.5)/n),yb+(Hs-yb)*(i+1)/n-0.07,az,g); }
@@ -313,6 +383,9 @@ const HEARTHVALE=(function(){
       // the walk: the deck, stepped onto from anywhere along its open sides, the door at its back
       const a=[p.cx,p.cz], bb=[p.cx+p.n[0]*dp,p.cz+p.n[1]*dp]; ramp(a,bb,p.wide,Hp,Hp,'walk',{ground:1,porch:1});
       const toWp=(lx,lz)=>{ const c=Math.cos(g.rotation.y), s=Math.sin(g.rotation.y); return [p.cx+lx*c+lz*s,p.cz-lx*s+lz*c]; }; p.toW=toWp;
+      // V379: the townsfolk walk round the porch's sides and rails and come up through the gap at its front (they'd gone straight through)
+      const lbox=(ax,az,bx2,bz2)=>{ const p1=toWp(ax,az), p2=toWp(bx2,bz2); box(Math.min(p1[0],p2[0]),Math.min(p1[1],p2[1]),Math.max(p1[0],p2[0]),Math.max(p1[1],p2[1])); };
+      lbox(-W2-0.08,0.15,-W2+0.08,dp); lbox(W2-0.08,0.15,W2+0.08,dp); lbox(-W2,dp-0.2,-0.55,dp-0.04); lbox(0.55,dp-0.2,W2,dp-0.04);
       { const q=toWp(bx,0.32), r=toWp(bx+0.6,0.55), s2=toWp(bx-0.6,0.12); OBU.push({x0:Math.min(r[0],s2[0]),z0:Math.min(r[1],s2[1]),x1:Math.max(r[0],s2[0]),z1:Math.max(r[1],s2[1]),y0:Hp-0.3,y1:Hp+0.6}); }
     }catch(e){ console.warn('hv porch',p.b.id,e); } });
 
@@ -342,7 +415,7 @@ const HEARTHVALE=(function(){
     const hp=id=>HOUSES.find(h=>h.id===id);
     { const o=hp('cooper'); garden(o.x-1.0,o.z+3.4,o.x+2.2,o.z+5.6); woodpile(o.x+3.6,o.z-1.2,Math.PI/2); }
     { const o=hp('saw'); woodpile(o.x+3.6,o.z+1.0,Math.PI/2); coop(o.x+4.2,o.z-1.9,Math.PI/2); }
-    { const o=hp('lodge'); washing(o.x-2.6,o.z+4.2,o.x+2.6,o.z+4.6); }
+    { const o=hp('lodge'); washing(o.x+4.3,o.z-2.2,o.x+4.5,o.z+1.8); }
     { const o=hp('goat'); garden(o.x-6.2,o.z-2.0,o.x-3.4,o.z+1.2); }
     { const o=hp('high'); washing(o.x-2.0,o.z-4.4,o.x+2.4,o.z-4.6); woodpile(o.x+0.4,o.z+4.7,0); }
     { const o=hp('trap'); woodpile(o.x-3.4,o.z-0.8,Math.PI/2); const rk=group(o.x+3.4,gy(o.x+3.4,o.z),o.z,YG); [-0.7,0.7].forEach(d=>post(rk,d,0,1.7,0,0.05,C.woodD)); B(1.6,0.06,0.06,S_(C.woodD),0,1.55,0,rk); for(let k=0;k<3;k++) B(0.32,0.5,0.03,S_([0x8a6a4a,0x6a5a4a,0x9a7a5a][k]),-0.45+k*0.45,1.0,0,rk); box(o.x+2.6,o.z-0.2,o.x+4.2,o.z+0.2); }
@@ -403,6 +476,8 @@ const HEARTHVALE=(function(){
       const n=isNight(); if(n!==wasNight){ wasNight=n; NIGHT.forEach(q=>{ if(q.win) q.win.material=n?LIT:DARK; else q.visible=n; }); setFolk(n); }
       ANIM.forEach(f=>f(dt,tt)); });
     const W=ROOFWALK.attach(world,{box:[34,52,170,132],SURF,RAMP,OBU,OBG,LAD,key:'atHv',ladWho:'A ladder'});
+    // ═══ V379: the log houses and the mill, inside (folk at home; the two-storey houses have an upstairs, in by the balcony too; something in each to find) ═══
+    try{ rooms(world,MILLD); }catch(e){ console.warn('hv rooms',e); }
     world.hearthvale={get up(){ return W.up; },set up(v){ W.up=v; },surf:W.surf,cm:W.cm,SURF,RAMP,OBG,OBU,LAD,HOUSES,BARN,MILL:MILLD,TW,PW,PORCHES,FOLK,BEASTS}; }
   return {attach,decor,shape};
 })();

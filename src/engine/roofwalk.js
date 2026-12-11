@@ -26,13 +26,15 @@ const ROOFWALK=(function(){
       climb={L,u:0,dur,up:goUp,y:goUp?L.lo:L.hi}; ENGINE.hold(dur+0.05,'climb'); if(typeof SFX!=='undefined') try{ SFX.play('stairStep'); }catch(e){} };
     LAD.forEach(L=>{ world.spots.push({x:L.foot.x,z:L.foot.z,r:1.0,label:'Climb',who:L.who||cfg.ladWho||'A ladder',hide:()=>!!climb||(L.loUp?!(up&&Math.abs(P.y-L.lo)<0.6):(up||Math.abs(P.y-L.lo)>1.0)),action:()=>go(L,true)});
       world.spots.push({x:L.top.x,z:L.top.z,r:0.9,label:'Climb down',who:'The ladder',hide:()=>!!climb||!up||Math.abs(P.y-L.hi)>0.6,action:()=>go(L,false)}); });
+    // V379: a ground-flag ramp, or a level surface marked step (a terrace, a porch), can be stepped on and off wherever the ground beside it is near its height
+    const gr=q=>!!(q&&((q.r&&q.r.ground)||(q.s&&q.s.step))), lim=q=>q&&q.s&&q.s.step?(+q.s.step||0.6):0.7;
     const hitG=(x,z,m)=>{ for(const o of OBG) if(x>o.x0-(m||0)&&x<o.x1+(m||0)&&z>o.z0-(m||0)&&z<o.z1+(m||0)) return true; return false; };
     const blockedUp=(x,z,y)=>{ for(const o of OBU) if(x>o.x0-0.2&&x<o.x1+0.2&&z>o.z0-0.2&&z<o.z1+0.2&&o.y0<=y+0.45&&o.y1>y+0.45) return true; return false; };
     const inBox=(x,z)=>x>=box[0]&&x<=box[2]&&z>=box[1]&&z<=box[3];
     world.ground=(x,z)=>{ if(!inBox(x,z)) return G0(x,z); const dP=Math.hypot(x-P.x,z-P.z); if(climb&&dP<0.8) return climb.y; const me=x===P.x&&z===P.z;
       if(up){ if(me){ const s=surf(x,z,P.y); if(s&&Math.abs(s.h-P.y)<1.5) return s.h; if(!climb){ const g=G0(x,z); if(Math.abs(g-P.y)<0.9) up=false; return g; } }
         else if(dP<1.6){ const s=surf(x,z,P.y); if(s&&Math.abs(s.h-P.y)<0.8) return s.h; } return G0(x,z); }
-      if(me){ const s=surf(x,z,P.y,0,0); if(s&&s.r&&s.r.ground&&Math.abs(s.h-P.y)<0.9){ up=true; return s.h; } }
+      if(me){ const s=surf(x,z,P.y,0,0); if(s&&gr(s)&&Math.abs(s.h-P.y)<lim(s)+0.2){ up=true; return s.h; } }
       return G0(x,z); };
     // a step that crosses a wall (traced along its length, so a thin wall between two tile centres still counts)
     const segHit=(fx,fz,tx,tz)=>{ if(hitG(fx,fz,0.05)) return false; const d=Math.hypot(tx-fx,tz-fz), n=Math.max(1,Math.ceil(d/0.12)); for(let i=1;i<=n;i++){ const x=fx+(tx-fx)*i/n, z=fz+(tz-fz)*i/n; if(hitG(x,z,0.12)) return true; } return false; };
@@ -40,9 +42,9 @@ const ROOFWALK=(function(){
       // the townsfolk (and anyone who isn't the knight) go by the ground, whatever the knight is doing up above, and walk round the walls
       if(!(fx===P.x&&fz===P.z)){ if(segHit(fx,fz,tx,tz)) return false; return M0(fx,fz,tx,tz); }
       if(climb) return false;
-      if(up){ const s=surf(tx,tz,P.y,0.22,0.18); if(!s||Math.abs(s.h-P.y)>0.75){ const q=surf(fx,fz,P.y,0,0); return !!(q&&q.r&&q.r.ground&&Math.abs(G0(tx,tz)-q.h)<0.7&&!hitG(tx,tz)); }
+      if(up){ const s=surf(tx,tz,P.y,0.22,0.18); if(!s||Math.abs(s.h-P.y)>0.75){ const q=surf(fx,fz,P.y,0,0); return !!(q&&gr(q)&&Math.abs(G0(tx,tz)-q.h)<lim(q)&&!hitG(tx,tz)); }
         if(s.r) return true; if(blockedUp(tx,tz,P.y)&&!blockedUp(fx,fz,P.y)) return false; return true; }
-      { const q=surf(tx,tz,G0(fx,fz),0,0.18); if(q&&q.r&&q.r.ground&&Math.abs(q.h-G0(fx,fz))<0.7) return true; }
+      { const q=surf(tx,tz,G0(fx,fz),0,0.18)||surf(tx,tz,G0(fx,fz),-0.24,0); if(q&&gr(q)&&Math.abs(q.h-G0(fx,fz))<lim(q)) return true; }
       if((hitG(tx,tz,0.18)&&!hitG(fx,fz,0.18))||segHit(fx,fz,tx,tz)) return false;
       return M0(fx,fz,tx,tz); };
     const OE=world.onEnter; world.onEnter=sp=>{ climb=null; const S0=GAME.S; up=false;

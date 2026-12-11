@@ -13,6 +13,8 @@ const SNEAK=(function(){
   let W=null; const camps=[];
   function wake(id){ const c=camps.find(q=>q.id===id); if(!c) return; let any=false; c.foes.forEach(d=>{ if(d.asleep){ d.asleep=false; d.alert=true; any=true; } }); c.woke=true;
     if(any&&typeof UI!=='undefined') UI.toast('👹 The camp wakes!',1500); }
+  // V379: the villages that have grown past their old bounds (Hearthvale's hillsides and downs) keep the camps out of the whole vale
+  const NOCAMP=[[30,48,176,136]];
   function attach(world){ W=world; const scene=world.scene, T=world.T, TOWNS=world.towns||[], gAt=(x,z)=>world.ground(x,z);
     const roadNear=(x,y)=>{ for(let dy=-3;dy<=3;dy++) for(let dx=-3;dx<=3;dx++){ const t=T(x+dx,y+dy); if(t===2||t===12) return true; } return false; };
     const open=(x,y)=>{ for(let dy=-3;dy<=3;dy++) for(let dx=-3;dx<=3;dx++){ const t=T(x+dx,y+dy); if(!world.walkTile(x+dx,y+dy)||!(t===0||t===4||t===16)) return false; } return true; };
@@ -20,7 +22,7 @@ const SNEAK=(function(){
     const cands=[], sites=[]; const W0=world.W, H0=world.H;
     for(let gy=20;gy<H0-20;gy+=37) for(let gx=20;gx<W0-20;gx+=41){
       let found=null; for(let k=0;k<30&&!found;k++){ const x=gx+Math.floor(hsh(gx+k,gy)*30), y=gy+Math.floor(hsh(gy+k,gx)*30); if(x<8||y<8||x>W0-8||y>H0-8) continue;
-        if(TOWNS.some(([n,tx,ty])=>Math.hypot(tx-x,ty-y)<34)) continue; if(roadNear(x,y)) continue; if(!open(x,y)) continue; found=[x,y]; }
+        if(TOWNS.some(([n,tx,ty])=>Math.hypot(tx-x,ty-y)<34)) continue; if(NOCAMP.some(r=>x>=r[0]&&x<=r[2]&&y>=r[1]&&y<=r[3])) continue; if(roadNear(x,y)) continue; if(!open(x,y)) continue; found=[x,y]; }
       if(found) cands.push(found); }
     // spread over the whole realm: each next camp the one furthest from all those already chosen
     if(cands.length){ sites.push(cands[Math.floor(cands.length/2)]); while(sites.length<7&&sites.length<cands.length){ let best=null, bd=-1; for(const q of cands){ if(sites.includes(q)) continue; const m=Math.min(...sites.map(s2=>Math.hypot(s2[0]-q[0],s2[1]-q[1]))); if(m>bd){ bd=m; best=q; } } if(!best) break; sites.push(best); } }

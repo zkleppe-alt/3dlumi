@@ -2568,3 +2568,45 @@ Zak's choices: dwarf-hold stone; stacked terraces, cliff walkways and a summit l
   - The lookout dais.
   - The lift down and up (journal written, movement free after).
   - Folk at night.
+
+## V379 — Hearthvale's homes, a safer Crystalpeak, a roomier Saltmere
+Zak's notes: Hearthvale's mill stairs and porches were hard to reach and crowded; the knight couldn't get onto the porches (though they were nearly level) or reach the balcony stairs; a sleeping demon camp sat in the town; folk walked through walls; he was ready for interiors. Crystalpeak needed tidying, and its stairs and lift sometimes dropped you to the ground. Saltmere was crowded.
+His interior answers: all nine log houses plus the mill; folk at home, an upstairs you can climb, and something to find.
+His Saltmere answers: the beach and lofts, the quay and market, and the harbour water.
+- **`engine/roofwalk.js`:**
+  - A level SURF marked `step` (a terrace or porch) is stepped onto and off wherever the ground beside it is within `step` (default 0.6) of its height, like a `ground:1` ramp.
+  - Entry is looked for up to 0.24 outside the surface, so the walk's own OBG edge doesn't stop you short of it.
+- **`engine/hearthvale.js`:**
+  - The log houses' terraces and the mill deck have `step:0.6`.
+  - A balcony house's side lane is `LANE=2.4` (was 1.5), so you walk past its outside stair to the foot at the back. The stair moved out to `W2+0.5+LANE-0.48`.
+  - Hilltop Lodge moved to z 98.8 and the Watchman's House to x 138.9, to keep clear of their neighbours. The Lodge's washing line went behind it.
+  - The valley cottages' porches now have OBG on their sides and front rails, so folk come up through the front gap instead of through the rails.
+  - **Interiors** (`in:hvl_<id>:0/1`, grid rooms via `gridRoom`):
+    - Nine log houses plus "Under the Sawmill". The Door spot is now "Go in", and the balcony houses have "Go in" upstairs off the balcony.
+    - The exits are spawn functions that set `atHv`/`atHvY`, so you come out onto the porch (or the balcony) at its height.
+    - One or two folk at home in each.
+    - One find each ("Look", once, `S.hvFind[id]`): a journal entry and 25 XP. The goatherd's and the dairywoman's give a healing draught, and the trapper's 20 gold.
+    - The mill hatch is on the deck, and the mill room has a turning cog.
+- **`engine/sneak.js`:** `NOCAMP` keeps the demon camps out of Hearthvale's vale [30,48,176,136]. One camp had been placed at (125.5,100.5), by the sawmill.
+- **`tools/crystalpeak.py`** (now just re-applies: every write is a plain set):
+  - Every flight is one stair tile per tier, both ends included: 466 and 449 (y 260–263, tiers 10→7), 461 and 469 (263–266, 7→4), 458 (267–271, 4→0). Each now meets its terraces level; they had been short a tile, leaving a 2.6 drop at each end.
+  - The old trail's dip at (466,258–259) is made level.
+  - The Lift Cut's east side (x 477–479, y 258–268) is living rock.
+- **`engine/crystalpeak.js`:** inside the hold, the knight (not up on a walkway) can't take a step that crosses a tile edge with more than 1.1 of rise or drop.
+  - The engine let you drop off any edge onto the realm's main ground, and every terrace is joined to it by stairs.
+  - Terrace lips, stair sides and the town's edge over the Lift Cut all hold now.
+- **`engine/saltmere.js`:**
+  - **Cargo:** moved west beside the crane, with the customs table at its head.
+  - **Market hall:** 2 m toward the water and 1.2 m shorter.
+  - **Smokehouse and racks:** moved to the old boatyard's spot.
+  - **Net lofts:** moved east (x 122.7–130.1) down by the water, their balcony facing the sea; the stair is now at x 134.1→129.7.
+  - **Boatyard:** next to the Boatwright's house (x 143); the boatwright and his flint spot went with it.
+  - **Harbour:** five moored boats, not eight.
+  - The decor under the new spots gives way (`SPREAD`).
+- **Tested:**
+  - All four balconies, from the stair foot round the lane and up.
+  - Stepping onto the terraces from the hill.
+  - All ten interiors: go in, owner, find, upstairs, out the door and off the balcony.
+  - Crystalpeak's flights up and down with no gaps, and every lip held.
+  - The lift both ways.
+  - The Saltmere loft balcony and the errand spots.

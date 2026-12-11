@@ -15,7 +15,7 @@ import json, base64, os, sys, io
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); D=lambda *p: os.path.join(ROOT,*p)
 HEAD=D('data','built','head.js')
 src=open(HEAD,encoding='utf-8').read(); i0=src.index('const WORLD_DATA=')+17; j0=src.index('\n',i0); s=src[i0:j0]; semi=s.endswith(';'); WD=json.loads(s[:-1] if semi else s)
-if WD.get('_crystalpeak')=='V378': print('crystalpeak: already done'); sys.exit(0)
+# (every write here is a plain set, so running it again changes nothing; V379 relaid the stairs and walled the Lift Cut's east side)
 W,H=WD['W'],WD['H']; N=W*H; raw=bytearray(base64.b64decode(WD['raw']))
 changed=[]
 KEEP={16,2}          # a sign, a road: keep the tile, take the tier
@@ -36,16 +36,20 @@ for y in range(261,269):
     for x in range(473,477): put(x,y,T0)                        # the Lift Cut
 for y in range(261,265):
     for x in range(451,454): put(x,y,T1)                        # the mine's adit, under the Smiths' Terrace
-# the stairs: a tier a step (stair tiles)
+# the stairs (stair tiles): a flight is one stair tile for every tier it joins, both ends included — the top one level with the
+#  terrace above, the bottom one level with the terrace below (each ramps half a tier to its neighbours), so it meets both flush
 STAIRS=[]
-def stair(x,ys,e0,de):
-    for i,y in enumerate(ys): put(x,y,e0+de*(i+1),10); STAIRS.append([x,y])
-stair(466,[261,262],TOWN,-1)       # the town → the Smiths' Terrace (the old trail's line)
-stair(449,[261,262],TOWN,-1)       # the west stair, by the falls
-stair(461,[264,265],T2,-1)         # the Smiths' Terrace → Miners' Row
-stair(469,[264,265],T2,-1)
-stair(458,[268,269,270],T1,-1)     # Miners' Row → the foot (the road comes up to it)
-for y in range(271,281): put(458,y,0,2)                         # the road from the cairn to the stair's foot
+def stair(x,y0,e_top,e_bot):
+    for i,e in enumerate(range(e_top,e_bot-1,-1)): put(x,y0+i,e,10); STAIRS.append([x,y0+i])
+stair(466,260,TOWN,T2)             # the town → the Smiths' Terrace (the old trail's line)
+stair(449,260,TOWN,T2)             # the west stair, by the falls
+stair(461,263,T2,T1)               # the Smiths' Terrace → Miners' Row
+stair(469,263,T2,T1)
+stair(458,267,T1,T0)               # Miners' Row → the foot (the road comes up to it)
+for y in (258,259): put(466,y,TOWN,0)
+for y in range(258,269):                                         # the Lift Cut's east side: one wall of living rock (it was grassy steps)
+    for x in range(477,480): put(x,y,TOWN if x<479 else TOWN-2,33,0)                            # the old trail's last steps, a dip in the town's square: made level
+for y in range(272,281): put(458,y,0,2)                         # the road from the cairn to the stair's foot
 print('crystalpeak: tiles changed',len(changed))
 EH=lambda e: e
 CP={'box':[436,215,492,284],
@@ -53,7 +57,7 @@ CP={'box':[436,215,492,284],
   'rows':{'town':[248,260],'smiths':[261,264],'miners':[265,268],'foot':[269,277]},'x':[X0,X1],
   'cut':[473,261,476,268],'adit':[451,261,453,264],'stairs':STAIRS}
 WD['crystalpeak']=CP
-WD['_crystalpeak']='V378'
+WD['_crystalpeak']='V379'
 WD['raw']=base64.b64encode(bytes(raw)).decode()
 out=json.dumps(WD,ensure_ascii=False,separators=(',',':'))
 open(HEAD,'w',encoding='utf-8').write(src[:i0]+out+(';' if semi else '')+src[j0:])
