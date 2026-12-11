@@ -1058,6 +1058,7 @@ function buildWorld(WD,opt){
     if(!opt.land&&typeof HEARTHVALE!=='undefined'&&HEARTHVALE.shape) HEARTHVALE.shape({U,GR,DD,R1,W,H,T,clear:(x,y)=>{ if(inB(x,y)&&(A[y*W+x]===1||A[y*W+x]===33)){ A[y*W+x]=0; const NN=W*H; A[NN+y*W+x]=(1<<4)|(A[NN+y*W+x]&15); } }});   // V374: Hearthvale's valley sides — the hill quarter east of the stream, the downs to the west
     if(!opt.land&&typeof WESTRIVER!=='undefined'&&WESTRIVER.shape) WESTRIVER.shape({U,GR,DD,R1,W,H,T});   // V375: the West River's banks — cut earth banks, the gorge's cliffs, the rocky rapids
     if(!opt.land&&typeof CRYSTALRIVER!=='undefined'&&CRYSTALRIVER.shape) CRYSTALRIVER.shape({U,GR,DD,R1,W,H,T});   // V376: the Crystal River's ravine and basalt banks
+    if(!opt.land&&typeof LAKESHORE!=='undefined'&&LAKESHORE.shape) LAKESHORE.shape({U,GR,DD,R1,W,H,T});   // V377: the North Water's cliffs, and the Isle of Quiet's hill
     return U; })();
   const roll0=(fx,fz)=>{ if(!ROLL) return 0; const x=Math.floor(fx), y=Math.floor(fz); if(x<0||y<0||x>=W||y>=H) return 0; const u=fx-x, v=fz-y, r=W+1;
     return (ROLL[y*r+x]*(1-u)+ROLL[y*r+x+1]*u)*(1-v)+(ROLL[(y+1)*r+x]*(1-u)+ROLL[(y+1)*r+x+1]*u)*v; };

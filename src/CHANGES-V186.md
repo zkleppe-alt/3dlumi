@@ -2491,3 +2491,31 @@ Zak: the normal houses look too skinny.
   - Out of the water at a landing; blocked at a plain basalt bank.
   - River kind 2 and swimmable along its length (except the pinches).
   - West River re-tested unchanged.
+
+## V377 — The shores of the North Water
+- **Context:** the North Water turned out to be the great inland lake (open to the northern sea), not a river. Zak chose "lake shores instead": cliffs, coves, a jetty and a boat out to an island.
+- **Data (`tools/lakeshore.py`, run once; `WD._lakeshore = 'V377'`):**
+  - The Isle of Quiet: a new island at (398.5,290.5), radii 5.8×4.4, with grass, a sand rim and shallows (116 tiles).
+  - Trees are cleared at the jetty root and the boathouse.
+  - `WD.ferries` gets a second entry (index 1; the first keeps index 0): Old Tobit's punt from the Crystalpeak jetty (412.2,284.5) to the isle landing (405.2,290.5).
+  - `WD.lakeshore` holds:
+    - Cliffs: west shore box [386,98,411,178] h 6.8 with coves at y 124 and 150; north-east headland [436,70,455,126] h 5.6 with a cove at y 98.
+    - Two jetties: Crystalpeak (417.2 → 411, y 284.5) and the isle (403.2 → 407.4, y 290.5).
+    - The boathouse (420.5,281) and the isle.
+  - The menu map is repainted.
+- **`engine/lakeshore.js`** (LAKESHORE.shape / attach; ROOFWALK key `atLs`):
+  - **`shape`:** lifts the land within 12 tiles of the lake in each cliff box, eased at the box ends and lowered in the coves. The face is up to 2.6 steep within 3 tiles of the water. A low hill (+0.6) sits on the isle.
+  - **Cliffs and coves:** granite crags in tiers up the faces. The coves get sand, shingle, driftwood and a beached rowing boat.
+  - **Jetties:** flat `ground:1` deck ramps, so you step on from the shore (or climb out of the water onto them). Planks, posts, two bollards (OBU), and a lantern lit at night.
+  - **Ferry landing:** the ferry sets you on a jetty's end, and the jetty lifts you onto its boards.
+  - **Boathouse:** slate roof, a boat inside, nets on the wall. Ruth the net-mender sits outside.
+  - **The isle:**
+    - A stone chapel with a slate roof and a bell-cote with a swinging bell. Its window glows at night, and the Door spot has a candle line.
+    - A stone cross, a garden, three pines and flowers.
+    - Brother Elias (four lines; King Karl only as the young king who once sat there).
+    - "Sit a while" on the bench (`IMMERSE.sitLook`, Psalm 46:10), with a journal entry once (`S.isleQuiet`).
+- **Tested:**
+  - The jetty walk from the shore to its end.
+  - The isle landing → chapel → back.
+  - Both isle spots present.
+  - The ferryman is in folk.
