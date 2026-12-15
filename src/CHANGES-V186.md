@@ -2740,3 +2740,11 @@ Zak wants to beta test this weekend. A first-hour run-through and a device check
 - **Wording:** Send feedback lives in ☰ → System → **Saves** (V383's notes said Game); the welcome card names "Export save file" as the menu does.
 - **Checked:** title → welcome card → New game (empty slot) → clip → Esc → chapter menu → A new knight → name (no second crawl) → companion → wakes upstairs at Tobias's with "Speak with Tobias"; lessons done → the goal becomes "Hearthvale's chapel is barred from within. Ask around the village"; out of the cottage door onto the street. Phone (iPhone 12 landscape) and Chromebook-sized screens: cards, pill, HUD. Not checkable headless: advancing dialogue by key (no change from V382 under the harness either), frame rate on real devices.
 - **Known (in the tester guide):** continuing a save made upstairs during the lessons resumes in the village square; the world behind the new-game menus shows the last-played knight's village and quest.
+
+## V386 — the beta build
+Zak's beta weekend build; nothing else changes over the weekend except emergencies.
+- **Continuing mid-lessons** (cities/luminar.js `GAME.resume`): a knight with a name whose `S.tutorial` isn't done goes to `in:tobias:0` (Tobias's hearth). The go is retried at 1.2, 2.8, 3.8 and 5.2 s until the knight is in the cottage, because the title's own close can otherwise swallow it. Before, the title's Continue left him wherever the world had him (the village square).
+- **Behind the new-game menus** (`nbg()` in luminar.js): `GAME.pickStart` puts up `#newBg`, a plain dark-violet backdrop (z 19, under the sheets at 20), and `body.klk-newgame` hides the camp and lyre buttons and the BETA pill. `begin()` takes it away as the knight wakes. Before, the last-played knight's village, quest card and buttons showed through.
+- **Title version:** `TITLE.show({build:window.KLK_VER})`; it said V179 since the title was made.
+- **The opening's moon** in the homestead picture moved down out from under the letterbox bar.
+- **Checked:** a new knight from title to waking upstairs, with the backdrop on through the chapter, name and companion menus and gone on waking; Continue on a mid-lessons save lands at (6,7) in `in:tobias:0`; the moon frame. Smoke: 205 levels.

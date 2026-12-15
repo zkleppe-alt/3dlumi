@@ -1,5 +1,16 @@
 [
  {
+  "v": "V386",
+  "date": "2026-12-15",
+  "title": "The beta build",
+  "notes": [
+   "Continuing a knight saved during Tobias's lessons now brings you back to his hearth instead of the village square.",
+   "While you set up a new knight, the menus sit on a plain background, so your last knight's village and quest no longer show behind them.",
+   "The title screen shows the real version number.",
+   "The moon in the opening's homestead picture is no longer hidden under the top bar."
+  ]
+ },
+ {
   "v": "V385",
   "date": "2026-12-14",
   "title": "Ready for beta testers",

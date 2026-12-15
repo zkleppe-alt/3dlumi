@@ -336,7 +336,7 @@
   // a save made in a portal world comes back there (S.pwAt, kept while you're through a portal); loading another slot
   // from ☰ System takes you to where that hero stood
   setInterval(()=>{ const lv=ENGINE.level, s=S(); if(!lv||ENGINE.busy) return; if(lv.id.indexOf('pw:')===0) s.pwAt={id:lv.id.slice(3),x:ENGINE.P.x,z:ENGINE.P.z}; else if(lv.id==='world') delete s.pwAt; },1000);
-  GAME.resume=()=>{ const s=S(), a=s.pwAt; if(a&&PORTALS&&((s.portals||{})[a.id]||{}).unlocked){ const wl=PORTALS.worldLevel(a.id); if(wl){ ENGINE.go('pw:'+a.id,{x:a.x,z:a.z,face:Math.PI}); return; } }
+  GAME.resume=()=>{ const s=S(), a=s.pwAt; if(s.tutorial&&!s.tutorial.done&&s.name){ const tg=()=>{ const L=ENGINE.level; if(!(L&&String(L.id).indexOf('in:tobias')===0)) ENGINE.go('in:tobias:0'); }; tg(); [1200,2800,3800,5200].forEach(ms=>setTimeout(tg,ms)); return; }   /* V386: a knight saved during Tobias's lessons comes back to his hearth, not the square */ if(a&&PORTALS&&((s.portals||{})[a.id]||{}).unlocked){ const wl=PORTALS.worldLevel(a.id); if(wl){ ENGINE.go('pw:'+a.id,{x:a.x,z:a.z,face:Math.PI}); return; } }
     if(DEEP&&DEEP.restore()) return; ENGINE.go('world',startAt()); };
   if(!hash&&S().pwAt) setTimeout(()=>GAME.resume(),400);
   // ── a new journey (INTRO): the story crawl for a new knight, then your name and your companion ──
@@ -346,6 +346,10 @@
     'Your mother, Lady Elara, fell ill and stayed at the homestead with your newborn brother and sister.',
     'So your grandfather Tobias took you, just three years old, to the quiet village of Hearthvale, and raised you in the sword and the Word.',
     'Now the shadow creeps toward home. The call has come to you, the kingdom’s last knight…'];
+  // V386: a plain backdrop behind the new-game menus, so the last knight's village, quest and buttons don't show through
+  function nbg(on){ let d=document.getElementById('newBg'); if(on){ if(!document.getElementById('newBgCss')){ const st=document.createElement('style'); st.id='newBgCss'; st.textContent='#newBg{position:fixed;inset:0;z-index:19;background:radial-gradient(ellipse at 50% 38%,#2c2148 0%,#120c22 62%,#07040e 100%)}body.klk-newgame #campBtn,body.klk-newgame #lyreBtn,body.klk-newgame #betaPill{display:none!important}'; document.head.appendChild(st); }
+      if(!d){ d=document.createElement('div'); d.id='newBg'; document.body.appendChild(d); } document.body.classList.add('klk-newgame'); }
+    else setTimeout(()=>{ const e=document.getElementById('newBg'); if(e) e.remove(); document.body.classList.remove('klk-newgame'); },450); }
   function journey(preset,slotN){ let step=preset==='ch0'&&!(typeof INTRO!=='undefined'&&INTRO.played)?0:INTRO_STORY.length,   /* V385: the illustrated clip has told it already */ name='', pick=0;
     const draw=()=>{ if(step<INTRO_STORY.length){ UI.sheet({title:'⚔ Kingdom’s Last Knight',noClose:true,html:`<p class="gm-intro" style="font-size:17px;line-height:1.7;text-align:center;margin:28px 6px">${UI.esc(INTRO_STORY[step])}</p><button class="gm-btn" data-act="next">Continue (${step+1}/${INTRO_STORY.length})</button>`,act:()=>{ step++; draw(); }}); return; }
       if(step===INTRO_STORY.length){ UI.sheet({title:'Name Your Knight',noClose:true,html:`<p class="gm-intro" style="text-align:center">What is your name, young knight?</p><input id="introName" maxlength="14" placeholder="Knight" value="${UI.esc(name)}" style="width:100%;box-sizing:border-box;padding:12px;font-size:18px;text-align:center;border-radius:8px;border:1px solid #5a4a7a;background:#1a1330;color:#fff"><button class="gm-btn" data-act="next">Continue</button>`,
@@ -355,17 +359,17 @@
       ids.forEach((id,i)=>{ const L=SYS.PETS[id], f3=L.forms[2]; h+=`<button class="gm-item ${i===pick?'worn':''}" data-act="pet:${i}"><span>${L.forms.map(f=>f.emoji).join(' → ')} <b>${UI.esc(L.name)}</b> — ${UI.esc(L.focus||'')}<span class="ds">${UI.esc(L.desc||'')} Final form: ${UI.esc(f3.name)} — ${f3.ability==='ride'?'rides at double speed':f3.ability==='fly'?'flies over trees, water and cliffs':'swims across water'}.</span></span>${i===pick?'<i>✓</i>':''}</button>`; });
       h+='<button class="gm-btn" data-act="go">Begin your journey</button>';
       UI.sheet({title:'Choose Your Companion',noClose:true,html:h,act:a=>{ if(a.indexOf('pet:')===0){ pick=+a.slice(4); draw(); return; } UI.close(); begin(ids[pick]); }}); };
-    function begin(pet){ GAME.newGame(slotN||GAME.slot,preset); const s=S(); s.name=name||'Knight'; const form=s.pet?s.pet.form:0; s.pet={id:pet,form,name:SYS.PETS[pet].name,ribbon:'',equip:{}}; GAME.recalc(); GAME.changed(); GAME.save();
+    function begin(pet){ nbg(false); GAME.newGame(slotN||GAME.slot,preset); const s=S(); s.name=name||'Knight'; const form=s.pet?s.pet.form:0; s.pet={id:pet,form,name:SYS.PETS[pet].name,ribbon:'',equip:{}}; GAME.recalc(); GAME.changed(); GAME.save();
       if(preset!=='ch0'){ GAME.onNew(); return; }
       // a new knight wakes in the bed upstairs at Tobias's, and the old man comes up to him
       s.tutorial={step:0,done:false}; const f=SYS.PETS[pet].forms[0];
       ENGINE.go('in:tobias:1'); setTimeout(()=>ENGINE.speak('Tobias',[`Easy now, ${s.name}. You slept like the dead.`,`${f.emoji} And there’s a ${f.name} curled by the fire downstairs that won’t be shooed off. Yours, it seems.`,'Get your legs under you. I’ll be downstairs by the fire — come down and I’ll show you what you need to know.']),700); }
     draw(); }
   /* V179: the title screen (engine/title.js) comes first; choosing an empty slot there brings up the new-game choices for that slot */
-  GAME.pickStart=n=>UI.sheet({title:'Kingdom’s Last Knight',noClose:true,html:
+  GAME.pickStart=n=>(nbg(true),UI.sheet({title:'Kingdom’s Last Knight',noClose:true,html:
     `<p class="gm-intro">The realm of Luminar, Hearthvale to Hellgate. Every chapel is bound. The towns ahead won’t trust a stranger, or open their catacombs to one, until the town before them is cleansed — and Hellgate sits under Abaddon’s dome to the last. Begin at the start, or at any chapter with the strength of a knight who won the ones before.</p>`
     +Array.from({length:19},(_,N)=>`<button class="gm-item" data-act="ch${N}"><span>${UI.esc(GAME.presets['ch'+N].label)} <span class="ds">${N===0?'walk the roads, cleanse General Aiden’s chapel':N===10?'all ten chapels cleansed · the Demon King waits in the Hellgate keep':N===11?'Abaddon fallen · Sir Aldric waits at the Family Farmhouse':N===12?'the Demon Hunt done · the Old Mule’s cart waits at the Homestead, 3,000 g to trade with':N===13?'every inn-town’s bounties done · the usurper sits on Abaddon’s empty throne':N===14?'the Pretender fled with Princess Madison · on Mistral Isle’s summit, by the open gate':N===15?'beyond the Mistral Gate · all five folds cleansed · the castle gate stands open':N===16?'Mistral freed · through the Tabor Gate, at the foot of the frozen mountain':N===17?'Tabor alive · through the Sunfall Gate, at the mouth of the spiral':N===18?'every lamp lit, every span mended · before the cathedral doors in Vesper':`${N} chapel${N>1?'s':''} cleansed · ${UI.esc(TD[N].general)} waits at the chapel door`}</span></span></button>`).join(''),
-    act:k=>{ UI.close(); journey(k,n); }});
-  const titled=typeof TITLE!=='undefined'&&TITLE.show({build:'V179'});
+    act:k=>{ UI.close(); journey(k,n); }}));
+  const titled=typeof TITLE!=='undefined'&&TITLE.show({build:window.KLK_VER||''})   /* V386: the real version, not V179 */;
   if(!titled&&!GAME.peek(GAME.slot)) setTimeout(()=>GAME.pickStart(GAME.slot),600);
 })();
