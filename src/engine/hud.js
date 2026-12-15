@@ -71,7 +71,13 @@ const HUD=(function(){
   let pref='auto', tier='medium', tried=0;
   const R=()=>typeof ENGINE!=='undefined'&&ENGINE.renderer;
   function gpuSlow(){ try{ const r=R(); const gl=r&&r.getContext(); const ext=gl&&gl.getExtension('WEBGL_debug_renderer_info'); const n=ext?String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)):''; return /swiftshader|llvmpipe|software|microsoft basic/i.test(n); }catch(e){ return false; } }
-  function autoTier(){ if(gpuSlow()) return 'low'; return touch()?'medium':'high'; }
+  function autoTier(){ if(gpuSlow()) return 'low';
+    // V385: a Chromebook (often a school one, with a weak GPU and 4 GB) or any device reporting little memory starts on Low;
+    // phones and tablets on Medium; other computers on High. The governor below still eases further if needed.
+    const ua=navigator.userAgent||'', mem=navigator.deviceMemory||0, cores=navigator.hardwareConcurrency||0;
+    if(/CrOS/.test(ua)) return mem>=8&&cores>=8?'medium':'low';
+    if(mem&&mem<=4) return touch()?'low':'medium';
+    return touch()?'medium':'high'; }
   function apply(t){ const r=R(); if(!r||!SPEC[t]) return; tier=t; const q=SPEC[t], dpr=devicePixelRatio||1;
     r.setPixelRatio(Math.min(dpr,q.dpr)); if(r.shadowMap) r.shadowMap.type=THREE.PCFSoftShadowMap;
     const W=ENGINE.get&&ENGINE.get('world');

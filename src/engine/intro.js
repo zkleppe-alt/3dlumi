@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════════════
-//  INTRO (V383) — the opening of the 2D game, told as a short illustrated clip: the five beats of its story crawl (Luminar in
-//  its light · Abaddon tears open the dark · Sir Aldric rides out and does not return · Tobias raises the child on the sword
-//  and the Word · the shadow creeps toward home), each a moving cut-paper picture drawn in code (self-made, no image files),
+//  INTRO (V383) — the opening of the 2D game, told as a short illustrated clip: the six beats of its story crawl (Luminar in
+//  its light · Abaddon tears open the dark · Sir Aldric rides out and does not return · Lady Elara ill at the homestead with the
+//  twins · Tobias takes the child to Hearthvale and raises him on the sword and the Word · the shadow creeps toward home), each a moving cut-paper picture drawn in code (self-made, no image files),
 //  then a verse. Played when a NEW knight is begun from the title. Click / Enter / Ⓐ → next picture · Esc / Skip / Ⓑ → skip.
 //  INTRO.play(done[,{at:seconds}]) · INTRO.up
 // ════════════════════════════════════════════════════════════════
@@ -10,11 +10,12 @@ const INTRO=(function(){
     {t:"Long ago, the kingdom of <b>Luminar</b> shone bright under heaven’s grace.",d:8.5},
     {t:"Then the demon king <b>Abaddon</b> tore open the dark, and his legions fell upon the land. Ten towns were seized, their faithful generals struck down.",d:11},
     {t:"Your father, the knight <b>Sir Aldric</b>, rode out to answer the darkness — and never returned.",d:8.5},
-    {t:"Your grandfather <b>Tobias</b> raised you in the quiet village of Hearthvale, teaching you the sword and the Word.",d:9},
+    {t:"Your mother, <b>Lady Elara</b>, fell ill and stayed at the homestead with your newborn brother and sister.",d:9.5},
+    {t:"So your grandfather <b>Tobias</b> took you, just three years old, to the quiet village of Hearthvale, and raised you in the sword and the Word.",d:10},
     {t:"Now the shadow creeps toward home. The call has come to you, the kingdom’s last knight…",d:9.5},
     {t:"“Finally, my brethren, be strong in the Lord, and in the power of his might.”<div class=ref>Ephesians 6:10</div>",d:7,verse:1}];
   const TOT=BEATS.reduce((a,b)=>a+b.d,0), FADE=0.9, W=1280, H=720, TAU=Math.PI*2;
-  let frz=false, el=null, cv=null, cx=null, cap=null, raf=0, t0=0, up=false, doneCb=null, cur=-1, skipTo=-1, offs=0, padPrev={}, fin=false;
+  let played=false, frz=false, el=null, cv=null, cx=null, cap=null, raf=0, t0=0, up=false, doneCb=null, cur=-1, skipTo=-1, offs=0, padPrev={}, fin=false;
   const rnd=n=>{ const x=Math.sin(n*127.1+311.7)*43758.5453; return x-Math.floor(x); };
   const sm=u=>{ u=Math.max(0,Math.min(1,u)); return u*u*(3-2*u); };
   const mix=(a,b,k)=>a+(b-a)*k;
@@ -69,6 +70,23 @@ const INTRO=(function(){
     c.fillStyle='#4a3a55'; c.beginPath(); c.moveTo(330,H+240); c.quadraticCurveTo(520,600,900,590); c.lineTo(930,592); c.quadraticCurveTo(560,618,470,H+240); c.fill();
     const k=sm(p*1.05), x=mix(260,820,k), y=mix(660,596,k), s=mix(1.5,0.55,k); c.globalAlpha=1-sm((p-0.82)*6); horse(c,x,y,s,'#0c0816',t); knight(c,x,y-70*s,s*0.78,'#0c0816',{wind:12,t,sword:'#0c0816'}); c.globalAlpha=1;
     c.fillStyle='#f2c14e'; c.globalAlpha=0.9; c.fillRect(90,480,4,160); c.beginPath(); c.moveTo(94,486); c.lineTo(150+Math.sin(t*2)*6,496); c.lineTo(94,516); c.fill(); c.globalAlpha=1; }
+  function sceneE(c,t,p){ sky(c,[[0,'#0b1030'],[0.6,'#26305e'],[1,'#4a4a7a']]); stars(c,110,7,0.9,t); c.fillStyle='#f6efd2'; c.beginPath(); c.arc(1040,140,38,0,TAU); c.fill(); glow(c,1040,140,180,'rgba(246,239,210,A)',0.25);
+    ridge(c,430,40,0.005,4,'#2a3260',t*1.5); ridge(c,500,26,0.008,1,'#1c2448',t*3);
+    for(let i=0;i<5;i++){ const x=880+i*60; house(c,x,520,26,16,'#141a36','#0e1228',0.7,t); }
+    c.fillStyle='#151b36'; c.beginPath(); c.moveTo(-60,560); c.quadraticCurveTo(500,520,W+60,560); c.lineTo(W+60,H+240); c.lineTo(-60,H+240); c.fill();
+    // the farmhouse, a light in the window and the door open
+    c.fillStyle='#232a4a'; c.fillRect(150,390,320,190); c.fillStyle='#1a2040'; c.beginPath(); c.moveTo(130,392); c.lineTo(310,280); c.lineTo(490,392); c.closePath(); c.fill(); c.fillRect(400,300,30,60);
+    c.fillStyle='#ffd27a'; c.fillRect(190,440,56,46); c.fillRect(380,440,56,46); glow(c,218,463,90,'rgba(255,200,110,A)',0.45); glow(c,408,463,90,'rgba(255,200,110,A)',0.45);
+    c.fillStyle='#ffcf7a'; c.fillRect(282,470,56,110); glow(c,310,525,160,'rgba(255,200,110,A)',0.55);
+    for(let i=0;i<5;i++){ const k=(t*0.1+i*0.2)%1; c.fillStyle='rgba(200,200,220,'+(0.35*(1-k))+')'; c.beginPath(); c.arc(415+Math.sin(t+i)*10+k*30,295-k*120,8+k*24,0,TAU); c.fill(); }
+    // Lady Elara in the doorway with the two babies
+    figure(c,310,580,1.25,'#2a2440','#2a2440','#2a2440',{}); c.fillStyle='#e8dcc4'; c.beginPath(); c.ellipse(298,500,12,8,0.3,0,TAU); c.fill(); c.beginPath(); c.ellipse(322,500,12,8,-0.3,0,TAU); c.fill();
+    // a path away down the hill, and the old man leading the little one by the hand
+    c.fillStyle='#2a3258'; c.beginPath(); c.moveTo(330,580); c.quadraticCurveTo(620,620,980,560); c.lineTo(1000,566); c.quadraticCurveTo(640,650,380,720); c.lineTo(300,720); c.fill();
+    const k=sm(p*0.9), x=mix(470,820,k), y=mix(640,600,k), sc=mix(1.25,0.85,k);
+    figure(c,x,y,1.7*sc,'#0a0d1e','#0a0d1e','#0a0d1e',{beard:1}); c.strokeStyle='#0a0d1e'; c.lineWidth=6*sc; c.lineCap='round'; c.beginPath(); c.moveTo(x+22*sc,y-120*sc); c.lineTo(x+34*sc,y); c.stroke();
+    figure(c,x-46*sc,y,0.85*sc,'#0a0d1e','#0a0d1e','#0a0d1e',{}); c.lineWidth=4*sc; c.beginPath(); c.moveTo(x-38*sc,y-50*sc); c.lineTo(x-16*sc,y-74*sc); c.stroke();
+    const lx=x+40*sc, ly=y-60*sc; glow(c,lx,ly,60*sc,'rgba(255,210,120,A)',0.8); c.fillStyle='#ffd27a'; c.fillRect(lx-4*sc,ly-6*sc,8*sc,12*sc); }
   function scene3(c,t,p){ sky(c,[[0,'#2b2a58'],[0.5,'#c76a6a'],[0.8,'#ffbf7a'],[1,'#ffe0a8']]); stars(c,40,9,0.5,t); glow(c,320,430,420,'rgba(255,200,120,A)',0.7);
     ridge(c,430,40,0.005,3,'#7b6a98',t*2); ridge(c,490,28,0.008,6,'#4c5a58',t*4); ridge(c,545,20,0.01,2,'#2f4a3c',t*6);
     house(c,300,590,300,150,'#a4744a','#6e3a2c',0,t); c.fillStyle='#6e3a2c'; c.fillRect(398,380,34,70); c.fillStyle='#3a2418'; c.fillRect(240,520,70,70); c.fillStyle='#ffd27a'; c.fillRect(350,520,60,44); glow(c,380,545,120,'rgba(255,200,110,A)',0.5);
@@ -84,7 +102,7 @@ const INTRO=(function(){
     c.fillStyle='#0e1226'; c.beginPath(); c.moveTo(-60,660); c.quadraticCurveTo(400,560,W+60,650); c.lineTo(W+60,H+240); c.lineTo(-60,H+240); c.fill();
     const rs=sm((p-0.45)*3); knight(c,kx,612,sc,'#07091a',{wind:8,t,raise:rs>0.4,sword:rs>0.4?'#07091a':null}); if(rs>0){ const gx=kx+38*sc,gy=612-286*sc; glow(c,gx+10,gy,260*rs,'rgba(255,235,170,A)',0.85); rays(c,gx+10,gy,t,'rgba(255,240,190,0.10)',10,700*rs); c.fillStyle='rgba(255,250,225,'+rs+')'; c.save(); c.translate(gx+8,gy+8); c.fillRect(-2,-60,4,120); c.fillRect(-26,-18,52,4); c.restore(); } }
   function scene5(c,t,p){ c.fillStyle='#05030a'; c.fillRect(-60,-60,W+120,H+300); const a=sm(p*2); glow(c,640,320,420,'rgba(242,193,78,A)',0.25*a); c.save(); c.globalAlpha=a; c.fillStyle='#f2c14e'; c.shadowColor='#f2c14e'; c.shadowBlur=34; c.fillRect(634,210,12,190); c.fillRect(580,256,120,12); c.restore(); stars(c,50,11,0.5,t); }
-  const SC=[scene0,scene1,scene2,scene3,scene4,scene5];
+  const SC=[scene0,scene1,scene2,sceneE,scene3,scene4,scene5];
   const CSS=`#intro{position:fixed;inset:0;z-index:9400;background:#000;overflow:hidden;cursor:pointer;user-select:none;-webkit-user-select:none;opacity:0;transition:opacity .6s}
 #intro.on{opacity:1}#intro canvas{position:absolute;inset:0;width:100%;height:100%}
 #intro .bar{position:absolute;left:0;right:0;height:9vh;background:#000}#intro .bt{top:0}#intro .bb{bottom:0}
@@ -112,6 +130,6 @@ const INTRO=(function(){
     if(!document.getElementById('introCss')){ const st=document.createElement('style'); st.id='introCss'; st.textContent=CSS; document.head.appendChild(st); }
     el=document.createElement('div'); el.id='intro'; el.innerHTML='<canvas></canvas><div class="bar bt"></div><div class="bar bb"></div><div class="cap"></div><div class="skip">Skip ▸</div><div class="hint">Click or Ⓐ for the next picture</div>'; document.body.appendChild(el);
     cv=el.querySelector('canvas'); cx=cv.getContext('2d'); cap=el.querySelector('.cap'); layout(); addEventListener('resize',layout); addEventListener('keydown',key,true);
-    el.addEventListener('click',e=>{ if(e.target.classList.contains('skip')) finish(); else next(); }); up=true; window.INTRO_UP=true; t0=performance.now(); requestAnimationFrame(()=>el&&el.classList.add('on')); raf=requestAnimationFrame(frame); return true; }
-  return {play,get up(){ return up; },BEATS,total:TOT,_finish:finish};
+    el.addEventListener('click',e=>{ if(e.target.classList.contains('skip')) finish(); else next(); }); up=true; played=true; window.INTRO_UP=true; t0=performance.now(); requestAnimationFrame(()=>el&&el.classList.add('on')); raf=requestAnimationFrame(frame); return true; }
+  return {play,get up(){ return up; },get played(){ return played; },BEATS,total:TOT,_finish:finish};
 })();

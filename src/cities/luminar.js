@@ -346,7 +346,7 @@
     'Your mother, Lady Elara, fell ill and stayed at the homestead with your newborn brother and sister.',
     'So your grandfather Tobias took you, just three years old, to the quiet village of Hearthvale, and raised you in the sword and the Word.',
     'Now the shadow creeps toward home. The call has come to you, the kingdom’s last knight…'];
-  function journey(preset,slotN){ let step=preset==='ch0'?0:INTRO_STORY.length, name='', pick=0;
+  function journey(preset,slotN){ let step=preset==='ch0'&&!(typeof INTRO!=='undefined'&&INTRO.played)?0:INTRO_STORY.length,   /* V385: the illustrated clip has told it already */ name='', pick=0;
     const draw=()=>{ if(step<INTRO_STORY.length){ UI.sheet({title:'⚔ Kingdom’s Last Knight',noClose:true,html:`<p class="gm-intro" style="font-size:17px;line-height:1.7;text-align:center;margin:28px 6px">${UI.esc(INTRO_STORY[step])}</p><button class="gm-btn" data-act="next">Continue (${step+1}/${INTRO_STORY.length})</button>`,act:()=>{ step++; draw(); }}); return; }
       if(step===INTRO_STORY.length){ UI.sheet({title:'Name Your Knight',noClose:true,html:`<p class="gm-intro" style="text-align:center">What is your name, young knight?</p><input id="introName" maxlength="14" placeholder="Knight" value="${UI.esc(name)}" style="width:100%;box-sizing:border-box;padding:12px;font-size:18px;text-align:center;border-radius:8px;border:1px solid #5a4a7a;background:#1a1330;color:#fff"><button class="gm-btn" data-act="next">Continue</button>`,
           act:()=>{ const i=document.getElementById('introName'); name=((i&&i.value)||'').trim().slice(0,14); step++; draw(); }}); setTimeout(()=>{ const i=document.getElementById('introName'); if(i) i.focus(); },50); return; }

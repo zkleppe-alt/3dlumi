@@ -1,5 +1,13 @@
 [
  {
+  "v": "V384",
+  "date": "2026-12-14",
+  "title": "Feedback goes straight to the developer",
+  "notes": [
+   "The 💬 Feedback button now sends your note straight from inside the game, with your version, where you are and your device attached. You no longer have to leave the game or open an email app. If you are offline, it waits and sends when you are next online."
+  ]
+ },
+ {
   "v": "V383",
   "date": "2026-12-14",
   "title": "A story opening, and beta feedback",

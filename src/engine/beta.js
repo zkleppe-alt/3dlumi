@@ -11,8 +11,8 @@
 const BETA=(function(){
   // Where notes go: a Google Form's "formResponse" address and the ids of its fields — type, note, details, and (optional) name — as
   // {action:'https://docs.google.com/forms/d/e/…/formResponse', fields:{type:'entry.N',note:'entry.N',details:'entry.N',name:'entry.N'}}.
-  // null until the developer's form is set up; then notes are copied for pasting instead.
-  const CFG={ form:/*FORM*/null/*END*/, email:'RestfulKnightGames@gmail.com' };
+  // Set (V384) to the developer's form; with it null, Send opens an email draft to CFG.email instead.
+  const CFG={ form:/*FORM*/{action:'https://docs.google.com/forms/d/e/1FAIpQLSeeD7wZTY4CJXxPecGe0IqhHenP38lkoBSDJ-p5T0E3ysGbLQ/formResponse',fields:{type:'entry.612007814',note:'entry.1575516180',details:'entry.1579490428',name:'entry.1430311151'}}/*END*/, email:'RestfulKnightGames@gmail.com' };
   const KS='klk3d_beta_seen', KN='klk3d_beta_name', KQ='klk3d_fb_queue';
   const get=k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, put=(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} };
   const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -55,8 +55,8 @@ const BETA=(function(){
   function welcome(done){ if(get(KS)==='1'){ if(done) done(); return false; } welcomeDone=done||null; const nm=get(KN)||'';
     const c=mount(`<h2><span class="tag">BETA</span>Kingdom’s Last Knight</h2><div class="sm">Beta test · ${esc(VER())}</div>
       <p><b>Thank you for helping test the game!</b> It is still being built, so you will probably meet bugs, rough spots, and things that change from one version to the next.</p>
-      <p>If something looks wrong, feels confusing, or you have an idea, tell the developer right here: tap <b>💬 Feedback</b> at the top of the screen (or press <b>F8</b>). It takes ten seconds: write a note and it is ready to send to the developer, with the details he needs.</p>
-      <p class="sm">We try to keep saves working between versions, but in a beta it is wise to back them up now and then: ☰ → System → Saves → Export saves.</p>
+      <p>If something looks wrong, feels confusing, or you have an idea, tell the developer right here: tap <b>💬 Feedback</b> at the top of the screen (or press <b>F8</b>). It takes ten seconds: write a note and it goes straight to the developer, with the details he needs.</p>
+      <p class="sm">We try to keep saves working between versions, but in a beta it is wise to back them up now and then: ☰ → System → Saves → Export save file.</p>
       <p class="sm" style="margin-bottom:4px">Your name or nickname (optional, so the developer knows who to thank):</p><input type="text" id="betaName" maxlength="40" placeholder="e.g. Sam" value="${esc(nm)}" autocomplete="off">
       <div class="row"><button class="go" data-ok>Begin the journey</button></div>`);
     const ok=()=>{ const v=(c.querySelector('#betaName').value||'').trim().slice(0,40); if(v) put(KN,v); put(KS,'1'); shut(); const f=welcomeDone; welcomeDone=null; if(f) f(); };
