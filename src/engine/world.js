@@ -34,6 +34,9 @@ const TILE_COL={2:0xbd9a66,4:0x6cb065,6:0xb3ada2,7:0x3f7a44,8:0xbd9a5e,9:0xa89c8
   91:0x8a5a86,92:0x86b864,96:0xb4ac9c,22:0xeef2f6,23:0xcfe6f2,24:0x7fcad8,25:0x6a6460,26:0xff6a1a,27:0xa8845a,28:0x3a4038,29:0x1e2a2a,30:0x4a5048,31:0x6b4a2e,32:0x9a7a58,33:0x8a6a4a,34:0xd8dce4,35:0x1a2a1a,
   61:0xdde8f0,62:0xbfe0f0,63:0x7aa47a,64:0xf4f8fc,68:0x8a6a42,69:0x5a3c20,70:0x6a4a3a,71:0xf2d27a,72:0x8a6a42,73:0xdde8f0,74:0x9a7a48,75:0xbfe0f0,77:0x5a3c20,80:0xa8a49b};
 const CHUNK=16;
+// V387: market stalls, awnings, lamp-posts, carts, wells and the like were drawn at the old 'classic' size in the grand overworld,
+// so a stall's counter came up to the knight's chin. In the overworld they are drawn at 0.72, so counters stand at a person's waist.
+const PROP_SIZED=new Set(['marketStall','awning','farmStand','lantern','haycart','hsWell','brazier','sawpit','chopblock']), PROP_S=0.72;
 const PERSON_SIZED=new Set(['barrel','fishBarrel','crate','bucket','waterjug','planter','scarecrow','snowman','weaponRack','horse','mule','mt_sheep','hsSkep','sandcastle','umbrella']);
 // a merged, vertex-coloured geometry from [geometry, colour] parts (for instanced trees)
 // a part may carry a shade (0..1): its lower vertices darken by that much, so canopies are lit on top and in shadow beneath
@@ -991,6 +994,14 @@ function buildWorld(WD,opt){
       if(ok) for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]) if(inB(x+a,y+b)&&E(x+a,y+b)!==e){ ok=false; break; }
       D[k]=ok?1e9:0; }
     (WD.flats||[]).forEach(([x0,y0,x1,y1])=>{ for(let y=Math.max(0,y0);y<=Math.min(H-1,y1);y++) for(let x=Math.max(0,x0);x<=Math.min(W-1,x1);x++) D[y*W+x]=0; });   // V202: ground kept level (Thornwood's floor under its decks)
+    // V387: APRONS — the ground before every door and every town gate is kept level, so no swell rises in front of a doorway or a gate
+    //  (the hills begin beyond, at a walk). Doors: four tiles out, two either side. Gates: the road through, both sides.
+    if(!opt.land){ const lev=(x0,y0,x1,y1)=>{ for(let y=Math.max(0,Math.min(y0,y1));y<=Math.min(H-1,Math.max(y0,y1));y++) for(let x=Math.max(0,Math.min(x0,x1));x<=Math.min(W-1,Math.max(x0,x1));x++) D[y*W+x]=0; };
+      WD.buildings.forEach(b=>{ const d=b.door; if(!d||b.deck!==undefined||b.stilts||b.pod||b.cave||b.inca) return; let dx=0, dy=0;
+        if(d.y>=b.y+b.h-1) dy=1; else if(d.y<=b.y) dy=-1; else if(d.x<=b.x) dx=-1; else if(d.x>=b.x+b.w-1) dx=1; if(!dx&&!dy) return;
+        lev(d.x+dx-(dy?2:0)+(dx<0?-3:0), d.y+dy-(dx?2:0)+(dy<0?-3:0), d.x+dx+(dy?2:0)+(dx>0?3:0), d.y+dy+(dx?2:0)+(dy>0?3:0)); });
+      [[60,254,80,263],[88,274,99,293],[66,274,74,281],[145,89,163,101]].forEach(r=>lev(...r));   // Ironhold's west gate, south gate and postern; Hearthvale's east gate
+      (WD.aprons||[]).forEach(r=>lev(...r)); }
     const chamfer=(A,w,h,init)=>{ for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const k=y*w+x; if(x) A[k]=Math.min(A[k],A[k-1]+1); if(y) A[k]=Math.min(A[k],A[k-w]+1); if(x&&y) A[k]=Math.min(A[k],A[k-w-1]+1.4); if(y&&x<w-1) A[k]=Math.min(A[k],A[k-w+1]+1.4); }
       for(let y=h-1;y>=0;y--) for(let x=w-1;x>=0;x--){ const k=y*w+x; if(x<w-1) A[k]=Math.min(A[k],A[k+1]+1); if(y<h-1) A[k]=Math.min(A[k],A[k+w]+1); if(x<w-1&&y<h-1) A[k]=Math.min(A[k],A[k+w+1]+1.4); if(y<h-1&&x) A[k]=Math.min(A[k],A[k+w-1]+1.4); } };
     chamfer(D,W,H);
@@ -1680,7 +1691,7 @@ function buildWorld(WD,opt){
   const _DL={}; const DECOR_LIVE=k=>_DL[k]!==undefined?_DL[k]:(_DL[k]=/ANIM3|userData|\ban\b|requestAnimationFrame|setInterval|setTimeout/.test(String(DECOR_KINDS[k]||'')));   // V291: decor that moves or is changed later isn't merged
   function dressChunk(ch){ const before=new Set(ch.g.children), AN=ch.anims=[];
     WD.buildings.forEach(b=>{ if(b.deck===undefined&&!b.cave&&!b.inca&&chunkAt(b.x+b.w/2,b.y+b.h/2)===ch) buildHouse(b,ch.g,AN); });   /* (the treetops draw their own) */
-    WD.decor.forEach(d=>{ if(chunkAt(d.x,d.y)!==ch) return; const fn=(typeof HEARTHVALE!=='undefined'&&HEARTHVALE.decor(d))||(typeof CRYSTALPEAK!=='undefined'&&CRYSTALPEAK.decor(d))||(typeof HELLGATE!=='undefined'&&HELLGATE.decor(d))||(typeof DUSTHAVEN!=='undefined'&&DUSTHAVEN.decor(d))||(typeof SALTMERE!=='undefined'&&SALTMERE.decor(d))||DECOR_KINDS[d.kind];   /* V369b: Dusthaven's stalls, tents and lamps in the souk's dress */ if(!fn) return; const g=new THREE.Group(), an0=AN.length; fn(d,g,AN); if(PERSON_SIZED.has(d.kind)) g.scale.setScalar(VIEWMODE.ps(lv));
+    WD.decor.forEach(d=>{ if(chunkAt(d.x,d.y)!==ch) return; const fn=(typeof HEARTHVALE!=='undefined'&&HEARTHVALE.decor(d))||(typeof CRYSTALPEAK!=='undefined'&&CRYSTALPEAK.decor(d))||(typeof HELLGATE!=='undefined'&&HELLGATE.decor(d))||(typeof DUSTHAVEN!=='undefined'&&DUSTHAVEN.decor(d))||(typeof SALTMERE!=='undefined'&&SALTMERE.decor(d))||DECOR_KINDS[d.kind];   /* V369b: Dusthaven's stalls, tents and lamps in the souk's dress */ if(!fn) return; const g=new THREE.Group(), an0=AN.length; fn(d,g,AN); if(PERSON_SIZED.has(d.kind)) g.scale.setScalar(VIEWMODE.ps(lv)); else if(PROP_SIZED.has(d.kind)&&VIEWMODE.ps(lv)<1) g.scale.setScalar(PROP_S);
       g.position.x+=d.x+(d.w===2?1:0.5); g.position.z+=d.y+(d.w===2?1:0.5); g.position.y=EH(d.x,d.y)+0.02+(ROLL?roll(d.x+(d.w===2?1:0.5),d.y+(d.w===2?1:0.5)):0); if(d.kind==='lighthouse'&&LIFT(d.x,d.y)>1) g.scale.multiplyScalar(1.7); if(typeof LOOK2!=='undefined'&&LOOK2){ soften(g); g.traverse(o=>{ if(o.isMesh&&o.geometry&&o.geometry.type==='IcosahedronGeometry'&&o.material&&o.material.userData.soft){ const gg=o.geometry.parameters; o.geometry=new THREE.SphereGeometry(gg.radius,14,10); } }); const r=ROLL?roll(d.x+(d.w===2?1:0.5),d.y+(d.w===2?1:0.5)):0; g.position.y+=r; } shade(g); if(AN.length===an0&&!Object.keys(g.userData).length&&!DECOR_LIVE(d.kind)) try{ mergeByMat(g); freezeStill(g); }catch(e){}   /* V291: still decor, one mesh a material */ ch.g.add(g); });   // the capital's harbour lights stand tall
     signs.forEach(s=>{ if(chunkAt(s.x,s.y)!==ch) return; const g=group(s.wx,EH(Math.floor(s.wx),Math.floor(s.wz))+0.02,s.wz,ch.g);
       if(TOWN_SIGN.test(s.v.split('\n')[0].trim())){ townSign(g,s); shade(g); return; }

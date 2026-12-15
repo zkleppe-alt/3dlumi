@@ -1,5 +1,15 @@
 [
  {
+  "v": "V387",
+  "date": "2026-12-15",
+  "title": "Things to scale, and level ground at the doors",
+  "notes": [
+   "Market stalls, awnings, farm stands, lamp-posts, hay carts, wells and braziers in the open world are drawn at the villagers' size. They were about 40% too big, with stall counters up to the knight's chin; now they come to his waist. Market-day stalls too.",
+   "The ground in front of every door is kept level, and so is the road through the town gates: no more grassy mounds in front of Ironhold's west gate or rising beside Hearthvale's east gate.",
+   "Closing the new-knight menus with Esc no longer leaves a dark screen behind."
+  ]
+ },
+ {
   "v": "V386",
   "date": "2026-12-15",
   "title": "The beta build",

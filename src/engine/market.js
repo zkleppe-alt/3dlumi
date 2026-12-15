@@ -190,7 +190,7 @@ const MARKET=(()=>{
       f.market=town; f.near=30; f.breathe=true; f.lookAbout=0.5; f.key='mk:'+town+':'+who; m.folk.push(f); return f; };
     // the ring of stalls
     const sp=SPEC[town], stalls=[[-0.9,'marketStall'],[0,'farmStand'],[0.9,'awning'],[1.85,'marketStall']];
-    stalls.forEach(([a,kind],i)=>{ const p=P(Math.PI+a,4.0); piece(g,kind,p.x,p.z,faceIn(p),0.85*ps); solid(p,0.95*ps+0.2); });
+    stalls.forEach(([a,kind],i)=>{ const p=P(Math.PI+a,4.0); piece(g,kind,p.x,p.z,faceIn(p),0.72*ps);   /* V387: at the folk's size (was 0.85) */ solid(p,0.95*ps+0.2); });
     // the specialty stall's keeper and the other stallholders
     const hold=(a,look,who,lines,act,label)=>{ const p=P(Math.PI+a,4.95); const f=person(look,p,who,lines); if(f){ f.still=true; f.idle=true; if(act){ f.label=label||'Buy'; f.action=act; } } return f; };
     hold(-0.9,sp.look,sp.who,[],()=>specialty(town),'Buy');

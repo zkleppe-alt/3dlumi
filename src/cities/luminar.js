@@ -348,7 +348,9 @@
     'Now the shadow creeps toward home. The call has come to you, the kingdom’s last knight…'];
   // V386: a plain backdrop behind the new-game menus, so the last knight's village, quest and buttons don't show through
   function nbg(on){ let d=document.getElementById('newBg'); if(on){ if(!document.getElementById('newBgCss')){ const st=document.createElement('style'); st.id='newBgCss'; st.textContent='#newBg{position:fixed;inset:0;z-index:19;background:radial-gradient(ellipse at 50% 38%,#2c2148 0%,#120c22 62%,#07040e 100%)}body.klk-newgame #campBtn,body.klk-newgame #lyreBtn,body.klk-newgame #betaPill{display:none!important}'; document.head.appendChild(st); }
-      if(!d){ d=document.createElement('div'); d.id='newBg'; document.body.appendChild(d); } document.body.classList.add('klk-newgame'); }
+      if(!d){ d=document.createElement('div'); d.id='newBg'; document.body.appendChild(d); } document.body.classList.add('klk-newgame');
+      // if the menus are closed some other way (Esc), the backdrop goes too: once no sheet has been open for about a second
+      clearInterval(nbg.t); let idle=0; nbg.t=setInterval(()=>{ if(!document.getElementById('newBg')){ clearInterval(nbg.t); return; } idle=UI.open?0:idle+1; if(idle>=4){ clearInterval(nbg.t); nbg(false); } },300); }
     else setTimeout(()=>{ const e=document.getElementById('newBg'); if(e) e.remove(); document.body.classList.remove('klk-newgame'); },450); }
   function journey(preset,slotN){ let step=preset==='ch0'&&!(typeof INTRO!=='undefined'&&INTRO.played)?0:INTRO_STORY.length,   /* V385: the illustrated clip has told it already */ name='', pick=0;
     const draw=()=>{ if(step<INTRO_STORY.length){ UI.sheet({title:'⚔ Kingdom’s Last Knight',noClose:true,html:`<p class="gm-intro" style="font-size:17px;line-height:1.7;text-align:center;margin:28px 6px">${UI.esc(INTRO_STORY[step])}</p><button class="gm-btn" data-act="next">Continue (${step+1}/${INTRO_STORY.length})</button>`,act:()=>{ step++; draw(); }}); return; }
