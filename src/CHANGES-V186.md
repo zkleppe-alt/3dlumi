@@ -2714,3 +2714,16 @@ His answers:
   - The first circle's east gate and the citadel's west gate.
   - The Great Gate.
   - No folk or spots stuck in walls, before or after the victory.
+
+## V383 — the story opening, and the beta notice with in-game feedback
+Zak: an intro (the 2D game's opening, as an illustrated clip) and a beta-tester screen that lets testers send him feedback from inside the game. (A "storybook" art pilot for Hearthvale was built and shown first, but he chose to keep the current look, so it is not in the game: no engine/story.js.) The feedback address he gave is RestfulKnightGames@gmail.com.
+- **engine/intro.js (new, `INTRO.play(done[,{at,freeze}])`, `INTRO.up`):**
+  - The five beats of the 2D story crawl, plus a closing verse (Ephesians 6:10, KJV) on a glowing cross, as six cut-paper pictures drawn in code (canvas 2D; no image files): the golden Luminar with its castle and towns, Abaddon's rift with winged demons while ten town lights go out, Sir Aldric riding away at dusk, Tobias and the child with the glowing book, the grown knight facing the shadow, the cross.
+  - Slow camera drift, captions, a vignette, letterbox bars, fades. Click, Enter, Space or Ⓐ → next picture; Esc, Skip or Ⓑ → straight on. `?nointro` skips it. The title's keys and pad are ignored while it plays (`window.INTRO_UP`).
+  - `title.js` `choose()`: a new knight (an empty slot) plays the clip before the usual start.
+- **engine/beta.js (new, `BETA`):**
+  - A welcome card, once per device (`klk3d_beta_seen`), after the title appears: says it is a beta, where to send feedback, to back up saves (☰ → System → Saves → Export). An optional name or nickname is kept on the device (`klk3d_beta_name`) and sent with notes.
+  - A pill, "BETA · V… · 💬 Feedback", at the top while playing; F8 and ☰ → System → Game → Send feedback (`data-act="feedback"` in menu.js, for controller players).
+  - The feedback panel: a type (broken / idea / confusing / liked), a note, and a tick to include the place, position, knight and level, chapels, time of day, graphics tier, screen, browser and whether installed. "What gets sent" shows exactly that. Typing never reaches the game's keys (a window-level capture handler).
+  - **Sending:** with no form set, Send opens an email draft addressed to `BETA.CFG.email` (RestfulKnightGames@gmail.com) with the subject "[Last Knight beta V…] type" and the note and details as the body, and copies the same text. If a Google Form is set (`BETA.CFG.form={action:'…/formResponse',fields:{type,note,details,name}}`), notes post to it from inside the game instead (no-cors), and wait in `klk3d_fb_queue` when offline.
+- **Tested:** title → welcome card → New game on an empty slot → the clip → Esc → the game; the pill; typing `wasd` and `m` in the note moves nothing and closes nothing; the email path (the draft text) and the form path (the POST body). Six pictures looked at. Smoke: 205 levels.

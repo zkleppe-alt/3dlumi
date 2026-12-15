@@ -197,9 +197,9 @@ const TITLE=(function(){
   function pad(){ const gp=navigator.getGamepads?[...navigator.getGamepads()].find(g=>g&&g.connected):null; if(!gp) return; const b=i=>!!(gp.buttons[i]&&gp.buttons[i].pressed), ay=gp.axes[1]||0;
     const st={a:b(0)||b(9),b:b(1),up:b(12)||ay<-0.6,dn:b(13)||ay>0.6}; Object.keys(st).forEach(k=>{ if(st[k]&&!padPrev[k]) press(k==='a'?'ok':k==='b'?'back':k); }); padPrev=st; }
   // e.code, not e.key: the controls layer (keys.js) renames keys to the actions they're bound to
-  function key(e){ if(phase==='off'||phase==='load') return; const k=e.code; const tg=e.target&&e.target.tagName; if(tg==='TEXTAREA'||tg==='INPUT'){ if(k==='Escape'){ press('back'); e.preventDefault(); } e.stopImmediatePropagation(); return; } if(k==='Enter'||k==='NumpadEnter'||k==='Space'||k==='KeyZ'){ press('ok'); e.preventDefault(); } else if(k==='Escape'||k==='Backspace'||k==='KeyX'){ press('back'); e.preventDefault(); }
+  function key(e){ if(phase==='off'||phase==='load'||window.BETA_UP||window.INTRO_UP) return; const k=e.code; const tg=e.target&&e.target.tagName; if(tg==='TEXTAREA'||tg==='INPUT'){ if(k==='Escape'){ press('back'); e.preventDefault(); } e.stopImmediatePropagation(); return; } if(k==='Enter'||k==='NumpadEnter'||k==='Space'||k==='KeyZ'){ press('ok'); e.preventDefault(); } else if(k==='Escape'||k==='Backspace'||k==='KeyX'){ press('back'); e.preventDefault(); }
     else if(k==='ArrowUp'||k==='KeyW'){ press('up'); e.preventDefault(); } else if(k==='ArrowDown'||k==='KeyS'){ press('dn'); e.preventDefault(); } e.stopImmediatePropagation(); }
-  function press(a){ if(busy) return; unlock();
+  function press(a){ if(busy||window.BETA_UP||window.INTRO_UP) return; unlock();
     if(phase==='logo'||phase==='splash'){ if(a==='ok') go(phase==='logo'?'splash':'title'); return; }
     if(phase==='title'){ if(a==='ok'&&now()-t0>700){ blip(); go('select'); } return; }
     if(phase==='select'){
@@ -229,6 +229,7 @@ const TITLE=(function(){
   function go(p,quiet){ phase=p; t0=now(); ['ttlLogo','ttlSplash','ttlTitle','ttlSel','ttlLoad'].forEach(id=>$l(id).classList.add('hid'));
     const on={logo:'ttlLogo',splash:'ttlSplash',title:'ttlTitle',select:'ttlSel',load:'ttlLoad'}[p]; if(on) $l(on).classList.remove('hid');
     cv.style.opacity=(p==='title'||p==='select')?1:0;
+    if(p==='title'&&typeof BETA!=='undefined') setTimeout(()=>{ if(phase==='title') BETA.welcome(); },1400);
     if(p==='title'){ const T=$l('ttlTitle'); if(quiet){ T.classList.add('on'); } else { T.classList.remove('on'); void T.offsetWidth; T.classList.add('on'); try{ if(typeof SFX!=='undefined') setTimeout(()=>SFX.play('swing'),280); }catch(e){} } }
     if(p==='select'){ sub=null; box=null; msg=''; const a=typeof GAME!=='undefined'?GAME.slot:1; cursor=Math.max(0,Math.min(2,(a||1)-1)); slots(); }
     if(p==='logo') setTimeout(()=>{ if(phase==='logo') go('splash'); },2300);
@@ -241,7 +242,7 @@ const TITLE=(function(){
     bx.innerHTML=h+(msg?`<div class="ttlMsg">${msg}</div>`:''); }
   // a slot chosen: a saved knight comes in through the load-in card; an empty one goes to the new-game choices
   function choose(n){ const s=GAME.peek(n);
-    if(!s){ busy=true; veil(1); setTimeout(()=>{ close(); if(GAME.pickStart) GAME.pickStart(n); else { GAME.newGame(n); if(GAME.onNew) GAME.onNew(); } veil(0); busy=false; },520); return; }
+    if(!s){ busy=true; veil(1); const begin=()=>{ close(); if(GAME.pickStart) GAME.pickStart(n); else { GAME.newGame(n); if(GAME.onNew) GAME.onNew(); } veil(0); busy=false; }; setTimeout(()=>{ if(typeof INTRO!=='undefined'&&INTRO.play(begin)) return; begin(); },520); return; }   /* V383: a new knight begins with the opening clip */
     busy=true; veil(1); setTimeout(()=>{ go('load'); veil(0); const v=VERSES[(Math.random()*VERSES.length)|0];
       $l('ttlLoadWho').textContent=s.name||'Knight'; $l('ttlLoadWhere').textContent=`Lv ${s.level||1} · ${s.chapels||0}/10 chapels cleansed`; $l('ttlLoadVs').innerHTML=`“${UI.esc(v[0])}”<div class="rf">${v[1]}</div>`;
       const bar=$l('ttlLoadBar'); bar.style.width='0'; void bar.offsetWidth; bar.style.width='100%';

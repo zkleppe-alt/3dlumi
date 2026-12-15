@@ -1,5 +1,15 @@
 [
  {
+  "v": "V383",
+  "date": "2026-12-14",
+  "title": "A story opening, and beta feedback",
+  "notes": [
+   "A new knight now begins with an illustrated opening, the story of the 2D game told in six moving pictures: Luminar in its light, Abaddon tearing open the dark, Sir Aldric riding out and never returning, Tobias raising you on the sword and the Word, and the shadow creeping toward home, ending on a verse (Ephesians 6:10). Click or Ⓐ for the next picture; Esc or Skip to go straight to the game.",
+   "The game now says it is a beta test: a welcome card the first time you open it, and a small BETA tag with the version at the top of the screen.",
+   "Found a bug, or have an idea? Tap 💬 Feedback at the top of the screen, press F8, or use ☰ → System → Game → Send feedback. Write a note, and it opens an email to RestfulKnightGames@gmail.com with your version, where you are and your device filled in for you."
+  ]
+ },
+ {
   "v": "V382",
   "date": "2026-12-11",
   "title": "Hellgate: real fortress walls",

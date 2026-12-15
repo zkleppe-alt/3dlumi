@@ -153,7 +153,7 @@ const MENU=(function(){
         h+=sec('Buttons')+`<button class="gm-item" data-act="keys"><span>⌨ Keyboard keys <span class="ds">see and change every key · 🧪 potion is ${typeof KEYS!=='undefined'?KEYS.keysFor('potion'):'P'}</span></span><i>›</i></button>`
           +`<button class="gm-item" data-act="pad"><span>🎮 Controller buttons <span class="ds">choose the button for every action</span></span><i>›</i></button>`;
         return h; }
-      h+=sec('This journey')+`<button class="gm-item" data-act="save"><span>💾 Save Game <span class="ds">write your progress to Slot ${slot}</span></span></button>`+sec('Save slots');
+      h+=sec('This journey')+`<button class="gm-item" data-act="save"><span>💾 Save Game <span class="ds">write your progress to Slot ${slot}</span></span></button>`+(typeof BETA!=='undefined'?`<button class="gm-item" data-act="feedback"><span>💬 Send feedback <span class="ds">beta test · tell the developer what you found</span></span><i>›</i></button>`:'')+sec('Save slots');
       for(let n=1;n<=GAME.SLOTS;n++){ const o=GAME.peek(n); h+=`<button class="gm-item ${n===slot?'worn':''}" data-act="slot:${n}"><span>${o?'📜':'🆕'} Slot ${n}${n===slot?' ★':''} — ${o?`${E(o.name)} · Lv ${o.level} · ${o.gold}g`:'Empty'} <span class="ds">${o?(n===slot?'playing':'tap to load'):'begin a brand-new journey'}</span></span></button>`; }
       h+=sec('Back up and move')+`<button class="gm-item" data-act="export"><span>📤 Export Save Code <span class="ds">back up this hero as a code you can keep</span></span></button>`
         +`<button class="gm-item" data-act="import"><span>📥 Import Save Code <span class="ds">restore a hero from a code (into this slot)</span></span></button>`
@@ -316,6 +316,7 @@ const MENU=(function(){
     else if(k==='outfit3'&&typeof OUTFIT3!=='undefined'){ const seq=[null,'skinned','ranger'], i=seq.indexOf(OUTFIT3.want); OUTFIT3.set(seq[(i+1)%seq.length]); render(true); return; }
     else if(k==='fpcam'){ ENGINE.fp=!ENGINE.fp; render(true); return; }
     else if(k==='goal'){ S.goalOff=!S.goalOff; GAME.save(); render(true); return; }
+    else if(k==='feedback'){ toggle(false); if(typeof BETA!=='undefined') BETA.open(); return; }
     else if(k==='keys'){ toggle(false); if(typeof KEYS!=='undefined') KEYS.open(); return; }
     else if(k==='gfx'){ if(typeof HUD!=='undefined') HUD.setTier(v); note='Graphics: '+v; render(true); return; }
     else if(k==='vol'&&typeof SFX!=='undefined'){ SFX.stepVol(v); SFX.play('menu',true); render(true); return; }
