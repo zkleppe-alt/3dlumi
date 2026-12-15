@@ -51,7 +51,8 @@
   let lastBarrier=0;
   // V391: with Stormgate on its own map, the old city in the realm is a shell: its keep and cathedral against the sky, its
   //  walls and towers, but none of its houses drawn and none of its folk (they live in the capital now)
-  if(typeof CAPCITY!=='undefined'&&CAPCITY.on()){ WD.villagers=(WD.villagers||[]).filter(v=>!CAPCITY.inOld(v.x+0.5,v.y+0.5)); WD.buildings.forEach(b=>{ if(/^sg_/.test(b.id)&&b.id!=='sg_keep'&&b.id!=='sg_cathedral'&&CAPCITY.inOld(b.x+b.w/2,b.y+b.h/2)) b.noDraw=true; }); }
+  if(typeof SGDOCK!=='undefined') try{ SGDOCK.patch(WD,typeof CAPCITY!=='undefined'&&CAPCITY.on()); }catch(e){ console.warn('[sgdock] patch',e); }   // V392: Stormgate's harbour, and its west gate walled up
+  if(typeof CAPCITY!=='undefined'&&CAPCITY.on()){ if(WD.capital&&WD.capital.gates) WD.capital.gates=WD.capital.gates.filter(g=>g.side!=='W'); WD.villagers=(WD.villagers||[]).filter(v=>!CAPCITY.inOld(v.x+0.5,v.y+0.5)); WD.buildings.forEach(b=>{ if(/^sg_/.test(b.id)&&b.id!=='sg_keep'&&b.id!=='sg_cathedral'&&CAPCITY.inOld(b.x+b.w/2,b.y+b.h/2)) b.noDraw=true; }); }
   const world=ENGINE.add(buildWorld(WD,{ id:'world', name:'Luminar', taborThawed:()=>!!(S().tabor&&S().tabor.thawed),
     sealed:i=>i===9&&!cleansed(8),   /* V362: only Hellgate, Abaddon's own seat, keeps its dome; the other towns are open, but wary (TRUST, below) */
     chapelLight:b=>cleansed(WD.chapelTown[b.id]),
@@ -118,7 +119,7 @@
   if(typeof ROADLIFE!=='undefined') world.roadlife=ROADLIFE.attach(world);
   if(typeof WOODLIFE!=='undefined') world.woodlife=WOODLIFE.attach(world);   // V230: the living woods
   if(typeof WATERLIFE!=='undefined') world.waterlife=WATERLIFE.attach(world);
-  if(typeof CAPITAL!=='undefined'&&WD.capital) world.capital=CAPITAL.attach(world,WD.capital); if(typeof STREETS!=='undefined'&&WD.streets) world.streets=STREETS.attach(world,WD.streets);   // V360: bunting and hanging signs in the towns
+  if(typeof CAPITAL!=='undefined'&&WD.capital) world.capital=CAPITAL.attach(world,WD.capital); if(typeof SGDOCK!=='undefined') try{ world.sgdock=SGDOCK.attach(world); }catch(e){ console.warn('[sgdock]',e); } if(typeof STREETS!=='undefined'&&WD.streets) world.streets=STREETS.attach(world,WD.streets);   // V360: bunting and hanging signs in the towns
     // V358: Stormgate's ramparts, towers, gatehouses   // V334: the living water
   if(typeof SNEAK!=='undefined') world.sneak=SNEAK.attach(world);
   const TRUST_LOCKS=[];   // V362: the catacomb entrances, to be chained until their town trusts you
@@ -334,24 +335,24 @@
   //  cathedral against the sky, but only its main (west) gate lets you in, and through it you come out in the capital's own
   //  map. Every way back to a doorstep, a sign or a landmark in the old city comes out at the same place in the new one. ──
   if(CAP_ON){
-    const gateOut={x:456.6,z:694.0,face:-Math.PI/2};
+    const gateOut={x:488.0,z:711.4,face:0};
     const capDress=lv=>{
       const sTo=(re,label,action)=>{ const q=lv.spots.find(z=>re.test(z.who||'')); if(q){ q.label=label; q.action=action; delete q.lines; } };
       sTo(/PET STYLIST/,'Stylist',()=>SERVICES.openStylist()); sTo(/PET TOURNAMENT/,'Enter',()=>typeof PETT!=='undefined'&&PETT.open()); sTo(/KING.S TOURNEY/,'Ride',()=>ENGINE.go('race'));
       setTimeout(()=>{ try{ if(typeof HUD!=='undefined'&&HUD.reapply) HUD.reapply(); }catch(e){} },0);   // the graphics tier's view and fog for the city
       // the first time through the gate: the name of the place, and a line in the journal
       { const oe=lv.onEnter; lv.onEnter=sp=>{ if(oe) oe(sp); const s0=S(); if(!s0.capSeen){ s0.capSeen=1; setTimeout(()=>UI.toast('🏰 Stormgate — the King’s City',2800),600);
-          if(typeof JOURNAL!=='undefined') try{ JOURNAL.write('I came in at Stormgate’s main gate. The capital climbs from the harbour to the keep in terrace after terrace, the Royal Avenue running straight up the middle of it, stair after stair. The cathedral stands in its own walled garden, and the King keeps his gardens open to anyone.',{place:'Stormgate',once:'cap:first'}); }catch(e){} } }; }
+          if(typeof JOURNAL!=='undefined') try{ JOURNAL.write('I came in at Stormgate’s Harbour Gate, up from the King’s ships. The capital climbs from the harbour to the keep in terrace after terrace, the Royal Avenue running straight up the middle of it, stair after stair. The cathedral stands in its own walled garden, and the King keeps his gardens open to anyone.',{place:'Stormgate',once:'cap:first'}); }catch(e){} } }; }
       // the royal crypt by the keep (the way down to the cathedral's catacomb), chained until the city trusts you
       if(typeof CATACOMB!=='undefined'&&CHAPELS[7]) try{ const Bd=id=>lv._buildings.find(b=>b.id===id), sp0=lv.spots.length;
-        const r=CATACOMB.attach(lv,{town:7,door:Bd('sg_cathedral'),near:Bd('sg_keep'),at:CAPCITY.SP.crypt?{x:CAPCITY.SP.crypt[0],y:CAPCITY.SP.crypt[1],face:CAPCITY.SP.crypt[2]}:null,td:CHAPELS[7].td,C:CHAPELS[7],tint:WD.generalTints[7],cleansed:q=>cleansed(q),nave:()=>chapel(7).enterTop()});
+        const r=CATACOMB.attach(lv,{town:7,door:Bd('sg_cathedral'),near:Bd('sg_keep'),bare:true,at:CAPCITY.SP.crypt?{x:CAPCITY.SP.crypt[0],y:CAPCITY.SP.crypt[1],face:CAPCITY.SP.crypt[2]}:null,td:CHAPELS[7].td,C:CHAPELS[7],tint:WD.generalTints[7],cleansed:q=>cleansed(q),nave:()=>chapel(7).enterTop()});
         lockCata({t:7,spots:lv.spots.slice(sp0),r,lv}); }catch(e){ console.warn('[capital] crypt',e); }
       // the King's terrace before the keep: the whole city below, down to the harbour
       { const L0=CAPCITY.SP.lookout, LK={x:L0[0],z:L0[1],y:null,face:0,name:'The King’s terrace, Stormgate',view:'The whole city falls away below you, terrace on terrace: the Royal Avenue running straight down its stairs, the cathedral’s spire and its gardens, the roofs of the guild quarter, the Grand Market, and the warships riding in the harbour past the lighthouses. “Except the LORD keep the city, the watchman waketh but in vain.” — Psalm 127:1'};
         lv.spots.push({x:LK.x,z:LK.z,r:1.2,label:'Look out',who:LK.name,action:()=>{ if(typeof IMMERSE!=='undefined'&&IMMERSE.sitLook) IMMERSE.sitLook(LK); else ENGINE.speak(LK.name,[LK.view]); }}); }
       // its own map in the corner: the streets, the walls and the harbour
       if(typeof MINIMAP!=='undefined'&&typeof tileMap==='function') try{ const TC={0:0x6aa060,1:0x3f7a44,3:0x2f6f9c,4:0x8ab86a,5:0x8d919b,6:0xc8bfb0,7:0x3f7a44,8:0xbd9a5e,9:0x8a5a3a,10:0xe0d8c8,12:0x9a7448,16:0xc8bfb0,18:0x6aa860,20:0x5fb0c8,36:0x6a4a2a,37:0x6a4a2a,38:0x6a4a2a,80:0xe8e4dc};
-        const img=tileMap(lv.W,lv.H,lv.T,t=>TC[t]!==undefined?TC[t]:0x9a9a9a); MINIMAP.add(lv,{img,W:lv.W,H:lv.H,bg:'#2f6f9c',pins:()=>{ const out=[{x:2,y:93.5,col:'#e8c766',r:3}]; const kd=lv.doorStep('sg_keep'); if(kd) out.push({x:kd.x,y:kd.z,col:'#2c4c9e',r:3}); return out; }}); }catch(e){ console.warn('[capital] minimap',e); }
+        const img=tileMap(lv.W,lv.H,lv.T,t=>TC[t]!==undefined?TC[t]:0x9a9a9a); MINIMAP.add(lv,{img,W:lv.W,H:lv.H,bg:'#2f6f9c',pins:()=>{ const out=[{x:64.5,y:111,col:'#e8c766',r:3}]; const kd=lv.doorStep('sg_keep'); if(kd) out.push({x:kd.x,y:kd.z,col:'#2c4c9e',r:3}); return out; }}); }catch(e){ console.warn('[capital] minimap',e); }
       // market day in the Grand Market (and its fair), and Christmas: the tree and the gift-maker by the fountain, the stable by the cathedral
       if(typeof MARKET!=='undefined'&&MARKET.attachLevel) try{ MARKET.attachLevel(lv,'Stormgate',{x:CAPCITY.SP.market[0],z:CAPCITY.SP.market[1],D:CAPCITY.D,pin:[488.5,697.5]}); }catch(e){ console.warn('[capital] market',e); }
       if(typeof XMAS!=='undefined') try{ XMAS.attach(lv,{buildings:lv._buildings,towns:lv.towns,decor:CAPCITY.D.decor,chapelTown:WD.chapelTown}); }catch(e){ console.warn('[capital] xmas',e); }
@@ -361,14 +362,14 @@
     ENGINE.add({id:'capital',lazy:()=>capDress(CAPCITY.build({enter:b=>enterFor(b),chapelLight:b=>cleansed(WD.chapelTown[b.id]),out:gateOut}))});
     const capLv=()=>ENGINE.get('capital');
     const into=()=>{ if(world.riding&&world.riding.mounted) world.riding.mount(false); const lv=capLv(); ENGINE.go('capital',lv.arrive()); };
-    world.spots.push({x:458.15,z:694.0,r:1.5,ar:0.95,label:'Enter',who:'Stormgate — the main gate',auto:[1,0],action:into});
+    world.spots.push({x:488.0,z:708.2,r:1.8,ar:1.4,label:'Enter',who:'Stormgate — the Harbour Gate',auto:[0,-1],action:into});
     // the east gate and the harbour stair are shut: the portcullis down, and a word from the guard if you try them
     { const ir=new THREE.MeshLambertMaterial({color:0x2e2e34}), grille=(x0,z0,x1,z1,h)=>{ const g=new THREE.Group(), L=Math.hypot(x1-x0,z1-z0), n=Math.round(L/0.22), ry=Math.atan2(x1-x0,z1-z0), gy=Math.min(world.ground(x0,z0),world.ground(x1,z1));
         for(let i=0;i<=n;i++){ const u=i/n, b=new THREE.Mesh(new THREE.BoxGeometry(0.06,h,0.06),ir); b.position.set(x0+(x1-x0)*u,gy+h/2,z0+(z1-z0)*u); g.add(b); }
         for(let k=1;k<5;k++){ const b=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.05,L),ir); b.position.set((x0+x1)/2,gy+h*k/5,(z0+z1)/2); b.rotation.y=ry; g.add(b); } world.scene.add(g); };
-      grille(522.6,692.9,522.6,695.1,2.6); grille(484.8,708.6,491.2,708.6,2.4);
-      const shut=['The gate is shut, its portcullis down.','A guard calls down from the wall: “All who would enter the King’s City come in by the Main Gate, on the west side. Round by the wall, knight — you can’t miss it.”'];
-      world.spots.push({x:523.6,z:694.0,r:1.4,label:'Read',who:'The East Gate',lines:shut},{x:488.0,z:709.6,r:1.6,label:'Read',who:'The Harbour Gate',lines:shut}); }
+      grille(522.6,692.9,522.6,695.1,2.6);
+      const shut=['The gate is shut, its portcullis down.','A guard calls down from the wall: “All who would enter the King’s City come in by the Harbour Gate, on the south side, up from the ships. Round by the wall, knight.”'];
+      world.spots.push({x:523.6,z:694.0,r:1.4,label:'Read',who:'The East Gate',lines:shut}); }
     // the old city is shut: its streets are walked only in the capital's own map now
     { const cm0=world.canMove; world.canMove=(fx,fz,tx,tz)=>{ if(CAPCITY.inOld(tx,tz)&&!CAPCITY.inOld(fx,fz)) return false; return cm0(fx,fz,tx,tz); }; }
     // a doorstep, a sign or a landmark in the old city → the same in the new

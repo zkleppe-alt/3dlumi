@@ -2811,3 +2811,26 @@ Zak: make the main gate a door into the capital as a bigger, more explorable map
   - Step-by-step walks reach the keep's door from the gate, the cathedral's door through the precinct gate, and the harbour jetty.
   - In and out of the inn and the keep, down into the crypt and back up, the cathedral's barred doors, map travel, and out through the gate.
   - In the realm, the piers, the east road and the tilting yard can all reach the main gate outside the walls.
+
+## V392 — the Harbour Gate as Stormgate's main gate, the King's ships, the Royal Mausoleum
+Zak: "the harbor shouldn't be inside the city … the crypt, maybe we can build an elaborate mausoleum around the crypt but put it where the harbor inside the city is currently … expand the land a little bit in front of the main gate of stormgate and build a bigger grander dock, where the boats are to scale and you can actually walk up ramps onto them and talk to soldiers/sailors. Also the secret entrance can be deleted." The "secret entrance" was the little stair just inside the west gate, so the main gate is the grand harbour gate on the south. The dock is "a little to the side of the gate". The crypt keeps its guard and its chains.
+- **In the realm**:
+  - The Harbour Gate (the harbour stair, x 485–490 at z 708) is the way in: an auto spot carries you into the capital.
+  - The west gate is walled up (tiles 458,693–694 → wall), and its gatehouse is no longer drawn.
+  - The east gate keeps its portcullis down, and its guard now points you to the Harbour Gate.
+- **engine/sgdock.js**:
+  - `SGDOCK.patch(WD, capOn)` edits the tiles before the realm is built: a stone quay at x 492–534, z 710–713; a pier at x 508–512 out to z 741 with a T-head across x 496–526; deep water under the hulls; the old painted ships (tiles 36–38) cleared; lamps, bollards, crates, cranes, banners and a harbour sign.
+  - `SGDOCK.attach(world)` adds three warships built to the folk's scale: the Seraph (16 long), the Gull and the Constance (14). Each has a hull with a royal strake, a raised quarterdeck with its stair, rail, wheel and lanterns, three masts with yards, half-furled sails and rigging, a pennant and an ensign, guns run out, and her name on the stern.
+  - Walking them is ROOFWALK (key `sgDock`): the main deck, the bow and the quarterdeck, the quarterdeck stair, and a gangplank from the pier (`ground:true`). The side rails (with a gap at the gangplank), the transom, the bow, the quarterdeck's front rail and the masts stop you, and the hulls block anyone swimming.
+  - Crews stand on deck: Captain Hale, the bosun, a marine, the ship's boy and a sailor on the Seraph; Captain Mara, a sailor and the cook on the Gull; Captain Ives, a marine and the chaplain on the Constance. On the quay: the harbour watch, the harbourmaster, a fisherman and a sailor's wife.
+- **The capital's map** (tools/capital_city.py):
+  - The main gate is now in the south wall at the foot of the Royal Avenue (x 62–67), with a gatehouse, the Harbour Gate Square inside (welcome, tourney and tilting-yard signs, a well, guards) and a quay apron outside. The west wall is closed and its square is the West Square.
+  - The inner harbour is gone. The noble houses stand on e2 east of the Avenue (the Lord Chancellor's House and others).
+  - The Royal Mausoleum's walled garden takes the old basin's place: rows of graves and chest tombs, cypresses along the walks, angels at the corners, lamps and benches, its keeper, mourners and a guard.
+  - The mausoleum itself (engine/capcity.js `mausoleum`) is a stepped marble plinth with a cella, a colonnade of 26 columns, an entablature, a pediment with the inscription "The Kings of Stormgate / I am the resurrection, and the life", bronze doors open on the dark, candles, and a drum and dome with a lantern and a gilt cross. The royal crypt's stair goes down in its porch (CATACOMB `o.bare` hides the old stair-house).
+- **New decor**: cypress, chest tomb.
+- **Checked**:
+  - A breadth-first walk from the new gate reaches every door, sign and townsperson.
+  - In through the Harbour Gate and out again, down into the crypt from the mausoleum porch.
+  - Up each ship's gangplank onto the deck, up the Seraph's stair to her quarterdeck and back down to the pier.
+  - The rails and masts stop you.

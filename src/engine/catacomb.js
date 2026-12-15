@@ -2337,7 +2337,7 @@ const CATACOMB=(function(){
       [-0.66,0.66].forEach(o2=>{ B(0.24,1.9,0.26,0x8a8e98,o2,0,0.3,g); const bn=B(0.42,1.0,0.03,0x2f4a8f,o2,0.7,0.46,g); B(0.42,0.06,0.04,0xe8c766,o2,1.68,0.46,g); }); B(1.6,0.26,0.3,0x8a8e98,0,1.9,0.3,g); B(1.0,1.6,0.05,0x060608,0,0,0.28,g);
       for(let i=0;i<4;i++) B(0.9,0.08,0.26,0x7a7e88,0,0.24-i*0.06,0.65-i*0.2,g);
       [-0.95,0.95].forEach(o2=>{ Cy(0.05,0.06,1.4,6,0x2a2a30,o2,0,0.75,g); B(0.18,0.2,0.18,0x2a2a30,o2,1.4,0.75,g); themeFlame(o2,1.5,0.75,g,world.anim,0.8,CHAPEL_THEME(t)); });
-      shade(g); MOUTH[t]={x:mx+fx*1.9,z:mz+fz*1.9,face};
+      shade(g); if(o.bare) g.visible=false;   /* V392: the stair goes down inside something grander (Stormgate's mausoleum) */ MOUTH[t]={x:mx+fx*1.9,z:mz+fz*1.9,face};
       try{ const gd=addPerson(world,world.scene,'royalguard',mx+fx*1.0+Math.cos(face)*1.3,mz+fz*1.0-Math.sin(face)*1.3,gy,'The crypt guard',['The royal crypt, Sir Knight. The kings of Stormgate, and the General’s guard with them.','I am not supposed to say it — but I hear things down there at night. Thunder, under the ground. Footsteps on the stair, and nobody on it.','Go with God. I will keep the gate.'],{rest:face}); gd.still=true; }catch(e){}
       world.spots.push({x:mx+fx*1.05,z:mz+fz*1.05,r:1.1,label:'Descend',who:'The royal crypt',action:()=>{ ENGINE.go('cata'+t+':0'); }});
       { const base=world.canMove; world.canMove=(fx2,fz2,tx,tz)=>{ const d=Math.hypot(tx-mx,tz-mz); if(d<1.4&&d<Math.hypot(fx2-mx,fz2-mz)) return false; return base(fx2,fz2,tx,tz); }; }

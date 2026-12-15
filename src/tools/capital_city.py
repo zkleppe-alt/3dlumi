@@ -4,9 +4,10 @@
 The capital is entered through its main gate in the open world and loads as this map, drawn by the engine's own
 buildWorld (land:'stormgate'). North is up (y grows south). The city climbs in nine terraces from the harbour to the keep:
 
-  e1  y 78..109  the LOWER TOWN: the main gate (west wall), the Gate Square, Gate Street, the Grand Market Square with the
-                 Market Hall and the Gilded Gate Inn, cottages and townhouses, the harbour promenade, and in the east the
-                 NAVY HARBOUR: a walled basin open to the sea between two lighthouses, quays, warehouses, warships at anchor
+  e1  y 78..109  the LOWER TOWN: the main gate (the Harbour Gate, south wall, V392) and its square at the Avenue's foot, the
+                 Grand Market Square with the Market Hall and the Gilded Gate Inn, the West Square, cottages and townhouses,
+                 the promenade along the sea wall, and in the east the ROYAL MAUSOLEUM in its walled garden of graves (the
+                 stair down to the royal crypt in its porch). The harbour itself is outside, before the gate (engine/sgdock.js).
   e2..e8         the ROYAL AVENUE climbs straight up the middle (x 60..69), a grand stair at every terrace, trees either side;
                  west of it the terraced streets of the guild and manor quarters; east of it the CATHEDRAL PRECINCT (its own
                  walled platform at e4, the cathedral, the fountain court and its gardens) and the ROYAL GARDENS (e6..e9)
@@ -87,19 +88,17 @@ WALL = 5
 for y in range(6, 111):
     put(3, y, WALL, band_e(y)); put(124, y, WALL, band_e(y))
 for x in range(3, 125): put(x, 6, WALL, 9)
-for x in list(range(3, 74)) + list(range(115, 125)): put(x, 110, WALL, 1)
-# the main gate, in the west wall: three tiles wide; the road outside
-GATE_Y = (92, 94)
-for y in range(GATE_Y[0], GATE_Y[1] + 1): put(3, y, 8, 1, True)
-rect(0, 88, 2, 98, 0, 1); rect(0, 91, 2, 95, 2, 1)
+for x in range(3, 125): put(x, 110, WALL, 1)
+# the main gate (V392): the Harbour Gate in the south wall, at the foot of the Royal Avenue, six tiles wide; the quay outside
+for x in range(62, 68): put(x, 110, 8, 1, True)
+rect(56, 111, 73, 116, 6, 1)
 TOWERS = []     # (x, z, radius)
-for y in range(14, 106, 16):
-    if not (86 <= y <= 100): TOWERS.append((3.5, y + 0.5, 1.15))
+for y in range(14, 106, 16): TOWERS.append((3.5, y + 0.5, 1.15))
 for y in range(14, 106, 16): TOWERS.append((124.5, y + 0.5, 1.15))
 for x in range(19, 122, 16): TOWERS.append((x + 0.5, 6.5, 1.15))
-for x in (19, 35, 51): TOWERS.append((x + 0.5, 110.5, 1.15))
+for x in (19, 35, 51, 83, 99, 115): TOWERS.append((x + 0.5, 110.5, 1.15))
 TOWERS += [(3.5, 6.5, 1.6), (124.5, 6.5, 1.6), (3.5, 110.5, 1.6), (124.5, 110.5, 1.6)]
-GATEHOUSE = {'x': 3, 'y': GATE_Y[0], 'n': 3, 'towers': [(2.5, GATE_Y[0] - 1.5), (2.5, GATE_Y[1] + 2.5)]}
+GATEHOUSE = {'side': 'S', 'x': 62, 'y': 110, 'n': 6, 'towers': [(60.5, 111.5), (69.5, 111.5)]}
 
 # ══ 3. the Royal Avenue (x 60..69): a grand stair at every terrace, trees and lamps either side ══
 AX0, AX1 = 60, 69
@@ -263,45 +262,39 @@ dec(84, 64, 'lantern', solid=False); dec(106, 64, 'lantern', solid=False)
 sign(85, 60, "— THE CATHEDRAL PRECINCT —\nThe cathedral, the fountain court and the bishop's garden.\n“Peace be within thy walls.” — Psalm 122:7")
 # the precinct's crypt house: the way down to the royal crypt (CATACOMB 'royalcrypt' finds its own place by the keep)
 
-# ══ 8. the harbour quarter (east of the Avenue, e2 and e1) and the Navy Harbour ══
+# ══ 8. the noble houses (e2, east of the Avenue) and the Royal Mausoleum (e1) ══
 rect(71, 70, 123, 77, 6, 2)
 for x in range(71, 124): put(x, 77, 80, 2)
 for x in (80, 81, 104, 105, 118, 119): put(x, 78, 10, 1); put(x, 77, 6, 2)
-bld('sg_home120', 'The Admiralty', 'house', 84, 70, 10, 4, (89, 73))
-bld('sg_home121', 'The Navy Barracks', 'house', 96, 70, 8, 4, (100, 73))
-bld('sg_home122', 'The Chart House', 'house', 106, 70, 6, 4, (108, 73))
-bld('sg_home123', 'The Sailmakers', 'house', 113, 70, 6, 4, (115, 73))
+bld('sg_home120', "The Lord Chancellor's House", 'house', 84, 70, 10, 4, (89, 73))
+bld('sg_home121', 'A noble house', 'house', 96, 70, 8, 4, (100, 73))
+bld('sg_home122', 'A noble house', 'house', 106, 70, 6, 4, (108, 73))
+bld('sg_home123', 'A merchant house', 'house', 113, 70, 6, 4, (115, 73))
 bld('sg_home124', 'A merchant house', 'house', 74, 70, 6, 4, (76, 73))
-# the basin
-BX0, BX1, BY0 = 76, 112, 92
-rect(BX0, BY0, BX1, 123, 3, 0)
-rect(70, 78, 123, BY0 - 1, 6, 1)
-rect(70, BY0, BX0 - 1, 109, 6, 1); rect(BX1 + 1, BY0, 123, 109, 6, 1)
-# the moles, out past the wall line, a lighthouse on each end
-rect(70, 110, BX0 - 1, 114, 6, 1); rect(BX1 + 1, 110, 118, 114, 6, 1)
-dec(72, 114, 'sg_light'); dec(116, 114, 'sg_light')
-# jetties into the basin
-for (x0, y0, x1, y1) in [(BX0, 96, BX0 + 6, 97), (BX0, 104, BX0 + 6, 105), (BX1 - 6, 100, BX1, 101), (90, BY0, 91, BY0 + 7)]:
-    rect(x0, y0, x1, y1, 12, 1, True)
-# warships at anchor, boats at the jetties
-def ship(x, y, n, east=True, wide=True):
-    for j in range(2 if wide else 1):
-        for i in range(n):
-            t = (38 if i == 0 else 36 if i == n - 1 else 37) if east else (36 if i == 0 else 38 if i == n - 1 else 37)
-            put(x + i, y + j, t, 0, False)
-for (x, y, n, east) in [(84, 99, 9, True), (98, 108, 10, False), (86, 116, 8, True)]: ship(x, y, n, east)
-for (x, y) in [(BX0 + 3, 98), (BX0 + 5, 103), (BX1 - 3, 102), (93, 96)]: dec(x, y, 'boat', solid=False)
-# warehouses along the north quay, the harbourmaster's, cranes and cargo
-bld('sg_home125', 'A warehouse', 'shop', 72, 80, 7, 5, (75, 84))
-bld('sg_home126', 'A warehouse', 'shop', 82, 80, 7, 5, (85, 84))
-bld('sg_home127', 'The Harbourmaster', 'house', 92, 80, 6, 5, (95, 84))
-bld('sg_home128', 'A warehouse', 'shop', 101, 80, 7, 5, (104, 84))
-bld('sg_home129', 'The Ropewalk', 'shop', 111, 80, 11, 4, (116, 83))
-for (x, y) in [(80, 89), (98, 89), (108, 89)]: dec(x, y, 'cap_crane')
-for (x, y, k) in [(78, 87, 'crate'), (79, 87, 'barrel'), (88, 87, 'crate'), (100, 87, 'barrel'), (110, 88, 'crate'), (114, 95, 'barrel'), (72, 100, 'crate'), (73, 101, 'barrel')]: dec(x, y, k)
-for (x, y) in [(76, 90), (84, 90), (92, 90), (100, 90), (108, 90), (74, 95), (74, 103), (114, 97), (114, 105)]: dec(x, y, 'cap_bollard', solid=False)
-for x in (74, 114): dec(x, 108, 'sg_cannon', solid=False)
-sign(70, 86, "STORMGATE HARBOR\nHome of His Majesty's Fleet.\nThe Navy watches the southern sea.")
+# the Royal Mausoleum's garden: a walled lawn of graves round the mausoleum, which holds the stair down to the royal crypt
+MX0, MY0 = 74, 80
+rect(73, 79, 123, 109, 18, 1)
+for x in range(73, 124): put(x, 79, 80, 1)
+for y in range(79, 110): put(73, y, 80, 1)
+for x in (80, 81, 104, 105, 118, 119): put(x, 79, 6, 1)
+rect(70, 93, 88, 95, 6, 1)                                   # the way in from the Avenue
+rect(86, 86, 104, 102, 6, 1)                                 # the walk round the mausoleum
+rect(80, 80, 81, 92, 6, 1); rect(104, 80, 105, 86, 6, 1); rect(118, 80, 119, 108, 6, 1); rect(104, 101, 119, 102, 6, 1)
+MAUS = (89, 89, 101, 99)                                     # its footprint (drawn by engine/capcity.js), the door on the west
+for y in range(MAUS[1], MAUS[3] + 1):
+    for x in range(MAUS[0], MAUS[2] + 1): put(x, y, 6, 1, False)
+for y in (93, 94, 95):
+    for x in (89, 90, 91): put(x, y, 6, 1, True)        # the porch before its door, where the stair goes down
+# graves in rows, chest tombs, cypresses along the walks, angels at the corners, lamps and benches
+for (x0, y0, x1, y1) in [(75, 81, 78, 91), (83, 81, 101, 84), (75, 97, 84, 108), (88, 104, 116, 108), (107, 81, 116, 99), (121, 81, 122, 108)]:
+    for y in range(y0, y1 + 1, 2):
+        for x in range(x0, x1 + 1, 2):
+            if tile(x, y) == 18: dec(x, y, 'tombstone' if (x * 7 + y * 3) % 5 else 'cap_tomb')
+for x in range(75, 86, 2): dec(x, 92, 'cap_cypress'); dec(x, 96, 'cap_cypress')
+for (x, y) in [(86, 85), (104, 85), (86, 103), (104, 103)]: dec(x, y, 'angelStatue')
+for (x, y) in [(84, 93), (84, 95), (102, 87), (102, 101), (118, 90), (118, 100)]: dec(x, y, 'lantern', solid=False)
+for (x, y) in [(76, 93), (100, 87), (100, 101)]: dec(x, y, 'cap_bench', solid=False)
+sign(72, 92, "THE ROYAL MAUSOLEUM\nHere rest the kings of Stormgate, and those who served them.\n“I am the resurrection, and the life.” — John 11:25")
 
 # ══ 9. the Lower Town (e1, x 4..69, y 78..109): the Gate Square, Gate Street, the Grand Market Square, cottages, the promenade ══
 # the stairs from the market up to e2's street
@@ -330,9 +323,7 @@ rect(4, 91, 27, 95, 6, 1)
 # the Gate Square, just inside the gate
 rect(4, 84, 16, 102, 6, 1)
 dec(10, 87, 'hsWell'); dec(6, 89, 'lantern', solid=False); dec(6, 97, 'lantern', solid=False)
-sign(7, 90, "STORMGATE\nCapital of the realm\nWelcome, in the King's peace.")
-sign(13, 90, "🐎 THE KING'S TOURNEY\nThe royal racing grounds.\nFace it and press Ⓐ to ride.")
-sign(10, 96, "THE TILTING YARD\nOut the main gate and north along the wall.")
+
 # cottages and townhouses west of the square, north and south of Gate Street
 for i, (x, y, d) in enumerate([(18, 80, 'S'), (23, 80, 'S'), (18, 86, 'S'), (23, 86, 'S'), (18, 97, 'N'), (23, 97, 'N'), (5, 104, 'S'), (10, 104, 'S'), (15, 104, 'S'), (20, 104, 'S'), (25, 104, 'S')]):
     hid = ['sg_home24', 'sg_home25', 'sg_home26', 'sg_home27', 'sg_home28', 'sg_home29', 'sg_home30', 'sg_home1', 'sg_home130', 'sg_home131', 'sg_home132'][i]
@@ -345,8 +336,12 @@ rect(4, 107, 69, 109, 6, 1)
 for x in range(8, 68, 8): dec(x, 108, 'lantern', solid=False)
 for x in range(12, 68, 16): dec(x, 109, 'cap_bench', solid=False)
 for i, x in enumerate((31, 41, 51)): bld('sg_home%d' % (133 + i), 'A fishmonger', 'shop', x, 104, 5, 3, (x + 2, 106))
-# Harbour Lane meets the quay
-rect(60, 100, 69, 109, 6, 1)
+# the Harbour Gate Square, inside the main gate at the foot of the Avenue
+rect(57, 100, 72, 109, 6, 1)
+sign(59, 106, "STORMGATE\nCapital of the realm\nWelcome, in the King's peace.")
+sign(70, 106, "🐎 THE KING'S TOURNEY\nThe royal racing grounds.\nFace it and press Ⓐ to ride.")
+sign(58, 102, "THE TILTING YARD\nOut the Harbour Gate, west along the shore and north round the wall.")
+dec(61, 104, 'hsWell'); dec(68, 104, 'cap_column'); dec(58, 108, 'lantern', solid=False); dec(71, 108, 'lantern', solid=False)
 
 # ══ 10. the Avenue's foot: the Royal Way from the square to the quay ══
 for y in range(80, 100, 4): dec(AX0, y, 'planter'); dec(AX1, y, 'planter')
@@ -354,8 +349,9 @@ sign(61, 79, "— THE ROYAL AVENUE —\nUp the stairs, terrace by terrace, to St
 
 # ══ 11. the folk ══
 G = ['Welcome to the capital, knight.', "King Karl keeps his gates open to all who come in peace."]
-folk(5, 91, 'soldier', G); folk(5, 95, 'soldier', ["Move along, citizen. Keep the gate clear.", "No horses past the gate — the streets are for feet. Your companion's welcome, mind."])
-folk(14, 93, 'royalguard', ["The Royal Avenue's up past the market. Mind, it's a long climb to the Keep — the King built it so."])
+folk(61, 108, 'soldier', G); folk(68, 108, 'soldier', ["Move along, citizen. Keep the gate clear.", "No horses past the gate — the streets are for feet. Your companion's welcome, mind."])
+folk(8, 92, 'peasant', ["This was the West Gate, once. They walled it up when the harbour grew. Now it's just a quiet square with a well."])
+folk(64, 104, 'royalguard', ["That's the Royal Avenue, straight ahead. Mind, it's a long climb to the Keep — the King built it so."])
 folk(64, 21, 'royalguard', ["The King's hall. Stand tall before the throne."]); folk(60, 19, 'soldier', ["The keep has stood four hundred years. It will stand four hundred more, God willing."])
 folk(69, 19, 'soldier', ["Guard the King, and guard your heart. Both take watching."])
 for (x, y) in [(64, 31), (64, 47), (64, 63)]: folk(x, y, 'soldier', ["Keep to the Avenue, knight. The stairs are steep but the view is worth it."])
@@ -369,9 +365,10 @@ folk(95, 64, 'monk', ["The cathedral has stood since the first king. Come in, an
 folk(80, 57, 'peasantF', ["The bishop's garden is my favourite place in the whole city. Even the bees are quiet here."]); folk(100, 66, 'pilgrim', ["Have you seen the windows? The light comes through like a promise."])
 folk(96, 17, 'guest', ["The King opens his gardens to everyone. The fishwife and the duke walk the same paths."]); folk(90, 22, 'farmer', ["I'm the under-gardener. Twenty years trimming these hedges, and every spring the roses still surprise me."])
 folk(104, 30, 'child', ["I'm not supposed to put my feet in the fountain. I didn't. Much."]); folk(88, 38, 'peasantF', ["They say the old queen planted that pear tree herself."])
-folk(88, 85, 'fisher', ["Unloaded forty barrels of salt cod this morning. My back knows every one."]); folk(100, 86, 'soldier', ["His Majesty's Navy — sharp eyes on the southern sea."])
-folk(74, 98, 'fisher', ["The Seraph's the King's flagship. Fastest thing on water."]); folk(114, 100, 'merchant', ["Ropes, tar, sailcloth. A ship's a thirsty thing."])
-folk(89, 75, 'soldier', ["The Admiral is in conference. The Navy keeps the coast from Saltmere to Shadowmere."])
+folk(89, 75, 'guest', ["The Lord Chancellor keeps the King's seal. And the King's secrets, I expect."])
+folk(85, 98, 'monk', ["I keep the mausoleum, and pray for the city's dead. Not for their rest — they rest well — but for the living who come to weep."])
+folk(110, 102, 'peasantF', ["My grandfather served three kings. He lies just there, by the wall. I bring him the first flowers of every month."])
+folk(78, 94, 'pilgrim', ["The tombs face east, to the sunrise. They are waiting for the morning, the brother says."])
 folk(30, 108, 'peasant', ["Nothing like the sea air on the promenade. Clears the head."]); folk(50, 108, 'peasantF', ["My husband's ship is due in on the evening tide. I watch for its sails every day."])
 for (a, b, e) in BANDS[1:8]:
     if a == 22: continue
@@ -380,7 +377,7 @@ for (a, b, e) in BANDS[1:8]:
 MORE = [
     (66, 50, 'guest', ["Every morning I walk the Avenue from the market to the Keep and back. My doctor says it's good for the heart. My knees disagree."]),
     (62, 70, 'merchantD', ["Ninety-seven steps from the market to the Keep. I've counted them all my life."]),
-    (67, 36, 'peasantF', ["From this terrace you can see the whole harbour. On a clear day, the isles too."]),
+    (67, 36, 'peasantF', ["From this terrace you can see the harbour past the walls, and the King's ships. On a clear day, the isles too."]),
     (63, 58, 'child', ["Throw a copper in the fountain and say a prayer, Grandmother says. Not a wish — a prayer."]),
     (40, 74, 'smithF', ["The Masons' Guild built every stair in this city. My great-grandfather cut the stones on this one."]),
     (12, 58, 'pilgrim', ["The guild houses keep their doors painted. You can tell the trade by the colour."]),
@@ -391,9 +388,7 @@ MORE = [
     (77, 64, 'child', ["The bishop lets us pick up the fallen pears. Only the fallen ones."]),
     (108, 12, 'peasantF', ["The roses here came from Hearthvale, they say. A gift for the old queen."]),
     (84, 32, 'guest', ["I come up here to think. Up above the noise of the market, it's easier to hear yourself pray."]),
-    (106, 88, 'fisher', ["Mind the ropes on the quay, knight. They bite ankles."]),
-    (79, 104, 'fisher', ["That's the Seraph out there, and the Gull and the Constance. The King's fleet keeps the southern sea safe."]),
-    (118, 92, 'soldier', ["The lighthouses burn all night. No ship of ours is lost on these rocks, thank God."]),
+    (118, 95, 'soldier', ["The mausoleum guard. We keep the kings' rest, and the crypt below it."]),
     (22, 100, 'peasant', ["The cottages down here are the oldest in the city. Older than the walls, some say."]),
     (8, 107, 'child', ["I can see the boats from my window!"]),
     (58, 92, 'merchant', ["Fresh bread! Honey cakes! Tell the inn the baker sent you."]),
@@ -404,21 +399,22 @@ folk(20, 15, 'soldier', ["Swords up! Again!"]); folk(24, 18, 'soldier', ["The dr
 
 # ══ 12. where things go (the engine and the old systems read these) ══
 SPOTS = {
-    'arrive': [5.5, 93.5, 1.5708],     # just inside the main gate, facing east
-    'gate': [3.5, 93.5],
+    'arrive': [64.5, 107.0, 3.14159],  # just inside the Harbour Gate, facing up the Avenue
+    'leave': [64.5, 112.4],
+    'gate': [64.5, 110.5],
     'market': [43.5, 93.5],
     'fair': [43.5, 89.0],              # the market-day fair round the fountain
     'cathedral_close': [95.5, 64.5], 'fountain_court': [114.5, 60.5],
-    'crypt': [50, 19, 0.0],
-    'keep_court': [64.5, 19.5], 'lookout': [64.5, 21.3], 'harbour': [92.5, 88.5], 'gardens': [96.5, 15.5],
+    'crypt': [91, 94, -1.5708],
+    'keep_court': [64.5, 19.5], 'lookout': [64.5, 21.3], 'mausoleum': [95.5, 94.5], 'gardens': [96.5, 15.5],
     'q7a': [41.5, 92.5], 'q7b': [97.5, 65.5], 'q7c': [12.5, 93.5],
     'xmas_tree': [44.0, 83.0], 'xmas_gifts': [47.5, 93.5], 'xmas_stable': [53.5, 93.5], 'xmas_service': [95.5, 63.5],
-    'stylist': [30.5, 95.2], 'pett': [33.5, 95.2], 'race': [13.5, 91.3],
+    'stylist': [30.5, 95.2], 'pett': [33.5, 95.2], 'race': [70.5, 107.4],
 }
 ZONES = [  # name, x0, y0, x1, y1 (first match wins)
     ['Stormgate Keep · the bailey', 46, 7, 84, 21], ['The training yard', 4, 7, 45, 29], ['The Royal Gardens', 70, 7, 123, 45],
-    ['The Cathedral Precinct', 70, 46, 123, 69], ['The Navy Harbour', 70, 70, 123, 115], ['The Royal Avenue', 59, 22, 70, 109],
-    ['The Grand Market', 28, 79, 59, 99], ['The Gate Square', 0, 84, 16, 102], ['The harbour promenade', 4, 103, 69, 109],
+    ['The Cathedral Precinct', 70, 46, 123, 69], ['The Royal Mausoleum', 73, 79, 123, 109], ['The Harbour Gate', 57, 100, 72, 116], ['The noble houses', 70, 70, 123, 78], ['The Royal Avenue', 59, 22, 70, 109],
+    ['The Grand Market', 28, 79, 59, 99], ['The West Square', 0, 84, 16, 102], ['The harbour promenade', 4, 103, 69, 109],
     ['The lower town', 4, 78, 59, 109], ['The guild quarter', 4, 46, 59, 77], ['The manor terraces', 4, 22, 59, 45],
 ]
 
