@@ -148,9 +148,11 @@ const ASHFIELD=(function(){
       person('peasantF',499.5,515.2,G0(499.5,515.2),'A gleaner',['Ruth gleaned in Boaz’s field, and so do I in ours. There is plenty, now.'],{rest:-0.8});
       { const mx=484.5, mz=515.5, mg=new THREE.Group(); mg.position.set(mx,G0(mx,mz),mz); mg.scale.setScalar(1.6); post.add(mg); const an=[]; try{ DECOR_KINDS.mt_windmill({x:484,y:515,w:1},mg,an); mg.position.x-=0.8; mg.position.z-=0.8; }catch(e){} an.forEach(f=>anim.push(f)); }
       { const gx=494.5, gz=522.2, gg=new THREE.Group(); gg.position.set(gx,G0(gx,gz),gz); post.add(gg); box(gg,2.4,0.4,1.8,0x77706a,0,-0.1,0); for(let i=0;i<6;i++) cyl(gg,0.12,0.12,0.5,0x77706a,-1.0+i*0.4,0.0,0,6);
-        box(gg,2.3,1.3,1.7,0xc8a070,0,0.4,0); const rf=box(gg,2.6,0.12,1.2,0x8e4a36,0,1.85,-0.42); rf.rotation.x=0.55; const rf2=box(gg,2.6,0.12,1.2,0x8e4a36,0,1.85,0.42); rf2.rotation.x=-0.55; box(gg,0.6,0.8,0.06,0x6a4a2c,0,0.4,0.88); }
+        box(gg,2.3,1.3,1.7,0xc8a070,0,0.4,0); const rf=box(gg,2.6,0.12,1.2,0x8e4a36,0,1.85,-0.42); rf.rotation.x=-0.55; const rf2=box(gg,2.6,0.12,1.2,0x8e4a36,0,1.85,0.42); rf2.rotation.x=0.55;   /* V389: the right way up (it was a V) */
+        { const sh=new THREE.Shape(); sh.moveTo(-0.85,0); sh.lineTo(0.85,0); sh.lineTo(0,0.62); sh.closePath(); const gg2=new THREE.ShapeGeometry(sh); [-1.15,1.15].forEach(x=>{ const m=new THREE.Mesh(gg2,mat(0xc8a070)); m.material=m.material.clone(); m.material.side=THREE.DoubleSide; m.rotation.y=Math.PI/2; m.position.set(x,1.7,0); gg.add(m); }); } box(gg,0.6,0.8,0.06,0x6a4a2c,0,0.4,0.88); }
       post.traverse(o=>{ if(o.isMesh&&!o.isInstancedMesh) o.castShadow=true; });
-      OBG.push({x0:495.9,z0:499.9,x1:499.1,z1:503.1},{x0:492.9,z0:521.1,x1:496.1,z1:523.3},{x0:483.6,z0:514.6,x1:485.4,z1:516.4});
+      const SOL=[{x0:496.05,z0:500.05,x1:498.95,z1:502.95},{x0:493.2,z0:521.25,x1:495.8,z1:523.15},{x0:483.65,z0:514.65,x1:485.35,z1:516.35},{x0:494.6,z0:503.5,x1:495.7,z1:505.1}];
+      world.ashfield.solids=SOL; const CM=world.canMove; world.canMove=(fx,fz,tx,tz)=>{ if(post&&post.visible) for(const r of SOL) if(tx>r.x0&&tx<r.x1&&tz>r.z0&&tz<r.z1&&!(fx>r.x0&&fx<r.x1&&fz>r.z0&&fz<r.z1)) return false; return CM(fx,fz,tx,tz); };
       world.ashfield.post={folk,anim,drawHouse};
       if(world.anim) anim.forEach(f=>world.anim.push(f)); else { const t0=performance.now(); (function loop(){ if(!post||!post.parent) return; const t=(performance.now()-t0)/1000; anim.forEach(f=>f(t)); requestAnimationFrame(loop); })(); } }
     // look in on the chapel's state: the rebuilding starts the first time it is found cleansed, and a stage a day after
