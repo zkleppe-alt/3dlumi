@@ -6,6 +6,7 @@
 //   · the feedback panel: what kind of note, the note, and (if left ticked) where they are, their level, and their device —
 //     sent straight to the developer's Google Form from inside the game; offline, notes wait and are sent when the game is next
 //     online. If no form is set yet (BETA.CFG.form), the note is copied to paste instead.
+//  On a short (landscape phone) screen the pill, and the camp and lyre buttons, sit in the top row so the quest card stays clear (V385).
 //  BETA.welcome(done) · BETA.open() · BETA.up (true while a card is open) · BETA.CFG
 // ════════════════════════════════════════════════════════════════
 const BETA=(function(){
@@ -31,7 +32,14 @@ const BETA=(function(){
 #betaCard textarea{height:130px;resize:vertical}#betaCard label.ck{display:flex;gap:8px;align-items:flex-start;margin:10px 0;font-size:13px;color:#bfb2d8;line-height:1.4}
 #betaCard .row{display:flex;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}#betaCard button{padding:10px 18px;border-radius:9px;border:1px solid #5a4a7a;background:#241b3e;color:#f3ead6;font:600 14px system-ui,sans-serif;cursor:pointer}
 #betaCard button.go{background:#c8932f;border-color:#f2c14e;color:#1a1008}#betaCard button:disabled{opacity:.45;cursor:default}#betaCard .msg{margin-top:10px;font-size:14px;color:#8fd692}#betaCard .msg.bad{color:#ff9a8a}
-#betaCard details{margin:6px 0;font-size:12px;color:#8f82ab}#betaCard details pre{white-space:pre-wrap;margin:6px 0 0;font:11px/1.4 monospace;color:#a698c4}`;
+#betaCard details{margin:6px 0;font-size:12px;color:#8f82ab}#betaCard details pre{white-space:pre-wrap;margin:6px 0 0;font:11px/1.4 monospace;color:#a698c4}
+#betaCard .row{position:sticky;bottom:-22px;margin:14px -24px -22px;padding:10px 24px 14px;background:linear-gradient(rgba(18,12,34,.0),#120c22 30%)}
+@media (max-height:520px){#betaCard .box{padding:12px 16px;max-height:96vh}#betaCard h2{font-size:19px}#betaCard p{font-size:13px;margin:6px 0;line-height:1.4}#betaCard .sm{font-size:12px}
+#betaCard .chips{margin:8px 0;gap:6px}#betaCard .chip{padding:5px 10px;font-size:13px}#betaCard textarea{height:64px;font-size:14px;padding:8px}#betaCard input[type=text]{padding:7px;font-size:14px}
+#betaCard label.ck{margin:6px 0;font-size:12px}#betaCard .row{margin:8px -16px -12px;padding:8px 16px 10px;bottom:-12px}#betaCard button{padding:8px 14px}}
+@media (max-height:500px){#betaPill{left:auto;transform:none;right:calc(186px + env(safe-area-inset-right,0px));top:calc(8px + env(safe-area-inset-top,0px));padding:5px 10px;font-size:10px}
+#campBtn,#lyreBtn{top:calc(6px + env(safe-area-inset-top,0px))!important;bottom:auto!important;left:auto!important;width:40px!important;height:40px!important;font-size:18px!important}
+#campBtn{right:calc(138px + env(safe-area-inset-right,0px))!important}#lyreBtn{right:calc(92px + env(safe-area-inset-right,0px))!important}}`;
   function css(){ if(document.getElementById('betaCss')) return; const st=document.createElement('style'); st.id='betaCss'; st.textContent=CSS; document.head.appendChild(st); }
   // ── what goes along with a note ──
   function context(){ const o={}; try{ const L=ENGINE.level, P=ENGINE.P, S=GAME.S||{}; o.version=VER(); o.place=L&&(L.id||L.name)||''; o.pos=P?Math.round(P.x)+','+Math.round(P.z):''; o.knight=(S.name||'')+(S.level?' Lv '+S.level:''); o.chapels=S.chapels!=null?S.chapels:(S.cleansed?Object.keys(S.cleansed).length:''); o.time=S.dayFrac!=null?Math.round(S.dayFrac*24*10)/10+'h':''; o.gfx=(typeof HUD!=='undefined'&&HUD.tier)||''; }catch(e){}

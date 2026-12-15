@@ -6,7 +6,7 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* V229: an installable web app — play offline, in its own window (sw.js); only where it is served over the web.
    V282: installed (its own window), it keeps the version you have until you choose to update, like the desktop launcher. */
-window.KLK_VER='V384';
+window.KLK_VER='V385';
 try{ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search))) addEventListener('load',async()=>{
   try{ const reg=await navigator.serviceWorker.register('sw.js'); const app=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
     if(!app) return; await navigator.serviceWorker.ready; const sw=navigator.serviceWorker.controller||reg.active; if(!sw) return; sw.postMessage({pin:true});
@@ -14266,9 +14266,9 @@ const TITLE=(function(){
 
 // ── engine/intro.js ──
 // ════════════════════════════════════════════════════════════════
-//  INTRO (V383) — the opening of the 2D game, told as a short illustrated clip: the five beats of its story crawl (Luminar in
-//  its light · Abaddon tears open the dark · Sir Aldric rides out and does not return · Tobias raises the child on the sword
-//  and the Word · the shadow creeps toward home), each a moving cut-paper picture drawn in code (self-made, no image files),
+//  INTRO (V383) — the opening of the 2D game, told as a short illustrated clip: the six beats of its story crawl (Luminar in
+//  its light · Abaddon tears open the dark · Sir Aldric rides out and does not return · Lady Elara ill at the homestead with the
+//  twins · Tobias takes the child to Hearthvale and raises him on the sword and the Word · the shadow creeps toward home), each a moving cut-paper picture drawn in code (self-made, no image files),
 //  then a verse. Played when a NEW knight is begun from the title. Click / Enter / Ⓐ → next picture · Esc / Skip / Ⓑ → skip.
 //  INTRO.play(done[,{at:seconds}]) · INTRO.up
 // ════════════════════════════════════════════════════════════════
@@ -14277,11 +14277,12 @@ const INTRO=(function(){
     {t:"Long ago, the kingdom of <b>Luminar</b> shone bright under heaven’s grace.",d:8.5},
     {t:"Then the demon king <b>Abaddon</b> tore open the dark, and his legions fell upon the land. Ten towns were seized, their faithful generals struck down.",d:11},
     {t:"Your father, the knight <b>Sir Aldric</b>, rode out to answer the darkness — and never returned.",d:8.5},
-    {t:"Your grandfather <b>Tobias</b> raised you in the quiet village of Hearthvale, teaching you the sword and the Word.",d:9},
+    {t:"Your mother, <b>Lady Elara</b>, fell ill and stayed at the homestead with your newborn brother and sister.",d:9.5},
+    {t:"So your grandfather <b>Tobias</b> took you, just three years old, to the quiet village of Hearthvale, and raised you in the sword and the Word.",d:10},
     {t:"Now the shadow creeps toward home. The call has come to you, the kingdom’s last knight…",d:9.5},
     {t:"“Finally, my brethren, be strong in the Lord, and in the power of his might.”<div class=ref>Ephesians 6:10</div>",d:7,verse:1}];
   const TOT=BEATS.reduce((a,b)=>a+b.d,0), FADE=0.9, W=1280, H=720, TAU=Math.PI*2;
-  let frz=false, el=null, cv=null, cx=null, cap=null, raf=0, t0=0, up=false, doneCb=null, cur=-1, skipTo=-1, offs=0, padPrev={}, fin=false;
+  let played=false, frz=false, el=null, cv=null, cx=null, cap=null, raf=0, t0=0, up=false, doneCb=null, cur=-1, skipTo=-1, offs=0, padPrev={}, fin=false;
   const rnd=n=>{ const x=Math.sin(n*127.1+311.7)*43758.5453; return x-Math.floor(x); };
   const sm=u=>{ u=Math.max(0,Math.min(1,u)); return u*u*(3-2*u); };
   const mix=(a,b,k)=>a+(b-a)*k;
@@ -14336,6 +14337,23 @@ const INTRO=(function(){
     c.fillStyle='#4a3a55'; c.beginPath(); c.moveTo(330,H+240); c.quadraticCurveTo(520,600,900,590); c.lineTo(930,592); c.quadraticCurveTo(560,618,470,H+240); c.fill();
     const k=sm(p*1.05), x=mix(260,820,k), y=mix(660,596,k), s=mix(1.5,0.55,k); c.globalAlpha=1-sm((p-0.82)*6); horse(c,x,y,s,'#0c0816',t); knight(c,x,y-70*s,s*0.78,'#0c0816',{wind:12,t,sword:'#0c0816'}); c.globalAlpha=1;
     c.fillStyle='#f2c14e'; c.globalAlpha=0.9; c.fillRect(90,480,4,160); c.beginPath(); c.moveTo(94,486); c.lineTo(150+Math.sin(t*2)*6,496); c.lineTo(94,516); c.fill(); c.globalAlpha=1; }
+  function sceneE(c,t,p){ sky(c,[[0,'#0b1030'],[0.6,'#26305e'],[1,'#4a4a7a']]); stars(c,110,7,0.9,t); c.fillStyle='#f6efd2'; c.beginPath(); c.arc(1040,140,38,0,TAU); c.fill(); glow(c,1040,140,180,'rgba(246,239,210,A)',0.25);
+    ridge(c,430,40,0.005,4,'#2a3260',t*1.5); ridge(c,500,26,0.008,1,'#1c2448',t*3);
+    for(let i=0;i<5;i++){ const x=880+i*60; house(c,x,520,26,16,'#141a36','#0e1228',0.7,t); }
+    c.fillStyle='#151b36'; c.beginPath(); c.moveTo(-60,560); c.quadraticCurveTo(500,520,W+60,560); c.lineTo(W+60,H+240); c.lineTo(-60,H+240); c.fill();
+    // the farmhouse, a light in the window and the door open
+    c.fillStyle='#232a4a'; c.fillRect(150,390,320,190); c.fillStyle='#1a2040'; c.beginPath(); c.moveTo(130,392); c.lineTo(310,280); c.lineTo(490,392); c.closePath(); c.fill(); c.fillRect(400,300,30,60);
+    c.fillStyle='#ffd27a'; c.fillRect(190,440,56,46); c.fillRect(380,440,56,46); glow(c,218,463,90,'rgba(255,200,110,A)',0.45); glow(c,408,463,90,'rgba(255,200,110,A)',0.45);
+    c.fillStyle='#ffcf7a'; c.fillRect(282,470,56,110); glow(c,310,525,160,'rgba(255,200,110,A)',0.55);
+    for(let i=0;i<5;i++){ const k=(t*0.1+i*0.2)%1; c.fillStyle='rgba(200,200,220,'+(0.35*(1-k))+')'; c.beginPath(); c.arc(415+Math.sin(t+i)*10+k*30,295-k*120,8+k*24,0,TAU); c.fill(); }
+    // Lady Elara in the doorway with the two babies
+    figure(c,310,580,1.25,'#2a2440','#2a2440','#2a2440',{}); c.fillStyle='#e8dcc4'; c.beginPath(); c.ellipse(298,500,12,8,0.3,0,TAU); c.fill(); c.beginPath(); c.ellipse(322,500,12,8,-0.3,0,TAU); c.fill();
+    // a path away down the hill, and the old man leading the little one by the hand
+    c.fillStyle='#2a3258'; c.beginPath(); c.moveTo(330,580); c.quadraticCurveTo(620,620,980,560); c.lineTo(1000,566); c.quadraticCurveTo(640,650,380,720); c.lineTo(300,720); c.fill();
+    const k=sm(p*0.9), x=mix(470,820,k), y=mix(640,600,k), sc=mix(1.25,0.85,k);
+    figure(c,x,y,1.7*sc,'#0a0d1e','#0a0d1e','#0a0d1e',{beard:1}); c.strokeStyle='#0a0d1e'; c.lineWidth=6*sc; c.lineCap='round'; c.beginPath(); c.moveTo(x+22*sc,y-120*sc); c.lineTo(x+34*sc,y); c.stroke();
+    figure(c,x-46*sc,y,0.85*sc,'#0a0d1e','#0a0d1e','#0a0d1e',{}); c.lineWidth=4*sc; c.beginPath(); c.moveTo(x-38*sc,y-50*sc); c.lineTo(x-16*sc,y-74*sc); c.stroke();
+    const lx=x+40*sc, ly=y-60*sc; glow(c,lx,ly,60*sc,'rgba(255,210,120,A)',0.8); c.fillStyle='#ffd27a'; c.fillRect(lx-4*sc,ly-6*sc,8*sc,12*sc); }
   function scene3(c,t,p){ sky(c,[[0,'#2b2a58'],[0.5,'#c76a6a'],[0.8,'#ffbf7a'],[1,'#ffe0a8']]); stars(c,40,9,0.5,t); glow(c,320,430,420,'rgba(255,200,120,A)',0.7);
     ridge(c,430,40,0.005,3,'#7b6a98',t*2); ridge(c,490,28,0.008,6,'#4c5a58',t*4); ridge(c,545,20,0.01,2,'#2f4a3c',t*6);
     house(c,300,590,300,150,'#a4744a','#6e3a2c',0,t); c.fillStyle='#6e3a2c'; c.fillRect(398,380,34,70); c.fillStyle='#3a2418'; c.fillRect(240,520,70,70); c.fillStyle='#ffd27a'; c.fillRect(350,520,60,44); glow(c,380,545,120,'rgba(255,200,110,A)',0.5);
@@ -14351,7 +14369,7 @@ const INTRO=(function(){
     c.fillStyle='#0e1226'; c.beginPath(); c.moveTo(-60,660); c.quadraticCurveTo(400,560,W+60,650); c.lineTo(W+60,H+240); c.lineTo(-60,H+240); c.fill();
     const rs=sm((p-0.45)*3); knight(c,kx,612,sc,'#07091a',{wind:8,t,raise:rs>0.4,sword:rs>0.4?'#07091a':null}); if(rs>0){ const gx=kx+38*sc,gy=612-286*sc; glow(c,gx+10,gy,260*rs,'rgba(255,235,170,A)',0.85); rays(c,gx+10,gy,t,'rgba(255,240,190,0.10)',10,700*rs); c.fillStyle='rgba(255,250,225,'+rs+')'; c.save(); c.translate(gx+8,gy+8); c.fillRect(-2,-60,4,120); c.fillRect(-26,-18,52,4); c.restore(); } }
   function scene5(c,t,p){ c.fillStyle='#05030a'; c.fillRect(-60,-60,W+120,H+300); const a=sm(p*2); glow(c,640,320,420,'rgba(242,193,78,A)',0.25*a); c.save(); c.globalAlpha=a; c.fillStyle='#f2c14e'; c.shadowColor='#f2c14e'; c.shadowBlur=34; c.fillRect(634,210,12,190); c.fillRect(580,256,120,12); c.restore(); stars(c,50,11,0.5,t); }
-  const SC=[scene0,scene1,scene2,scene3,scene4,scene5];
+  const SC=[scene0,scene1,scene2,sceneE,scene3,scene4,scene5];
   const CSS=`#intro{position:fixed;inset:0;z-index:9400;background:#000;overflow:hidden;cursor:pointer;user-select:none;-webkit-user-select:none;opacity:0;transition:opacity .6s}
 #intro.on{opacity:1}#intro canvas{position:absolute;inset:0;width:100%;height:100%}
 #intro .bar{position:absolute;left:0;right:0;height:9vh;background:#000}#intro .bt{top:0}#intro .bb{bottom:0}
@@ -14379,8 +14397,8 @@ const INTRO=(function(){
     if(!document.getElementById('introCss')){ const st=document.createElement('style'); st.id='introCss'; st.textContent=CSS; document.head.appendChild(st); }
     el=document.createElement('div'); el.id='intro'; el.innerHTML='<canvas></canvas><div class="bar bt"></div><div class="bar bb"></div><div class="cap"></div><div class="skip">Skip ▸</div><div class="hint">Click or Ⓐ for the next picture</div>'; document.body.appendChild(el);
     cv=el.querySelector('canvas'); cx=cv.getContext('2d'); cap=el.querySelector('.cap'); layout(); addEventListener('resize',layout); addEventListener('keydown',key,true);
-    el.addEventListener('click',e=>{ if(e.target.classList.contains('skip')) finish(); else next(); }); up=true; window.INTRO_UP=true; t0=performance.now(); requestAnimationFrame(()=>el&&el.classList.add('on')); raf=requestAnimationFrame(frame); return true; }
-  return {play,get up(){ return up; },BEATS,total:TOT,_finish:finish};
+    el.addEventListener('click',e=>{ if(e.target.classList.contains('skip')) finish(); else next(); }); up=true; played=true; window.INTRO_UP=true; t0=performance.now(); requestAnimationFrame(()=>el&&el.classList.add('on')); raf=requestAnimationFrame(frame); return true; }
+  return {play,get up(){ return up; },get played(){ return played; },BEATS,total:TOT,_finish:finish};
 })();
 
 // ── engine/beta.js ──
@@ -14392,6 +14410,7 @@ const INTRO=(function(){
 //   · the feedback panel: what kind of note, the note, and (if left ticked) where they are, their level, and their device —
 //     sent straight to the developer's Google Form from inside the game; offline, notes wait and are sent when the game is next
 //     online. If no form is set yet (BETA.CFG.form), the note is copied to paste instead.
+//  On a short (landscape phone) screen the pill, and the camp and lyre buttons, sit in the top row so the quest card stays clear (V385).
 //  BETA.welcome(done) · BETA.open() · BETA.up (true while a card is open) · BETA.CFG
 // ════════════════════════════════════════════════════════════════
 const BETA=(function(){
@@ -14417,7 +14436,14 @@ const BETA=(function(){
 #betaCard textarea{height:130px;resize:vertical}#betaCard label.ck{display:flex;gap:8px;align-items:flex-start;margin:10px 0;font-size:13px;color:#bfb2d8;line-height:1.4}
 #betaCard .row{display:flex;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}#betaCard button{padding:10px 18px;border-radius:9px;border:1px solid #5a4a7a;background:#241b3e;color:#f3ead6;font:600 14px system-ui,sans-serif;cursor:pointer}
 #betaCard button.go{background:#c8932f;border-color:#f2c14e;color:#1a1008}#betaCard button:disabled{opacity:.45;cursor:default}#betaCard .msg{margin-top:10px;font-size:14px;color:#8fd692}#betaCard .msg.bad{color:#ff9a8a}
-#betaCard details{margin:6px 0;font-size:12px;color:#8f82ab}#betaCard details pre{white-space:pre-wrap;margin:6px 0 0;font:11px/1.4 monospace;color:#a698c4}`;
+#betaCard details{margin:6px 0;font-size:12px;color:#8f82ab}#betaCard details pre{white-space:pre-wrap;margin:6px 0 0;font:11px/1.4 monospace;color:#a698c4}
+#betaCard .row{position:sticky;bottom:-22px;margin:14px -24px -22px;padding:10px 24px 14px;background:linear-gradient(rgba(18,12,34,.0),#120c22 30%)}
+@media (max-height:520px){#betaCard .box{padding:12px 16px;max-height:96vh}#betaCard h2{font-size:19px}#betaCard p{font-size:13px;margin:6px 0;line-height:1.4}#betaCard .sm{font-size:12px}
+#betaCard .chips{margin:8px 0;gap:6px}#betaCard .chip{padding:5px 10px;font-size:13px}#betaCard textarea{height:64px;font-size:14px;padding:8px}#betaCard input[type=text]{padding:7px;font-size:14px}
+#betaCard label.ck{margin:6px 0;font-size:12px}#betaCard .row{margin:8px -16px -12px;padding:8px 16px 10px;bottom:-12px}#betaCard button{padding:8px 14px}}
+@media (max-height:500px){#betaPill{left:auto;transform:none;right:calc(186px + env(safe-area-inset-right,0px));top:calc(8px + env(safe-area-inset-top,0px));padding:5px 10px;font-size:10px}
+#campBtn,#lyreBtn{top:calc(6px + env(safe-area-inset-top,0px))!important;bottom:auto!important;left:auto!important;width:40px!important;height:40px!important;font-size:18px!important}
+#campBtn{right:calc(138px + env(safe-area-inset-right,0px))!important}#lyreBtn{right:calc(92px + env(safe-area-inset-right,0px))!important}}`;
   function css(){ if(document.getElementById('betaCss')) return; const st=document.createElement('style'); st.id='betaCss'; st.textContent=CSS; document.head.appendChild(st); }
   // ── what goes along with a note ──
   function context(){ const o={}; try{ const L=ENGINE.level, P=ENGINE.P, S=GAME.S||{}; o.version=VER(); o.place=L&&(L.id||L.name)||''; o.pos=P?Math.round(P.x)+','+Math.round(P.z):''; o.knight=(S.name||'')+(S.level?' Lv '+S.level:''); o.chapels=S.chapels!=null?S.chapels:(S.cleansed?Object.keys(S.cleansed).length:''); o.time=S.dayFrac!=null?Math.round(S.dayFrac*24*10)/10+'h':''; o.gfx=(typeof HUD!=='undefined'&&HUD.tier)||''; }catch(e){}
@@ -14442,7 +14468,7 @@ const BETA=(function(){
     const c=mount(`<h2><span class="tag">BETA</span>Kingdom’s Last Knight</h2><div class="sm">Beta test · ${esc(VER())}</div>
       <p><b>Thank you for helping test the game!</b> It is still being built, so you will probably meet bugs, rough spots, and things that change from one version to the next.</p>
       <p>If something looks wrong, feels confusing, or you have an idea, tell the developer right here: tap <b>💬 Feedback</b> at the top of the screen (or press <b>F8</b>). It takes ten seconds: write a note and it goes straight to the developer, with the details he needs.</p>
-      <p class="sm">We try to keep saves working between versions, but in a beta it is wise to back them up now and then: ☰ → System → Saves → Export saves.</p>
+      <p class="sm">We try to keep saves working between versions, but in a beta it is wise to back them up now and then: ☰ → System → Saves → Export save file.</p>
       <p class="sm" style="margin-bottom:4px">Your name or nickname (optional, so the developer knows who to thank):</p><input type="text" id="betaName" maxlength="40" placeholder="e.g. Sam" value="${esc(nm)}" autocomplete="off">
       <div class="row"><button class="go" data-ok>Begin the journey</button></div>`);
     const ok=()=>{ const v=(c.querySelector('#betaName').value||'').trim().slice(0,40); if(v) put(KN,v); put(KS,'1'); shut(); const f=welcomeDone; welcomeDone=null; if(f) f(); };
@@ -30583,7 +30609,13 @@ const HUD=(function(){
   let pref='auto', tier='medium', tried=0;
   const R=()=>typeof ENGINE!=='undefined'&&ENGINE.renderer;
   function gpuSlow(){ try{ const r=R(); const gl=r&&r.getContext(); const ext=gl&&gl.getExtension('WEBGL_debug_renderer_info'); const n=ext?String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)):''; return /swiftshader|llvmpipe|software|microsoft basic/i.test(n); }catch(e){ return false; } }
-  function autoTier(){ if(gpuSlow()) return 'low'; return touch()?'medium':'high'; }
+  function autoTier(){ if(gpuSlow()) return 'low';
+    // V385: a Chromebook (often a school one, with a weak GPU and 4 GB) or any device reporting little memory starts on Low;
+    // phones and tablets on Medium; other computers on High. The governor below still eases further if needed.
+    const ua=navigator.userAgent||'', mem=navigator.deviceMemory||0, cores=navigator.hardwareConcurrency||0;
+    if(/CrOS/.test(ua)) return mem>=8&&cores>=8?'medium':'low';
+    if(mem&&mem<=4) return touch()?'low':'medium';
+    return touch()?'medium':'high'; }
   function apply(t){ const r=R(); if(!r||!SPEC[t]) return; tier=t; const q=SPEC[t], dpr=devicePixelRatio||1;
     r.setPixelRatio(Math.min(dpr,q.dpr)); if(r.shadowMap) r.shadowMap.type=THREE.PCFSoftShadowMap;
     const W=ENGINE.get&&ENGINE.get('world');
@@ -36164,7 +36196,7 @@ const NIGHTLIFE=(()=>{
     'Your mother, Lady Elara, fell ill and stayed at the homestead with your newborn brother and sister.',
     'So your grandfather Tobias took you, just three years old, to the quiet village of Hearthvale, and raised you in the sword and the Word.',
     'Now the shadow creeps toward home. The call has come to you, the kingdom’s last knight…'];
-  function journey(preset,slotN){ let step=preset==='ch0'?0:INTRO_STORY.length, name='', pick=0;
+  function journey(preset,slotN){ let step=preset==='ch0'&&!(typeof INTRO!=='undefined'&&INTRO.played)?0:INTRO_STORY.length,   /* V385: the illustrated clip has told it already */ name='', pick=0;
     const draw=()=>{ if(step<INTRO_STORY.length){ UI.sheet({title:'⚔ Kingdom’s Last Knight',noClose:true,html:`<p class="gm-intro" style="font-size:17px;line-height:1.7;text-align:center;margin:28px 6px">${UI.esc(INTRO_STORY[step])}</p><button class="gm-btn" data-act="next">Continue (${step+1}/${INTRO_STORY.length})</button>`,act:()=>{ step++; draw(); }}); return; }
       if(step===INTRO_STORY.length){ UI.sheet({title:'Name Your Knight',noClose:true,html:`<p class="gm-intro" style="text-align:center">What is your name, young knight?</p><input id="introName" maxlength="14" placeholder="Knight" value="${UI.esc(name)}" style="width:100%;box-sizing:border-box;padding:12px;font-size:18px;text-align:center;border-radius:8px;border:1px solid #5a4a7a;background:#1a1330;color:#fff"><button class="gm-btn" data-act="next">Continue</button>`,
           act:()=>{ const i=document.getElementById('introName'); name=((i&&i.value)||'').trim().slice(0,14); step++; draw(); }}); setTimeout(()=>{ const i=document.getElementById('introName'); if(i) i.focus(); },50); return; }

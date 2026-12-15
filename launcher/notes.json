@@ -1,5 +1,17 @@
 [
  {
+  "v": "V385",
+  "date": "2026-12-14",
+  "title": "Ready for beta testers",
+  "notes": [
+   "The opening story now tells the whole tale as the game does: a new picture of Lady Elara at the homestead with your newborn brother and sister, as Tobias leads you, just three years old, away to Hearthvale.",
+   "A new knight no longer reads the same story twice: after the illustrated opening you go straight to naming your knight and choosing a companion.",
+   "Chromebooks and devices with little memory now start on Low graphics, phones on Medium, other computers on High. The game still eases graphics further by itself if a device struggles.",
+   "On a phone held sideways, the welcome and feedback cards now fit the screen with their buttons in view, and the BETA tag, the camp button and the lyre button sit in the top row so they no longer cover your quest.",
+   "Send feedback is in ☰ → System → Saves (for controller players), as well as the 💬 Feedback tag and F8."
+  ]
+ },
+ {
   "v": "V384",
   "date": "2026-12-14",
   "title": "Feedback goes straight to the developer",
