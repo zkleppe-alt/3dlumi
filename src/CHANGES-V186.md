@@ -2782,3 +2782,32 @@ Zak's Shadowmere answer: all four (boardwalk network, lamps and mist, fishing li
 - **Fishing life:** six eel traps by the walk; an eel-catcher; a smoke hut with drifting smoke and two drying racks at 661,479 (solid); a fisher poling a punt round the west basin.
 - **Mist and wisps:** 22 mist sprites drifting over the mere, thin by day, thicker at night and around dawn; six pale wisps at night.
 - **Checked by walking:** the whole loop both ways from two starts (largest step 0.12); up the tower stair to the top (Look out shows) and back down (largest step 0.1); the wall stops you either side of the gate and the gate lets you through; the Heron Deck ladder from the boardwalk (Look out shows at the top) and its rail stops you. Smoke: 205 levels.
+
+## V391 — Stormgate, the King's City, on its own map
+Zak: make the main gate a door into the capital as a bigger, more explorable map, seamless, like the big towns in Skyrim; walls and skyline left outside; main gate only; "your pet can follow you but you cannot ride it"; Stormgate first, Hellgate later. Then: "Let's actually do stormgate now".
+- **The map** (tools/capital_city.py → data/capital_city.json, packed by tools/build.py as `CAPCITY_DATA`): 128 × 124 tiles, about three times the old city. It climbs in nine terraces, e1 at the harbour to e9 at the acropolis (`lift` 1.25). It is drawn by the engine's own `buildWorld` (land `'stormgate'`), so every house, door, room and person is the same kind as in the realm, and the old city's buildings keep their ids (every interior, shop and inn is the one it was).
+  - Lower town: the main gate in the west wall, the Gate Square, Gate Street, the Grand Market (Market Hall, Gilded Gate Inn, fountain, stalls, the pet stylist and pet tournament signs), cottages and townhouses, three fishmongers on the promenade along the sea wall.
+  - The Royal Avenue (x 60–69) runs straight up the middle: a grand stair at every terrace, tree rows, statues, two fountains, lamps, banners and the King's bunting.
+  - West of it: guild and manor terraces, houses with doors on the street, alley stairs between, a little plaza on each terrace and six guild halls.
+  - East of it: the Cathedral Precinct on its own walled e4 platform (the cathedral, the close, the bishop's garden with a walk through it from the precinct gate, a fountain court with arches), and the Royal Gardens on four terraces (hedged beds, pools and fountains, statues, topiary, benches, a pavilion).
+  - The Navy Harbour: a walled basin between two moles with lighthouses, three warships (ship tiles 36–38), quays, jetties, cranes, warehouses, the Harbourmaster, the Ropewalk, the Admiralty and the Navy Barracks.
+  - The acropolis: the bailey court, Stormgate Keep (18 × 10), the Guard Barracks, the Armoury, the Chapel of the Guard, and the training yard.
+  - 68 townsfolk, 10 signs, round towers along the walls, a gatehouse at the main gate.
+- **engine/capcity.js**: `CAPCITY.on()` (`?capital`, `?capital=0`, `localStorage klk3d_capital`; default on), `CAPCITY.build(o)`, `CAPCITY.map(x,z)`. Its decor: target, column, statue, topiary, bench, arch, crane, bollard. Also the towers, gatehouse and bunting, the Leave spot at the gate, zone names, and the whole city primed on entry.
+- **Getting in and out**: in the realm, an auto spot at the west gate takes you in (dismounting you first). The old city is shut (`world.canMove` refuses its inside from outside). The east gate and the harbour stair have a portcullis down, and a guard's word tells you to go round to the main gate. Inside, walking out through the gate puts you back outside it.
+- **Every way back to the old city now lands in the new one**: `ENGINE.redirect` (core.js, in `go` and `start`). A spawn inside the old walls (a doorstep, a sign, a landmark) is mapped to the same door by building id, or to the nearest old landmark: the inn, the keep, the sanctuary, the crypt, the race, the pet ring, map travel, Sunfall's ending, and old saves.
+  - Saves remember where you stand in the city (`S.capAt`), and loading or resuming brings you back there.
+- **Moved into the city**:
+  - The royal crypt: `CATACOMB.attach` on the capital, `o.at` placing it in the bailey court, `MOUTH[t].lvl` so the crypt's stair comes back up in the capital, still chained until the city trusts you.
+  - Old Benaiah, Leah and Sergeant Abner (`SIDEQ.world` with `skip`).
+  - Market day and the fair: `MARKET.attachLevel`, and markets now keep their own map.
+  - Christmas: `XMAS.attach(lv, D)`, one set of trees and stables per map, so the tree, the gift-maker, the stable and the Christmas Eve service are in the city.
+  - The King's terrace lookout, a minimap, town sounds, and the first-visit toast and journal line.
+- **The realm's shell**: Stormgate's houses are not drawn there (`b.noDraw`) and its folk are gone (they live in the capital). The keep, cathedral, walls and towers remain.
+- **Graphics**: on the low and medium tiers the city's view and fog close in (`HUD.reapply`). On high and ultra the whole city is drawn. A view up the Avenue draws about as many triangles as Hearthvale's.
+- **world.js**: `opt.lift`, `opt.viewMin` / `lv.viewMin`, `LANDK.stormgate` (flat), faces (`b.face`) honoured on the Stormgate land, `b.noDraw`, and `lv.prime(p, R)`.
+- **Checked**:
+  - A breadth-first walk from the gate reaches every door, sign and townsperson.
+  - Step-by-step walks reach the keep's door from the gate, the cathedral's door through the precinct gate, and the harbour jetty.
+  - In and out of the inn and the keep, down into the crypt and back up, the cathedral's barred doors, map travel, and out through the gate.
+  - In the realm, the piers, the east road and the tilting yard can all reach the main gate outside the walls.

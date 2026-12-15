@@ -93,29 +93,29 @@ const XMAS=(()=>{
     return g; }
 
   // ═══ IN THE WORLD ═══
-  let W=null;
+  let W=null, DD=null;   /* V391: one set of trees and stables per map (the realm's, and Stormgate's own) — swapped in by each map's tick */
   const TOWNS=['Hearthvale','Ironhold','Saltmere','Thornwood','Dusthaven','Crystalpeak','Ashfield','Stormgate','Shadowmere','Homestead'];
   function townOf(x,z,D){ let best=null,bd=1e9; (D.towns||[]).forEach(t=>{ const d=Math.hypot(t[1]-x,t[2]-z); if(d<bd){ bd=d; best=t[0]; } }); return bd<46?best:null; }
   function openAt(cx,cz,r,avoid){ for(let dz=-Math.ceil(r);dz<=Math.ceil(r);dz++) for(let dx=-Math.ceil(r);dx<=Math.ceil(r);dx++){ if(dx*dx+dz*dz>r*r+0.5) continue; if(!W.walkTile(Math.floor(cx+dx),Math.floor(cz+dz))) return false; }
     return !avoid.some(a=>Math.hypot(a.x-cx,a.z-cz)<a.r); }
   function near(tx,tz,r,avoid,maxD){ for(let d=0;d<=(maxD||22);d++){ const n=Math.max(1,Math.round(d*6.3)); for(let k=0;k<n;k++){ const a=k/n*Math.PI*2, cx=Math.floor(tx+Math.cos(a)*d)+0.5, cz=Math.floor(tz+Math.sin(a)*d)+0.5; if(openAt(cx,cz,r,avoid)) return {x:cx,z:cz}; } } return null; }
   let built=false, root=null, nat=[], trees=[], gath=[];
-  function build(){ const D=WORLD_DATA; root=group(0,0,0,W.scene); const an=W.anim; built=true;
+  function build(){ const D=DD||WORLD_DATA, capOff=!DD&&W&&W.capOn; root=group(0,0,0,W.scene); const an=W.anim; built=true;
     const doors=[], avoid=[];
     // wreaths and swags on every village door
-    D.buildings.forEach(b=>{ if(b.deck||b.cave||b.inca||/hg_|sg_keep|sg_cathedral|home_barn/.test(b.id)) return; const tn=townOf(b.x+b.w/2,b.y+b.h/2,D); if(!tn||tn==='Hellgate') return;
+    D.buildings.forEach(b=>{ if(b.deck||b.cave||b.inca||/hg_|sg_keep|sg_cathedral|home_barn/.test(b.id)||capOff&&/^sg_/.test(b.id)) return; const tn=townOf(b.x+b.w/2,b.y+b.h/2,D); if(!tn||tn==='Hellgate') return;
       let d; try{ d=W.doorAt(b); }catch(e){ return; } const ox=-d.auto[0], oz=-d.auto[1], wx=d.x-ox*0.33, wz=d.z-oz*0.33, gy=W.ground(d.sx,d.sz), ry=Math.atan2(ox,oz); doors.push({x:d.sx,z:d.sz,r:2.2}); avoid.push({x:d.sx,z:d.sz,r:2.0});
       if(b.style==='chapel') return; wreath(root,wx+ox*0.03,gy+1.38,wz+oz*0.03,ry); swag(root,wx+ox*0.05,gy+1.6,wz+oz*0.05,ry,0.95); });
     if(typeof MARKET!=='undefined') MARKET.MK.forEach(m=>avoid.push({x:m.x,z:m.z,r:m.r+1.6}));
     (D.decor||[]).forEach(d=>avoid.push({x:d.x+0.5,z:d.y+0.5,r:1.0}));
     // a tree in each village, the gift-maker beside it
-    (D.towns||[]).forEach(t=>{ if(!TOWNS.includes(t[0])) return; const p=near(t[1],t[2],1.6,avoid,24); if(!p) return; avoid.push({x:p.x,z:p.z,r:3}); const g=group(p.x,W.ground(p.x,p.z),p.z,root); tree(g,an,t[0]==='Homestead'?2.4:2.8); trees.push({town:t[0],x:p.x,z:p.z});
+    (D.towns||[]).forEach(t=>{ if(!TOWNS.includes(t[0])||capOff&&t[0]==='Stormgate') return; const p=near(t[1],t[2],1.6,avoid,24); if(!p) return; avoid.push({x:p.x,z:p.z,r:3}); const g=group(p.x,W.ground(p.x,p.z),p.z,root); tree(g,an,t[0]==='Homestead'?2.4:2.8); trees.push({town:t[0],x:p.x,z:p.z});
       if(t[0]==='Homestead') return;
       const tx=p.x+1.4, tz=p.z+0.2, tb=group(tx,W.ground(tx,tz),tz,root); B(0.7,0.04,0.4,0x6a4426,0,0.42,0,tb); [[-0.3,-0.15],[0.3,-0.15],[-0.3,0.15],[0.3,0.15]].forEach(([x,z])=>B(0.04,0.42,0.04,0x4a3018,x,0,z,tb));
       [[-0.2,0xc8302a],[0,0x2e6a3a],[0.2,0x3a5aa8]].forEach(([x,c])=>{ B(0.12,0.1,0.12,c,x,0.46,0,tb); B(0.13,0.105,0.02,0xe0b040,x,0.46,0,tb); });
       W.spots.push({x:tx,z:tz+0.7,r:1.0,label:'Gifts',who:'The gift-maker’s table',hide:()=>!on(),action:giftTable}); });
     // the stable scenes by the cleansed chapels
-    D.buildings.forEach(b=>{ if(b.style!=='chapel'&&b.id!=='sg_cathedral') return; const ti=D.chapelTown&&D.chapelTown[b.id]; if(ti===undefined||ti>8) return;
+    D.buildings.forEach(b=>{ if(b.style!=='chapel'&&b.id!=='sg_cathedral'||capOff&&b.id==='sg_cathedral') return; const ti=D.chapelTown&&D.chapelTown[b.id]; if(ti===undefined||ti>8) return;
       let d; try{ d=W.doorAt(b); }catch(e){ return; } const ox=-d.auto[0], oz=-d.auto[1], sx=-oz, sz=ox; let at=null;
       for(const side of [1,-1]) for(const k of [3.0,3.6,4.2,2.6]){ const x=d.sx+sx*side*k+ox*0.6, z=d.sz+sz*side*k+oz*0.6; if(openAt(x,z,1.3,[])){ at={x,z}; break; } } if(!at) for(const k of [3,4]){ const x=d.sx+ox*k, z=d.sz+oz*k; if(openAt(x,z,1.3,[])){ at={x,z}; break; } }
       if(!at) return; const g=group(at.x,W.ground(at.x,at.z),at.z,root); g.rotation.y=Math.atan2(ox,oz); nativity(g,an); g.scale.setScalar(0.85);
@@ -187,7 +187,11 @@ const XMAS=(()=>{
     try{ JOURNAL.write('Christmas morning at home. Cake from Mother, a tree for the yard from Father, a drawing from the twins, a letter from Grandfather'+(wed?', and a book of psalms from my wife':'')+'. I gave them what I could. It was enough — it was more than enough.',{place:'The Homestead'}); }catch(e){}
     GAME.changed&&GAME.changed(); GAME.save&&GAME.save(); ENGINE.speak('Christmas morning',L); }
 
-  function attach(w){ W=w; carol(); let acc=0; W.anim.push((t,dt)=>{ if(!GAME.S) return; const nw=performance.now(); candles(t); if(nw-acc<1000) return; acc=nw; try{ tick(); }catch(e){ console.warn('[xmas]',e); } });
+  const swapIn=I=>{ W=I.W; DD=I.D; built=I.built; root=I.root; nat=I.nat; trees=I.trees; gath=I.gath; }, swapOut=I=>{ I.built=built; I.root=root; I.nat=nat; I.trees=trees; I.gath=gath; };
+  let first=true;
+  function attach(w,D){ const I={W:w,D:D||null,built:false,root:null,nat:[],trees:[],gath:[]}; const once=first; first=false; if(once){ W=w; carol(); }
+    let acc=0; w.anim.push((t,dt)=>{ if(!GAME.S||ENGINE.level!==w) return; swapIn(I); try{ candles(t); const nw=performance.now(); if(nw-acc>=1000){ acc=nw; tick(); } }catch(e){ console.warn('[xmas]',e); } swapOut(I); });
+    if(!once) return;
     // the farmhouse hall: dressed when it's built (its lazy maker wrapped, again if a new game remakes it) or, if it's up already, at once
     setInterval(()=>{ try{ if(!GAME.S||!on()) return; const R=ENGINE.levels&&ENGINE.levels['in:home_house:0']; if(R&&R.lazy&&!R.lazy._xm){ const lz=R.lazy; R.lazy=()=>{ const lv=lz(); if(!lv._xm){ lv._xm=1; hall(lv); } return lv; }; R.lazy._xm=1; }
       const L=ENGINE.level; if(L&&L.id==='in:home_house:0'&&!L._xm){ L._xm=1; hall(L); } }catch(e){} },1000); }

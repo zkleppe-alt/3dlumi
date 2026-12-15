@@ -49,6 +49,9 @@
 
   // ── the realm ──
   let lastBarrier=0;
+  // V391: with Stormgate on its own map, the old city in the realm is a shell: its keep and cathedral against the sky, its
+  //  walls and towers, but none of its houses drawn and none of its folk (they live in the capital now)
+  if(typeof CAPCITY!=='undefined'&&CAPCITY.on()){ WD.villagers=(WD.villagers||[]).filter(v=>!CAPCITY.inOld(v.x+0.5,v.y+0.5)); WD.buildings.forEach(b=>{ if(/^sg_/.test(b.id)&&b.id!=='sg_keep'&&b.id!=='sg_cathedral'&&CAPCITY.inOld(b.x+b.w/2,b.y+b.h/2)) b.noDraw=true; }); }
   const world=ENGINE.add(buildWorld(WD,{ id:'world', name:'Luminar', taborThawed:()=>!!(S().tabor&&S().tabor.thawed),
     sealed:i=>i===9&&!cleansed(8),   /* V362: only Hellgate, Abaddon's own seat, keeps its dome; the other towns are open, but wary (TRUST, below) */
     chapelLight:b=>cleansed(WD.chapelTown[b.id]),
@@ -56,6 +59,7 @@
     enter:b=>enterFor(b),
     hollow:(x,y)=> x<SX(60) ? ()=>forest.enter(y<SY(120)?'north':'south') : (WD.monkCave?(x===WD.monkCave[0]&&y===WD.monkCave[1]):(x===SX(196)&&y===SY(7))) ? ()=>forest.enterCave() : null }));
   world.speed=5.0;
+  const CAP_ON=typeof CAPCITY!=='undefined'&&CAPCITY.on(); world.capOn=CAP_ON;   // V391: Stormgate on its own map
   // V154: THE HOMESTEAD GATE. The homestead's basin has one way in, the old lane at its south end; the family barred it
   //  against the demons roaming the roads. It stays shut and chained until Abaddon falls; then Sir Aldric rides on ahead
   //  and opens it, and it stands open from then on. (You can always get out from the inside, so an old save inside is never stuck.)
@@ -118,8 +122,8 @@
     // V358: Stormgate's ramparts, towers, gatehouses   // V334: the living water
   if(typeof SNEAK!=='undefined') world.sneak=SNEAK.attach(world);
   const TRUST_LOCKS=[];   // V362: the catacomb entrances, to be chained until their town trusts you
-  if(typeof CATACOMB!=='undefined') Object.keys(CATACOMB.LV).map(Number).forEach(t=>{ if(CHAPELS[t]){ const sp0=world.spots.length; const r=CATACOMB.attach(world,{town:t,door:chapelDoor(t),near:t===4?WD.buildings.find(b=>b.id==='dh_bazaar'):t===7?WD.buildings.find(b=>b.id==='sg_keep'):null,td:CHAPELS[t].td,C:CHAPELS[t],tint:WD.generalTints[t],cleansed:q=>cleansed(q),nave:()=>chapel(t).enterTop()}); if(t===0) world.cata=r; if(t>0) TRUST_LOCKS.push({t,spots:world.spots.slice(sp0),r}); } });
-  if(typeof SIDEQ!=='undefined') SIDEQ.world(world,{cleansed:q=>cleansed(q)});
+  if(typeof CATACOMB!=='undefined') Object.keys(CATACOMB.LV).map(Number).forEach(t=>{ if(CHAPELS[t]&&!(t===7&&CAP_ON)){ const sp0=world.spots.length; const r=CATACOMB.attach(world,{town:t,door:chapelDoor(t),near:t===4?WD.buildings.find(b=>b.id==='dh_bazaar'):t===7?WD.buildings.find(b=>b.id==='sg_keep'):null,td:CHAPELS[t].td,C:CHAPELS[t],tint:WD.generalTints[t],cleansed:q=>cleansed(q),nave:()=>chapel(t).enterTop()}); if(t===0) world.cata=r; if(t>0) TRUST_LOCKS.push({t,spots:world.spots.slice(sp0),r}); } });
+  if(typeof SIDEQ!=='undefined') SIDEQ.world(world,{cleansed:q=>cleansed(q),skip:CAP_ON?['Stormgate']:null});
   if(typeof WILDS!=='undefined') WILDS.attach(world,WD);   // V175: the heights, the rivers' crossings, the wayside shrines   /* V173: the villagers' errands and hints about the catacombs */   /* V147: Hearthvale's churchyard mausoleum and the catacombs under it */   /* V144: the sleeping demon camps */   /* V132: travellers, shepherds and wildlife on the roads between the towns */   /* V131: rain, snow, sand, ash and mist by the land */
   if(typeof LANDMARKS!=='undefined') world.lmarks=LANDMARKS.attach(world);
   if(typeof AOG!=='undefined') world.aog=AOG.attach(world);   // V339: the whole armour of God — the old pilgrim road and its waystation
@@ -204,14 +208,15 @@
     return {lines:strangerLines(f,t)}; };
   // the catacombs' ways in: chained shut by the villagers until the town trusts you (TRUST_LOCK, wrapped round each entrance's spots below)
   const cataLock=t=>['Chains — new chains, and a heavy padlock — hold the way down shut. The villagers did this.','A woman hurrying past hisses at you: “Leave it be, stranger. We keep it locked for a reason.”'];
-  TRUST_LOCKS.forEach(({t,spots,r})=>{ spots.forEach(sp=>{ const a0=sp.action; if(!a0) return; sp.action=(...a)=>{ if(trusted(t)) return a0(...a);
+  function lockCata({t,spots,r,lv}){ const world=lv||ENGINE.get('world'); spots.forEach(sp=>{ const a0=sp.action; if(!a0) return; sp.action=(...a)=>{ if(trusted(t)) return a0(...a);
       ENGINE.speak(TD[t].name,cataLock(t),null,()=>UI.toast(`🔒 ${TD[t].name} won’t open it for a stranger. Cleanse ${TD[t-1].name} first — word travels.`,2800)); }; });
     // the chains: across the way in, with a padlock, while the town doesn't trust you
     if(r&&r.x!==undefined){ const m=r.mouth||{x:r.x,z:r.z,face:0}, g=new THREE.Group(), ir=new THREE.MeshLambertMaterial({color:0x3a3634}), gy=world.ground(r.x,r.z);
       g.position.set(r.x+(m.x-r.x)*0.45,gy,r.z+(m.z-r.z)*0.45); g.rotation.y=m.face||0; world.scene.add(g);
       [[0.55,0.6],[-0.55,-0.6]].forEach(([a,rz],k)=>{ for(let i=0;i<9;i++){ const l=new THREE.Mesh(new THREE.TorusGeometry(0.07,0.022,4,8),ir); const u=i/8-0.5; l.position.set(u*1.4,0.95+u*1.4*Math.tan(rz)*0.6,0.35); l.rotation.set(0,i%2?Math.PI/2:0,rz); g.add(l); } });
       const pl=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.24,0.1),new THREE.MeshLambertMaterial({color:0x6a5a3a})); pl.position.set(0,0.82,0.38); g.add(pl); const sh=new THREE.Mesh(new THREE.TorusGeometry(0.07,0.025,4,10,Math.PI),ir); sh.position.set(0,0.94,0.38); g.add(sh);
-      world.anim.push(()=>{ g.visible=!trusted(t); }); } });
+      world.anim.push(()=>{ g.visible=!trusted(t); }); } }
+  TRUST_LOCKS.forEach(L=>lockCata(L));
   COMBAT.arena(world,{ mode:'world', tier:0, W:WD.W, H:WD.H, walk:(x,y)=>world.walkTile(x,y)&&!world.guarded(x,y), onKill:d=>{ HUNT.onKill(d); if(BOUNTY) BOUNTY.onKill(d); },
     onDeath:()=>{ ENGINE.go('world',HEARTH); setTimeout(()=>UI.toast('💫 You fall… and wake safe in Hearthvale.',2000),450); } });
   function spawnDemons(){ COMBAT.clear(world); const P=ENGINE.P;
@@ -313,9 +318,9 @@
     const f=addPerson(keep,keep.scene,'knight',5.5,19.5,0,'Dame Elspeth',['Stormgate’s champions await. Choose how you’ll prove your blade.'],{her:{main:'#2f4a8f',trim:'#e8c766'},rest:Math.PI/2});
     f.label='Contest'; f.action=()=>ENGINE.speak('Dame Elspeth',f.lines,f,()=>typeof LISTS!=='undefined'&&LISTS.openMenu('sg_keep')); return keep; }});
   const raceSign=world.spots.find(q=>/KING.S TOURNEY/.test(q.who)), fromRace=raceSign?{x:raceSign.x,z:raceSign.z+1.2,face:0}:at(167,231);
-  ENGINE.add({id:'race',lazy:()=>raceLevel({ id:'race', course:'stormgate', exit:{level:'world',spawn:fromRace} })});
+  ENGINE.add({id:'race',lazy:()=>raceLevel({ id:'race', course:'stormgate', exit:CAP_ON?{level:'capital',spawn:{x:CAPCITY.SP.race[0],z:CAPCITY.SP.race[1],face:Math.PI}}:{level:'world',spawn:fromRace} })});
   if(typeof listsLevel==='function') ENGINE.add({id:'lists',lazy:()=>listsLevel({ id:'lists', keep:'sg_keep', exit:{level:'world',spawn:{x:RX(247)+0.5,z:RY(294)+0.5,face:Math.PI}} })});
-  if(typeof petTourneyLevel==='function') ENGINE.add({id:'petring',lazy:()=>petTourneyLevel({ id:'petring', exit:{level:'world',spawn:Object.assign(at(155,223),{face:0})} })});
+  if(typeof petTourneyLevel==='function') ENGINE.add({id:'petring',lazy:()=>petTourneyLevel({ id:'petring', exit:CAP_ON?{level:'capital',spawn:{x:CAPCITY.SP.pett[0],z:CAPCITY.SP.pett[1],face:Math.PI}}:{level:'world',spawn:Object.assign(at(155,223),{face:0})} })});
 
   // ── the finale: Abaddon in the Hellgate keep, then King Karl's grant in Stormgate's ──
   const hgDoor=WD.buildings.find(b=>b.id==='hg_keep');
@@ -325,19 +330,65 @@
   const FINALE=(typeof PASTIME_DATA!=='undefined'&&PASTIME_DATA.finale&&hgDoor)?finaleLevel(PASTIME_DATA.finale,{ id:'finale', exit:back('hg_keep'), keep:'keep', afterKeep:back('sg_keep') }):null;
   world.finale=FINALE;   /* V180: tests and tools reach the throne room through this */
 
+  // ── V391: STORMGATE ON ITS OWN MAP (engine/capcity.js). The old city in the realm keeps its walls, towers, keep and
+  //  cathedral against the sky, but only its main (west) gate lets you in, and through it you come out in the capital's own
+  //  map. Every way back to a doorstep, a sign or a landmark in the old city comes out at the same place in the new one. ──
+  if(CAP_ON){
+    const gateOut={x:456.6,z:694.0,face:-Math.PI/2};
+    const capDress=lv=>{
+      const sTo=(re,label,action)=>{ const q=lv.spots.find(z=>re.test(z.who||'')); if(q){ q.label=label; q.action=action; delete q.lines; } };
+      sTo(/PET STYLIST/,'Stylist',()=>SERVICES.openStylist()); sTo(/PET TOURNAMENT/,'Enter',()=>typeof PETT!=='undefined'&&PETT.open()); sTo(/KING.S TOURNEY/,'Ride',()=>ENGINE.go('race'));
+      setTimeout(()=>{ try{ if(typeof HUD!=='undefined'&&HUD.reapply) HUD.reapply(); }catch(e){} },0);   // the graphics tier's view and fog for the city
+      // the first time through the gate: the name of the place, and a line in the journal
+      { const oe=lv.onEnter; lv.onEnter=sp=>{ if(oe) oe(sp); const s0=S(); if(!s0.capSeen){ s0.capSeen=1; setTimeout(()=>UI.toast('🏰 Stormgate — the King’s City',2800),600);
+          if(typeof JOURNAL!=='undefined') try{ JOURNAL.write('I came in at Stormgate’s main gate. The capital climbs from the harbour to the keep in terrace after terrace, the Royal Avenue running straight up the middle of it, stair after stair. The cathedral stands in its own walled garden, and the King keeps his gardens open to anyone.',{place:'Stormgate',once:'cap:first'}); }catch(e){} } }; }
+      // the royal crypt by the keep (the way down to the cathedral's catacomb), chained until the city trusts you
+      if(typeof CATACOMB!=='undefined'&&CHAPELS[7]) try{ const Bd=id=>lv._buildings.find(b=>b.id===id), sp0=lv.spots.length;
+        const r=CATACOMB.attach(lv,{town:7,door:Bd('sg_cathedral'),near:Bd('sg_keep'),at:CAPCITY.SP.crypt?{x:CAPCITY.SP.crypt[0],y:CAPCITY.SP.crypt[1],face:CAPCITY.SP.crypt[2]}:null,td:CHAPELS[7].td,C:CHAPELS[7],tint:WD.generalTints[7],cleansed:q=>cleansed(q),nave:()=>chapel(7).enterTop()});
+        lockCata({t:7,spots:lv.spots.slice(sp0),r,lv}); }catch(e){ console.warn('[capital] crypt',e); }
+      // the King's terrace before the keep: the whole city below, down to the harbour
+      { const L0=CAPCITY.SP.lookout, LK={x:L0[0],z:L0[1],y:null,face:0,name:'The King’s terrace, Stormgate',view:'The whole city falls away below you, terrace on terrace: the Royal Avenue running straight down its stairs, the cathedral’s spire and its gardens, the roofs of the guild quarter, the Grand Market, and the warships riding in the harbour past the lighthouses. “Except the LORD keep the city, the watchman waketh but in vain.” — Psalm 127:1'};
+        lv.spots.push({x:LK.x,z:LK.z,r:1.2,label:'Look out',who:LK.name,action:()=>{ if(typeof IMMERSE!=='undefined'&&IMMERSE.sitLook) IMMERSE.sitLook(LK); else ENGINE.speak(LK.name,[LK.view]); }}); }
+      // its own map in the corner: the streets, the walls and the harbour
+      if(typeof MINIMAP!=='undefined'&&typeof tileMap==='function') try{ const TC={0:0x6aa060,1:0x3f7a44,3:0x2f6f9c,4:0x8ab86a,5:0x8d919b,6:0xc8bfb0,7:0x3f7a44,8:0xbd9a5e,9:0x8a5a3a,10:0xe0d8c8,12:0x9a7448,16:0xc8bfb0,18:0x6aa860,20:0x5fb0c8,36:0x6a4a2a,37:0x6a4a2a,38:0x6a4a2a,80:0xe8e4dc};
+        const img=tileMap(lv.W,lv.H,lv.T,t=>TC[t]!==undefined?TC[t]:0x9a9a9a); MINIMAP.add(lv,{img,W:lv.W,H:lv.H,bg:'#2f6f9c',pins:()=>{ const out=[{x:2,y:93.5,col:'#e8c766',r:3}]; const kd=lv.doorStep('sg_keep'); if(kd) out.push({x:kd.x,y:kd.z,col:'#2c4c9e',r:3}); return out; }}); }catch(e){ console.warn('[capital] minimap',e); }
+      // market day in the Grand Market (and its fair), and Christmas: the tree and the gift-maker by the fountain, the stable by the cathedral
+      if(typeof MARKET!=='undefined'&&MARKET.attachLevel) try{ MARKET.attachLevel(lv,'Stormgate',{x:CAPCITY.SP.market[0],z:CAPCITY.SP.market[1],D:CAPCITY.D,pin:[488.5,697.5]}); }catch(e){ console.warn('[capital] market',e); }
+      if(typeof XMAS!=='undefined') try{ XMAS.attach(lv,{buildings:lv._buildings,towns:lv.towns,decor:CAPCITY.D.decor,chapelTown:WD.chapelTown}); }catch(e){ console.warn('[capital] xmas',e); }
+      // Stormgate's three who ask for help, in the market
+      if(typeof SIDEQ!=='undefined') try{ SIDEQ.world(lv,{cleansed:q=>cleansed(q)}); }catch(e){ console.warn('[capital] sidequests',e); }
+      return lv; };
+    ENGINE.add({id:'capital',lazy:()=>capDress(CAPCITY.build({enter:b=>enterFor(b),chapelLight:b=>cleansed(WD.chapelTown[b.id]),out:gateOut}))});
+    const capLv=()=>ENGINE.get('capital');
+    const into=()=>{ if(world.riding&&world.riding.mounted) world.riding.mount(false); const lv=capLv(); ENGINE.go('capital',lv.arrive()); };
+    world.spots.push({x:458.15,z:694.0,r:1.5,ar:0.95,label:'Enter',who:'Stormgate — the main gate',auto:[1,0],action:into});
+    // the east gate and the harbour stair are shut: the portcullis down, and a word from the guard if you try them
+    { const ir=new THREE.MeshLambertMaterial({color:0x2e2e34}), grille=(x0,z0,x1,z1,h)=>{ const g=new THREE.Group(), L=Math.hypot(x1-x0,z1-z0), n=Math.round(L/0.22), ry=Math.atan2(x1-x0,z1-z0), gy=Math.min(world.ground(x0,z0),world.ground(x1,z1));
+        for(let i=0;i<=n;i++){ const u=i/n, b=new THREE.Mesh(new THREE.BoxGeometry(0.06,h,0.06),ir); b.position.set(x0+(x1-x0)*u,gy+h/2,z0+(z1-z0)*u); g.add(b); }
+        for(let k=1;k<5;k++){ const b=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.05,L),ir); b.position.set((x0+x1)/2,gy+h*k/5,(z0+z1)/2); b.rotation.y=ry; g.add(b); } world.scene.add(g); };
+      grille(522.6,692.9,522.6,695.1,2.6); grille(484.8,708.6,491.2,708.6,2.4);
+      const shut=['The gate is shut, its portcullis down.','A guard calls down from the wall: “All who would enter the King’s City come in by the Main Gate, on the west side. Round by the wall, knight — you can’t miss it.”'];
+      world.spots.push({x:523.6,z:694.0,r:1.4,label:'Read',who:'The East Gate',lines:shut},{x:488.0,z:709.6,r:1.6,label:'Read',who:'The Harbour Gate',lines:shut}); }
+    // the old city is shut: its streets are walked only in the capital's own map now
+    { const cm0=world.canMove; world.canMove=(fx,fz,tx,tz)=>{ if(CAPCITY.inOld(tx,tz)&&!CAPCITY.inOld(fx,fz)) return false; return cm0(fx,fz,tx,tz); }; }
+    // a doorstep, a sign or a landmark in the old city → the same in the new
+    const doorOf=(x,z)=>{ for(const b of WD.buildings){ if(!/^sg_/.test(b.id)) continue; const d=world.doorStep(b.id); if(d&&Math.hypot(d.x-x,d.z-z)<0.9){ const c=capLv(); const n=c&&c.doorStep&&c.doorStep(b.id); if(n) return n; } } return null; };
+    ENGINE.redirect=(id,sp)=>{ if(id!=='world'||!sp||typeof sp!=='object'||typeof sp.x!=='number'||!CAPCITY.inOld(sp.x,sp.z)) return null; return ['capital',CAPCITY.map(sp.x,sp.z,doorOf)]; };
+  }
   // ── begin: where this save last stood (or Hearthvale); a first visit picks a knight ──
   const hash=(location.hash||'').slice(1);
   const startAt=()=>S().at?{x:S().at.x,z:S().at.z,face:0}:HEARTH;
   if(['forest','glade','monkcave','robbycave','surf'].includes(hash)){ ENGINE.start('world',startAt()); setTimeout(()=>ENGINE.go(hash),300); }
   else if(hash==='finale'){ ENGINE.start('world',startAt()); setTimeout(()=>FINALE&&FINALE.enter(),300); }
   else if(/^chapel\d$/.test(hash)){ ENGINE.start('world',startAt()); setTimeout(()=>chapel(+hash.slice(6)).enter(),300); }
+  else if(!hash&&CAP_ON&&S().capAt) ENGINE.start('capital',{x:S().capAt.x,z:S().capAt.z,face:0});
   else ENGINE.start(ENGINE.levels[hash]&&hash!=='world'?hash:'world',startAt());
   if(DEEP&&!hash) DEEP.restore();   // a save made underwater comes back underwater
   // a save made in a portal world comes back there (S.pwAt, kept while you're through a portal); loading another slot
   // from ☰ System takes you to where that hero stood
-  setInterval(()=>{ const lv=ENGINE.level, s=S(); if(!lv||ENGINE.busy) return; if(lv.id.indexOf('pw:')===0) s.pwAt={id:lv.id.slice(3),x:ENGINE.P.x,z:ENGINE.P.z}; else if(lv.id==='world') delete s.pwAt; },1000);
+  setInterval(()=>{ const lv=ENGINE.level, s=S(); if(!lv||ENGINE.busy) return; if(lv.id.indexOf('pw:')===0) s.pwAt={id:lv.id.slice(3),x:ENGINE.P.x,z:ENGINE.P.z}; else if(lv.id==='capital') s.capAt={x:ENGINE.P.x,z:ENGINE.P.z}; else if(lv.id==='world'){ delete s.pwAt; delete s.capAt; } },1000);
   GAME.resume=()=>{ const s=S(), a=s.pwAt; if(s.tutorial&&!s.tutorial.done&&s.name){ const tg=()=>{ const L=ENGINE.level; if(!(L&&String(L.id).indexOf('in:tobias')===0)) ENGINE.go('in:tobias:0'); }; tg(); [1200,2800,3800,5200].forEach(ms=>setTimeout(tg,ms)); return; }   /* V386: a knight saved during Tobias's lessons comes back to his hearth, not the square */ if(a&&PORTALS&&((s.portals||{})[a.id]||{}).unlocked){ const wl=PORTALS.worldLevel(a.id); if(wl){ ENGINE.go('pw:'+a.id,{x:a.x,z:a.z,face:Math.PI}); return; } }
-    if(DEEP&&DEEP.restore()) return; ENGINE.go('world',startAt()); };
+    if(DEEP&&DEEP.restore()) return; if(CAP_ON&&s.capAt){ ENGINE.go('capital',{x:s.capAt.x,z:s.capAt.z,face:0}); return; } ENGINE.go('world',startAt()); };
   if(!hash&&S().pwAt) setTimeout(()=>GAME.resume(),400);
   // ── a new journey (INTRO): the story crawl for a new knight, then your name and your companion ──
   const INTRO_STORY=['Long ago, the kingdom of Luminar shone bright under heaven’s grace.',

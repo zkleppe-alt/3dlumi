@@ -151,7 +151,7 @@ const MARKET=(()=>{
   let W=null;
   // the market's ground: open level ground by a lane, as near the village's middle as it can be, as big as it can be; never in a
   // pasture or a paddock, nor in front of a door
-  function findGround(W,tx,tz,doors){ const D=typeof WORLD_DATA!=='undefined'?WORLD_DATA:{decor:[]}, ROAD=new Set([2,6,9,10,12]);
+  function findGround(W,tx,tz,doors,D0){ const D=D0||(typeof WORLD_DATA!=='undefined'?WORLD_DATA:{decor:[]}), ROAD=new Set([2,6,9,10,12]);
     const things=(D.decor||[]).map(d=>({x:d.x+0.5,z:d.y+0.5})).concat(Object.keys(D.signs||{}).map(k=>{ const [x,y]=k.split(',').map(Number); return {x:x+0.5,z:y+0.5}; })), beasts=(D.decor||[]).filter(d=>/sheep|horse|mule|camel|coop|cow|goat|pig/i.test(d.kind||'')).map(d=>({x:d.x+0.5,z:d.y+0.5}));
     const ok=(cx,cz,r)=>{ const g0=W.ground(cx,cz); for(let dz=-Math.ceil(r);dz<=Math.ceil(r);dz++) for(let dx=-Math.ceil(r);dx<=Math.ceil(r);dx++){ if(dx*dx+dz*dz>r*r+1) continue; const x=Math.floor(cx+dx), z=Math.floor(cz+dz); if(!W.walkTile(x,z)) return false; if(Math.abs(W.ground(x+0.5,z+0.5)-g0)>0.6) return false; }
       if(doors.some(d=>Math.hypot(d.x-cx,d.z-cz)<r+1.3)) return false; if(W.folk.some(f=>f.sideq&&Math.hypot(f.x-cx,f.z-cz)<r+1.5)) return false; if(beasts.some(b=>Math.hypot(b.x-cx,b.z-cz)<r+5)) return false; if(things.some(b=>Math.hypot(b.x-cx,b.z-cz)<r+0.4)) return false;
@@ -238,19 +238,25 @@ const MARKET=(()=>{
   function jugTick(m,t){ if(!m.balls||!m.jug||!m.jug.g) return; const f=m.jug, gx=f.x-m.x, gz=f.z-m.z, ry=f.g.rotation.y, fx=Math.sin(ry), fz=Math.cos(ry), rx=Math.cos(ry), rz=-Math.sin(ry), base=W.ground(f.x,f.z)-m.g.position.y;
     m.balls.forEach((b,i)=>{ const ph=(t*1.6+i/3)%1, side=Math.floor(t*1.6+i/3)%2?1:-1, lx=side*(0.22-0.44*ph)*0.6, ly=0.95+Math.sin(ph*Math.PI)*0.55; b.position.set(gx+rx*lx+fx*0.22,base+ly,gz+rz*lx+fz*0.22); }); }
 
-  function attach(w){ W=w; const D=typeof WORLD_DATA!=='undefined'?WORLD_DATA:null; if(!D) return;
+  // V391: a market may stand on another map than the realm's (Stormgate's, in the capital): each keeps its map (m.W), and
+  //  its pieces are built, walked and taken down with that map in hand (withW); the realm's own markets go by WG
+  let WG=null; const withW=(m,f)=>{ const w0=W; W=m.W||WG; try{ return f(); } finally{ W=w0; } };
+  let acc=0;
+  function tickAll(t,dt){ if(!GAME.S) return; dt=Math.min(dt||0.016,0.05); const L=ENGINE.level, here=m=>(m.W||WG)===L;
+    MK.forEach(m=>{ if(m.built&&here(m)) withW(m,()=>{ wanderTick(m,dt,t); jugTick(m,t); if(m.g) m.g.children.forEach(o=>{ if(o.userData.sw!==undefined) o.rotation.x=Math.sin(t*2+o.userData.sw)*0.25; }); }); });
+    const nw=performance.now(); if(nw-acc<500) return; acc=nw; const P=ENGINE.P;
+    if(!S().mkCal&&L===WG) calendar();
+    MK.forEach(m=>{ if(!here(m)) return; const want=isOpen(m.town)&&Math.hypot(P.x-m.x,P.z-m.z)<90; if(want&&!m.built) withW(m,()=>build(m)); else if(!want&&m.built) withW(m,()=>destroy(m));
+      if(m.built&&typeof folkWake==='function'&&Math.hypot(P.x-m.x,P.z-m.z)<48){ let n=0; for(const f of m.folk){ if(n>=3) break; if(folkWake(f)) n++; } }
+      if(want&&!m.hello&&Math.hypot(P.x-m.x,P.z-m.z)<26){ m.hello=(S().day||1); if(GAME.S.mkHello!==m.hello+m.town){ GAME.S.mkHello=m.hello+m.town; UI.toast('🎪 It’s market day in '+m.town+'!',2600); } } }); }
+  const solid=lv=>{ const cm=lv.canMove; lv.canMove=(fx,fz,tx,tz)=>{ if(!cm(fx,fz,tx,tz)) return false; for(const m of MK){ if(!m.built||(m.W||WG)!==lv) continue; if(Math.hypot(tx-m.x,tz-m.z)>7) continue; for(const s of m.solids){ const d1=Math.hypot(tx-s.x,tz-s.z); if(d1<s.r&&d1<Math.hypot(fx-s.x,fz-s.z)) return false; } } return true; }; };
+  function attach(w){ W=w; WG=w; const D=typeof WORLD_DATA!=='undefined'?WORLD_DATA:null; if(!D) return;
     const doors=(D.buildings||[]).map(b=>{ try{ const d=W.doorAt(b); return {x:d.sx,z:d.sz}; }catch(e){ return null; } }).filter(Boolean);
-    (W.towns||D.towns||[]).forEach(t=>{ const name=t[0]; if(!(name in SCHED)) return; const at=findGround(W,t[1],t[2],doors); if(at) MK.push({town:name,x:at.x,z:at.z,r:at.r,built:false}); });
-    // the market pieces are solid
-    const cm=W.canMove; W.canMove=(fx,fz,tx,tz)=>{ if(!cm(fx,fz,tx,tz)) return false; for(const m of MK){ if(!m.built) continue; if(Math.hypot(tx-m.x,tz-m.z)>7) continue; for(const s of m.solids){ const d1=Math.hypot(tx-s.x,tz-s.z); if(d1<s.r&&d1<Math.hypot(fx-s.x,fz-s.z)) return false; } } return true; };
-    let acc=0, noted=false;
-    W.anim.push((t,dt)=>{ if(!GAME.S) return; dt=Math.min(dt||0.016,0.05);
-      MK.forEach(m=>{ if(m.built){ wanderTick(m,dt,t); jugTick(m,t); if(m.g) m.g.children.forEach(o=>{ if(o.userData.sw!==undefined) o.rotation.x=Math.sin(t*2+o.userData.sw)*0.25; }); } });
-      const nw=performance.now(); if(nw-acc<500) return; acc=nw; const P=ENGINE.P;
-      if(!S().mkCal&&ENGINE.level===W) calendar();
-      MK.forEach(m=>{ const want=isOpen(m.town)&&Math.hypot(P.x-m.x,P.z-m.z)<90; if(want&&!m.built) build(m); else if(!want&&m.built) destroy(m);
-        if(m.built&&typeof folkWake==='function'&&Math.hypot(P.x-m.x,P.z-m.z)<48){ let n=0; for(const f of m.folk){ if(n>=3) break; if(folkWake(f)) n++; } }
-        if(want&&!m.hello&&Math.hypot(P.x-m.x,P.z-m.z)<26){ m.hello=(S().day||1); if(GAME.S.mkHello!==m.hello+m.town){ GAME.S.mkHello=m.hello+m.town; UI.toast('🎪 It’s market day in '+m.town+'!',2600); } } }); }); }
+    (W.towns||D.towns||[]).forEach(t=>{ const name=t[0]; if(!(name in SCHED)||W.capOn&&name==='Stormgate') return; const at=findGround(W,t[1],t[2],doors); if(at) MK.push({town:name,x:at.x,z:at.z,r:at.r,built:false}); });
+    solid(W); W.anim.push(tickAll); }
+  // a market on a map of its own (the capital): o = {x, z, D (its decor and signs), pin:[x,z] in the realm, for the maps}
+  function attachLevel(lv,town,o){ if(!(town in SCHED)) return null; const doors=(lv._buildings||[]).map(b=>{ try{ const d=lv.doorAt(b); return {x:d.sx,z:d.sz}; }catch(e){ return null; } }).filter(Boolean);
+    const at=findGround(lv,o.x,o.z,doors,o.D); if(!at) return null; const m={town,x:at.x,z:at.z,r:at.r,built:false,W:lv,pin:o.pin}; MK.push(m); solid(lv); lv.anim.push(tickAll); return m; }
   // the calendar note in the journal, written once
   function calendar(){ const s=S(); if(s.mkCal) return; s.mkCal=1; const by={}; for(const t in SCHED){ (by[SCHED[t]]=by[SCHED[t]]||[]).push(t); }
     const txt='Market days in the villages (seven in the morning till six): '+[1,2,3,4,5,6].map(d=>DAYS[d]+' — '+by[d].join(' and ')).join('; ')+'. None on the Lord’s Day. The pedlars bring things you can’t find in any shop, and there are games on the green.';
@@ -261,7 +267,7 @@ const MARKET=(()=>{
     for(let i=0;i<5;i++){ x.fillStyle=i%2?'#f4f0e0':'#c8402e'; x.beginPath(); x.moveTo(9+i*6,18); x.lineTo(15+i*6,18); x.lineTo(15+i*6,26); x.quadraticCurveTo(12+i*6,30,9+i*6,26); x.closePath(); x.fill(); }
     x.fillStyle='#8a5a2a'; x.fillRect(9,26,30,3); x.fillRect(10,29,3,10); x.fillRect(35,29,3,10); x.fillStyle='#d8a030'; x.beginPath(); x.arc(19,33,3,0,7); x.arc(27,33,3,0,7); x.fill();
     x.fillStyle='#6a4a28'; x.beginPath(); x.moveTo(8,18); x.lineTo(24,9); x.lineTo(40,18); x.closePath(); x.fill(); ICON=c; return c; }
-  function pins(){ const wd=wday(); return MK.map(m=>({x:m.x,y:m.z,town:m.town,day:DAYS[SCHED[m.town]],today:SCHED[m.town]===wd,open:isOpen(m.town),icon:icon()})); }
+  function pins(){ const wd=wday(); return MK.map(m=>({x:m.pin?m.pin[0]:m.x,y:m.pin?m.pin[1]:m.z,town:m.town,day:DAYS[SCHED[m.town]],today:SCHED[m.town]===wd,open:isOpen(m.town),icon:icon()})); }
   function today(){ const wd=wday(); return {day:DAYS[wd],towns:Object.keys(SCHED).filter(t=>SCHED[t]===wd)}; }
-  return {attach,pins,today,isOpen,SCHED,DAYS,MK,ringToss,strength,archery,_build:build,_destroy:destroy};
+  return {attach,attachLevel,pins,today,isOpen,SCHED,DAYS,MK,ringToss,strength,archery,_build:build,_destroy:destroy};
 })();

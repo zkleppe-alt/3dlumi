@@ -1565,7 +1565,7 @@ const CATACOMB=(function(){
   const LAYOUT=2, LAYOUTS={0:3,1:3,2:3,3:3,4:3,5:3,6:3,7:3,8:3,9:3}; const st=t=>{ const S=GAME.S; S.cata=S.cata||{}; const LV0=LAYOUTS[t]||LAYOUT; if(S.cata[t]&&S.cata[t].v!==LV0){ const o=S.cata[t], keep={}; ['staff','hammer','bell','lantern','mirror','rope','horn','shield','oil','trumpet','seen','trial','gift','spar','doc','relic','bosskey','map','compass'].forEach(k=>{ if(o[k]!==undefined&&typeof o[k]!=='object') keep[k]=o[k]; }); S.cata[t]=keep; } const c=S.cata[t]||(S.cata[t]={}); c.v=LV0; ['doors','chests','gates','cleared','blocks','map','levers','smashed','tide','names','burnt','idols','mirrors','roped','blown','vanes','rods'].forEach(k=>{ if(!c[k]||typeof c[k]!=='object') c[k]={}; }); c.keys=c.keys||0; return c; };
   const MOUTH={}, OPTS={};
   const cleansed=t=>{ const o=OPTS[t]||OPTS[0]||{}; return !!(o.cleansed&&o.cleansed(t)); };
-  function leaveTo(t){ const m=MOUTH[t]; if(m) ENGINE.go('world',{x:m.x,z:m.z,face:m.face,yaw:m.face}); else ENGINE.go('world'); }
+  function leaveTo(t){ const m=MOUTH[t]; if(m) ENGINE.go(m.lvl||'world',{x:m.x,z:m.z,face:m.face,yaw:m.face}); else ENGINE.go('world'); }
   /* V156: the crook from Hearthvale goes with you to every catacomb after (or Hearthvale cleansed before the catacombs were dug) */
   const hasCrook=()=>{ const c=GAME.S.cata&&GAME.S.cata[0]; return !!(c&&c.staff)||cleansed(0); };
   const hasHammer=()=>{ const c=GAME.S.cata&&GAME.S.cata[1]; return !!(c&&c.hammer)||cleansed(1); };
@@ -2320,7 +2320,8 @@ const CATACOMB=(function(){
         const P=(k,w)=>[x+dx*k+px*w,y+dy*k+py*w];
         D.rows=R.map(r=>r.join('')); D._nook={start:P(1,0),pillars:[P(5,0),P(7,0)],verse:P(13,0),seat:P(11,-2),chest:P(11,2)}; return true; } }
     D._nook=false; return false; }
-  function attach(world,o){ o=o||{}; const t=o.town, td=o.td; if(!LV[t]) return null; OPTS[t]=o; const b=o.door; if(!b) return null; const CF=CFG[t]||CFG[0];
+  function attach(world,o){ const r=attach0(world,o); const t=o&&o.town; if(MOUTH[t]) MOUTH[t].lvl=world.id; return r; }   /* V391: a way in may be on another map than the realm (Stormgate's, in the capital) */
+  function attach0(world,o){ o=o||{}; const t=o.town, td=o.td; if(!LV[t]) return null; OPTS[t]=o; const b=o.door; if(!b) return null; const CF=CFG[t]||CFG[0];
     if(LV[t][0]&&!LV[t][0]._nook&&!LV[t][0].noNook) carveNook(LV[t][0],t);   /* (V324: a rebuilt dungeon keeps its own secrets instead) */   /* V223 */
     LV[t].forEach((D,n)=>ENGINE.add({id:'cata'+t+':'+n,lazy:()=>build(t,n,D,td)}));
     const ds=world.doorStep(b.id); let fx=Math.sin(ds.face), fz=Math.cos(ds.face);   // the way the chapel faces
@@ -2328,7 +2329,7 @@ const CATACOMB=(function(){
     let best=null, bs=1e9; const NB=o.near, nx0=NB?NB.x+NB.w/2:0, nz0=NB?NB.y+NB.h/2:0, BAR=CF.entrance==='barrow', R0=NB?Math.ceil(Math.hypot(nx0-bx,nz0-by))+4:BAR?17:7;   /* V166: a well in the market square — between the chapel and the bazaar */
     for(let y=Math.floor(by-R0);y<=by+R0;y++) for(let x=Math.floor(bx-R0);x<=bx+R0;x++){ if(!open(x,y)) continue; if(NB&&x>=NB.x-1&&x<=NB.x+NB.w&&y>=NB.y-1&&y<=NB.y+NB.h) continue; const vx=x+0.5-bx, vz=y+0.5-by, d=Math.hypot(vx,vz), front=(vx*fx+vz*fz)/(d||1);
       const kd=NB&&CF.entrance==='royalcrypt'?world.doorStep(NB.id):null; const sc=BAR?Math.abs(d-13)+(front>0.3?5:0)+(()=>{ let nb=0; for(let yy=y-3;yy<=y+3;yy++) for(let xx=x-3;xx<=x+3;xx++) if(!world.walkTile(xx,yy)) nb++; return nb*0.6; })():kd?Math.abs(Math.hypot(x+0.5-kd.x,y+0.5-kd.z)-4.2)+(Math.hypot(x+0.5-kd.x,y+0.5-kd.z)<3?6:0):NB?Math.hypot(x+0.5-(bx+nx0)/2,y+0.5-(by+nz0)/2)+(Math.hypot(x+0.5-ds.x,y+0.5-ds.z)<2.5?5:0):d+(front>0.6?6:0)+(front<-0.5?3:0)+Math.abs(Math.hypot(x+0.5-ds.x,y+0.5-ds.z)-4.5)*0.4; if(sc<bs){ bs=sc; best=[x,y]; } }
-    const CS=typeof WORLD_DATA!=='undefined'&&WORLD_DATA.cata&&WORLD_DATA.cata[t]; if(CS){ best=[CS.x,CS.y]; if(CS.face!==undefined){ fx=Math.sin(CS.face); fz=Math.cos(CS.face); } }   /* V199: a village planned with its way in somewhere of its own */
+    const CS=o.at||(typeof WORLD_DATA!=='undefined'&&WORLD_DATA.cata&&WORLD_DATA.cata[t]); if(CS){ best=[CS.x,CS.y]; if(CS.face!==undefined){ fx=Math.sin(CS.face); fz=Math.cos(CS.face); } }   /* V199: a village planned with its way in somewhere of its own */
     if(!best) return null; const mx=best[0]+0.5, mz=best[1]+0.5, gy=world.ground(mx,mz), face=CS&&CS.face!==undefined?CS.face:ds.face;   // it opens the same way as the chapel
     const g=group(mx,gy,mz,world.scene); g.rotation.y=face; const st0=0x9a9284, st1=0x7a7468, rf=0x5a5450;
     if(CF.entrance==='royalcrypt'){   /* V172: Stormgate's way down: a stair-house beside the king's keep, banners, and an uneasy guard */

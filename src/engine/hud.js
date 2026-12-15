@@ -68,7 +68,7 @@ const HUD=(function(){
     medium:{dpr:1.5,view:62,shadow:1024,box:20,fog:[40,150],shR:26,tuftR:30,post:false},
     high:{dpr:2,view:92,shadow:2048,box:30,fog:[62,230],shR:40,tuftR:46,post:true,bloom:0.42},
     ultra:{dpr:2,view:124,shadow:4096,box:42,fog:[84,300],shR:56,tuftR:62,post:true,bloom:0.5} };
-  let pref='auto', tier='medium', tried=0;
+  let pref='auto', tier='medium', tried=0, lastQ=null;
   const R=()=>typeof ENGINE!=='undefined'&&ENGINE.renderer;
   function gpuSlow(){ try{ const r=R(); const gl=r&&r.getContext(); const ext=gl&&gl.getExtension('WEBGL_debug_renderer_info'); const n=ext?String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)):''; return /swiftshader|llvmpipe|software|microsoft basic/i.test(n); }catch(e){ return false; } }
   function autoTier(){ if(gpuSlow()) return 'low';
@@ -78,11 +78,13 @@ const HUD=(function(){
     if(/CrOS/.test(ua)) return mem>=8&&cores>=8?'medium':'low';
     if(mem&&mem<=4) return touch()?'low':'medium';
     return touch()?'medium':'high'; }
-  function apply(t){ const r=R(); if(!r||!SPEC[t]) return; tier=t; const q=SPEC[t], dpr=devicePixelRatio||1;
+  function apply(t){ const r=R(); if(!r||!SPEC[t]) return; tier=t; lastQ=SPEC[t]; const q=SPEC[t], dpr=devicePixelRatio||1;
     r.setPixelRatio(Math.min(dpr,q.dpr)); if(r.shadowMap) r.shadowMap.type=THREE.PCFSoftShadowMap;
     const W=ENGINE.get&&ENGINE.get('world');
     if(W){ if(W.setView) W.setView(q.view); if(W.setSeaQ) W.setSeaQ(!!q.post); if(W.setGfx) W.setGfx({fogN:q.fog[0],fogF:q.fog[1],shR:q.shR,tuftR:q.tuftR,shadowBox:q.box});
       if(W.sunShadow){ const sz=q.shadow; if(W.sunShadow.shadow.mapSize.x!==sz){ W.sunShadow.shadow.mapSize.set(sz,sz); if(W.sunShadow.shadow.map){ W.sunShadow.shadow.map.dispose(); W.sunShadow.shadow.map=null; } } } }
+    // V391: Stormgate's own map: the whole city on the stronger tiers, the nearer streets on the lighter ones (the fog closing in to match)
+    { const C=ENGINE.levels&&ENGINE.levels.capital; if(C&&!C.lazy){ C.viewMin=q.view<50?80:q.view<70?110:150; if(C.scene&&C.scene.fog){ C.scene.fog.near=q.view<50?36:q.view<70?55:70; C.scene.fog.far=q.view<50?105:q.view<70?150:190; } if(C.sunShadow&&C.sunShadow.shadow.mapSize.x!==q.shadow){ C.sunShadow.shadow.mapSize.set(q.shadow,q.shadow); if(C.sunShadow.shadow.map){ C.sunShadow.shadow.map.dispose(); C.sunShadow.shadow.map=null; } } } }
     if(window.KLK_POST){ window.KLK_POST.attach(r); window.KLK_POST.enable(q.post,{bloom:q.bloom||0}); window.KLK_POST.resize(innerWidth,innerHeight); }
     if(typeof ENGINE!=='undefined'&&ENGINE.cam){ ENGINE.cam.far=Math.max(400,q.fog[1]+60); ENGINE.cam.updateProjectionMatrix(); } }
   try{ const p0=localStorage.getItem('klk3d_gfx'); if(p0&&(p0==='auto'||SPEC[p0])) pref=p0; }catch(e){}
@@ -93,5 +95,5 @@ const HUD=(function(){
     frames++; if(t-t0>4000){ const fps=frames*1000/(t-t0); frames=0; t0=t; const i=TIERS.indexOf(tier);
       if(fps<34&&i>0&&tried<3){ tried++; apply(TIERS[i-1]); if(tried===1&&typeof UI!=='undefined') UI.toast('⚙️ Graphics eased a little for smoother play on this device (☰ → Graphics to choose)',2800); } } }
   requestAnimationFrame(watch);
-  return { layout:tick, get scale(){ return s; }, get quality(){ return ({low:3,medium:1,high:0,ultra:0})[tier]; }, get tier(){ return tier; }, get pref(){ return pref; }, setTier, TIERS };
+  return { reapply:()=>apply(tier), layout:tick, get scale(){ return s; }, get quality(){ return ({low:3,medium:1,high:0,ultra:0})[tier]; }, get tier(){ return tier; }, get pref(){ return pref; }, setTier, TIERS };
 })();

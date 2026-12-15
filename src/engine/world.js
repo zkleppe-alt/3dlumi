@@ -824,7 +824,7 @@ function buildWorld(WD,opt){
   // acropolis over the lower town and the harbour), and its walls are a fortress's
   const CPL=typeof LOOK2!=="undefined"&&LOOK2?3.4:2.6;   // V113: Crystalpeak stands taller still in the new look: the town up on a high mountain
   const SGB=opt.land?null:[SX(138),SY(186)-10,SX(198),SY(241)], CPB=opt.land?null:(WD.cpBox||[SX(118),SY(40),SX(190),SY(98)]), HGB=opt.land?null:(WD.hgBox||null), inHG=(x,y)=>!!HGB&&x>=HGB[0]&&x<HGB[2]&&y>=HGB[1]&&y<HGB[3], inCP=(x,y)=>(!!CPB&&x>=CPB[0]&&x<CPB[2]&&y>=CPB[1]&&y<CPB[3])||(!!HGB&&x>=HGB[0]&&x<HGB[2]&&y>=HGB[1]&&y<HGB[3]),   /* V207: Hellgate's great city climbs as steep */   // Crystalpeak climbs 2.6 times as steep: a real mountain
-    LIFT=(x,y)=>SGB&&x>=SGB[0]&&x<SGB[2]&&y>=SGB[1]&&y<SGB[3]?1.8:inCP(x,y)?CPL:1, EH=(x,y)=>E(x,y)*TIER*LIFT(x,y);
+    LIFT=(x,y)=>opt.lift?opt.lift:SGB&&x>=SGB[0]&&x<SGB[2]&&y>=SGB[1]&&y<SGB[3]?1.8:inCP(x,y)?CPL:1, EH=(x,y)=>E(x,y)*TIER*LIFT(x,y);
   const scene=new THREE.Scene(), sky=0x9cc4e4; scene.background=new THREE.Color(sky); scene.fog=new THREE.Fog(sky,26,58);
   const lv={id:opt.id,name:opt.name,scene,folk:[],spots:[],anim:[],cam:{pitch:0.62,dist:10,min:5,max:19},T,E,WK,W,H};
   // V225: THE TALL WOODS — in the overworld a forest is no longer a wall. The trees stand as giants on a loose lattice (about
@@ -1017,7 +1017,7 @@ function buildWorld(WD,opt){
       Ashfield:['ash',3.6],Stormgate:['coast',4.2],Shadowmere:['marsh',1.1],Hellgate:['crag',13]};   // V120: every town's country — Thornwood's wooded knolls, Crystalpeak's range, Saltmere's and Stormgate's headlands, Ashfield's mesas, Shadowmere's flat mere, Hellgate's crags
     // V122: the portal worlds' own country — Mistral's green downs, Tabor's mountain ridges, Sunfall's sea-headlands — and the
     //  three southern isles in the realm (Mistral Isle's downs, Mount Tabor a real peak, Sunfall Atoll low and sandy)
-    const LANDK={mistral:['vale',3.8],tabor:['ridge',6.5],sunfall:['coast',2.6]}, LK=opt.land?(LANDK[opt.land]||['vale',3]):null;
+    const LANDK={mistral:['vale',3.8],tabor:['ridge',6.5],sunfall:['coast',2.6],stormgate:['vale',0]}, LK=opt.land?(LANDK[opt.land]||['vale',3]):null;
     const centres=(WD.towns||[]).filter(t=>LK||KIND[t[0]]).map(t=>({x:t[1],y:t[2],k:LK?LK[0]:KIND[t[0]][0],A:LK?LK[1]:KIND[t[0]][1]}));
     if(!opt.land) [['coast',3.2,40,270,16],['mountain',11,95,274,15],['coast',1.6,155,270,14]].forEach(([k,A,x,y,R])=>centres.push({x:SX(x),y:SY(y),k,A,R}));
     if(BIO) (WD.bioAnchors||[]).forEach(([b,x,y,R])=>{ const q={1:['forest',5.0],2:['dune',3.4],3:['ash',3.2],5:['marsh',1.0],7:['ridge',6.0],0:['vale',3.4],9:['vale',2.8]}[b]; if(q) centres.push({x,y,k:q[0],A:q[1],R:R*0.8}); });   // V197: the wild countries roll their own way — dunes, wooded knolls, mesas, fens (the ranges stay where they were: nothing new is too steep to walk)
@@ -1690,7 +1690,7 @@ function buildWorld(WD,opt){
      light). Whatever the dressing animates runs from ch.anims, so a chunk built again never doubles its animations. */
   const _DL={}; const DECOR_LIVE=k=>_DL[k]!==undefined?_DL[k]:(_DL[k]=/ANIM3|userData|\ban\b|requestAnimationFrame|setInterval|setTimeout/.test(String(DECOR_KINDS[k]||'')));   // V291: decor that moves or is changed later isn't merged
   function dressChunk(ch){ const before=new Set(ch.g.children), AN=ch.anims=[];
-    WD.buildings.forEach(b=>{ if(b.deck===undefined&&!b.cave&&!b.inca&&chunkAt(b.x+b.w/2,b.y+b.h/2)===ch) buildHouse(b,ch.g,AN); });   /* (the treetops draw their own) */
+    WD.buildings.forEach(b=>{ if(b.deck===undefined&&!b.cave&&!b.inca&&!b.noDraw&&chunkAt(b.x+b.w/2,b.y+b.h/2)===ch) buildHouse(b,ch.g,AN); });   /* V391: b.noDraw — Stormgate's houses, now in the capital's own map */   /* (the treetops draw their own) */
     WD.decor.forEach(d=>{ if(chunkAt(d.x,d.y)!==ch) return; const fn=(typeof HEARTHVALE!=='undefined'&&HEARTHVALE.decor(d))||(typeof CRYSTALPEAK!=='undefined'&&CRYSTALPEAK.decor(d))||(typeof HELLGATE!=='undefined'&&HELLGATE.decor(d))||(typeof DUSTHAVEN!=='undefined'&&DUSTHAVEN.decor(d))||(typeof SALTMERE!=='undefined'&&SALTMERE.decor(d))||(typeof ASHFIELD!=='undefined'&&ASHFIELD.decor(d))||DECOR_KINDS[d.kind];   /* V369b: Dusthaven's stalls, tents and lamps in the souk's dress */ if(!fn) return; const g=new THREE.Group(), an0=AN.length; fn(d,g,AN); if(PERSON_SIZED.has(d.kind)) g.scale.setScalar(VIEWMODE.ps(lv)); else if(PROP_SIZED.has(d.kind)&&VIEWMODE.ps(lv)<1) g.scale.setScalar(PROP_S);
       g.position.x+=d.x+(d.w===2?1:0.5); g.position.z+=d.y+(d.w===2?1:0.5); g.position.y=EH(d.x,d.y)+0.02+(ROLL?roll(d.x+(d.w===2?1:0.5),d.y+(d.w===2?1:0.5)):0); if(d.kind==='lighthouse'&&LIFT(d.x,d.y)>1) g.scale.multiplyScalar(1.7); if(typeof LOOK2!=='undefined'&&LOOK2){ soften(g); g.traverse(o=>{ if(o.isMesh&&o.geometry&&o.geometry.type==='IcosahedronGeometry'&&o.material&&o.material.userData.soft){ const gg=o.geometry.parameters; o.geometry=new THREE.SphereGeometry(gg.radius,14,10); } }); const r=ROLL?roll(d.x+(d.w===2?1:0.5),d.y+(d.w===2?1:0.5)):0; g.position.y+=r; } shade(g); if(AN.length===an0&&!Object.keys(g.userData).length&&!DECOR_LIVE(d.kind)) try{ mergeByMat(g); freezeStill(g); }catch(e){}   /* V291: still decor, one mesh a material */ ch.g.add(g); });   // the capital's harbour lights stand tall
     signs.forEach(s=>{ if(chunkAt(s.x,s.y)!==ch) return; const g=group(s.wx,EH(Math.floor(s.wx),Math.floor(s.wz))+0.02,s.wz,ch.g);
@@ -1713,7 +1713,7 @@ function buildWorld(WD,opt){
   const FACE={};
   // V295: which way each door faces is now decided in the data (tools/doorpaths.py: the side with the shortest way to a lane,
   // and a footpath laid from it), so a house's door always looks onto its path. b.face = {dir:'N'|'E'|'W', tx, ty}; none = south.
-  if(!opt.land) WD.buildings.forEach(b=>{ if(b.face&&b.deck===undefined&&!b.cave&&!b.inca) FACE[b.id]={dir:b.face.dir,tx:b.face.tx,ty:b.face.ty}; });
+  if(!opt.land||opt.land==='stormgate') WD.buildings.forEach(b=>{ if(b.face&&b.deck===undefined&&!b.cave&&!b.inca) FACE[b.id]={dir:b.face.dir,tx:b.face.tx,ty:b.face.ty}; });
   lv.facing=FACE;
   const hingeOf={}; WD.buildings.forEach(b=>hingeOf[b.id]=[]); lv._hingeOf=hingeOf; lv._buildings=WD.buildings;
   const SMOKES=[], SMK=new Set(); if(typeof LOOK2!=='undefined'&&LOOK2&&typeof LIFE!=='undefined') LIFE.attach(lv,scene,SMOKES);   // V111: chimney smoke, birds, butterflies, fireflies, windows lit at night
@@ -1847,7 +1847,7 @@ function buildWorld(WD,opt){
   let CHG=null; function cullFar(p,R){ CHG=CHG||new Set(chunks.map(c=>c.g)); for(const o of scene.children){ if(o.isLight||o.isPoints||o.isSprite||o.frustumCulled===false||CHG.has(o)||(typeof ENGINE!=='undefined'&&o===ENGINE.K)) continue;
       const x=o.position.x, z=o.position.z; if(Math.abs(x)<0.5&&Math.abs(z)<0.5) continue;   // things laid out from the origin (the roads, the birds) look after themselves
       const far=Math.hypot(x-p.x,z-p.z)>R; if(far!==!!o.userData._far){ o.userData._far=far; o.traverse(q=>{ if(!q.isLight) q.layers.set(far?5:0); }); } } }
-  lv.follow=p=>{ const G=lv.gfx; const VIEW0=VIEW, VIEWX=(HGB&&VIEW0>=56&&p.x>HGB[0]-20&&p.x<HGB[2]+20&&p.z>HGB[1]-10&&p.z<HGB[3]+30)?VIEW0+34:VIEW0;   /* V208: the great city is seen whole from its gate — the near land is drawn further out round Hellgate */
+  lv.follow=p=>{ const G=lv.gfx; const VIEW0=Math.max(VIEW,lv.viewMin!==undefined?lv.viewMin:(opt.viewMin||0)), VIEWX=(HGB&&VIEW0>=56&&p.x>HGB[0]-20&&p.x<HGB[2]+20&&p.z>HGB[1]-10&&p.z<HGB[3]+30)?VIEW0+34:VIEW0;   /* V208: the great city is seen whole from its gate — the near land is drawn further out round Hellgate */
     if(FAR){ FAR.U.uR.value=Math.max(18,VIEWX-16); FAR.U.uC.value.set(p.x,p.z); const sk=lv.shadeK||0; scene.fog.near=G.fogN*(1-0.65*sk); scene.fog.far=G.fogF*(1-0.6*sk); }   /* V361: mist in the deep wood */ if(typeof DAYNIGHT!=='undefined'){ const L=DAYNIGHT.state().light; const SD=G.sunD||34; sun.position.set(p.x+L.x*SD,p.y+L.y*SD,p.z+L.z*SD); } else sun.position.set(p.x-12,p.y+30,p.z+14); sun.target.position.set(p.x,p.y,p.z);
     const cam=ENGINE.cam; cam.updateMatrixWorld(); PM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse); frus.setFromProjectionMatrix(PM);
     const heavy=(tick++%6)===0;
@@ -1874,7 +1874,7 @@ function buildWorld(WD,opt){
   // redraw the ground of an area in place (the tiles only — people, buildings and decorations stay)
   lv.retile=(x0,y0,x1,y1)=>chunks.forEach(ch=>{ if(!ch.built) return; const cx0=ch.cx*CHUNK, cy0=ch.cy*CHUNK; if(cx0>x1||cy0>y1||cx0+CHUNK<x0||cy0+CHUNK<y0) return; ch.ims.forEach(im=>ch.g.remove(im)); ch.ims=[]; buildChunk(ch,true); }); };
   lv._builds=0;
-  lv.chunks=chunks; lv.prime=p=>{ if(typeof folkWake==='function') lv.folk.forEach(f=>{ if(f._mk&&Math.hypot(f.x-p.x,f.z-p.z)<40) folkWake(f); }); chunks.forEach(ch=>{ const d=Math.hypot(ch.x-p.x,ch.z-p.z); if(d<VIEW*0.7){ if(!ch.built) buildChunk(ch); else if(!ch.dressed) dressChunk(ch); } }); };
+  lv.chunks=chunks; lv.prime=(p,RR)=>{ if(typeof folkWake==='function') lv.folk.forEach(f=>{ if(f._mk&&Math.hypot(f.x-p.x,f.z-p.z)<40) folkWake(f); }); chunks.forEach(ch=>{ const d=Math.hypot(ch.x-p.x,ch.z-p.z); if(d<(RR||VIEW*0.7)){ if(!ch.built) buildChunk(ch); else if(!ch.dressed) dressChunk(ch); } }); };
   lv.onEnter=sp=>lv.prime(sp);
   lv.zone=p=>{ const x=Math.floor(p.x), y=Math.floor(p.z); let best=null, bd=1e9; (WD.towns||[]).forEach(([n,tx,ty])=>{ const d=Math.hypot(tx-x,ty-y); if(d<bd){ bd=d; best=n; } });
     const z=(WD.zones||[]).find(q=>x>=q.x0&&x<q.x1&&y>=q.y0&&y<q.y1); const BN=['The open country','The Greenwood','The Dust Sea','The Ashlands','The Frostfells','The Fens','The Sea Meadows','The Iron Hills','The Burning Marches','The Vale'], where=bd<20?best:T(x,y)===7?'The deep wood':BIO?BN[bio(x,y)]||BN[0]:desert(x,y)?'The Dust Road':ashland(x,y)?'The Ashlands':'The open country';

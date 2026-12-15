@@ -33,7 +33,7 @@ const FOOT_PACE=(L,ps)=>ps<1?0.47:L.close?0.8:L.actorS?0.78:1;   // Grand: the c
 const VIEWMODE=(function(){ let mode='grand'; try{ mode=localStorage.getItem('klk3d_view')||'grand'; }catch(e){} if(/grand/.test(location.hash)) mode='grand';
   const PS={classic:1,grand:0.45};
   return { get mode(){ return mode; }, set(m){ mode=PS[m]?m:'classic'; try{ localStorage.setItem('klk3d_view',mode); }catch(e){} },
-    ps(lv){ return lv&&(lv.id==='world'||/^pw:/.test(lv.id))&&!lv.custom?PS[mode]:1; } }; })();
+    ps(lv){ return lv&&(lv.id==='world'||lv.id==='capital'||/^pw:/.test(lv.id))&&!lv.custom?PS[mode]:1; } }; })();
 const CLOSE_S=0.62; const ACTOR_S=lv=>lv&&lv.close?CLOSE_S:(lv&&lv.actorS)||1;   // close quarters and interiors draw the people smaller, so the rooms stand roomy round them
  let lockMix=0; const lockPt={x:0,z:0};   // how small the knight, his pet and the folk are drawn in close quarters (dungeons, the deep wood)
 const ERR_TXT="3D graphics (WebGL) aren't available in this browser right now. Fully quit and reopen the browser (a graphics hiccup can switch 3D off until then), check that hardware / graphics acceleration is on in its settings.";
@@ -127,9 +127,11 @@ const ENGINE=(function(){
     if(lv.onEnter) lv.onEnter(sp);
     if(c&&c.onEnter) c.onEnter(sp);
     if(lv.banner) speak(lv.name,[lv.banner]); }
-  function go(id,sp){ if(busy){ if(performance.now()-goT>300) pendGo=[id,sp]; return; } const lv=get(id); if(!lv) return; busy=true; goT=performance.now(); pendGo=null;   /* V291b: a door pressed just as you arrive is kept, and taken once the fade is done */ convo=null; say.hidden=true; UI.close(); fade.classList.add('on');
+  let redirect=null;   /* V391: a way into somewhere else (Stormgate, on its own map, takes the old city's doorsteps) */
+  const redir=(id,sp)=>{ if(redirect){ try{ const r=redirect(id,sp); if(r) return r; }catch(e){ console.warn('redirect',e); } } return [id,sp]; };
+  function go(id,sp){ [id,sp]=redir(id,sp); if(busy){ if(performance.now()-goT>300) pendGo=[id,sp]; return; } const lv=get(id); if(!lv) return; busy=true; goT=performance.now(); pendGo=null;   /* V291b: a door pressed just as you arrive is kept, and taken once the fade is done */ convo=null; say.hidden=true; UI.close(); fade.classList.add('on');
     setTimeout(()=>{ if(L&&L.onLeave) L.onLeave(); place(lv, sp||lv.spawn); lv._used=performance.now(); try{ evict(); }catch(e){} GAME.save(); fade.classList.remove('on'); setTimeout(()=>{ busy=false; const q=pendGo; pendGo=null; if(q&&q[0]!==(L&&L.id)) go(q[0],q[1]); },200); }, calm?10:380); }
-  function start(id,sp){ hud(); dressKnight(); const lv=get(id); place(lv, sp||lv.spawn); requestAnimationFrame(frame); }
+  function start(id,sp){ [id,sp]=redir(id,sp); hud(); dressKnight(); const lv=get(id); place(lv, sp||lv.spawn); requestAnimationFrame(frame); }
 
   // ── input: keys, joystick, drag to turn, wheel to zoom, and action buttons ──
   const keys={}, held={}, pressed={}; let mvx=0, mvz=0;
@@ -442,5 +444,5 @@ const ENGINE=(function(){
     if(window.__view){ cam.position.set(...window.__view.p); cam.lookAt(...window.__view.l); }
     { const PO=window.KLK_POST; if(PO&&PO.on) PO.render(L.scene,cam); else R.render(L.scene,cam); } requestAnimationFrame(frame); }   /* V135: High/Ultra draw through post.js */
 
-  return { pace:PACE, add, get, go, start, speak, P, K, cam, renderer:R, moveInput:()=>moveDir()||{x:0,z:0}, levels, hud, dressKnight, get level(){ return L; }, unstick:(q)=>unstick(L,q), talking:()=>convo&&convo.f, get yaw(){ return yaw; }, set yaw(v){ yaw=v; }, get pitch(){ return pitch; }, set pitch(v){ pitch=v; }, get fp(){ return FP; }, set fp(v){ FP=!!v; try{ localStorage.setItem('klk3d_fp',FP?'1':'0'); }catch(e){} if(FP) pitch=0.45; }, get fpMix(){ return fpMix; }, get busy(){ return busy; }, hold(s,mode){ holdT=s; holdMode=mode||null; }, get holdMode(){ return holdT>0?holdMode:null; }, knock(fx,fz){ if(J.on||(L&&L.mounted&&L.mounted())) return false; const dx=P.x-fx, dz=P.z-fz, d=Math.hypot(dx,dz)||1; P.face=Math.atan2(-dx,-dz); holdT=2.65; holdMode='knock'; K._kn=0; K._kmode=false; J.kx=dx/d; J.kz=dz/d; J.kt=0.55; if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('knock'); }catch(_){} return true; },   /* V165: shoved over (Dylan): he faces the shove and goes down backwards */ get holding(){ return holdT>0; }, calm, get ps(){ return ps; }, get airH(){ return J.h; }, pad:PAD, get airborne(){ return J.on; }, jump, plunge(){ if(J.on&&J.h>0.15){ J.v=Math.min(J.v,-10); return true; } return false; } };
+  return { pace:PACE, add, get, go, start, speak, set redirect(f){ redirect=f; }, get redirect(){ return redirect; }, P, K, cam, renderer:R, moveInput:()=>moveDir()||{x:0,z:0}, levels, hud, dressKnight, get level(){ return L; }, unstick:(q)=>unstick(L,q), talking:()=>convo&&convo.f, get yaw(){ return yaw; }, set yaw(v){ yaw=v; }, get pitch(){ return pitch; }, set pitch(v){ pitch=v; }, get fp(){ return FP; }, set fp(v){ FP=!!v; try{ localStorage.setItem('klk3d_fp',FP?'1':'0'); }catch(e){} if(FP) pitch=0.45; }, get fpMix(){ return fpMix; }, get busy(){ return busy; }, hold(s,mode){ holdT=s; holdMode=mode||null; }, get holdMode(){ return holdT>0?holdMode:null; }, knock(fx,fz){ if(J.on||(L&&L.mounted&&L.mounted())) return false; const dx=P.x-fx, dz=P.z-fz, d=Math.hypot(dx,dz)||1; P.face=Math.atan2(-dx,-dz); holdT=2.65; holdMode='knock'; K._kn=0; K._kmode=false; J.kx=dx/d; J.kz=dz/d; J.kt=0.55; if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('knock'); }catch(_){} return true; },   /* V165: shoved over (Dylan): he faces the shove and goes down backwards */ get holding(){ return holdT>0; }, calm, get ps(){ return ps; }, get airH(){ return J.h; }, pad:PAD, get airborne(){ return J.on; }, jump, plunge(){ if(J.on&&J.h>0.15){ J.v=Math.min(J.v,-10); return true; } return false; } };
 })();

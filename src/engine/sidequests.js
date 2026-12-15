@@ -49,10 +49,10 @@ const SIDEQ=(function(){
     // the three who ask, in the middle of each town
     const placed={};
     // V297: never in front of a door, nor hard against a wall (the bench would be in the way)
-    const doors=(typeof WORLD_DATA!=='undefined'&&W.doorAt?WORLD_DATA.buildings:[]).map(b=>{ try{ const d=W.doorAt(b); return {x:d.sx,z:d.sz,b}; }catch(e){ return null; } }).filter(Boolean);
+    const doors=(W.doorAt?(W._buildings||(typeof WORLD_DATA!=='undefined'?WORLD_DATA.buildings:[])):[]).map(b=>{ try{ const d=W.doorAt(b); return {x:d.sx,z:d.sz,b}; }catch(e){ return null; } }).filter(Boolean);
     const nearDoor=(x,z)=>doors.some(d=>Math.hypot(d.x-x,d.z-z)<3.6||(x>d.b.x-1.6&&x<d.b.x+d.b.w+1.6&&z>d.b.y-1.6&&z<d.b.y+d.b.h+1.6));
     function spotNear(cx,cz,i){ for(let r=4;r<14;r+=0.5){ for(let k=0;k<16;k++){ const a=i*2.1+k*0.39, x=Math.floor(cx+Math.cos(a)*r), z=Math.floor(cz+Math.sin(a)*r); let ok=true; for(let dy=-1;dy<=1&&ok;dy++) for(let dx=-1;dx<=1;dx++) if(!W.walkTile(x+dx,z+dy)){ ok=false; break; } if(ok&&!Object.values(placed).some(p=>Math.hypot(p[0]-x,p[1]-z)<3)&&!nearDoor(x+0.5,z+0.5)) return [x+0.5,z+0.5]; } } return null; }
-    for(const t in D.quests){ const tw=(W.towns||[]).find(q=>q[0]===TOWNS[+t]); if(!tw) continue;
+    for(const t in D.quests){ const tw=(W.towns||[]).find(q=>q[0]===TOWNS[+t]); if(!tw||(o.skip&&o.skip.includes(tw[0]))) continue;   /* V391: Stormgate's three ask in the capital's own map */
       D.quests[t].forEach((q0,i)=>{ const q=Object.assign({town:+t},q0), at=spotNear(tw[1],tw[2],i+(+t)); if(!at) return; placed[q.id]=at;
         let f=null; try{ f=addPerson(W,W.scene,q.giver.look,at[0],at[1],W.ground(at[0],at[1])+0.02,q.giver.name,[],{rest:Math.atan2(tw[1]-at[0],tw[2]-at[1]),lazy:typeof folkWake==='function'}); }catch(e){ return; } f.still=true; f.sideq=q.id; f.label='Talk';
         // V296: they sit on a bench at their spot while they wait (a lantern lit beside them after dark), and once their errand
