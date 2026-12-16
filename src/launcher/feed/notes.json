@@ -1,5 +1,15 @@
 [
  {
+  "v": "V394",
+  "date": "2026-12-16",
+  "title": "A new game starts at the beginning",
+  "notes": [
+   "Choosing an empty save slot now goes straight into a new game: the opening, your name and your companion. The list of chapters to start at is gone.",
+   "Each save slot offers only New game (or Load a save code) when it's empty, and Continue when it has a knight in it.",
+   "The in-game Save slots page no longer offers the chapter starts either."
+  ]
+ },
+ {
   "v": "V393",
   "date": "2026-12-15",
   "title": "Hellgate on its own map: the Great Causeway, the Outer Quarter, and the citadel cut into the mountain",

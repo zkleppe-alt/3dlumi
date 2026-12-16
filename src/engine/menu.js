@@ -163,7 +163,7 @@ const MENU=(function(){
       if(sub==='export') h+=`<textarea id="gmCode" readonly rows="4">${GAME.exportCode()}</textarea><button class="gm-btn" data-act="copy">Copy code</button>`;
       if(sub==='import') h+=`<textarea id="gmCode" rows="4" placeholder="Paste a save code"></textarea><button class="gm-btn" data-act="doimport">Restore into Slot ${slot}</button>`;
       if(sub==='erase') h+=`<p class="gm-hint">Erase which slot? This cannot be undone.</p>`+[1,2,3].map(n=>`<button class="gm-btn danger" data-act="doerase:${n}">Erase Slot ${n}</button>`).join(' ');
-      if(sub&&sub.startsWith('confirm:')){ const n=+sub.split(':')[1]; h+=`<p class="gm-hint">Slot ${n} is empty. Begin a brand-new journey there?</p><button class="gm-btn" data-act="newgame:${n}">Begin in Slot ${n}</button>`+(GAME.presets?Object.entries(GAME.presets).map(([k,p])=>`<button class="gm-btn" data-act="preset:${n}.${k}">${E(p.label)}</button>`).join(''):''); }
+      if(sub&&sub.startsWith('confirm:')){ const n=+sub.split(':')[1]; h+=`<p class="gm-hint">Slot ${n} is empty. Begin a brand-new journey there?</p><button class="gm-btn" data-act="newgame:${n}">Begin in Slot ${n}</button>`+(GAME.presets&&/[?&]chapters\b/.test(location.search)?Object.entries(GAME.presets).map(([k,p])=>`<button class="gm-btn" data-act="preset:${n}.${k}">${E(p.label)}</button>`).join(''):''); }
       return h+'<p class="gm-hint">Profiles live in this browser on this device. Back up with 📤 Export Save Code. Auto-saves when you leave a building or finish a contest.</p>'; }
   };
   /* V353: the sub-page tabs (LT / RT on a controller), the quest cards, and the ten villages — each village's own deeds, counted */

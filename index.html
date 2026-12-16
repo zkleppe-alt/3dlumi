@@ -6,7 +6,7 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* V229: an installable web app — play offline, in its own window (sw.js); only where it is served over the web.
    V282: installed (its own window), it keeps the version you have until you choose to update, like the desktop launcher. */
-window.KLK_VER='V393';
+window.KLK_VER='V394';
 try{ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search))) addEventListener('load',async()=>{
   try{ const reg=await navigator.serviceWorker.register('sw.js'); const app=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
     if(!app) return; await navigator.serviceWorker.ready; const sw=navigator.serviceWorker.controller||reg.active; if(!sw) return; sw.postMessage({pin:true});
@@ -5928,7 +5928,7 @@ const MENU=(function(){
       if(sub==='export') h+=`<textarea id="gmCode" readonly rows="4">${GAME.exportCode()}</textarea><button class="gm-btn" data-act="copy">Copy code</button>`;
       if(sub==='import') h+=`<textarea id="gmCode" rows="4" placeholder="Paste a save code"></textarea><button class="gm-btn" data-act="doimport">Restore into Slot ${slot}</button>`;
       if(sub==='erase') h+=`<p class="gm-hint">Erase which slot? This cannot be undone.</p>`+[1,2,3].map(n=>`<button class="gm-btn danger" data-act="doerase:${n}">Erase Slot ${n}</button>`).join(' ');
-      if(sub&&sub.startsWith('confirm:')){ const n=+sub.split(':')[1]; h+=`<p class="gm-hint">Slot ${n} is empty. Begin a brand-new journey there?</p><button class="gm-btn" data-act="newgame:${n}">Begin in Slot ${n}</button>`+(GAME.presets?Object.entries(GAME.presets).map(([k,p])=>`<button class="gm-btn" data-act="preset:${n}.${k}">${E(p.label)}</button>`).join(''):''); }
+      if(sub&&sub.startsWith('confirm:')){ const n=+sub.split(':')[1]; h+=`<p class="gm-hint">Slot ${n} is empty. Begin a brand-new journey there?</p><button class="gm-btn" data-act="newgame:${n}">Begin in Slot ${n}</button>`+(GAME.presets&&/[?&]chapters\b/.test(location.search)?Object.entries(GAME.presets).map(([k,p])=>`<button class="gm-btn" data-act="preset:${n}.${k}">${E(p.label)}</button>`).join(''):''); }
       return h+'<p class="gm-hint">Profiles live in this browser on this device. Back up with 📤 Export Save Code. Auto-saves when you leave a building or finish a contest.</p>'; }
   };
   /* V353: the sub-page tabs (LT / RT on a controller), the quest cards, and the ten villages — each village's own deeds, counted */
@@ -37013,7 +37013,9 @@ const NIGHTLIFE=(()=>{
       ENGINE.go('in:tobias:1'); setTimeout(()=>ENGINE.speak('Tobias',[`Easy now, ${s.name}. You slept like the dead.`,`${f.emoji} And there’s a ${f.name} curled by the fire downstairs that won’t be shooed off. Yours, it seems.`,'Get your legs under you. I’ll be downstairs by the fire — come down and I’ll show you what you need to know.']),700); }
     draw(); }
   /* V179: the title screen (engine/title.js) comes first; choosing an empty slot there brings up the new-game choices for that slot */
-  GAME.pickStart=n=>(nbg(true),UI.sheet({title:'Kingdom’s Last Knight',noClose:true,html:
+  /* V394: the beta (and release) goes straight into a new game; the chapter starts are kept for testing behind ?chapters */
+  const CH_PICK=/[?&]chapters\b/.test(location.search);
+  GAME.pickStart=n=>!CH_PICK?(nbg(true),journey('ch0',n)):(nbg(true),UI.sheet({title:'Kingdom’s Last Knight',noClose:true,html:
     `<p class="gm-intro">The realm of Luminar, Hearthvale to Hellgate. Every chapel is bound. The towns ahead won’t trust a stranger, or open their catacombs to one, until the town before them is cleansed — and Hellgate sits under Abaddon’s dome to the last. Begin at the start, or at any chapter with the strength of a knight who won the ones before.</p>`
     +Array.from({length:19},(_,N)=>`<button class="gm-item" data-act="ch${N}"><span>${UI.esc(GAME.presets['ch'+N].label)} <span class="ds">${N===0?'walk the roads, cleanse General Aiden’s chapel':N===10?'all ten chapels cleansed · the Demon King waits in the Hellgate keep':N===11?'Abaddon fallen · Sir Aldric waits at the Family Farmhouse':N===12?'the Demon Hunt done · the Old Mule’s cart waits at the Homestead, 3,000 g to trade with':N===13?'every inn-town’s bounties done · the usurper sits on Abaddon’s empty throne':N===14?'the Pretender fled with Princess Madison · on Mistral Isle’s summit, by the open gate':N===15?'beyond the Mistral Gate · all five folds cleansed · the castle gate stands open':N===16?'Mistral freed · through the Tabor Gate, at the foot of the frozen mountain':N===17?'Tabor alive · through the Sunfall Gate, at the mouth of the spiral':N===18?'every lamp lit, every span mended · before the cathedral doors in Vesper':`${N} chapel${N>1?'s':''} cleansed · ${UI.esc(TD[N].general)} waits at the chapel door`}</span></span></button>`).join(''),
     act:k=>{ UI.close(); journey(k,n); }}));

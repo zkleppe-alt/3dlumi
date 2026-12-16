@@ -2871,3 +2871,10 @@ Zak's answers:
 - A fine-grid walk over the city reaches the same places as before.
 - From the summit, the throne door, the cathedral door, the cave houses and the gate are all reached.
 - The throne door gives the finale's seal message. Into the Undercroft and back. Out through the outer gate, and the dome refuses you before Shadowmere is cleansed.
+
+
+## V394 — new games start at the beginning
+Zak: for the beta, no choosing levels to start on: just new game or continue.
+- cities/luminar.js `GAME.pickStart`: an empty slot goes straight to `journey('ch0')` (the opening, the name, the companion). The chapter list is still there for testing with `?chapters` in the address.
+- engine/menu.js: the Save slots page's empty-slot prompt shows the chapter starts only with `?chapters`.
+- Liveries (Zak asked): all of the 2D game's liveries were already in, with the same ways to earn them. Robby's Demise is bought from Robby in his cave in the Forest of Disillusionment (10,000 g, 5 fish, 2 loaves). The Stormward Plate is won by beating Ruth without losing any of the five in the ring. No change.
