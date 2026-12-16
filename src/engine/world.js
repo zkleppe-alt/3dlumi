@@ -1038,19 +1038,21 @@ function buildWorld(WD,opt){
       const old=env*1.6*(0.5+0.5*n);
       if(m<=0||d<=0){ U[v]=old*(1-m); continue; }
       let ws=0.35, h=0.35*(LK?shape(LK[0],LK[1],x,y):shape('hill',5.5,x,y)), mw=0; for(const c of centres){ const R=c.R||((c.k==='mountain'||c.k==='crag')?58:44)*(W>500?1.5:1), w=Math.exp(-(((x-c.x)**2+(y-c.y)**2)/(R*R))); if(w<0.01) continue; ws+=w; h+=w*shape(c.k,c.A,x,y); if(c.k==='mountain'||c.k==='crag') mw+=w; }
-      HILL[v]=h/ws*sm((d-0.5)/2.5); WR[v]=1-sm((dr-1)/4); U[v]=old*(1-m); MW[v]=Math.min(1,mw/ws*1.6); DD[v]=d; }
+      HILL[v]=h/ws*sm((d-0.5)/2.5); WR[v]=1-sm((dr-1)/5); U[v]=old*(1-m); MW[v]=Math.min(1,mw/ws*1.6); DD[v]=d; }
     // V199: the hills a village is planned about (WORLD_DATA.hills: [x, y, radius, height]) — the sheep hill above Hearthvale
     if(!opt.land) for(const [hx,hy,hr,ha] of (WD.hills||[])) for(let y=Math.max(0,hy-hr);y<=Math.min(H,hy+hr);y++) for(let x=Math.max(0,hx-hr);x<=Math.min(W,hx+hr);x++){
       const d=Math.hypot(x-hx,y-hy)/hr; if(d>=1) continue; const v=y*R1+x; if(MM[v]<=0||DD[v]<=0) continue; HILL[v]+=ha*sm(1-d)*sm((DD[v]-0.5)/2.5); }
     // the roads ride the land but are eased over it: where one runs, the hill under it is a broad average of the hills about
     const blur=(A,rad)=>{ const B=new Float32Array(N), C=new Float32Array(N); for(let y=0;y<=H;y++){ let acc=0, n=0; for(let x=-rad;x<=W+rad;x++){ if(x+rad<=W){ acc+=A[y*R1+x+rad]; n++; } if(x-rad-1>=0){ acc-=A[y*R1+x-rad-1]; n--; } if(x>=0&&x<=W) B[y*R1+x]=acc/n; } }
       for(let x=0;x<=W;x++){ let acc=0, n=0; for(let y=-rad;y<=H+rad;y++){ if(y+rad<=H){ acc+=B[(y+rad)*R1+x]; n++; } if(y-rad-1>=0){ acc-=B[(y-rad-1)*R1+x]; n--; } if(y>=0&&y<=H) C[y*R1+x]=acc/n; } } return C; };
-    const HB=blur(blur(HILL,4),4); for(let v=0;v<N;v++) if(MM[v]>0) U[v]+=MM[v]*(HILL[v]+(HB[v]*0.8-HILL[v])*WR[v]);
+    // V395: WORN ROADS — the roads follow a much broader average of the land and sit lower in it, as a road worn by
+    //  years of carts does: no humps along it, no tilt across it, the hills beside it eased down to meet it
+    const HB=blur(blur(HILL,7),7); for(let v=0;v<N;v++) if(MM[v]>0) U[v]+=MM[v]*(HILL[v]+(HB[v]*0.6-HILL[v])*WR[v]);
     // nowhere steeper than a knight can walk: each point is held to within a grade of every point about it, so the hills
     // climb from the fixed ground (a door, a wall, the water) at a walk, and no swell is a wall
     // V120: in the mountains, well away from roads and anything built, the land may rise steeper than a walk — real crags
     //  and cliffs to go round (lv.canMove keeps you off them); everywhere else, and always near a road or a door, a walk
-    for(let v=0;v<N;v++) GR[v]=0.42+0.75*MW[v]*(1-WR[v])*sm((DD[v]-5)/7);
+    for(let v=0;v<N;v++) GR[v]=(0.42-0.16*WR[v])+0.75*MW[v]*(1-WR[v])*sm((DD[v]-5)/7);   // V395: on a road the land climbs at a gentler grade (0.26 a tile)
     // V121: THE PILGRIM'S PASS — the road to Hellgate climbs as the Northern Reach's trail does: a winding trail (its curve
     //  and heights from STRETCH.trek.samples) up to a high pass and down into Hellgate's valley, walled on both hands by crags
     //  too steep to climb, rising with their distance from the trail to snowy tops; it blends into the country at the box's edges

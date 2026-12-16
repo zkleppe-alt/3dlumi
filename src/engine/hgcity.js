@@ -23,7 +23,7 @@ const HGCITY=(function(){
   const GATE={x:(GX0+GX1+1)/2,z:QY1+1.5};   // in the realm, just outside the outer gate
   const KEEP={x:653,y:31,w:11,h:6,door:{x:658,y:36}}, CATHB={x:668,y:36,w:11,h:8,door:{x:673,y:43}};
 
-  function patch(WD){ if(!WD||!WD.raw||WD._hgcity) return; WD._hgcity=1; const W=WD.W, H=WD.H, N=W*H, bin=atob(WD.raw), A=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) A[i]=bin.charCodeAt(i);
+  function patch(WD){ if(!WD||!WD.raw||WD._hgcity) return; WD._hgcity=1; (WD.aprons||(WD.aprons=[])).push([648,123,670,138]);   /* V395: the ground before the outer gate kept level (a crag stood in front of it) */ const W=WD.W, H=WD.H, N=W*H, bin=atob(WD.raw), A=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) A[i]=bin.charCodeAt(i);
     const T=(x,y)=>A[y*W+x], E=(x,y)=>A[N+y*W+x]&15;
     const put=(x,y,t,e,walk)=>{ if(x<0||y<0||x>=W||y>=H) return; const k=y*W+x; A[k]=t; A[N+k]=(e&15)|((walk?1:0)<<4); };
     const rect=(x0,y0,x1,y1,t,e,walk)=>{ for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++) put(x,y,t,e,walk); };

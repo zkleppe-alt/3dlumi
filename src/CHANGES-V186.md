@@ -2878,3 +2878,16 @@ Zak: for the beta, no choosing levels to start on: just new game or continue.
 - cities/luminar.js `GAME.pickStart`: an empty slot goes straight to `journey('ch0')` (the opening, the name, the companion). The chapter list is still there for testing with `?chapters` in the address.
 - engine/menu.js: the Save slots page's empty-slot prompt shows the chapter starts only with `?chapters`.
 - Liveries (Zak asked): all of the 2D game's liveries were already in, with the same ways to earn them. Robby's Demise is bought from Robby in his cave in the Forest of Disillusionment (10,000 g, 5 fish, 2 loaves). The Stormward Plate is won by beating Ruth without losing any of the five in the ring. No change.
+
+
+## V395 — worn roads; a clear approach to Hellgate's gate
+Zak: a hill blocks the entrance to Hellgate; flatten roads and paths through the game, not perfectly flat, but well-travelled paths especially, and the others at least worn flat enough.
+- engine/world.js (ROLL):
+  - Roads (tiles 2 and 12) now take a much broader average of the land (`blur(HILL,7)` twice, was 4) at 0.6 of its height (was 0.8). Their shoulder widens to 5 tiles (`WR`).
+  - The grade limit on a road is 0.26 a tile (0.42 elsewhere), so a road climbs gently and sits level across. The Pilgrim's Pass trail keeps its own 0.42.
+- engine/hgcity.js `patch`: an apron (`WD.aprons` [648,123,670,138]) keeps the ground before the outer gate level. A crag had stood 13 high within 8 tiles of the arch, and the gate square stepped 1.9 a tile.
+- **Measured** over all 9,321 road tiles in the realm (largest rise to a neighbouring road tile):
+  - mean 0.186 → 0.136;
+  - over 0.3 a tile: 3,022 → 1,087;
+  - over 0.45: 108 → 105. These are the designed climbs in Hearthvale's valley sides (HEARTHVALE.shape) and stair-like ramps between fixed levels, all of them in the roll. None comes from a change of tile level.
+- Roads were lowered by up to 4.75 and never raised more than 0.16.
