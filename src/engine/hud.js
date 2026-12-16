@@ -83,6 +83,8 @@ const HUD=(function(){
     const W=ENGINE.get&&ENGINE.get('world');
     if(W){ if(W.setView) W.setView(q.view); if(W.setSeaQ) W.setSeaQ(!!q.post); if(W.setGfx) W.setGfx({fogN:q.fog[0],fogF:q.fog[1],shR:q.shR,tuftR:q.tuftR,shadowBox:q.box});
       if(W.sunShadow){ const sz=q.shadow; if(W.sunShadow.shadow.mapSize.x!==sz){ W.sunShadow.shadow.mapSize.set(sz,sz); if(W.sunShadow.shadow.map){ W.sunShadow.shadow.map.dispose(); W.sunShadow.shadow.map=null; } } } }
+    // V393: Hellgate's own map is a realm too: the same view, fog and shadows
+    { const H2=ENGINE.levels&&ENGINE.levels.hellgate; if(H2&&!H2.lazy){ if(H2.setView) H2.setView(q.view); if(H2.setGfx) H2.setGfx({fogN:q.fog[0],fogF:q.fog[1],shR:q.shR,tuftR:q.tuftR,shadowBox:q.box}); } }
     // V391: Stormgate's own map: the whole city on the stronger tiers, the nearer streets on the lighter ones (the fog closing in to match)
     { const C=ENGINE.levels&&ENGINE.levels.capital; if(C&&!C.lazy){ C.viewMin=q.view<50?80:q.view<70?110:150; if(C.scene&&C.scene.fog){ C.scene.fog.near=q.view<50?36:q.view<70?55:70; C.scene.fog.far=q.view<50?105:q.view<70?150:190; } if(C.sunShadow&&C.sunShadow.shadow.mapSize.x!==q.shadow){ C.sunShadow.shadow.mapSize.set(q.shadow,q.shadow); if(C.sunShadow.shadow.map){ C.sunShadow.shadow.map.dispose(); C.sunShadow.shadow.map=null; } } } }
     if(window.KLK_POST){ window.KLK_POST.attach(r); window.KLK_POST.enable(q.post,{bloom:q.bloom||0}); window.KLK_POST.resize(innerWidth,innerHeight); }

@@ -2834,3 +2834,40 @@ Zak: "the harbor shouldn't be inside the city … the crypt, maybe we can build 
   - In through the Harbour Gate and out again, down into the crypt from the mausoleum porch.
   - Up each ship's gangplank onto the deck, up the Seraph's stair to her quarterdeck and back down to the pier.
   - The rails and masts stop you.
+
+## V393 — Hellgate on its own map: the Great Causeway, the Outer Quarter, the citadel cut into the mountain
+Zak's answers:
+- Keep it, but make it bigger.
+- Add a grand approach, a bigger outcast quarter and the citadel summit: "You could build the throne room centered carved into the mountain and the grand desecrated cathedral near by in a courtyard".
+- From outside: the walls and the citadel on its mountain.
+- After Abaddon falls: keep the healing as it is.
+
+**engine/hgcity.js**
+- `HGCITY.on()`: `?hellgate`, `?hellgate=0`, `localStorage klk3d_hellgate`; on by default.
+- `HGCITY.patch(WD)` runs before both maps are built:
+  - **The Outer Quarter** (x 628–690, z 95–122): walled, with the outer gate at x 656–660 on its south side.
+  - **The Great Causeway** (x 655–661): balustraded and open to the quarter every seven paces, with the kings' statues (`cap_statue`, `brokenPillar`), ember pits (hellgate.js turns them to planters after Abaddon), lamps and a road outside the gate.
+  - **The quarter's contents**: nine shanty clusters (tents, cookfires, salvage), the rag-market's stalls and awnings, the ruined fronts of the old outer houses, a well and dead trees, and ten outcasts and a gate watchman, each with lines for before Abaddon falls and after. Signs for Hellgate, the rag-market and the Outer Quarter.
+  - **The summit, cut back into the mountain** (z 36–45 at e13):
+    - the Citadel Forecourt;
+    - `hg_keep` moved to the cliff at x 653–663, z 31–36 (its door at 658,36), not drawn as a house: `HGCITY.facade` carves its front instead — a great arched door with a violet glow (gold after Abaddon), pilasters, frieze and carved crown, steps, and two colossal kings with grounded swords;
+    - `hg_chapel` moved east into its own walled court (x 668–678, z 36–43, door 673,43), drawn by `HGCITY.cathedral` as a tall gothic ruin: buttresses, lancets, the west gable with a rose window, bare roof ribs and a broken spire;
+    - the Court of the Fallen Kings to the west;
+    - the old keep's and chapel's ground becomes the summit floor.
+- `HGCITY.build(WD, opts)` builds the level from the realm's own data, everything outside x 596–748, z 24–136 cut to sea. Coordinates are unchanged, so every system works in place. Its treetops are only Hellgate's stone bridges.
+
+**engine/hellgate.js**
+- `attach(world, WD, {shell})`: in the realm it draws only the walls.
+- KEEPD and CATH are now read from where the keep and cathedral stand.
+
+**cities/luminar.js**
+- In the realm, the city's folk go to its own map, the cave houses aren't drawn, and the ossuary and Hellgate's sidequests are attached only in the city map.
+- The 'hellgate' level carries: the bridges, HELLGATE, the facade and cathedral, the ossuary (`CATACOMB.attach` + `lockCata`), the sidequests, a Leave spot at the outer gate, zone names, the minimap, the first-visit toast and journal line, and `HUD.reapply`.
+- In the realm: an Enter spot at the outer gate (it refuses while Abaddon's dome stands, i.e. until Shadowmere is cleansed), and the inside is shut.
+- `ENGINE.redirect` is now a chain (`REDIR`): spawns inside Hellgate land at the same place in its map. Saves remember `S.hgAt`.
+- The view scale (core.js), the graphics tier (hud.js) and town sounds (sound.js) now cover 'hellgate'.
+
+**Checked**
+- A fine-grid walk over the city reaches the same places as before.
+- From the summit, the throne door, the cathedral door, the cave houses and the gate are all reached.
+- The throne door gives the finale's seal message. Into the Undercroft and back. Out through the outer gate, and the dome refuses you before Shadowmere is cleansed.

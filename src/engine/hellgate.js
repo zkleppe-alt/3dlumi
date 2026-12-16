@@ -27,7 +27,7 @@ const HELLGATE=(function(){
   const BASTIONS=[{name:'The West Bastion',a:[641.0,68.5],b:[645.0,68.5]},{name:'The East Bastion',a:[669.0,69.5],b:[673.0,69.5]}];
   const LANDINGS=[87,81,75,69,63];
   const CISTERN={x:652.5,z:90.0};
-  const CATH={x:663.6,z:54.9}, KEEPD={x:655.5,z:52.05};
+  let CATH={x:663.6,z:54.9}, KEEPD={x:655.5,z:52.05};   /* V393: read from where the buildings stand (the summit was cut back into the mountain) */
   const RECTS=[...CAMPS,MARKET,...HALLS].map(r=>[r.x0-0.4,r.z0-0.4,r.x1+0.4,r.z1+0.6]).concat(VAULTS.map(v=>[v.x-1.6,v.z-1.4,v.x+1.6,v.z+1.4]),BASTIONS.map(b=>[Math.min(b.a[0],b.b[0])-1.5,b.a[1]-1.5,Math.max(b.a[0],b.b[0])+1.5,b.a[1]+1.5]),[[CISTERN.x-0.9,CISTERN.z-0.9,CISTERN.x+0.9,CISTERN.z+0.9]]);
   const inRects=(x,y)=>RECTS.some(r=>x>=r[0]&&x<=r[2]&&y>=r[1]&&y<=r[3]);
   // the ember pits and the lava altar burn while Abaddon lives; after, they're cooled: a planter of flowers, a basin of clear water
@@ -183,9 +183,11 @@ const HELLGATE=(function(){
     return {RING,LOW,TOWT,SOL,zone};
   }
 
-  function attach(world,WD){ try{ attach0(world,WD); }catch(e){ console.warn('hellgate',e); } }
-  function attach0(world,WD){ if(!world||!world.scene||world.hellgate) return; if(!(WD.buildings||[]).some(b=>b.id==='hg_keep')) return;
+  function attach(world,WD,o){ try{ attach0(world,WD,o||{}); }catch(e){ console.warn('hellgate',e); } }
+  function attach0(world,WD,o){ if(!world||!world.scene||world.hellgate) return; if(!(WD.buildings||[]).some(b=>b.id==='hg_keep')) return;
+    { const k=WD.buildings.find(b=>b.id==='hg_keep'), c=WD.buildings.find(b=>b.id==='hg_chapel'); if(k) KEEPD={x:k.door.x+0.5,z:k.y+k.h+0.05}; if(c) CATH={x:c.door.x-0.4,z:c.y+c.h+1.9}; }
     let WL=null; try{ WL=walls(world,WD); }catch(e){ console.warn('hellgate walls',e); }
+    if(o.shell){ world.hellgate={shell:true,get up(){ return false; },set up(v){}}; return; }   /* V393: in the realm, Hellgate's walls alone: the city itself is on its own map */
     const scene=world.scene, G0=world.ground, P=ENGINE.P, SURF=[], RAMP=[], OBU=[], OBG=[], LAD=[], ANIM=[], SG=group(0,0,0,scene), MOV=group(0,0,0,scene);
     const DARK=group(0,0,0,scene), LIGHT=group(0,0,0,scene);   // what shows while Abaddon lives, and what shows after
     const gy=(x,z)=>G0(x,z), box=(x0,z0,x1,z1)=>OBG.push({x0:Math.min(x0,x1),z0:Math.min(z0,z1),x1:Math.max(x0,x1),z1:Math.max(z0,z1)});

@@ -33,7 +33,7 @@ const FOOT_PACE=(L,ps)=>ps<1?0.47:L.close?0.8:L.actorS?0.78:1;   // Grand: the c
 const VIEWMODE=(function(){ let mode='grand'; try{ mode=localStorage.getItem('klk3d_view')||'grand'; }catch(e){} if(/grand/.test(location.hash)) mode='grand';
   const PS={classic:1,grand:0.45};
   return { get mode(){ return mode; }, set(m){ mode=PS[m]?m:'classic'; try{ localStorage.setItem('klk3d_view',mode); }catch(e){} },
-    ps(lv){ return lv&&(lv.id==='world'||lv.id==='capital'||/^pw:/.test(lv.id))&&!lv.custom?PS[mode]:1; } }; })();
+    ps(lv){ return lv&&(lv.id==='world'||lv.id==='capital'||lv.id==='hellgate'||/^pw:/.test(lv.id))&&!lv.custom?PS[mode]:1; } }; })();
 const CLOSE_S=0.62; const ACTOR_S=lv=>lv&&lv.close?CLOSE_S:(lv&&lv.actorS)||1;   // close quarters and interiors draw the people smaller, so the rooms stand roomy round them
  let lockMix=0; const lockPt={x:0,z:0};   // how small the knight, his pet and the folk are drawn in close quarters (dungeons, the deep wood)
 const ERR_TXT="3D graphics (WebGL) aren't available in this browser right now. Fully quit and reopen the browser (a graphics hiccup can switch 3D off until then), check that hardware / graphics acceleration is on in its settings.";

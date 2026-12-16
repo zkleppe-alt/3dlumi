@@ -142,7 +142,7 @@ const SFX=(function(){
   function thunder(){ if(typeof PAD!=='undefined'&&PAD.rumble) setTimeout(()=>PAD.rumble(0.55,0.35,900),500); nz({dur:2.6,fc:220,fc1:60,q:0.5,gain:0.34,decay:1.0,filter:'lowpass',delay:0.3+Math.random()*1.4}); nz({dur:0.5,fc:900,fc1:200,q:0.6,gain:0.12,decay:2,filter:'lowpass'}); }
   function ambTick(dt){ if(!au.sfxOn){ if(amb) for(const k of ['wind','rain','sea','fire','river','crowd','leaves']) ease(amb[k],0); return; } if(!buildAmb()) return;
     amb.bus.gain.setTargetAtTime(typeof SETTINGS!=='undefined'?SETTINGS.amb:1,au.ctx.currentTime,0.2);   /* V365: ☰ → System → Sound → Ambience */
-    const i=id(), L=lv(), P=ENGINE.P, s=S(); const out=i==='world'||i==='capital'||/^pw:/.test(i)||/^road:/.test(i)||i==='northreach'||i==='glade'||i==='forest'||i==='surf'||i==='regatta';
+    const i=id(), L=lv(), P=ENGINE.P, s=S(); const out=i==='world'||i==='capital'||i==='hellgate'||/^pw:/.test(i)||/^road:/.test(i)||i==='northreach'||i==='glade'||i==='forest'||i==='surf'||i==='regatta';
     const wx=L&&L.weather&&L.weather.now, kind=wx?wx.kind:null, amt=wx?(wx.amount||0):0, R=RIDE(), flying=R&&R.mounted&&P.y>(L.ground?L.ground(P.x,P.z):0)+1.5;
     const night=(typeof DAYNIGHT!=='undefined'&&DAYNIGHT.state)?(DAYNIGHT.state().night||0):0;
     /* the sea: how much water lies round you (looked at a few times a second) */
@@ -151,7 +151,7 @@ const SFX=(function(){
       amb.riverAt=rv?[P.x+rx/rv,P.z+rz/rv]:null; amb.seaAt=w?[P.x+sx/w,P.z+sz/w]:null;
       amb.seaN=w/64; amb.riverN=Math.min(1,rv/10); amb.treeN=tr/64;
       /* V365: which town am I in, and how far in */
-      amb.town=null; amb.townK=0; if(i==='capital'){ amb.town='Stormgate'; amb.townK=1; } else if(out&&i==='world'&&typeof WORLD_DATA!=='undefined'){ for(const [n,x,y] of WORLD_DATA.towns||[]){ const R=n==='Stormgate'?36:(WORLD_DATA.townR&&WORLD_DATA.townR[n])||26, d=Math.hypot(P.x-x,P.z-y); if(d<R+10){ amb.town=n; amb.townK=Math.max(0,Math.min(1,(R+10-d)/14)); break; } } } }
+      amb.town=null; amb.townK=0; if(i==='capital'){ amb.town='Stormgate'; amb.townK=1; } else if(i==='hellgate'){ amb.town='Hellgate'; amb.townK=1; } else if(out&&i==='world'&&typeof WORLD_DATA!=='undefined'){ for(const [n,x,y] of WORLD_DATA.towns||[]){ const R=n==='Stormgate'?36:(WORLD_DATA.townR&&WORLD_DATA.townR[n])||26, d=Math.hypot(P.x-x,P.z-y); if(d<R+10){ amb.town=n; amb.townK=Math.max(0,Math.min(1,(R+10-d)/14)); break; } } } }
     const high=Math.max(0,Math.min(1,((P.y||0)-3)/10));
     ease(amb.wind,out?0.035+high*0.07+(flying?0.12:0)+((kind==='storm'||kind==='snow'||kind==='sand')?0.09*amt:0):(/^(chapel|sanct)/.test(i)?0.012:0));
     amb.wind.f.frequency.setTargetAtTime(380+high*500+(flying?600:0)+Math.sin(performance.now()/2700)*120,au.ctx.currentTime,0.8);
