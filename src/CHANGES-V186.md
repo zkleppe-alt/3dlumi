@@ -2972,3 +2972,21 @@ He asked how other games handle a walk-in map. Skyrim loads its walled cities as
 **Checked:**
 - From the farmhouse door, on foot, you reach the cave mouth and its exit, the pasture, the orchard, the vine aisles, every field, the pond bank, the windmill, the bazaar, the barn, the gate, the plots, the stand, the falls and every spot in the meadow.
 - The cave round trip: the chest gives the sword decoration; sitting restores you; Read and Look work; Leave puts you on the bank at 121.6,495.4.
+
+
+## V398 — the Holy Bible, General Aiden's gift
+Zak: "a full Bible you can access and read — just like a Bible app … after you cleanse the chapel the general should give it to you — he found it and had an extra copy you should have." He chose: read by book and chapter, search, bookmarks and highlights; "After the chapel is cleansed he walks up to you and gives it to you".
+- **Text:** the 1769 King James Version (public domain), from the npm package `kjv` (farskipper; MIT, text public domain), kept in data/vendor/kjv. tools/kjv_pack.py packs it as gzip+base64 into data/kjv.gz.b64: `{b:[66 books], t:[book][chapter][verse]}`, 31,102 verses, 4.1 MB → 1.2 MB. build.py injects it as `KJV_GZ`. It's unpacked with `DecompressionStream('gzip')` the first time the Bible is opened, and a browser without one is told so.
+- **engine/bible.js (new, `BIBLE`)**, a full-screen reader (#bibleBox, above every other layer):
+  - **Read:** book and chapter, verse numbers, '#' paragraph breaks, [..] italics, A− and A+ (14–30 px), and previous and next chapter across book boundaries.
+  - **Books:** Old and New Testament grids, then a chapter grid.
+  - **Search:** a phrase, or every word of several; up to 250 shown with the match marked. Tap one to open its chapter with the verse flashed.
+  - **Marks:** tap a verse to highlight it gold, green, blue or rose, clear it, or ★ bookmark it. The ★ page lists bookmarks and highlights in Bible order.
+  - **State:** `S.bible` {have, b, c, fs, hl, bm}.
+- **Getting there:**
+  - a 📖 button above the lyre's (hidden on short screens);
+  - ☰ Items → "📖 The Holy Bible";
+  - pad.js treats #bibleBox as a panel: the stick moves between verses and buttons, Ⓐ picks, Ⓑ closes;
+  - keys: ← → or A D turn the chapter; Esc clears a selection, then closes.
+- **The gift:** once `S.chapels>0` and the knight is free on the realm, General Aiden (the 'general' look, Hearthvale's tint) appears seven paces off and walks up to him. He speaks (Psalm 119:11), gives the Bible, a toast and a journal entry follow, then he walks off and fades.
+- **Checked:** Aiden walks up and speaks; the Bible opens at Psalm 23; a gold highlight and a bookmark are kept on the ★ page; John's chapter grid; the search "still waters" finds Psalm 23:2.

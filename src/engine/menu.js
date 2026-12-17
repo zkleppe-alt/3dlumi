@@ -20,7 +20,7 @@ const MENU=(function(){
         h+=row(`${ic} ${nm}`, e&&!/^none/.test(S.equip[s])?E(e.name)+(s==='weapon'?` <span class="tag">[${e.type}]</span>`:''):(s==='body'&&e?E(e.name):'— none —'));
         if(s==='weapon') h+=row('✦ Combo Special','Ground Pound','gold'); }
       return h; },
-    Items(S){ let h=sec('Potions'); const pots=Object.keys(SYS.POTIONS).filter(k=>S.inventory[k]>0&&!SYS.POTIONS[k].food);
+    Items(S){ let h=(typeof BIBLE!=='undefined'&&BIBLE.has()?`<button class="gm-item" data-act="bible"><span>📖 The Holy Bible <span class="ds">King James Version · General Aiden’s gift</span></span><i>read ▸</i></button>`:'')+sec('Potions'); const pots=Object.keys(SYS.POTIONS).filter(k=>S.inventory[k]>0&&!SYS.POTIONS[k].food);
       if(!pots.length) h+='<p class="gm-empty">— none · Healing Potions at any village shop, and more from Reuben’s wagon —</p>';
       pots.forEach(k=>{ const P=SYS.POTIONS[k]; h+=`<button class="gm-item" data-act="drink:${k}"><span>${P.emoji} ${E(P.name)} ×${S.inventory[k]} <span class="ds">${E(P.note)}</span></span><i>drink</i></button>`; });
       const fx=Object.keys(GAME.fx); if(fx.length) h+=`<p class="gm-hint">Active: ${fx.map(k=>k+' '+Math.ceil(GAME.fx[k])+'s').join(' · ')}</p>`;
@@ -323,6 +323,7 @@ const MENU=(function(){
     else if(k==='mocap'){ const K=ENGINE.K; K.mocapOff=!K.mocapOff; try{ localStorage.setItem('klk3d_mocap',K.mocapOff?'0':'1'); }catch(e){} render(true); return; }
     else if(k==='artstyle'){ GAME.save&&GAME.save(); if(typeof ART!=='undefined') ART.set(ART.on?'classic':'painted'); return; }
     else if(k==='look2'){ try{ localStorage.setItem('klk3d_look2',(typeof LOOK2!=='undefined'&&LOOK2)?'0':'1'); }catch(e){} GAME.save&&GAME.save(); location.reload(); return; }
+    else if(k==='bible'){ toggle(false); if(typeof BIBLE!=='undefined') BIBLE.open(); return; }   // V398
     else if(k==='journal'){ toggle(false); if(typeof JOURNAL!=='undefined') JOURNAL.open(); return; }
     else if(k==='pad'){ toggle(false); if(typeof PAD!=='undefined') PAD.open(); return; }
     else if(k==='save'){ note=GAME.save()?'Saved to Slot '+GAME.slot+'.':'This browser would not store the save — use Export Save Code.'; }

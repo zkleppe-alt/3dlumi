@@ -51,6 +51,7 @@ const NORTH=(function(){
   const CTRL=[[60,158],[58,146],[56,136],[66,126],[63,116],[51,108],[54,98],[67,90],[76,82],[66,74],[48,70],[42,62],[54,55],[70,50],[71,42],[58,38],[50,32],[56,28]];
   function build(){
     const lv={id:'northreach',name:'The Northern Reach',folk:[],spots:[],anim:[],cam:{pitch:0.5,dist:8,min:4,max:16}};
+    const NW=typeof NORTHWILD!=='undefined'&&NORTHWILD.on();   // V399: the slopes opened up — Highmeadow, the tarn, the glade, the chapel, the hermit
     const scene=new THREE.Scene(); lv.scene=scene; scene.background=new THREE.Color(0x9cc4e4); scene.fog=new THREE.Fog(0x9cc4e4,50,300);
     const hemi=new THREE.HemisphereLight(0xd8e8ff,0x5a6a3a,0.55); scene.add(hemi); const ground0=new THREE.Color(0x5a6a3a);
     const sun=new THREE.DirectionalLight(0xfff0d8,1.0); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:1,far:90}); sun.shadow.bias=-0.0006; scene.add(sun,sun.target);
@@ -72,7 +73,11 @@ const NORTH=(function(){
       const wp=pd<2.4?1:pd<7?1-ease((pd-2.4)/4.6):0; h=h*(1-wp)+ph*wp; if(pd>2.4&&pd<7&&h<ph) h=ph-(ph-h)*0.6;   // cut into the hillside, the outer side falls away
       const ws=ds<PR?1:ds<PR+6?1-ease((ds-PR)/6):0; h=h*(1-ws)+TOP*ws;
       if(z>150){ const wf=Math.min(1,(z-150)/8); h=h*(1-wf)+Math.max(0,ph)*wf*0+0*wf; }   // the meadow at the trail's foot
+      if(NW&&ds>PR+2) h=NORTHWILD.shape(x,z,h,mount);
       GH[k]=h; PD[k]=pd; WKM[k]=(pd<1.9&&z<163)||(ds<PR-0.6)?1:0; }
+    // V399: off the trail, wherever the slope is gentle enough and below the snow
+    if(NW) for(let j=1;j<NZ-1;j++) for(let i=1;i<NX-1;i++){ const k=j*NX+i; if(WKM[k]) continue; const x=i*GW-2, z=j*GW-2; if(x<4||x>116||z<4||z>161||Math.hypot(x-MX,z-MZ)<PR+1.5) continue; if(GH[k]>27) continue;
+      const sl=Math.max(Math.abs(GH[k+1]-GH[k-1]),Math.abs(GH[k+NX]-GH[k-NX]))/(2*GW); if(sl>0.62||NORTHWILD.inLake(x,z)) continue; WKM[k]=1; }
     const gAt=(x,z)=>{ const fx=(x+2)/GW, fz=(z+2)/GW, i=Math.max(0,Math.min(NX-2,Math.floor(fx))), j=Math.max(0,Math.min(NZ-2,Math.floor(fz))), tx=Math.min(1,Math.max(0,fx-i)), tz=Math.min(1,Math.max(0,fz-j)), k=j*NX+i;
       return (GH[k]*(1-tx)+GH[k+1]*tx)*(1-tz)+(GH[k+NX]*(1-tx)+GH[k+NX+1]*tx)*tz; };
     const wAt=(x,z)=>{ const i=Math.round((x+2)/GW), j=Math.round((z+2)/GW); return i>=0&&j>=0&&i<NX&&j<NZ&&WKM[j*NX+i]===1; };
@@ -103,9 +108,9 @@ const NORTH=(function(){
       for(let i=0;i<PTS.length-1;i+=1){ const a=PTS[i], b=PTS[i+1], dx=b[0]-a[0], dz=b[1]-a[1], l=Math.hypot(dx,dz)||1; [-1,1].forEach(sd=>{ if(hsh(i,sd>0?3:5)<0.45||n>=stones.count) return; const x=a[0]-dz/l*1.6*sd, z=a[1]+dx/l*1.6*sd, s=0.7+hsh(i,9)*0.8; Q.setFromAxisAngle(new THREE.Vector3(0,1,0),hsh(i,2)*6); M.compose(V3.set(x,gAt(x,z)+0.05,z),Q,S3.set(s,s*0.7,s)); stones.setMatrixAt(n++,M); }); }
       stones.count=n; stones.castShadow=true; scene.add(stones); }
     // ── the woods: pines and birches and oaks below the tree-line, thinning higher up; boulders ──
-    { const kinds={pine:[],oak:[],birch:[]}; for(let i=0;i<2600;i++){ const x=hsh(i,11)*124-2, z=hsh(17,i)*170-2, pd=pdAt(x,z), h=gAt(x,z), ds=Math.hypot(x-MX,z-MZ); if(pd<3.4||ds<PR+3||z>156) continue;
+    { const kinds={pine:[],oak:[],birch:[]}; for(let i=0;i<2600;i++){ const x=hsh(i,11)*124-2, z=hsh(17,i)*170-2, pd=pdAt(x,z), h=gAt(x,z), ds=Math.hypot(x-MX,z-MZ); if(pd<3.4||ds<PR+3||z>156) continue; if(NW&&NORTHWILD.clear(x,z)) continue;
         if(h>27&&hsh(i,3)<0.75) continue; if(h>22&&hsh(i,5)<0.4) continue; const sl=Math.abs(gAt(x+0.6,z)-gAt(x-0.6,z))+Math.abs(gAt(x,z+0.6)-gAt(x,z-0.6)); if(sl>3) continue;
-        const k=h>16?'pine':hsh(i,7)<0.5?'pine':hsh(i,8)<0.5?'birch':'oak'; kinds[k].push([x,h,z,0.8+hsh(i,13)*0.6,hsh(i,4)*6.28]); }
+        const k=h>16?'pine':hsh(i,7)<0.5?'pine':hsh(i,8)<0.5?'birch':'oak'; kinds[k].push([x,h,z,0.8+hsh(i,13)*0.6,hsh(i,4)*6.28]); if(NW) NORTHWILD.addTree(x,z,0.42); }
       const tm=new THREE.MeshLambertMaterial({vertexColors:true}); if(typeof windSway==='function') windSway(tm,[0.045,1.2]);
       Object.entries(kinds).forEach(([k,list])=>{ if(!list.length||typeof TREE_GEO==='undefined'||!TREE_GEO[k]) return; const im=new THREE.InstancedMesh(TREE_GEO[k](),tm,list.length), M=new THREE.Matrix4(), Q=new THREE.Quaternion(), Y=new THREE.Vector3(0,1,0);
         list.forEach(([x,y,z,s,r],i)=>{ Q.setFromAxisAngle(Y,r); M.compose(new THREE.Vector3(x,y-0.1,z),Q,new THREE.Vector3(s,s*1.15,s)); im.setMatrixAt(i,M); }); im.castShadow=true; im.receiveShadow=true; scene.add(im); });
@@ -171,9 +176,13 @@ const NORTH=(function(){
     lv.spots.push({x:TX,z:TZ+TR+1.3,r:1.3,label:'Enter',who:'The Tower School',action:()=>ENGINE.go('school:0')});
     // ── where you may walk, and what the camera can't see through ──
     const solid=(x,z)=>Math.hypot(x-TX,z-TZ)<TR+0.5||(x>TX+3.2&&x<TX+9.2&&z>TZ-1.8&&z<TZ+3.8)||Math.hypot(x-(MX+5),z-(MZ-2))<0.8;
-    lv.canMove=(fx,fz,tx,tz)=>{ if(!wAt(tx,tz)||solid(tx,tz)) return false; return Math.abs(gAt(tx,tz)-gAt(fx,fz))<0.9; };
+    if(NW) try{ NORTHWILD.dress(lv,{scene,gAt,pdAt}); }catch(e){ console.warn('[northwild]',e); }
+    const J=lv._jetty, onJ=(x,z)=>!!J&&x>J.x0&&x<J.x1&&Math.abs(z-J.z)<0.55;
+    lv.ground=J?((x,z)=>onJ(x,z)?Math.max(gAt(x,z),J.y+0.03):gAt(x,z)):gAt;
+    lv.canMove=(fx,fz,tx,tz)=>{ if(onJ(tx,tz)) return true; if(!wAt(tx,tz)||solid(tx,tz)||(NW&&NORTHWILD.solidAt(tx,tz))) return false; return Math.abs(lv.ground(tx,tz)-lv.ground(fx,fz))<0.9; };
     lv.camBlock=(x,z,y)=>y<gAt(x,z)+0.25||(Math.hypot(x-TX,z-TZ)<TR+0.3&&y<TOP+TH+8);
-    lv.zone=p=>{ const ds=Math.hypot(p.x-MX,p.z-MZ); if(ds<PR) return 'The Tower Summit'; const [pd]=pathAt(p.x,p.z); return p.z>130?'The Scholar’s Way · the foot of the mountain':p.z>70?'The Scholar’s Way · the pinewoods':'The Scholar’s Way · the high road'; };
+    lv.zone=p=>{ const b=zone0(p); return NW?NORTHWILD.zone(p,b):b; };
+    const zone0=p=>{ const ds=Math.hypot(p.x-MX,p.z-MZ); if(ds<PR) return 'The Tower Summit'; const [pd]=pathAt(p.x,p.z); return p.z>130?'The Scholar’s Way · the foot of the mountain':p.z>70?'The Scholar’s Way · the pinewoods':'The Scholar’s Way · the high road'; };
     lv.spawn={x:60,z:157,face:Math.PI,yaw:0};
     lv.spots.push({x:60,z:162.4,r:1.6,label:'Leave',who:'Back to the realm',auto:[0,1],action:()=>ENGINE.go('world',SP({x:45.5,z:4.4,face:0}))});
     { const g=group(60,gAt(60,163),163.2,scene); [-1,1].forEach(sd=>{ for(let i=0;i<6;i++) B(0.5,0.36,0.5,[0x8a8578,0x7e7a6c][i%2],sd*1.6,i*0.36,0,g); }); B(3.8,0.4,0.6,0x7e7a6c,0,2.16,0,g); }
