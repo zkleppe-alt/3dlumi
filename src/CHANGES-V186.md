@@ -3041,3 +3041,20 @@ Zak: "as you learn Greek and Hebrew words in the game there should be an ability
   - Tapping again, or anywhere else, closes it. The words are `data-pad`, so Ⓐ opens them on the controller. `KJV_GK` is unpacked once, alongside the text.
 - **Hebrew:** the game teaches no Hebrew yet. The CrossWire Old Testament is tagged with H numbers the same way, so once Hebrew words are taught, the same step can link the Old Testament.
 - **Checked:** with lessons 1–10 done, John 1 and John 3 are underlined (λόγος, θεός, εἰμί, φῶς, σκοτία, χάρις…). Tapping "believeth" in John 3:15 shows πιστεύω, "I believe, trust", in this verse πιστευων (pisteuōn), Strong's G4100, learned with Mario: Doing Words.
+
+
+## V401 — Saltmere's harbour wall cleared; the lighthouse errand in Quests; your boat found
+Zak: "the walkway to the lighthouse in saltmere is covered by rocks, and it doesn't tell you where to get the resources to fix the lighthouse"; "the player's boat isn't there anymore".
+- **The wall:** saltmere.js `patch(WD)`, called before the realm is built. The harbour wall (x 77.5, z 695–717) and the breakwater west to the lighthouse (z 716.5) were laid over a ridge of rock tiles (33), which are drawn as a crag over the walkway. Under the wall the tiles are now sea, and sand where it meets the beach (z < 700). The wall is drawn and walked as before (ROOFWALK).
+- **The errand:**
+  - when the keeper first asks, a toast names the three places: 🫙 the fishwife at the market, 🧵 the Chandlery, 🪨 the boatwright;
+  - ☰ Quests has "🕯️ The Saltmere Light". Before you've spoken to him, it says where he is. Then it lists only what is still wanted, with where and the price, then "climb and light the lamp", and ✓ once it's lit.
+- **The boat (sailing.js):**
+  - the harbourmaster who once called `world.boatHome()` was lost in the Saltmere rebuild (V373), so a boat left elsewhere could not come back;
+  - now, on loading and each time you come back to the realm, a boat moored where there's no water or no shore or pier within two tiles is returned to her berth;
+  - "Send for my boat" on the pier by her home berth (58,703), shown while she's moored elsewhere, has the harbour lads row her home.
+- **Checked:**
+  - the knight on the wall at four points from the quay to the breakwater: clear;
+  - a boat left at (300,300) is home on entering the realm;
+  - "Send for my boat" brings her back from the breakwater;
+  - Quests shows what's still needed.

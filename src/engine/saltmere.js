@@ -23,6 +23,13 @@ const SALTMERE=(function(){
     if(SPREAD.some(r=>d.x+0.5>=r[0]&&d.x+0.5<=r[2]&&d.y+0.5>=r[1]&&d.y+0.5<=r[3])) return ()=>{};
     if(d.kind==='sandcastle'&&false) return (d2,g)=>{ g.position.x+=0.5; g.position.z+=0.5; Cy(0.35,0.4,0.5,10,C.woodD,0,0,0,g); Cy(0.22,0.22,0.5,10,C.wood,0,0.5,0,g); for(let i=0;i<4;i++){ const b=B(1.3,0.08,0.08,C.woodL,0,0.8,0,g); b.rotation.y=i*Math.PI/4; } };   // a capstan for the slip
     return null; }
+  // V401: the harbour wall and its breakwater were laid over a ridge of rock tiles, and the rocks are drawn as a crag that buried
+  //  the walkway (Zak: "the walkway to the lighthouse is covered by rocks"). Under the wall: sea, and sand where it meets the beach.
+  function patch(WD){ if(!WD||!WD.raw||WD._saltWall) return; WD._saltWall=1; const W=WD.W, H=WD.H, N=W*H, bin=atob(WD.raw), A=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) A[i]=bin.charCodeAt(i);
+    const set=(x,y,t,walk)=>{ const k=y*W+x; if(A[k]!==33) return; A[k]=t; A[N+k]=(A[N+k]&15)|((walk?1:0)<<4); };
+    for(let y=694;y<=718;y++) for(let x=76;x<=79;x++) set(x,y,y<700?19:3,y<700);
+    for(let y=715;y<=718;y++) for(let x=58;x<=79;x++) set(x,y,3,false);
+    let s=''; const CH=0x8000; for(let i=0;i<A.length;i+=CH) s+=String.fromCharCode.apply(null,A.subarray(i,i+CH)); WD.raw=btoa(s); }
   function attach(world,WD){ try{ attach0(world,WD); }catch(e){ console.warn('saltmere',e); } }
   function attach0(world,WD){ if(!world||!world.scene||world.saltmere) return; if(!(WD.buildings||[]).some(b=>b.id==='sm_market')) return;
     const scene=world.scene, G0=world.ground, SURF=[], RAMP=[], OBU=[], OBG=[], LAD=[], ANIM=[], SG=group(0,0,0,scene), BOB=group(0,0,0,scene);
@@ -103,6 +110,7 @@ const SALTMERE=(function(){
       if(need.length) return ['Still wanting: '+need.join('; ')+'.','“Thy word is a lamp unto my feet, and a light unto my path.” — Psalm 119:105'];
       return ['You have it all! Up the stair with you — fill the lamp, trim the wick, strike the flint.','Two and a half turns and a hundred steps. Mind your head on the hatch.']; };
     const keeperTalk=()=>{ const L2=LHS(); const lines=keeperLines(); ENGINE.speak('The lighthouse keeper',lines);
+      if(!L2.s){ setTimeout(()=>UI.toast('🕯️ For the lighthouse: 🫙 lamp oil from the fishwife at the market · 🧵 a wick from the Chandlery · 🪨 a flint from the boatwright. (☰ Quests keeps the list.)',6000),900); }
       if(!L2.s){ L2.s=1; if(typeof JOURNAL!=='undefined') try{ JOURNAL.write('Saltmere’s lighthouse has been dark since the autumn storms. The keeper needs lamp oil (the fishwife), a wick (the Chandlery) and a flint (the boatwright) to relight it.',{place:'Saltmere'}); }catch(e){} GAME.save&&GAME.save(); } };
     const buy=(key,price,who,line)=>{ const L2=LHS(), S0=GAME.S; if(price&&(S0.gold|0)<price){ UI.toast(`You need ${price}g.`,1800); return; } if(price){ if(GAME.addGold) GAME.addGold(-price); else S0.gold-=price; }
       L2[key]=1; ENGINE.speak(who,[line]); UI.toast({oil:'🫙 Lamp oil',wick:'🧵 A lamp wick',flint:'🪨 A flint'}[key]+(price?` — ${price}g`:'')+' for the lighthouse.',2200);
@@ -352,5 +360,5 @@ const SALTMERE=(function(){
     try{ const f=addPerson(world,scene,'elder',KX,KZ,HW,'The lighthouse keeper',['…'],{mute:true}); if(f){ f.still=true; f.y=HW; if(f.g) f.g.position.y=HW; const k=world.folk.indexOf(f); if(k>=0) world.folk.splice(k,1); scene.add(f.g); } }catch(e){}
     const W=ROOFWALK.attach(world,{box:[44,660,160,740],SURF,RAMP,OBU,OBG,LAD,key:'atSm',ladWho:'A ladder'}); shipW=W;
     world.saltmere={get up(){ return W.up; },set up(v){ W.up=v; },surf:W.surf,SURF,RAMP,OBG,OBU,SHIPS,HW,PLAT,TOP,NBY,LX,LZ,LHS,aboard}; }
-  return {attach,decor};
+  return {attach,decor,patch};
 })();

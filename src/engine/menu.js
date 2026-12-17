@@ -56,6 +56,10 @@ const MENU=(function(){
           if(hu&&hu.active) return quest('⚔ The Demon Hunt',`Wandering demons remaining: <b>${n}</b> of ${hu.total}.`);
           return quest('⚔ A Father Returned','Sir Aldric awaits you at the Family Farmhouse in the Homestead.'); })()
         +(()=>{ const T=typeof tradeSystem!=='undefined'&&tradeSystem.current; const l=T&&T.questLine(); return l?quest('🏪 The Trade Empire',l):''; })()
+        +(()=>{ const L=S.lh; if(!L||!(L.s||L.hint)) return ''; if(L.lit) return quest('✓ The Saltmere Light','The lighthouse burns again, and the ships from abroad come in.');   // V401
+          if(!L.s) return quest('🕯️ The Saltmere Light','The lighthouse has gone dark. Its keeper waits inside it, at the end of the harbour wall — up the steps from the quay.');
+          const need=[!L.oil&&'🫙 lamp oil — the fishwife at the market (10g)',!L.wick&&'🧵 a lamp wick — the Chandlery (5g)',!L.flint&&'🪨 a flint — the boatwright, by the slipway'].filter(Boolean);
+          return quest('🕯️ The Saltmere Light',need.length?'The keeper needs: '+need.join(' · ')+'.':'You have everything. Climb the lighthouse stair and light the lamp.'); })()
         +quest('⚔ The Ten Chapels',`Cleanse the realm’s chapels in order — <b>${S.chapels}/10</b> restored.${nx?` Next: <b>${E(nx.name)}</b> — ${E(nx.general)} is bound in the chapel.`:' The realm’s chapels all stand cleansed.'}`)
         +(S.hunt&&S.hunt.done?quest('⚔ Knight Tournaments',`Open — Stormgate’s marshals stand at the tilting yard rail, Dame Elspeth waits in the Throne Hall, and the keeps of Ironhold and Hellgate host their own.${winsLine(S)}`):quest('🔒 Knight Tournaments','The marshals will open the lists once Sir Aldric’s Demon Hunt is done.'))
         +(()=>{ const b=S.bounties||{}, P=S.portals||{}; if(!b.madisonTaken) return ''; if(S.homecoming) return quest('✓ The Princess Brought Home','Madison is home, and the wedding is past. The realm is at peace.');

@@ -51,6 +51,7 @@
   let lastBarrier=0;
   // V391: with Stormgate on its own map, the old city in the realm is a shell: its keep and cathedral against the sky, its
   //  walls and towers, but none of its houses drawn and none of its folk (they live in the capital now)
+  if(typeof SALTMERE!=='undefined'&&SALTMERE.patch) try{ SALTMERE.patch(WD); }catch(e){ console.warn('[saltmere] patch',e); }   // V401: the harbour wall stands in the sea
   if(typeof HSMEADOW!=='undefined') try{ HSMEADOW.patch(WD); }catch(e){ console.warn('[hsmeadow] patch',e); }   // V397: the Homestead's hidden meadow
   if(typeof SGDOCK!=='undefined') try{ SGDOCK.patch(WD,typeof CAPCITY!=='undefined'&&CAPCITY.on()); }catch(e){ console.warn('[sgdock] patch',e); }   // V392: Stormgate's harbour, and its west gate walled up
   if(typeof CAPCITY!=='undefined'&&CAPCITY.on()){ if(WD.capital&&WD.capital.gates) WD.capital.gates=WD.capital.gates.filter(g=>g.side!=='W'); WD.villagers=(WD.villagers||[]).filter(v=>!CAPCITY.inOld(v.x+0.5,v.y+0.5)); WD.buildings.forEach(b=>{ if(/^sg_/.test(b.id)&&b.id!=='sg_keep'&&b.id!=='sg_cathedral'&&CAPCITY.inOld(b.x+b.w/2,b.y+b.h/2)) b.noDraw=true; }); }

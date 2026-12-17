@@ -6,7 +6,7 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* V229: an installable web app — play offline, in its own window (sw.js); only where it is served over the web.
    V282: installed (its own window), it keeps the version you have until you choose to update, like the desktop launcher. */
-window.KLK_VER='V400';
+window.KLK_VER='V401';
 try{ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search))) addEventListener('load',async()=>{
   try{ const reg=await navigator.serviceWorker.register('sw.js'); const app=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
     if(!app) return; await navigator.serviceWorker.ready; const sw=navigator.serviceWorker.controller||reg.active; if(!sw) return; sw.postMessage({pin:true});
@@ -5823,6 +5823,10 @@ const MENU=(function(){
           if(hu&&hu.active) return quest('⚔ The Demon Hunt',`Wandering demons remaining: <b>${n}</b> of ${hu.total}.`);
           return quest('⚔ A Father Returned','Sir Aldric awaits you at the Family Farmhouse in the Homestead.'); })()
         +(()=>{ const T=typeof tradeSystem!=='undefined'&&tradeSystem.current; const l=T&&T.questLine(); return l?quest('🏪 The Trade Empire',l):''; })()
+        +(()=>{ const L=S.lh; if(!L||!(L.s||L.hint)) return ''; if(L.lit) return quest('✓ The Saltmere Light','The lighthouse burns again, and the ships from abroad come in.');   // V401
+          if(!L.s) return quest('🕯️ The Saltmere Light','The lighthouse has gone dark. Its keeper waits inside it, at the end of the harbour wall — up the steps from the quay.');
+          const need=[!L.oil&&'🫙 lamp oil — the fishwife at the market (10g)',!L.wick&&'🧵 a lamp wick — the Chandlery (5g)',!L.flint&&'🪨 a flint — the boatwright, by the slipway'].filter(Boolean);
+          return quest('🕯️ The Saltmere Light',need.length?'The keeper needs: '+need.join(' · ')+'.':'You have everything. Climb the lighthouse stair and light the lamp.'); })()
         +quest('⚔ The Ten Chapels',`Cleanse the realm’s chapels in order — <b>${S.chapels}/10</b> restored.${nx?` Next: <b>${E(nx.name)}</b> — ${E(nx.general)} is bound in the chapel.`:' The realm’s chapels all stand cleansed.'}`)
         +(S.hunt&&S.hunt.done?quest('⚔ Knight Tournaments',`Open — Stormgate’s marshals stand at the tilting yard rail, Dame Elspeth waits in the Throne Hall, and the keeps of Ironhold and Hellgate host their own.${winsLine(S)}`):quest('🔒 Knight Tournaments','The marshals will open the lists once Sir Aldric’s Demon Hunt is done.'))
         +(()=>{ const b=S.bounties||{}, P=S.portals||{}; if(!b.madisonTaken) return ''; if(S.homecoming) return quest('✓ The Princess Brought Home','Madison is home, and the wedding is past. The realm is at peace.');
@@ -20079,6 +20083,13 @@ const SALTMERE=(function(){
     if(SPREAD.some(r=>d.x+0.5>=r[0]&&d.x+0.5<=r[2]&&d.y+0.5>=r[1]&&d.y+0.5<=r[3])) return ()=>{};
     if(d.kind==='sandcastle'&&false) return (d2,g)=>{ g.position.x+=0.5; g.position.z+=0.5; Cy(0.35,0.4,0.5,10,C.woodD,0,0,0,g); Cy(0.22,0.22,0.5,10,C.wood,0,0.5,0,g); for(let i=0;i<4;i++){ const b=B(1.3,0.08,0.08,C.woodL,0,0.8,0,g); b.rotation.y=i*Math.PI/4; } };   // a capstan for the slip
     return null; }
+  // V401: the harbour wall and its breakwater were laid over a ridge of rock tiles, and the rocks are drawn as a crag that buried
+  //  the walkway (Zak: "the walkway to the lighthouse is covered by rocks"). Under the wall: sea, and sand where it meets the beach.
+  function patch(WD){ if(!WD||!WD.raw||WD._saltWall) return; WD._saltWall=1; const W=WD.W, H=WD.H, N=W*H, bin=atob(WD.raw), A=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) A[i]=bin.charCodeAt(i);
+    const set=(x,y,t,walk)=>{ const k=y*W+x; if(A[k]!==33) return; A[k]=t; A[N+k]=(A[N+k]&15)|((walk?1:0)<<4); };
+    for(let y=694;y<=718;y++) for(let x=76;x<=79;x++) set(x,y,y<700?19:3,y<700);
+    for(let y=715;y<=718;y++) for(let x=58;x<=79;x++) set(x,y,3,false);
+    let s=''; const CH=0x8000; for(let i=0;i<A.length;i+=CH) s+=String.fromCharCode.apply(null,A.subarray(i,i+CH)); WD.raw=btoa(s); }
   function attach(world,WD){ try{ attach0(world,WD); }catch(e){ console.warn('saltmere',e); } }
   function attach0(world,WD){ if(!world||!world.scene||world.saltmere) return; if(!(WD.buildings||[]).some(b=>b.id==='sm_market')) return;
     const scene=world.scene, G0=world.ground, SURF=[], RAMP=[], OBU=[], OBG=[], LAD=[], ANIM=[], SG=group(0,0,0,scene), BOB=group(0,0,0,scene);
@@ -20159,6 +20170,7 @@ const SALTMERE=(function(){
       if(need.length) return ['Still wanting: '+need.join('; ')+'.','“Thy word is a lamp unto my feet, and a light unto my path.” — Psalm 119:105'];
       return ['You have it all! Up the stair with you — fill the lamp, trim the wick, strike the flint.','Two and a half turns and a hundred steps. Mind your head on the hatch.']; };
     const keeperTalk=()=>{ const L2=LHS(); const lines=keeperLines(); ENGINE.speak('The lighthouse keeper',lines);
+      if(!L2.s){ setTimeout(()=>UI.toast('🕯️ For the lighthouse: 🫙 lamp oil from the fishwife at the market · 🧵 a wick from the Chandlery · 🪨 a flint from the boatwright. (☰ Quests keeps the list.)',6000),900); }
       if(!L2.s){ L2.s=1; if(typeof JOURNAL!=='undefined') try{ JOURNAL.write('Saltmere’s lighthouse has been dark since the autumn storms. The keeper needs lamp oil (the fishwife), a wick (the Chandlery) and a flint (the boatwright) to relight it.',{place:'Saltmere'}); }catch(e){} GAME.save&&GAME.save(); } };
     const buy=(key,price,who,line)=>{ const L2=LHS(), S0=GAME.S; if(price&&(S0.gold|0)<price){ UI.toast(`You need ${price}g.`,1800); return; } if(price){ if(GAME.addGold) GAME.addGold(-price); else S0.gold-=price; }
       L2[key]=1; ENGINE.speak(who,[line]); UI.toast({oil:'🫙 Lamp oil',wick:'🧵 A lamp wick',flint:'🪨 A flint'}[key]+(price?` — ${price}g`:'')+' for the lighthouse.',2200);
@@ -20408,7 +20420,7 @@ const SALTMERE=(function(){
     try{ const f=addPerson(world,scene,'elder',KX,KZ,HW,'The lighthouse keeper',['…'],{mute:true}); if(f){ f.still=true; f.y=HW; if(f.g) f.g.position.y=HW; const k=world.folk.indexOf(f); if(k>=0) world.folk.splice(k,1); scene.add(f.g); } }catch(e){}
     const W=ROOFWALK.attach(world,{box:[44,660,160,740],SURF,RAMP,OBU,OBG,LAD,key:'atSm',ladWho:'A ladder'}); shipW=W;
     world.saltmere={get up(){ return W.up; },set up(v){ W.up=v; },surf:W.surf,SURF,RAMP,OBG,OBU,SHIPS,HW,PLAT,TOP,NBY,LX,LZ,LHS,aboard}; }
-  return {attach,decor};
+  return {attach,decor,patch};
 })();
 
 // ── engine/hearthvale.js ──
@@ -25684,6 +25696,12 @@ function sailing(world,D){
 
   world.boatHome=()=>{ if(boating||!S().boat) return false; S().boat=null; placeMoored(); GAME.save(); return true; };   // V199: the harbourmaster sends the lads to row her round to the quay
   const boardSpot={x:0,z:0,r:1.5,label:'Board',who:'Your boat',action:board};
+  // V401: if she was left somewhere that has since changed (no water under her, or no shore she can be reached from), the harbour
+  //  lads bring her home on their own; and at her home berth on the Saltmere pier you can always send for her
+  const reachable=b=>{ if(!b||!sailT(b.x,b.y)) return false; for(let a=-2;a<=2;a++) for(let c=-2;c<=2;c++){ const x=b.x+a, y=b.y+c; if(inB(x,y)&&world.WK(x,y)&&!SAIL.has(world.T(x,y))) return true; if(inB(x,y)&&world.T(x,y)===12) return true; } return false; };
+  { const b=S()&&S().boat; if(b&&!reachable(b)){ S().boat=null; } }
+  const sendSpot={x:home.x-0.5,z:home.y-1.0,r:1.4,label:'Send for my boat',who:'The harbour lads',hide:()=>boating||!S().boat,action:()=>{ if(world.boatHome()){ placeMoored(); ENGINE.speak('The harbour lads',['“Your boat? We know her — we’ll row her round. Back in a trice!”','Two boys tumble into a skiff and pull away. Before long your boat comes nosing back into her berth.']); UI.toast('⛵ Your boat is back at her berth on the Saltmere pier.',2600); } }};
+  world.spots.push(sendSpot);
   const dockSpot={x:0,z:0,r:0.2,label:'Dock',who:'The shore',action:()=>{ const a=landAhead(); if(a) dock(a[0],a[1]); }};
   const reg=D.regatta, regSpot=reg&&{x:reg.x+0.5,z:reg.y+0.5,r:1.6,label:'Regatta',who:'The Regatta',action:()=>world.openRegatta&&world.openRegatta({x:reg.x+0.5,z:reg.y-0.5,face:0})};
   let stash=null;   // while sailing, the shore's doors and signs are out of reach: only the boat's own actions show
@@ -25696,6 +25714,7 @@ function sailing(world,D){
   world.onEnter=sp=>{ if(!ride||partsKey!==keyOf()) rebuild();
     const on=!!S().boating&&sailT(Math.floor(sp.x),Math.floor(sp.z));
     if(S().boating&&!on){ S().boating=false; S().boat=null; }
+    if(!on&&S().boat&&!reachable(S().boat)) S().boat=null;   // V401: stranded where the map has changed: home she comes
     boating=on; P.y=world.ground(P.x,P.z); placeMoored(); enterBoat(boating); prevEnter&&prevEnter(sp); };
   const prevLeave=world.onLeave; world.onLeave=()=>{ enterBoat(false); prevLeave&&prevLeave(); };
 
@@ -37331,6 +37350,7 @@ const NIGHTLIFE=(()=>{
   let lastBarrier=0;
   // V391: with Stormgate on its own map, the old city in the realm is a shell: its keep and cathedral against the sky, its
   //  walls and towers, but none of its houses drawn and none of its folk (they live in the capital now)
+  if(typeof SALTMERE!=='undefined'&&SALTMERE.patch) try{ SALTMERE.patch(WD); }catch(e){ console.warn('[saltmere] patch',e); }   // V401: the harbour wall stands in the sea
   if(typeof HSMEADOW!=='undefined') try{ HSMEADOW.patch(WD); }catch(e){ console.warn('[hsmeadow] patch',e); }   // V397: the Homestead's hidden meadow
   if(typeof SGDOCK!=='undefined') try{ SGDOCK.patch(WD,typeof CAPCITY!=='undefined'&&CAPCITY.on()); }catch(e){ console.warn('[sgdock] patch',e); }   // V392: Stormgate's harbour, and its west gate walled up
   if(typeof CAPCITY!=='undefined'&&CAPCITY.on()){ if(WD.capital&&WD.capital.gates) WD.capital.gates=WD.capital.gates.filter(g=>g.side!=='W'); WD.villagers=(WD.villagers||[]).filter(v=>!CAPCITY.inOld(v.x+0.5,v.y+0.5)); WD.buildings.forEach(b=>{ if(/^sg_/.test(b.id)&&b.id!=='sg_keep'&&b.id!=='sg_cathedral'&&CAPCITY.inOld(b.x+b.w/2,b.y+b.h/2)) b.noDraw=true; }); }

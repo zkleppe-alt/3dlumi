@@ -1,5 +1,15 @@
 [
  {
+  "v": "V401",
+  "date": "2026-12-17",
+  "title": "Saltmere's harbour wall cleared, and your boat found",
+  "notes": [
+   "The harbour wall out to Saltmere's lighthouse was buried under rocks. It stands in the sea now, clear all the way from the quay to the lighthouse door.",
+   "The keeper's errand is easier to follow: when he asks, a note tells you where each thing is (lamp oil from the fishwife at the market, a wick from the Chandlery, a flint from the boatwright), and ☰ Quests keeps the list of what's still needed.",
+   "Your boat: if you left her somewhere the map has since changed, she's brought home to her berth on the Saltmere pier. And from the pier you can always 'Send for my boat' and the harbour lads row her home."
+  ]
+ },
+ {
   "v": "V400",
   "date": "2026-12-17",
   "title": "The Greek under the English",

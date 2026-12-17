@@ -91,6 +91,12 @@ function sailing(world,D){
 
   world.boatHome=()=>{ if(boating||!S().boat) return false; S().boat=null; placeMoored(); GAME.save(); return true; };   // V199: the harbourmaster sends the lads to row her round to the quay
   const boardSpot={x:0,z:0,r:1.5,label:'Board',who:'Your boat',action:board};
+  // V401: if she was left somewhere that has since changed (no water under her, or no shore she can be reached from), the harbour
+  //  lads bring her home on their own; and at her home berth on the Saltmere pier you can always send for her
+  const reachable=b=>{ if(!b||!sailT(b.x,b.y)) return false; for(let a=-2;a<=2;a++) for(let c=-2;c<=2;c++){ const x=b.x+a, y=b.y+c; if(inB(x,y)&&world.WK(x,y)&&!SAIL.has(world.T(x,y))) return true; if(inB(x,y)&&world.T(x,y)===12) return true; } return false; };
+  { const b=S()&&S().boat; if(b&&!reachable(b)){ S().boat=null; } }
+  const sendSpot={x:home.x-0.5,z:home.y-1.0,r:1.4,label:'Send for my boat',who:'The harbour lads',hide:()=>boating||!S().boat,action:()=>{ if(world.boatHome()){ placeMoored(); ENGINE.speak('The harbour lads',['“Your boat? We know her — we’ll row her round. Back in a trice!”','Two boys tumble into a skiff and pull away. Before long your boat comes nosing back into her berth.']); UI.toast('⛵ Your boat is back at her berth on the Saltmere pier.',2600); } }};
+  world.spots.push(sendSpot);
   const dockSpot={x:0,z:0,r:0.2,label:'Dock',who:'The shore',action:()=>{ const a=landAhead(); if(a) dock(a[0],a[1]); }};
   const reg=D.regatta, regSpot=reg&&{x:reg.x+0.5,z:reg.y+0.5,r:1.6,label:'Regatta',who:'The Regatta',action:()=>world.openRegatta&&world.openRegatta({x:reg.x+0.5,z:reg.y-0.5,face:0})};
   let stash=null;   // while sailing, the shore's doors and signs are out of reach: only the boat's own actions show
@@ -103,6 +109,7 @@ function sailing(world,D){
   world.onEnter=sp=>{ if(!ride||partsKey!==keyOf()) rebuild();
     const on=!!S().boating&&sailT(Math.floor(sp.x),Math.floor(sp.z));
     if(S().boating&&!on){ S().boating=false; S().boat=null; }
+    if(!on&&S().boat&&!reachable(S().boat)) S().boat=null;   // V401: stranded where the map has changed: home she comes
     boating=on; P.y=world.ground(P.x,P.z); placeMoored(); enterBoat(boating); prevEnter&&prevEnter(sp); };
   const prevLeave=world.onLeave; world.onLeave=()=>{ enterBoat(false); prevLeave&&prevLeave(); };
 
