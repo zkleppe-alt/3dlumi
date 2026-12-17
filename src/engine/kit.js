@@ -63,6 +63,27 @@ function Co(r,h,s,c,x,y,z,par){ const m=new THREE.Mesh(new THREE.ConeGeometry(r,
 function Sp(r,c,x,y,z,par,ws,hs){ const m=new THREE.Mesh(new THREE.SphereGeometry(r,ws||8,hs||6),mt(c)); m.position.set(x,y,z); par.add(m); return m; }
 function prism(w,h,d,c){ const s=new THREE.Shape(); s.moveTo(-w/2,0); s.lineTo(w/2,0); s.lineTo(0,h); s.closePath();
   const g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:false}); g.translate(0,0,-d/2); return new THREE.Mesh(g,mt(c)); }
+// V402: DECK BOARDS — a ship's deck as boards: run lengthwise, staggered butt joints, dark seams between them, each board its own
+//  shade of the wood; its top sits 'top' (a hair above whatever is under it, so nothing flickers). One instanced mesh per call.
+//  deckBoards(par, cx, cz, len, wid, top, alongX, o) — o.w (board width 0.18), o.cols, o.seam, o.piece (board length ~2.4)
+function deckBoards(par,cx,cz,len,wid,top,alongX,o){ o=o||{}; const bw=o.w||0.18, cols=o.cols||[0xb08a5a,0xa07c4e,0xbc9662,0x987448,0xa88456], piece=o.piece||2.4, th=0.05;
+  const n=Math.max(1,Math.round(wid/bw)), w=wid/n, pcs=[];
+  for(let i=0;i<n;i++){ const off=((i*0.37)%1)*piece; let s=-len/2-off; while(s<len/2){ const a=Math.max(-len/2,s), b=Math.min(len/2,s+piece); if(b-a>0.05) pcs.push([i,a,b]); s+=piece; } }
+  const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial({color:0xffffff}),pcs.length), M=new THREE.Matrix4(), C=new THREE.Color();
+  pcs.forEach(([i,a,b],k)=>{ const across=-wid/2+(i+0.5)*w, along=(a+b)/2, L=b-a-0.025, W=w-0.022;
+    if(alongX) M.makeScale(L,th,W).setPosition(cx+along,top-th/2,cz+across); else M.makeScale(W,th,L).setPosition(cx+across,top-th/2,cz+along);
+    im.setMatrixAt(k,M); C.setHex(cols[(i*7+Math.floor((a+len)*3))%cols.length]); im.setColorAt(k,C); });
+  im.instanceMatrix.needsUpdate=true; if(im.instanceColor) im.instanceColor.needsUpdate=true; im.receiveShadow=true; im.castShadow=false; par.add(im);
+  // the seams: a dark under-deck a little below the boards, showing in the gaps
+  const sg=new THREE.Mesh(new THREE.BoxGeometry(alongX?len:wid,0.02,alongX?wid:len),new THREE.MeshLambertMaterial({color:o.seam||0x3a2818})); sg.position.set(cx,top-th-0.012,cz); par.add(sg);
+  return im; }
+// V402: a deck-board texture (boards 0.18 wide, staggered butt joints, dark seams, nail heads), 2.4 × 1.44 world units a tile
+let _deckTex=null; function deckTex(){ if(_deckTex) return _deckTex; const c=document.createElement('canvas'); c.width=512; c.height=256; const x=c.getContext('2d'), cols=['#9a7850','#8a6a44','#a48256','#7e6040','#947450','#a07c52'];
+  const n=8, bh=256/n; x.fillStyle='#3a2818'; x.fillRect(0,0,512,256);
+  for(let i=0;i<n;i++){ const off=((i*0.37)%1)*512; for(let k=-1;k<2;k++){ const x0=off+k*512; x.fillStyle=cols[(i*3+k+6)%cols.length]; x.fillRect(x0+2,i*bh+2,508,bh-3);
+      x.globalAlpha=0.12; for(let g=0;g<7;g++){ x.fillStyle=g%2?'#000':'#fff'; x.fillRect(x0+2,i*bh+4+g*4,508,1); } x.globalAlpha=1;
+      x.fillStyle='#3a2a1a'; [x0+10,x0+500].forEach(nx=>{ x.fillRect(nx,i*bh+6,3,3); x.fillRect(nx,i*bh+bh-9,3,3); }); } }
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(1/2.4,1/1.44); t.anisotropy=4; return _deckTex=t; }
 function shade(o){ o.traverse(m=>{ if(m.isMesh){ m.castShadow=true; m.receiveShadow=true; } }); return o; }
 function group(x,y,z,par){ const g=new THREE.Group(); g.position.set(x||0,y||0,z||0); if(par) par.add(g); return g; }
 // ── surface detail: a world-space grain painted in the shader, so a run of tiles reads as earth, stone or sward rather

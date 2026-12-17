@@ -3058,3 +3058,20 @@ Zak: "the walkway to the lighthouse in saltmere is covered by rocks, and it does
   - a boat left at (300,300) is home on entering the realm;
   - "Send for my boat" brings her back from the breakwater;
   - Quests shows what's still needed.
+
+
+## V402 — real decks; no flicker on the decks or the harbour wall
+Zak: "The floor of the walkway to the lighthouse flickers, and the boat decks flicker as well when we walk, could you make the decks actually look like decks, wood and all."
+- **The cause:** z-fighting, two faces at exactly the same height.
+  - Saltmere's harbour wall: the cap stones' tops were level with the wall blocks' tops, and each cap overlapped the next.
+  - Saltmere's ships: the deck slab sat on the hull's top cap, which also bulged up toward bow and stern with the sheer.
+  - Stormgate's ships: each deck slab's top was level with its hull box's top, and the segments overlapped.
+- **kit.js:**
+  - `deckTex()`: a canvas board texture (boards 0.18 wide, staggered butt joints, dark seams, grain, nail heads; a tile is 2.4 × 1.44).
+  - `deckBoards(par,cx,cz,len,wid,top,alongX,o)`: one instanced mesh of boards, each its own shade, staggered joints, and a dark under-deck in the seams.
+- **saltmere.js:**
+  - the hull has no lid now (its top had been the deck), and its sides are double-sided, rising as bulwarks;
+  - the deck is a ShapeGeometry of the hull's own plan with the board texture, 0.012 above deck height, kept out of `mergeStatic` (which drops UVs);
+  - the raised fore and stern decks are `deckBoards`;
+  - the harbour wall's caps alternate stone shades, each 0.04 shorter than its run (fine seams), their tops 0.015 above the wall.
+- **sgdock.js:** each hull segment's deck slab is replaced by `deckBoards`, 0.012 above the hull, along the ship's length; the quarterdeck too.

@@ -46,7 +46,7 @@ const SALTMERE=(function(){
     ramp([HX,H1],[HX,HZ],1.6,HW,HW,'walk'); ramp([HX,HZ],[LX+1.2,HZ],1.6,HW,HW,'walk');   // V373: on through the lighthouse door to its floor
     { const g=group(0,0,0,SG);
       const wallRun=(ax,az,bx,bz)=>{ const alongX=Math.abs(bx-ax)>Math.abs(bz-az), L=Math.hypot(bx-ax,bz-az), n=Math.ceil(L/1.4);
-        for(let i=0;i<n;i++){ const u=(i+0.5)/n, x=ax+(bx-ax)*u, z=az+(bz-az)*u, l=L/n+0.02; B(alongX?l:2.0,HW+1.4,alongX?2.0:l,sm(C.st[i%2?1:3]),x,-1.4,z,g); B(alongX?l:1.8,0.1,alongX?1.8:l,sm(C.st[2]),x,HW-0.1,z,g);
+        for(let i=0;i<n;i++){ const u=(i+0.5)/n, x=ax+(bx-ax)*u, z=az+(bz-az)*u, l=L/n+0.02; B(alongX?l:2.0,HW+1.4,alongX?2.0:l,sm(C.st[i%2?1:3]),x,-1.4,z,g); B(alongX?l-0.04:1.8,0.1,alongX?1.8:l-0.04,sm(C.st[i%2?2:0]),x,HW-0.085,z,g);
           [-1,1].forEach(s=>{ const px=alongX?x:x+s*0.9, pz=alongX?z+s*0.9:z; B(alongX?l:0.25,0.4,alongX?0.25:l,sm(C.cap),px,HW,pz,g); });
           if(i%3===0) [-1,1].forEach(s=>{ Cy(0.14,0.16,0.4,8,C.iron,alongX?x:x+s*0.7,HW,alongX?z+s*0.7:z,g); }); } };
       wallRun(HX,H1,HX,HZ+1.0); wallRun(HX+1.0,HZ,LX+2.5,HZ);
@@ -152,7 +152,8 @@ const SALTMERE=(function(){
       const geo=new THREE.ExtrudeGeometry(sh,{depth:hh,bevelEnabled:false,curveSegments:8}); geo.rotateX(-Math.PI/2);   // extruded along +y; the plan's y is now -z
       const pa=geo.attributes.position; for(let i=0;i<pa.count;i++){ const x=pa.getX(i), y=pa.getY(i), z=pa.getZ(i), t=Math.max(0,Math.min(1,y/hh)), f=0.45+0.55*Math.pow(t,0.6), e=Math.pow(Math.abs(x)/(L/2),2);
         pa.setZ(i,z*f); pa.setY(i,y+(opt.sheer||0.5)*e*(0.3+t)); } geo.computeVertexNormals();
-      const m=new THREE.Mesh(geo,sm(opt.col)); m.position.y=keel; g.add(m); return m; }
+      const sd=sm(opt.col).clone(); sd.side=THREE.DoubleSide;   // V402: no lid — its top was the deck and flickered with it; the sides rise as bulwarks round the boards
+      const m=new THREE.Mesh(geo,[new THREE.MeshBasicMaterial({visible:false}),sd]); m.position.y=keel; g.add(m); m.userData.shape=sh; return m; }
     const sail=(g,w,h,col,x,y,z,ry,belly)=>{ const geo=new THREE.PlaneGeometry(w,h,6,4), pa=geo.attributes.position; for(let i=0;i<pa.count;i++){ const u=pa.getX(i)/(w/2), v=pa.getY(i)/(h/2); pa.setZ(i,(belly||0.35)*(1-u*u)*(1-v*v*0.6)); } geo.computeVertexNormals();
       const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:col,side:THREE.DoubleSide})); m.position.set(x,y,z); m.rotation.y=ry||0; g.add(m); return m; };
     const mast=(g,x,z,y0,h,r)=>Cy(r||0.12,(r||0.12)*1.3,h,7,sm(C.woodD),x,y0,z,g);
@@ -167,8 +168,9 @@ const SALTMERE=(function(){
     //       aboard (decks, stairs, masts, the gangplank) joins the walking lists only while she's alongside
     const SHIPG=group(0,0,0,scene);
     function ship(o){ o.dir=o.dir||1; const D=o.dir, g=group(o.x,0,o.z,SHIPG); g.rotation.y=D>0?0:Math.PI; o.g=g; SHIPS.push(o); const L=o.L, hb=o.beam/2;
-      hull(g,L,o.beam,o.deck-WL+1.0,WL-1.0,{col:o.hull,bow:o.bow,sternW:o.sternW,roundStern:o.roundStern,sheer:o.sheer});
-      B(L*0.84,0.16,o.beam*0.98,sm(o.band),0,o.deck-0.55,0,g); B(L*0.8,0.08,o.beam-0.5,sm(C.plank[0]),0,o.deck-0.08,0,g);
+      const hm=hull(g,L,o.beam,o.deck-WL+1.0,WL-1.0,{col:o.hull,bow:o.bow,sternW:o.sternW,roundStern:o.roundStern,sheer:o.sheer});
+      { const dg=new THREE.ShapeGeometry(hm.userData.shape,10); dg.rotateX(-Math.PI/2); dg.scale(0.97,1,0.94); const dm=new THREE.Mesh(dg,new THREE.MeshLambertMaterial({map:deckTex(),side:THREE.DoubleSide})); dm.position.y=o.deck+0.012; dm.receiveShadow=true; dm.userData.keep=true; g.add(dm); }   // V402: the deck, boards and all, cut to the hull
+      B(L*0.84,0.16,o.beam*0.98,sm(o.band),0,o.deck-0.55,0,g); 
       o.build(g,o);
       const E=o.E={surf:[],ramp:[],obu:[]}, wx=lx=>o.x+D*lx, xr=(a,b)=>[Math.min(wx(a),wx(b)),Math.max(wx(a),wx(b))], dz0=o.z-hb+0.35, dz1=o.z+hb-0.35;
       { const [x0,x1]=xr(o.main[0],o.main[1]); E.surf.push({x0,z0:dz0,x1,z1:dz1,h:o.deck}); o.deckBox=[Math.min(x0,wx(-L/2)),dz0-0.3,Math.max(x1,wx(L/2)),dz1+0.3]; }
@@ -189,7 +191,7 @@ const SALTMERE=(function(){
     // the carrack of Tarshish: high castles fore and aft, three masts, square sails on the fore and main, a lateen on the mizzen
     ship({key:'carrack',cargo:[0x5a4a3a,0x8a6a44,0x9a9aa2],x:127,z:731.6,L:16,beam:4.6,deck:2.1,hull:0x6a4a2e,band:0x2a4a8a,bow:4.2,sternW:1.9,sheer:0.9,gang:0,main:[-4.6,4.8],raised:[{x0:-7.6,x1:-4.6,h:3.7},{x0:4.8,x1:7.2,h:3.3}],masts:[[0.5],[6.0],[-6.0]],
       build:(g,o)=>{ const hb=o.beam/2;
-        [[-7.6,-4.6,3.7],[4.8,7.2,3.3]].forEach(([a,c,h])=>{ B(c-a,h-o.deck+0.1,o.beam*0.9,sm(0x7a5634),(a+c)/2,o.deck-0.1,0,g); B(c-a,0.08,o.beam*0.86,sm(C.plank[1]),(a+c)/2,h-0.08,0,g); B(c-a+0.04,0.14,o.beam*0.92,sm(o.band),(a+c)/2,h-0.6,0,g); deckRail(g,a,-hb+0.3,c,hb-0.3,h,[]); });
+        [[-7.6,-4.6,3.7],[4.8,7.2,3.3]].forEach(([a,c,h])=>{ B(c-a,h-o.deck+0.1,o.beam*0.9,sm(0x7a5634),(a+c)/2,o.deck-0.1,0,g); deckBoards(g,(a+c)/2,0,c-a,o.beam*0.86,h+0.012,true,{cols:[0x9a7850,0x8a6a44,0xa48256,0x7e6040,0x947450]}); B(c-a+0.04,0.14,o.beam*0.92,sm(o.band),(a+c)/2,h-0.6,0,g); deckRail(g,a,-hb+0.3,c,hb-0.3,h,[]); });
         for(let i=0;i<5;i++){ B(0.04,0.4,0.55,glow(0xffd890),-7.62,3.0,-1.2+i*0.6,g); }
         deckRail(g,-4.6,-hb+0.3,4.8,hb-0.3,o.deck,[{s:'z0',c:0,h:0.55}]);
         mast(g,0.5,0,o.deck,11.5,0.16); mast(g,6.0,0,3.3,8,0.12); mast(g,-6.0,0,3.7,7,0.1); const bs=Cy(0.08,0.1,4.5,6,sm(C.woodD),0,0,0,g); bs.rotation.z=-1.1; bs.position.set(9.0,4.2,0);

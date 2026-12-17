@@ -6,7 +6,7 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* V229: an installable web app — play offline, in its own window (sw.js); only where it is served over the web.
    V282: installed (its own window), it keeps the version you have until you choose to update, like the desktop launcher. */
-window.KLK_VER='V401';
+window.KLK_VER='V402';
 try{ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search))) addEventListener('load',async()=>{
   try{ const reg=await navigator.serviceWorker.register('sw.js'); const app=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
     if(!app) return; await navigator.serviceWorker.ready; const sw=navigator.serviceWorker.controller||reg.active; if(!sw) return; sw.postMessage({pin:true});
@@ -2077,6 +2077,27 @@ function Co(r,h,s,c,x,y,z,par){ const m=new THREE.Mesh(new THREE.ConeGeometry(r,
 function Sp(r,c,x,y,z,par,ws,hs){ const m=new THREE.Mesh(new THREE.SphereGeometry(r,ws||8,hs||6),mt(c)); m.position.set(x,y,z); par.add(m); return m; }
 function prism(w,h,d,c){ const s=new THREE.Shape(); s.moveTo(-w/2,0); s.lineTo(w/2,0); s.lineTo(0,h); s.closePath();
   const g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:false}); g.translate(0,0,-d/2); return new THREE.Mesh(g,mt(c)); }
+// V402: DECK BOARDS — a ship's deck as boards: run lengthwise, staggered butt joints, dark seams between them, each board its own
+//  shade of the wood; its top sits 'top' (a hair above whatever is under it, so nothing flickers). One instanced mesh per call.
+//  deckBoards(par, cx, cz, len, wid, top, alongX, o) — o.w (board width 0.18), o.cols, o.seam, o.piece (board length ~2.4)
+function deckBoards(par,cx,cz,len,wid,top,alongX,o){ o=o||{}; const bw=o.w||0.18, cols=o.cols||[0xb08a5a,0xa07c4e,0xbc9662,0x987448,0xa88456], piece=o.piece||2.4, th=0.05;
+  const n=Math.max(1,Math.round(wid/bw)), w=wid/n, pcs=[];
+  for(let i=0;i<n;i++){ const off=((i*0.37)%1)*piece; let s=-len/2-off; while(s<len/2){ const a=Math.max(-len/2,s), b=Math.min(len/2,s+piece); if(b-a>0.05) pcs.push([i,a,b]); s+=piece; } }
+  const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial({color:0xffffff}),pcs.length), M=new THREE.Matrix4(), C=new THREE.Color();
+  pcs.forEach(([i,a,b],k)=>{ const across=-wid/2+(i+0.5)*w, along=(a+b)/2, L=b-a-0.025, W=w-0.022;
+    if(alongX) M.makeScale(L,th,W).setPosition(cx+along,top-th/2,cz+across); else M.makeScale(W,th,L).setPosition(cx+across,top-th/2,cz+along);
+    im.setMatrixAt(k,M); C.setHex(cols[(i*7+Math.floor((a+len)*3))%cols.length]); im.setColorAt(k,C); });
+  im.instanceMatrix.needsUpdate=true; if(im.instanceColor) im.instanceColor.needsUpdate=true; im.receiveShadow=true; im.castShadow=false; par.add(im);
+  // the seams: a dark under-deck a little below the boards, showing in the gaps
+  const sg=new THREE.Mesh(new THREE.BoxGeometry(alongX?len:wid,0.02,alongX?wid:len),new THREE.MeshLambertMaterial({color:o.seam||0x3a2818})); sg.position.set(cx,top-th-0.012,cz); par.add(sg);
+  return im; }
+// V402: a deck-board texture (boards 0.18 wide, staggered butt joints, dark seams, nail heads), 2.4 × 1.44 world units a tile
+let _deckTex=null; function deckTex(){ if(_deckTex) return _deckTex; const c=document.createElement('canvas'); c.width=512; c.height=256; const x=c.getContext('2d'), cols=['#9a7850','#8a6a44','#a48256','#7e6040','#947450','#a07c52'];
+  const n=8, bh=256/n; x.fillStyle='#3a2818'; x.fillRect(0,0,512,256);
+  for(let i=0;i<n;i++){ const off=((i*0.37)%1)*512; for(let k=-1;k<2;k++){ const x0=off+k*512; x.fillStyle=cols[(i*3+k+6)%cols.length]; x.fillRect(x0+2,i*bh+2,508,bh-3);
+      x.globalAlpha=0.12; for(let g=0;g<7;g++){ x.fillStyle=g%2?'#000':'#fff'; x.fillRect(x0+2,i*bh+4+g*4,508,1); } x.globalAlpha=1;
+      x.fillStyle='#3a2a1a'; [x0+10,x0+500].forEach(nx=>{ x.fillRect(nx,i*bh+6,3,3); x.fillRect(nx,i*bh+bh-9,3,3); }); } }
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(1/2.4,1/1.44); t.anisotropy=4; return _deckTex=t; }
 function shade(o){ o.traverse(m=>{ if(m.isMesh){ m.castShadow=true; m.receiveShadow=true; } }); return o; }
 function group(x,y,z,par){ const g=new THREE.Group(); g.position.set(x||0,y||0,z||0); if(par) par.add(g); return g; }
 // ── surface detail: a world-space grain painted in the shader, so a run of tiles reads as earth, stone or sward rather
@@ -19400,11 +19421,13 @@ const SGDOCK=(function(){
       // the hull: full beam aft and amidships, narrowing to the bow; a blue strake and a gold line along it
       const QD=3.5, bowAt=L-3.6, segs=[[0,bowAt,B]]; for(let i=0;i<4;i++){ const z0=bowAt+i*0.9, w=B*(1-(i+1)*0.21); segs.push([z0,z0+0.9,w]); }
       segs.forEach(([z0,z1,w])=>{ const zc=(z0+z1)/2, d=z1-z0+0.02; box(w,Y+0.7,d,WOOD,0,(Y-0.7)/2,zc); box(w+0.04,0.18,d,ROYAL,0,Y-0.42,zc); box(w+0.05,0.04,d,GOLD,0,Y-0.3,zc);
-        box(w-0.1,0.08,d,DECK,0,Y-0.04,zc); [-1,1].forEach(sd=>box(0.12,0.4,d,WOODL,sd*(w/2-0.06),Y+0.16,zc)); });
+        [-1,1].forEach(sd=>box(0.12,0.4,d,WOODL,sd*(w/2-0.06),Y+0.16,zc)); });
+      // V402: the deck as boards, a hair above the hull's top (the old deck slab sat exactly on it, and flickered)
+      segs.forEach(([z0,z1,w],i)=>deckBoards(g,0,(z0+z1)/2,z1-z0,w-0.24,Y+0.012,false,{piece:i?0.9:2.6}));
       box(0.12,0.12,2.6,WOODL,0,Y+0.3,L+0.9).rotation.x=-0.25;   // the bowsprit
       box(B,0.4,0.12,WOODL,0,Y+0.16,0.02);                          // the transom rail
       // the quarterdeck: raised, a rail along its front (a gap at the stair), the stern cabin's windows, the wheel and the lanterns
-      box(B-0.1,0.55,QD,DECK,0,Y+0.24,QD/2); box(B-0.1,0.08,QD,0x9a7448,0,Y+0.55,QD/2);
+      box(B-0.1,0.55,QD,DECK,0,Y+0.24,QD/2); deckBoards(g,0,QD/2,QD,B-0.2,Y+0.59,false,{piece:1.8});
       [[-h+0.3,-0.55],[0.55,h-0.3]].forEach(([a,b])=>box(b-a,0.35,0.08,WOODL,(a+b)/2,Y+0.78,QD));
       for(let i=0;i<4;i++){ const x=-h+0.6+i*(B-1.2)/3; box(0.34,0.26,0.05,0xf2c66a,x,Y,-0.02); }
       { const w=new THREE.Mesh(new THREE.TorusGeometry(0.22,0.03,6,12),mat(WOODL)); w.position.set(0,Y+1.05,1.2); g.add(w); cyl(0.03,0.03,0.5,WOODL,0,Y+0.8,1.25); }
@@ -20106,7 +20129,7 @@ const SALTMERE=(function(){
     ramp([HX,H1],[HX,HZ],1.6,HW,HW,'walk'); ramp([HX,HZ],[LX+1.2,HZ],1.6,HW,HW,'walk');   // V373: on through the lighthouse door to its floor
     { const g=group(0,0,0,SG);
       const wallRun=(ax,az,bx,bz)=>{ const alongX=Math.abs(bx-ax)>Math.abs(bz-az), L=Math.hypot(bx-ax,bz-az), n=Math.ceil(L/1.4);
-        for(let i=0;i<n;i++){ const u=(i+0.5)/n, x=ax+(bx-ax)*u, z=az+(bz-az)*u, l=L/n+0.02; B(alongX?l:2.0,HW+1.4,alongX?2.0:l,sm(C.st[i%2?1:3]),x,-1.4,z,g); B(alongX?l:1.8,0.1,alongX?1.8:l,sm(C.st[2]),x,HW-0.1,z,g);
+        for(let i=0;i<n;i++){ const u=(i+0.5)/n, x=ax+(bx-ax)*u, z=az+(bz-az)*u, l=L/n+0.02; B(alongX?l:2.0,HW+1.4,alongX?2.0:l,sm(C.st[i%2?1:3]),x,-1.4,z,g); B(alongX?l-0.04:1.8,0.1,alongX?1.8:l-0.04,sm(C.st[i%2?2:0]),x,HW-0.085,z,g);
           [-1,1].forEach(s=>{ const px=alongX?x:x+s*0.9, pz=alongX?z+s*0.9:z; B(alongX?l:0.25,0.4,alongX?0.25:l,sm(C.cap),px,HW,pz,g); });
           if(i%3===0) [-1,1].forEach(s=>{ Cy(0.14,0.16,0.4,8,C.iron,alongX?x:x+s*0.7,HW,alongX?z+s*0.7:z,g); }); } };
       wallRun(HX,H1,HX,HZ+1.0); wallRun(HX+1.0,HZ,LX+2.5,HZ);
@@ -20212,7 +20235,8 @@ const SALTMERE=(function(){
       const geo=new THREE.ExtrudeGeometry(sh,{depth:hh,bevelEnabled:false,curveSegments:8}); geo.rotateX(-Math.PI/2);   // extruded along +y; the plan's y is now -z
       const pa=geo.attributes.position; for(let i=0;i<pa.count;i++){ const x=pa.getX(i), y=pa.getY(i), z=pa.getZ(i), t=Math.max(0,Math.min(1,y/hh)), f=0.45+0.55*Math.pow(t,0.6), e=Math.pow(Math.abs(x)/(L/2),2);
         pa.setZ(i,z*f); pa.setY(i,y+(opt.sheer||0.5)*e*(0.3+t)); } geo.computeVertexNormals();
-      const m=new THREE.Mesh(geo,sm(opt.col)); m.position.y=keel; g.add(m); return m; }
+      const sd=sm(opt.col).clone(); sd.side=THREE.DoubleSide;   // V402: no lid — its top was the deck and flickered with it; the sides rise as bulwarks round the boards
+      const m=new THREE.Mesh(geo,[new THREE.MeshBasicMaterial({visible:false}),sd]); m.position.y=keel; g.add(m); m.userData.shape=sh; return m; }
     const sail=(g,w,h,col,x,y,z,ry,belly)=>{ const geo=new THREE.PlaneGeometry(w,h,6,4), pa=geo.attributes.position; for(let i=0;i<pa.count;i++){ const u=pa.getX(i)/(w/2), v=pa.getY(i)/(h/2); pa.setZ(i,(belly||0.35)*(1-u*u)*(1-v*v*0.6)); } geo.computeVertexNormals();
       const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:col,side:THREE.DoubleSide})); m.position.set(x,y,z); m.rotation.y=ry||0; g.add(m); return m; };
     const mast=(g,x,z,y0,h,r)=>Cy(r||0.12,(r||0.12)*1.3,h,7,sm(C.woodD),x,y0,z,g);
@@ -20227,8 +20251,9 @@ const SALTMERE=(function(){
     //       aboard (decks, stairs, masts, the gangplank) joins the walking lists only while she's alongside
     const SHIPG=group(0,0,0,scene);
     function ship(o){ o.dir=o.dir||1; const D=o.dir, g=group(o.x,0,o.z,SHIPG); g.rotation.y=D>0?0:Math.PI; o.g=g; SHIPS.push(o); const L=o.L, hb=o.beam/2;
-      hull(g,L,o.beam,o.deck-WL+1.0,WL-1.0,{col:o.hull,bow:o.bow,sternW:o.sternW,roundStern:o.roundStern,sheer:o.sheer});
-      B(L*0.84,0.16,o.beam*0.98,sm(o.band),0,o.deck-0.55,0,g); B(L*0.8,0.08,o.beam-0.5,sm(C.plank[0]),0,o.deck-0.08,0,g);
+      const hm=hull(g,L,o.beam,o.deck-WL+1.0,WL-1.0,{col:o.hull,bow:o.bow,sternW:o.sternW,roundStern:o.roundStern,sheer:o.sheer});
+      { const dg=new THREE.ShapeGeometry(hm.userData.shape,10); dg.rotateX(-Math.PI/2); dg.scale(0.97,1,0.94); const dm=new THREE.Mesh(dg,new THREE.MeshLambertMaterial({map:deckTex(),side:THREE.DoubleSide})); dm.position.y=o.deck+0.012; dm.receiveShadow=true; dm.userData.keep=true; g.add(dm); }   // V402: the deck, boards and all, cut to the hull
+      B(L*0.84,0.16,o.beam*0.98,sm(o.band),0,o.deck-0.55,0,g); 
       o.build(g,o);
       const E=o.E={surf:[],ramp:[],obu:[]}, wx=lx=>o.x+D*lx, xr=(a,b)=>[Math.min(wx(a),wx(b)),Math.max(wx(a),wx(b))], dz0=o.z-hb+0.35, dz1=o.z+hb-0.35;
       { const [x0,x1]=xr(o.main[0],o.main[1]); E.surf.push({x0,z0:dz0,x1,z1:dz1,h:o.deck}); o.deckBox=[Math.min(x0,wx(-L/2)),dz0-0.3,Math.max(x1,wx(L/2)),dz1+0.3]; }
@@ -20249,7 +20274,7 @@ const SALTMERE=(function(){
     // the carrack of Tarshish: high castles fore and aft, three masts, square sails on the fore and main, a lateen on the mizzen
     ship({key:'carrack',cargo:[0x5a4a3a,0x8a6a44,0x9a9aa2],x:127,z:731.6,L:16,beam:4.6,deck:2.1,hull:0x6a4a2e,band:0x2a4a8a,bow:4.2,sternW:1.9,sheer:0.9,gang:0,main:[-4.6,4.8],raised:[{x0:-7.6,x1:-4.6,h:3.7},{x0:4.8,x1:7.2,h:3.3}],masts:[[0.5],[6.0],[-6.0]],
       build:(g,o)=>{ const hb=o.beam/2;
-        [[-7.6,-4.6,3.7],[4.8,7.2,3.3]].forEach(([a,c,h])=>{ B(c-a,h-o.deck+0.1,o.beam*0.9,sm(0x7a5634),(a+c)/2,o.deck-0.1,0,g); B(c-a,0.08,o.beam*0.86,sm(C.plank[1]),(a+c)/2,h-0.08,0,g); B(c-a+0.04,0.14,o.beam*0.92,sm(o.band),(a+c)/2,h-0.6,0,g); deckRail(g,a,-hb+0.3,c,hb-0.3,h,[]); });
+        [[-7.6,-4.6,3.7],[4.8,7.2,3.3]].forEach(([a,c,h])=>{ B(c-a,h-o.deck+0.1,o.beam*0.9,sm(0x7a5634),(a+c)/2,o.deck-0.1,0,g); deckBoards(g,(a+c)/2,0,c-a,o.beam*0.86,h+0.012,true,{cols:[0x9a7850,0x8a6a44,0xa48256,0x7e6040,0x947450]}); B(c-a+0.04,0.14,o.beam*0.92,sm(o.band),(a+c)/2,h-0.6,0,g); deckRail(g,a,-hb+0.3,c,hb-0.3,h,[]); });
         for(let i=0;i<5;i++){ B(0.04,0.4,0.55,glow(0xffd890),-7.62,3.0,-1.2+i*0.6,g); }
         deckRail(g,-4.6,-hb+0.3,4.8,hb-0.3,o.deck,[{s:'z0',c:0,h:0.55}]);
         mast(g,0.5,0,o.deck,11.5,0.16); mast(g,6.0,0,3.3,8,0.12); mast(g,-6.0,0,3.7,7,0.1); const bs=Cy(0.08,0.1,4.5,6,sm(C.woodD),0,0,0,g); bs.rotation.z=-1.1; bs.position.set(9.0,4.2,0);

@@ -59,11 +59,13 @@ const SGDOCK=(function(){
       // the hull: full beam aft and amidships, narrowing to the bow; a blue strake and a gold line along it
       const QD=3.5, bowAt=L-3.6, segs=[[0,bowAt,B]]; for(let i=0;i<4;i++){ const z0=bowAt+i*0.9, w=B*(1-(i+1)*0.21); segs.push([z0,z0+0.9,w]); }
       segs.forEach(([z0,z1,w])=>{ const zc=(z0+z1)/2, d=z1-z0+0.02; box(w,Y+0.7,d,WOOD,0,(Y-0.7)/2,zc); box(w+0.04,0.18,d,ROYAL,0,Y-0.42,zc); box(w+0.05,0.04,d,GOLD,0,Y-0.3,zc);
-        box(w-0.1,0.08,d,DECK,0,Y-0.04,zc); [-1,1].forEach(sd=>box(0.12,0.4,d,WOODL,sd*(w/2-0.06),Y+0.16,zc)); });
+        [-1,1].forEach(sd=>box(0.12,0.4,d,WOODL,sd*(w/2-0.06),Y+0.16,zc)); });
+      // V402: the deck as boards, a hair above the hull's top (the old deck slab sat exactly on it, and flickered)
+      segs.forEach(([z0,z1,w],i)=>deckBoards(g,0,(z0+z1)/2,z1-z0,w-0.24,Y+0.012,false,{piece:i?0.9:2.6}));
       box(0.12,0.12,2.6,WOODL,0,Y+0.3,L+0.9).rotation.x=-0.25;   // the bowsprit
       box(B,0.4,0.12,WOODL,0,Y+0.16,0.02);                          // the transom rail
       // the quarterdeck: raised, a rail along its front (a gap at the stair), the stern cabin's windows, the wheel and the lanterns
-      box(B-0.1,0.55,QD,DECK,0,Y+0.24,QD/2); box(B-0.1,0.08,QD,0x9a7448,0,Y+0.55,QD/2);
+      box(B-0.1,0.55,QD,DECK,0,Y+0.24,QD/2); deckBoards(g,0,QD/2,QD,B-0.2,Y+0.59,false,{piece:1.8});
       [[-h+0.3,-0.55],[0.55,h-0.3]].forEach(([a,b])=>box(b-a,0.35,0.08,WOODL,(a+b)/2,Y+0.78,QD));
       for(let i=0;i<4;i++){ const x=-h+0.6+i*(B-1.2)/3; box(0.34,0.26,0.05,0xf2c66a,x,Y,-0.02); }
       { const w=new THREE.Mesh(new THREE.TorusGeometry(0.22,0.03,6,12),mat(WOODL)); w.position.set(0,Y+1.05,1.2); g.add(w); cyl(0.03,0.03,0.5,WOODL,0,Y+0.8,1.25); }
