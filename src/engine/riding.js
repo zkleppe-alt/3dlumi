@@ -115,7 +115,7 @@ function riding(world){
   let spS=0, lf=0, yawR=0, lagY=0;
   const kAnim=K.animate; K.animate=function(dt,mode,sp){ const on=(mounted||(tr&&tr.pose==='ride'))&&ENGINE.level===world; if(!on&&!tr&&K.rotation.x){ K.rotation.x=0; K.rotation.z=0; }
     return kAnim.call(K,dt,on&&(mode==='walk'||mode==='idle')?'ride':mode,sp); };
-  const prevLeave=world.onLeave; world.onLeave=()=>{ mounted=false; tr=null; btn.hidden=true; if(model) model.visible=false; prevLeave&&prevLeave(); };
+  const prevLeave=world.onLeave; world.onLeave=()=>{ mounted=false; tr=null; flyY=null; btn.hidden=true; if(model) model.visible=false; prevLeave&&prevLeave(); };
   // the pet follower steps aside while it carries you
   if(typeof PETS3D!=='undefined'){ const tick=PETS3D.tick; PETS3D.tick=function(dt,t,P0,lv){ if((mounted||tr)&&lv===world){ PETS3D.hide&&PETS3D.hide(true); return; } PETS3D.hide&&PETS3D.hide(false); return tick.apply(this,arguments); }; }
   function mount(v){ tr=null; mounted=!!v&&!!ability()&&ENGINE.level===world&&!busy(); sync(); }

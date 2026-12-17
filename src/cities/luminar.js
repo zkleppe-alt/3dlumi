@@ -87,6 +87,7 @@
       UI.toast('🔒 The homestead gate is shut and chained. Your family barred it against the demons on the roads.',2600); };
     const cm=world.canMove; world.canMove=(fx,fz,tx,tz)=>{ if(!open()&&into(fz,tz,tx)){ tell(); return false; } return cm(fx,fz,tx,tz); };
     const wt=world.walkTile; world.walkTile=(x,y)=>wt(x,y)&&!(!open()&&y===Math.floor(HG.z)&&x>=HG.x0&&x<HG.x1);   // no demon slips through either
+    world.hsGate={open,HG,cm:world.canMove,tell};   // V403: for the rule that keeps a flyer (or a swimmer) out too, below
     world.spots.push({x:(HG.x0+HG.x1)/2,z:HG.z+0.9,r:1.6,label:'Look',who:'The homestead gate',hide:()=>open(),action:()=>ENGINE.speak('The homestead gate',
       ['The old lane ends at a stout gate, shut and wound with chain, a heavy lock through it. Beyond it the lane climbs to the farmhouse.',
        'Your family barred it when the demons began roaming the roads. Fifteen years it has kept them out.','(It will open when the long night is over.)'])});
@@ -141,6 +142,15 @@
   // ⛰ Mount Tabor in Luminar thaws when the mountain behind its gate does (_ttThawAt: the overworld follows taborProgress.thawed)
   { let was=null; world.anim.push(()=>{ const now=!!(S().tabor&&S().tabor.thawed); if(was!==null&&now!==was) world.retile(SX(72),SY(252),SX(118),SY(299)); was=now; }); }
   const RIDING=riding(world); world.riding=RIDING;   // your companion's final form carries you
+  /* V403: THE HOMESTEAD IS THE PRIZE. Since the woods became walkable you could step round the chained gate through the trees
+     beside it, and the Dove could fly in over the hedge. Now the whole meadow (HSMEADOW.inM) is sealed while the gate is shut:
+     nobody — on foot, mounted or flying — passes from outside it to inside. The only way in is the gate,
+     which opens when Abaddon falls. Leaving is always free, so an old save that's inside is never stuck. */
+  { const G=world.hsGate; if(G&&typeof HSMEADOW!=='undefined'&&HSMEADOW.ok){ const inM=(x,z)=>HSMEADOW.inM(Math.floor(x),Math.floor(z));
+      let said=0; const hedge=()=>{ if(performance.now()-said<3000) return; said=performance.now(); UI.toast('🌳 The woods close in thick here. The way into the homestead is its gate on the south lane.',2600); };
+      const cm1=world.canMove; world.canMove=(fx,fz,tx,tz)=>{ if(!G.open()&&!inM(fx,fz)&&inM(tx,tz)){ if(Math.abs(tz-G.HG.z)<1.5&&tx>G.HG.x0-1&&tx<G.HG.x1+1) G.tell(); else hedge(); return false; }
+        return cm1(fx,fz,tx,tz); };
+    } }
   const DEEP=(typeof PASTIME_DATA!=='undefined'&&PASTIME_DATA.deep)?deepSystem(world,PASTIME_DATA.deep,RIDING):null;   // 🌊 the deep: the Sea Dragon dives at five eddies
   minimap(world,()=>{ const out=[], s=S(), c=world.combat, h=s.hunt;   // the round window on the realm, top right
     if(c) c.foes.forEach(d=>{ if(!d.alive||typeof d.zi!=='number'||d.boss) return;

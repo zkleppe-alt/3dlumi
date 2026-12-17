@@ -1,5 +1,15 @@
 [
  {
+  "v": "V404",
+  "date": "2026-12-17",
+  "title": "The Homestead waits for you",
+  "notes": [
+   "The Homestead is the prize for defeating Abaddon: the meadow, the farm and everything inside it stay closed until his fall. Its only way in is the chained gate on the south lane, which Sir Aldric opens after Abaddon falls. You can no longer slip round the gate through the woods or fly in over the hedge on the Great Dove. If you're already inside, you can always walk out.",
+   "If you fall in a fight and are already somewhere else when the fall finishes, you're no longer pulled back to the fight's start.",
+   "Mounting your companion after a trip indoors no longer starts the flight from the wrong height."
+  ]
+ },
+ {
   "v": "V403",
   "date": "2026-12-17",
   "title": "Fixes from the QA pass: stuck fishing, climbing, floating folk",

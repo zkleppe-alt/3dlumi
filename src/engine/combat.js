@@ -375,7 +375,7 @@ const COMBAT=(function(){
     S().hp=Math.max(0,S().hp-inc); SFX.play(pl.blocking?'block':'hurt'); hud(); if(!pl.blocking&&ENGINE.K.hit) ENGINE.K.hit(); pop(P().x,ENGINE.level.ground(P().x,P().z)+1.9,P().z,'-'+inc,'#ff8a8a'); if(!pl.blocking) hurtFlash();
     if(S().hp<=0){ S().hp=S().maxHp; pl.iframes=90; hud(); const c=A(); later.length=0; c.shots.forEach(s=>c.fx.remove(s.m)); c.shots=[];
       /* V139: he falls first — the sword-and-shield death plays out (held there, untouchable), then the defeat as before */
-      if(ENGINE.K.act&&ENGINE.K.act('death',2.6,{arms:true})){ pl.iframes=220; ENGINE.hold(2.7,'down'); setTimeout(()=>{ c.cfg.onDeath&&c.cfg.onDeath(); },2500); }
+      if(ENGINE.K.act&&ENGINE.K.act('death',2.6,{arms:true})){ pl.iframes=220; ENGINE.hold(2.7,'down'); const L0=ENGINE.level; setTimeout(()=>{ if(ENGINE.level!==L0) return; c.cfg.onDeath&&c.cfg.onDeath(); },2500); }   /* V403: gone elsewhere meanwhile → the fall isn't carried there */
       else c.cfg.onDeath&&c.cfg.onDeath();
       return true; } return false; }
   // the overworld rule: max(1, atk − def), less the damage reduction; guarding takes a tenth and shoves it off

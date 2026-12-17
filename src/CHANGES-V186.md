@@ -3083,3 +3083,14 @@ Zak: "The floor of the walkway to the lighthouse flickers, and the boat decks fl
 - **northwild.js:** the Tarn's fishing anim releases the hold when you leave the level or the hold is broken.
 - **riding.js `world.ground`:** while flying, only the rider's own spot returns `flyY`; every other spot returns its true ground. Before, all spots read ground+0.15, and world.js's raise-only folk pass lifted every villager 0.15 for good.
 - Checked: fishing at the Tarn then `go('world')` → `holdMode` null; dove mount/dismount → no folk height changed (40 of 40).
+
+
+## V404 — the Homestead sealed until Abaddon; death and mount leftovers
+- **cities/luminar.js:**
+  - the gate block exposes `world.hsGate {open, HG, cm, tell}`;
+  - after `riding(world)`, a new `canMove` wrapper: while `!S.abaddonWon`, no move from a tile outside `HSMEADOW.inM` to one inside, on foot, mounted or flying. At the gate it says the gate's line; anywhere else on the edge it says "The woods close in thick here…" (once every 3 s). Leaving is always allowed.
+  - Before this, walkable forest tiles at x 68–70 and 76–79 beside the gate (row 510) let a walker go round it, and the Dove's `canMove` skipped the gate check.
+  - Checked: 324 edge crossings into the meadow, 0 open on foot and 0 open flying while the gate is shut; with `abaddonWon`, all 5 gate tiles pass.
+  - The Caravan Bazaar (dh_shop) and the King's Tourney sign inside the meadow are part of the prize now; the Tourney can still be entered from Stormgate.
+- **combat.js `takeHit()`:** the death `setTimeout` runs `onDeath` only if the level hasn't changed since the fall.
+- **riding.js:** `world.onLeave` also resets `flyY`.
