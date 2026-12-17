@@ -325,7 +325,9 @@ function sunfallQuest(D){
     hint.textContent='Tap — and the story keeps'; el.append(roll,hint); document.body.appendChild(el);
     const dur=(TB.credits||[]).length*1.05+4; roll.animate([{transform:'translateY(0)'},{transform:`translateY(calc(-100% - ${innerHeight}px))`}],{duration:dur*1000,easing:'linear',fill:'forwards'});
     let done=false; setTimeout(()=>{ done=true; hint.style.opacity=1; },dur*1000-3000);
-    el.addEventListener('pointerdown',e=>{ e.preventDefault(); if(!done) return; el.remove(); const w=ENGINE.get('world'); ENGINE.go('world',w&&w.doorStep?w.doorStep('sg_keep'):null);
+    hint.textContent='Tap or press any key — and the story keeps';   // V396: the keyboard and the controller too
+    const kh=e=>{ if(!done||!el.isConnected) return; e.preventDefault(); e.stopImmediatePropagation(); removeEventListener('keydown',kh,true); el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true})); }; addEventListener('keydown',kh,true);
+    el.addEventListener('pointerdown',e=>{ e.preventDefault(); if(!done) return; el.remove(); removeEventListener('keydown',kh,true); const w=ENGINE.get('world'); ENGINE.go('world',w&&w.doorStep?w.doorStep('sg_keep'):null);
       setTimeout(()=>ENGINE.speak('👑 THE KINGDOM IS WHOLE. ⭐ +5 skill points',['Three worlds at peace · Madison home · the watch kept. The gates stand open — the story keeps.','Madison waits at your family’s table in the farmhouse.']),600); }); }
   return { enter, chapelLight:()=>true, attach, sky };
 }

@@ -1,5 +1,17 @@
 [
  {
+  "v": "V396",
+  "date": "2026-12-16",
+  "title": "Controller and keyboard for the little games",
+  "notes": [
+   "The market fair's ring toss, test of strength and archery butts play on a controller (Ⓐ throws, swings or looses) and on the keyboard (Space, Enter or E), not only by tapping or clicking.",
+   "The inn's dice and draughts work on a controller: move between the dice or the squares with the stick, Ⓐ picks, Ⓑ leaves the table.",
+   "The regatta steers with the controller's left stick; Ⓐ and Ⓑ work in its menus.",
+   "The beta welcome and feedback card can be closed with the controller.",
+   "The end credits continue with any key or button, not only a tap."
+  ]
+ },
+ {
   "v": "V395",
   "date": "2026-12-16",
   "title": "Worn roads, and a clear way to Hellgate's gate",

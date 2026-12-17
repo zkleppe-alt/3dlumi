@@ -2891,3 +2891,25 @@ Zak: a hill blocks the entrance to Hellgate; flatten roads and paths through the
   - over 0.3 a tile: 3,022 → 1,087;
   - over 0.45: 108 → 105. These are the designed climbs in Hearthvale's valley sides (HEARTHVALE.shape) and stair-like ramps between fixed levels, all of them in the roll. None comes from a change of tile level.
 - Roads were lowered by up to 4.75 and never raised more than 0.16.
+
+
+## V396 — the little games on the controller and the keyboard
+Zak: the minigames at the market can only be played by touch or the mouse; are there other little things like that?
+- pad.js: `buttons()` also takes `[data-pad]`. `panel()` also takes `#innPane` (the inn games and the market fair) and `#betaCard` while it's up, so the stick moves the highlight, Ⓐ presses and Ⓑ closes.
+- market.js `canvasGame`:
+  - the board is `data-pad`, so Ⓐ on it is a tap (an untrusted `click`);
+  - Space, Enter, E and J tap on the keyboard. keys.js turns Space into `jump` and J into `' '`, and both are taken.
+- innlife.js:
+  - the dice and the draughts squares are `data-pad`;
+  - the ✕ is class `x`, so the first highlight goes to the game, not the close;
+  - Esc is listened for on the window and in either case, because the pad sends `escape` to the window.
+- pastimes.js regatta: `padSteer()` turns `ENGINE.pad`'s stick into `boatHold` UP, LEFT and RIGHT. E (the pad's Ⓐ in a custom level) and Shift (its Ⓑ) answer A and B.
+- beta.js and vanquish.js: Esc is matched in either case (the controller's Ⓑ).
+- sunfall.js: the end credits continue on any key once the roll has ended.
+- Checked with a simulated controller in the browser:
+  - ring toss with six throws by Ⓐ and six by Space;
+  - inn dice: the highlight moves to a die, and Ⓑ leaves;
+  - the beta card: Ⓐ "Begin the journey", Ⓑ closes.
+- Still mouse- or touch-only:
+  - Lumenfire at the inn tables (picking squares on the 3D board);
+  - Vanquish at the war table, which is the friend's own game as it is.

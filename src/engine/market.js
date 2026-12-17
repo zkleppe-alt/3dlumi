@@ -92,11 +92,15 @@ const MARKET=(()=>{
     GAME.changed&&GAME.changed(); GAME.save&&GAME.save(); UI.toast(msg,2800); return msg; }
   // a little canvas game in the inn-panel: a loop that runs while the panel is up
   function canvasGame(title,W,H,draw,tap){ const il=IL(); if(!il) return; let alive=true;
-    il.open(title,el=>{ el.innerHTML='<canvas width="'+W+'" height="'+H+'" style="width:100%;max-width:'+W+'px;display:block;margin:0 auto;border-radius:8px;background:#e8d6ac;touch-action:none;cursor:pointer"></canvas><p class="mkMsg" style="text-align:center;min-height:2.6em;margin:8px 0 2px"></p><div class="mkB" style="text-align:center"></div>';
+    il.open(title,el=>{ el.innerHTML='<canvas data-pad="1" width="'+W+'" height="'+H+'" style="width:100%;max-width:'+W+'px;display:block;margin:0 auto;border-radius:8px;background:#e8d6ac;touch-action:none;cursor:pointer"></canvas><p class="mkMsg" style="text-align:center;min-height:2.6em;margin:8px 0 2px"></p><div class="mkB" style="text-align:center"></div>';
       const c=el.querySelector('canvas'), x=c.getContext('2d'), msgEl=el.querySelector('.mkMsg'), bEl=el.querySelector('.mkB'); let t0=performance.now();
       const ui={msg:t=>{ msgEl.innerHTML=t; },btns:(list)=>{ bEl.innerHTML=list.map(([t,a])=>il.btn(t,a)).join(''); bEl.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{ const a=b.dataset.a; if(a==='x') il.shut(); else tap(a,ui); }); },reset:()=>{ t0=performance.now(); }};
       const loop=now=>{ if(!alive||!c.isConnected){ alive=false; return; } x.clearRect(0,0,W,H); draw(x,(now-t0)/1000,ui); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
-      c.addEventListener('pointerdown',e=>{ e.preventDefault(); tap('tap',ui); }); tap('start',ui); },()=>{ alive=false; }); }
+      c.addEventListener('pointerdown',e=>{ e.preventDefault(); tap('tap',ui); });
+      c.addEventListener('click',e=>{ if(!e.isTrusted) tap('tap',ui); });   /* V396: the controller's Ⓐ on the highlighted board */
+      const kh=e=>{ if(!alive||!c.isConnected){ removeEventListener('keydown',kh,true); return; } const k=(e.key||'').toLowerCase(); if(e.repeat||!(k===' '||k==='jump'||k==='enter'||k==='e'||k==='j')) return;   /* keys.js turns Space into 'jump' and J into ' ' */ if(e.target&&e.target.closest&&e.target.closest('button')) return; e.preventDefault(); e.stopImmediatePropagation(); tap('tap',ui); };
+      addEventListener('keydown',kh,true);   /* V396: Space / Enter / E on the keyboard */
+      tap('start',ui); },()=>{ alive=false; }); }
   // ── ring toss: five pegs; the aim sweeps along them — throw as it passes over one. Six rings; three ringers wins. ──
   function ringToss(town,f){ let st;
     const reset=()=>{ st={rings:6,hits:0,thrown:[],fly:null,done:false}; };

@@ -149,9 +149,12 @@ function pastimes(world,D){
     cv.addEventListener('mouseup',()=>boatSetPads({left:false,right:false,throttle:false}));
     const KH={arrowup:'UP',w:'UP',arrowleft:'LEFT',a:'LEFT',arrowright:'RIGHT',d:'RIGHT'};
     addEventListener('keydown',e=>{ if(!live) return; const k=e.key.toLowerCase(); e.preventDefault(); e.stopImmediatePropagation();
-      if(KH[k]) boatHold(KH[k],true); else if(k==='j'||k==='z'||k==='enter'||k===' '||k==='dodge') boatPress('A'); else if(k==='k'||k==='x'||k==='escape') boatPress('B'); },true);
+      if(KH[k]) boatHold(KH[k],true); else if(k==='j'||k==='z'||k==='enter'||k===' '||k==='dodge'||k==='e') boatPress('A'); else if(k==='k'||k==='x'||k==='escape'||k==='shift') boatPress('B'); },true);
     addEventListener('keyup',e=>{ if(!live) return; const k=e.key.toLowerCase(); if(KH[k]) boatHold(KH[k],false); e.stopImmediatePropagation(); },true);
-    function loop(t){ if(!live) return; const dt=Math.min(0.05,(t-last)/1000); last=t; if(cv.width!==Math.round(innerWidth*Math.min(3,devicePixelRatio||1))) fit(); boatTick(dt); drawBoat(ctx,cv.width,cv.height); requestAnimationFrame(loop); }
+    // V396: a controller’s left stick steers and rows, as the arrow keys do
+    const ph={UP:false,LEFT:false,RIGHT:false};
+    function padSteer(){ const p=ENGINE.pad; if(!p) return; const want={UP:p.mz<-0.4,LEFT:p.mx<-0.4,RIGHT:p.mx>0.4}; for(const k in want) if(want[k]!==ph[k]){ ph[k]=want[k]; boatHold(k,want[k]); } }
+    function loop(t){ if(!live) return; const dt=Math.min(0.05,(t-last)/1000); last=t; if(cv.width!==Math.round(innerWidth*Math.min(3,devicePixelRatio||1))) fit(); padSteer(); boatTick(dt); drawBoat(ctx,cv.width,cv.height); requestAnimationFrame(loop); }
     const from={x:D.regatta.x+0.5,z:D.regatta.y+2.5,face:Math.PI};
     // world.openRegatta(back): the races, then home to `back` (the shore strip, or your boat at the mark)
     world.openRegatta=(back)=>{ back=back||from; ENGINE.go('regatta'); setTimeout(()=>{ fit(); cv.hidden=false; live=true; last=performance.now();

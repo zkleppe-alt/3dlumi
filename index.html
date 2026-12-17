@@ -6,7 +6,7 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* V229: an installable web app — play offline, in its own window (sw.js); only where it is served over the web.
    V282: installed (its own window), it keeps the version you have until you choose to update, like the desktop launcher. */
-window.KLK_VER='V395';
+window.KLK_VER='V396';
 try{ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search))) addEventListener('load',async()=>{
   try{ const reg=await navigator.serviceWorker.register('sw.js'); const app=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
     if(!app) return; await navigator.serviceWorker.ready; const sw=navigator.serviceWorker.controller||reg.active; if(!sw) return; sw.postMessage({pin:true});
@@ -7344,11 +7344,11 @@ const INNLIFE=(()=>{
   function open(title,body,close){ shut(); pane=document.createElement('div'); pane.id='innPane';
     pane.style.cssText='position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(10,8,6,0.55);font-family:Georgia,serif;color:#3a2a18';
     pane.innerHTML='<div style="background:#f4e6c4;border:3px solid #6a4a28;border-radius:12px;box-shadow:0 8px 30px #000a;padding:14px 16px;max-width:min(560px,94vw);width:100%;max-height:92vh;overflow:auto">'
-      +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:20px">'+title+'</b><button data-x="1" style="font-size:18px;background:#6a4a28;color:#f4e6c4;border:0;border-radius:8px;padding:4px 12px;cursor:pointer">✕</button></div><div class="ib"></div></div>';
+      +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:20px">'+title+'</b><button data-x="1" class="x" style="font-size:18px;background:#6a4a28;color:#f4e6c4;border:0;border-radius:8px;padding:4px 12px;cursor:pointer">✕</button></div><div class="ib"></div></div>';
     document.body.appendChild(pane); pane.querySelector('[data-x]').onclick=()=>shut(); pane.addEventListener('keydown',e=>{ if(e.key==='Escape') shut(); });
     onClose=close; try{ ENGINE.hold&&ENGINE.hold(1); holdI=setInterval(()=>{ try{ ENGINE.hold&&ENGINE.hold(1); }catch(e){} },400); }catch(e){} body(pane.querySelector('.ib')); }
   function shut(){ if(holdI){ clearInterval(holdI); holdI=null; } if(pane){ pane.remove(); pane=null; const c=onClose; onClose=null; c&&c(); } }
-  document.addEventListener('keydown',e=>{ if(pane&&e.key==='Escape'){ e.stopPropagation(); shut(); } },true);
+  addEventListener('keydown',e=>{ if(pane&&(e.key||'').toLowerCase()==='escape'){ e.stopPropagation(); shut(); } },true);   // V396: on the window, so the controller's Ⓑ (sent to the window) closes it too
   const btn=(t,a,extra)=>'<button data-a="'+a+'" style="font:16px Georgia,serif;background:#8a5a2a;color:#fff6e0;border:0;border-radius:8px;padding:8px 14px;margin:4px;cursor:pointer;'+(extra||'')+'">'+t+'</button>';
   // ── the regulars' respect ──
   function won(lv,who,game){ const s=S(); s.innWins=s.innWins||{}; const k=lv.id; s.innWins[k]=(s.innWins[k]||0)+1; const n=s.innWins[k];
@@ -7357,7 +7357,7 @@ const INNLIFE=(()=>{
   const respected=lv=>((S().innWins||{})[lv.id]||0)>=3;
   // ═══ DICE ═══
   const PIPS=[[],[[50,50]],[[28,28],[72,72]],[[26,26],[50,50],[74,74]],[[28,28],[72,28],[28,72],[72,72]],[[28,28],[72,28],[50,50],[28,72],[72,72]],[[28,26],[72,26],[28,50],[72,50],[28,74],[72,74]]];
-  const die=(v,keep,i,act)=>'<div '+(act?'data-k="'+i+'"':'')+' style="display:inline-block;width:56px;height:56px;margin:4px;background:#fffaf0;border:2px solid '+(keep?'#c8402e':'#6a4a28')+';border-radius:10px;position:relative;cursor:'+(act?'pointer':'default')+';box-shadow:'+(keep?'0 0 0 3px #f0b040':'none')+'">'
+  const die=(v,keep,i,act)=>'<div '+(act?'data-pad="1" data-k="'+i+'"':'')+' style="display:inline-block;width:56px;height:56px;margin:4px;background:#fffaf0;border:2px solid '+(keep?'#c8402e':'#6a4a28')+';border-radius:10px;position:relative;cursor:'+(act?'pointer':'default')+';box-shadow:'+(keep?'0 0 0 3px #f0b040':'none')+'">'
     +PIPS[v].map(([x,y])=>'<span style="position:absolute;left:'+(x-8)+'%;top:'+(y-8)+'%;width:16%;height:16%;border-radius:50%;background:#2a1a0e"></span>').join('')+'</div>';
   function rank(d){ const a=d.slice().sort((x,y)=>x-y), sum=a[0]+a[1]+a[2]; if(a[0]===a[2]) return [3,a[0]*10+sum,'three '+a[0]+'s'];
     if(a[1]===a[0]+1&&a[2]===a[1]+1) return [2,sum,'a run '+a.join('-')]; if(a[0]===a[1]||a[1]===a[2]){ const p=a[1]; return [1,p*10+sum,'a pair of '+p+'s']; } return [0,sum,'nothing — '+sum+' pips']; }
@@ -7401,7 +7401,7 @@ const INNLIFE=(()=>{
     open('⛀ Draughts with '+esc(f.who),el=>{ const draw=()=>{ const ms=over?[]:moves(B,true), from=new Set(ms.map(m=>m.from.join(','))), targ=sel?ms.filter(m=>m.from.join(',')===sel):[];
         let h='<div style="display:grid;grid-template-columns:repeat(8,1fr);width:min(400px,84vw);aspect-ratio:1;margin:0 auto;border:4px solid #5a3a1a">';
         for(let r=0;r<8;r++) for(let c=0;c<8;c++){ const dark=(r+c)%2===1, v=B[r][c], t=targ.find(m=>{ const e=m.path[m.path.length-1]; return e[0]===r&&e[1]===c; });
-          h+='<div data-c="'+r+','+c+'" style="background:'+(dark?(t?'#7a9a4a':'#6a4426'):'#e8d0a0')+';display:flex;align-items:center;justify-content:center;cursor:'+(dark?'pointer':'default')+'">';
+          h+='<div data-pad="1" data-c="'+r+','+c+'" style="background:'+(dark?(t?'#7a9a4a':'#6a4426'):'#e8d0a0')+';display:flex;align-items:center;justify-content:center;cursor:'+(dark?'pointer':'default')+'">';
           if(v) h+='<div style="width:76%;height:76%;border-radius:50%;background:'+(v>0?'#f4ecd8':'#3a1a12')+';border:3px solid '+(sel===r+','+c?'#f0b040':(v>0?'#b8a078':'#1a0a06'))+';box-shadow:inset 0 -3px 0 #0004;display:flex;align-items:center;justify-content:center;color:'+(v>0?'#a07a2a':'#e8c060')+';font-size:min(4vw,22px)">'+(Math.abs(v)===2?'♛':'')+'</div>';
           h+='</div>'; }
         h+='</div><p style="text-align:center;min-height:2.6em">'+msg+'</p><div style="text-align:center">'+(over?btn('Another game','again'):'')+btn('Leave the table','x')+'</div>';
@@ -14593,7 +14593,7 @@ const BETA=(function(){
   function shut(){ if(!card) return; const c=card; card=null; up=false; window.BETA_UP=false; c.classList.remove('on'); setTimeout(()=>{ c.parentNode&&c.parentNode.removeChild(c); },320); updatePill(); }
   function mount(html){ css(); if(card) shut(); card=document.createElement('div'); card.id='betaCard'; card.innerHTML='<div class="box">'+html+'</div>'; document.body.appendChild(card); up=true; window.BETA_UP=true; try{ document.exitPointerLock&&document.exitPointerLock(); }catch(e){} requestAnimationFrame(()=>card&&card.classList.add('on')); updatePill(); return card; }
   // keys typed into a card belong to the card, not the knight
-  addEventListener('keydown',e=>{ if(!up||!card) return; const tg=e.target&&e.target.tagName; e.stopImmediatePropagation(); if(e.key==='Escape'){ e.preventDefault(); const f=card.querySelector('[data-esc]'); if(f) f.click(); else shut(); } else if(tg!=='TEXTAREA'&&tg!=='INPUT'&&(e.key===' '||e.key==='Enter')&&e.target.tagName!=='BUTTON'){ const f=card.querySelector('.go'); if(f&&!f.disabled){ e.preventDefault(); f.click(); } } },true);
+  addEventListener('keydown',e=>{ if(!up||!card) return; const tg=e.target&&e.target.tagName; e.stopImmediatePropagation(); if((e.key||'').toLowerCase()==='escape'){   /* V396: the controller's Ⓑ sends 'escape' */ e.preventDefault(); const f=card.querySelector('[data-esc]'); if(f) f.click(); else shut(); } else if(tg!=='TEXTAREA'&&tg!=='INPUT'&&(e.key===' '||e.key==='Enter')&&e.target.tagName!=='BUTTON'){ const f=card.querySelector('.go'); if(f&&!f.disabled){ e.preventDefault(); f.click(); } } },true);
   addEventListener('keyup',e=>{ if(up) e.stopImmediatePropagation(); },true);
   addEventListener('keypress',e=>{ if(up) e.stopImmediatePropagation(); },true);
   function welcome(done){ if(get(KS)==='1'){ if(done) done(); return false; } welcomeDone=done||null; const nm=get(KN)||'';
@@ -22625,11 +22625,15 @@ const MARKET=(()=>{
     GAME.changed&&GAME.changed(); GAME.save&&GAME.save(); UI.toast(msg,2800); return msg; }
   // a little canvas game in the inn-panel: a loop that runs while the panel is up
   function canvasGame(title,W,H,draw,tap){ const il=IL(); if(!il) return; let alive=true;
-    il.open(title,el=>{ el.innerHTML='<canvas width="'+W+'" height="'+H+'" style="width:100%;max-width:'+W+'px;display:block;margin:0 auto;border-radius:8px;background:#e8d6ac;touch-action:none;cursor:pointer"></canvas><p class="mkMsg" style="text-align:center;min-height:2.6em;margin:8px 0 2px"></p><div class="mkB" style="text-align:center"></div>';
+    il.open(title,el=>{ el.innerHTML='<canvas data-pad="1" width="'+W+'" height="'+H+'" style="width:100%;max-width:'+W+'px;display:block;margin:0 auto;border-radius:8px;background:#e8d6ac;touch-action:none;cursor:pointer"></canvas><p class="mkMsg" style="text-align:center;min-height:2.6em;margin:8px 0 2px"></p><div class="mkB" style="text-align:center"></div>';
       const c=el.querySelector('canvas'), x=c.getContext('2d'), msgEl=el.querySelector('.mkMsg'), bEl=el.querySelector('.mkB'); let t0=performance.now();
       const ui={msg:t=>{ msgEl.innerHTML=t; },btns:(list)=>{ bEl.innerHTML=list.map(([t,a])=>il.btn(t,a)).join(''); bEl.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{ const a=b.dataset.a; if(a==='x') il.shut(); else tap(a,ui); }); },reset:()=>{ t0=performance.now(); }};
       const loop=now=>{ if(!alive||!c.isConnected){ alive=false; return; } x.clearRect(0,0,W,H); draw(x,(now-t0)/1000,ui); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
-      c.addEventListener('pointerdown',e=>{ e.preventDefault(); tap('tap',ui); }); tap('start',ui); },()=>{ alive=false; }); }
+      c.addEventListener('pointerdown',e=>{ e.preventDefault(); tap('tap',ui); });
+      c.addEventListener('click',e=>{ if(!e.isTrusted) tap('tap',ui); });   /* V396: the controller's Ⓐ on the highlighted board */
+      const kh=e=>{ if(!alive||!c.isConnected){ removeEventListener('keydown',kh,true); return; } const k=(e.key||'').toLowerCase(); if(e.repeat||!(k===' '||k==='jump'||k==='enter'||k==='e'||k==='j')) return;   /* keys.js turns Space into 'jump' and J into ' ' */ if(e.target&&e.target.closest&&e.target.closest('button')) return; e.preventDefault(); e.stopImmediatePropagation(); tap('tap',ui); };
+      addEventListener('keydown',kh,true);   /* V396: Space / Enter / E on the keyboard */
+      tap('start',ui); },()=>{ alive=false; }); }
   // ── ring toss: five pegs; the aim sweeps along them — throw as it passes over one. Six rings; three ringers wins. ──
   function ringToss(town,f){ let st;
     const reset=()=>{ st={rings:6,hits:0,thrown:[],fly:null,done:false}; };
@@ -23423,7 +23427,7 @@ const VANQUISH=(()=>{
     try{ ENGINE.hold&&ENGINE.hold(1); holdI=setInterval(()=>{ try{ ENGINE.hold&&ENGINE.hold(1); }catch(e){} },500); }catch(e){}
     try{ const m=AUDIO2D.audio.master; if(m){ vol0=m.gain.value; m.gain.setTargetAtTime(0,AUDIO2D.audio.ctx.currentTime,0.15); } }catch(e){}   // the realm hushes (not saved to the volume settings)
     setTimeout(()=>{ try{ f.focus(); }catch(e){} },300); }
-  window.addEventListener('keydown',e=>{ if(box&&e.key==='Escape'){ e.stopImmediatePropagation(); close(); } },true);
+  window.addEventListener('keydown',e=>{ if(box&&(e.key||'').toLowerCase()==='escape'){ e.stopImmediatePropagation(); close(); } },true);
   return {open,close,isOpen:()=>!!box};
 })();
 
@@ -24872,9 +24876,12 @@ function pastimes(world,D){
     cv.addEventListener('mouseup',()=>boatSetPads({left:false,right:false,throttle:false}));
     const KH={arrowup:'UP',w:'UP',arrowleft:'LEFT',a:'LEFT',arrowright:'RIGHT',d:'RIGHT'};
     addEventListener('keydown',e=>{ if(!live) return; const k=e.key.toLowerCase(); e.preventDefault(); e.stopImmediatePropagation();
-      if(KH[k]) boatHold(KH[k],true); else if(k==='j'||k==='z'||k==='enter'||k===' '||k==='dodge') boatPress('A'); else if(k==='k'||k==='x'||k==='escape') boatPress('B'); },true);
+      if(KH[k]) boatHold(KH[k],true); else if(k==='j'||k==='z'||k==='enter'||k===' '||k==='dodge'||k==='e') boatPress('A'); else if(k==='k'||k==='x'||k==='escape'||k==='shift') boatPress('B'); },true);
     addEventListener('keyup',e=>{ if(!live) return; const k=e.key.toLowerCase(); if(KH[k]) boatHold(KH[k],false); e.stopImmediatePropagation(); },true);
-    function loop(t){ if(!live) return; const dt=Math.min(0.05,(t-last)/1000); last=t; if(cv.width!==Math.round(innerWidth*Math.min(3,devicePixelRatio||1))) fit(); boatTick(dt); drawBoat(ctx,cv.width,cv.height); requestAnimationFrame(loop); }
+    // V396: a controller’s left stick steers and rows, as the arrow keys do
+    const ph={UP:false,LEFT:false,RIGHT:false};
+    function padSteer(){ const p=ENGINE.pad; if(!p) return; const want={UP:p.mz<-0.4,LEFT:p.mx<-0.4,RIGHT:p.mx>0.4}; for(const k in want) if(want[k]!==ph[k]){ ph[k]=want[k]; boatHold(k,want[k]); } }
+    function loop(t){ if(!live) return; const dt=Math.min(0.05,(t-last)/1000); last=t; if(cv.width!==Math.round(innerWidth*Math.min(3,devicePixelRatio||1))) fit(); padSteer(); boatTick(dt); drawBoat(ctx,cv.width,cv.height); requestAnimationFrame(loop); }
     const from={x:D.regatta.x+0.5,z:D.regatta.y+2.5,face:Math.PI};
     // world.openRegatta(back): the races, then home to `back` (the shore strip, or your boat at the mark)
     world.openRegatta=(back)=>{ back=back||from; ENGINE.go('regatta'); setTimeout(()=>{ fit(); cv.hidden=false; live=true; last=performance.now();
@@ -26543,7 +26550,9 @@ function sunfallQuest(D){
     hint.textContent='Tap — and the story keeps'; el.append(roll,hint); document.body.appendChild(el);
     const dur=(TB.credits||[]).length*1.05+4; roll.animate([{transform:'translateY(0)'},{transform:`translateY(calc(-100% - ${innerHeight}px))`}],{duration:dur*1000,easing:'linear',fill:'forwards'});
     let done=false; setTimeout(()=>{ done=true; hint.style.opacity=1; },dur*1000-3000);
-    el.addEventListener('pointerdown',e=>{ e.preventDefault(); if(!done) return; el.remove(); const w=ENGINE.get('world'); ENGINE.go('world',w&&w.doorStep?w.doorStep('sg_keep'):null);
+    hint.textContent='Tap or press any key — and the story keeps';   // V396: the keyboard and the controller too
+    const kh=e=>{ if(!done||!el.isConnected) return; e.preventDefault(); e.stopImmediatePropagation(); removeEventListener('keydown',kh,true); el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true})); }; addEventListener('keydown',kh,true);
+    el.addEventListener('pointerdown',e=>{ e.preventDefault(); if(!done) return; el.remove(); removeEventListener('keydown',kh,true); const w=ENGINE.get('world'); ENGINE.go('world',w&&w.doorStep?w.doorStep('sg_keep'):null);
       setTimeout(()=>ENGINE.speak('👑 THE KINGDOM IS WHOLE. ⭐ +5 skill points',['Three worlds at peace · Madison home · the watch kept. The gates stand open — the story keeps.','Madison waits at your family’s table in the farmhouse.']),600); }); }
   return { enter, chapelLight:()=>true, attach, sky };
 }
@@ -31173,8 +31182,8 @@ const PAD=(function(){
   const dz=(v,d)=>Math.abs(v)<d?0:(v-Math.sign(v)*d)/(1-d);
   const vis=el=>{ if(!el||el.hidden||!el.getClientRects().length) return false; const cs=getComputedStyle(el); return cs.visibility!=='hidden'&&cs.display!=='none'; };   // (fixed panels have no offsetParent)
   // ── a menu or a panel open: move a highlight between its buttons ──
-  function panel(){ const sh=document.getElementById('sheet'), gm=document.getElementById('gm'), lb=document.getElementById('lyreBook'); if(vis(lb)) return lb;   /* V216: the songbook is a panel like any other — the stick moves, Ⓐ presses, Ⓑ closes */ if(vis(sh)) return sh; if(vis(gm)) return gm; return null; }
-  function buttons(root){ return [...root.querySelectorAll('button,[data-act],a[href]')].filter(b=>vis(b)&&!b.disabled); }
+  function panel(){ const sh=document.getElementById('sheet'), gm=document.getElementById('gm'), lb=document.getElementById('lyreBook'); if(vis(lb)) return lb; const ip=document.getElementById('innPane'); if(ip) return ip; const bc=document.getElementById('betaCard'); if(bc&&window.BETA_UP) return bc;   /* V396: the inn's games and the market fair are panels too */   /* V216: the songbook is a panel like any other — the stick moves, Ⓐ presses, Ⓑ closes */ if(vis(sh)) return sh; if(vis(gm)) return gm; return null; }
+  function buttons(root){ return [...root.querySelectorAll('button,[data-act],[data-pad],a[href]')].filter(b=>vis(b)&&!b.disabled); }
   function setFocus(b){ if(focusEl) focusEl.classList.remove('padfocus'); focusEl=b; if(b){ b.classList.add('padfocus'); try{ b.scrollIntoView({block:'nearest'}); }catch(e){} } }
   function nav(root,dx,dy){ const list=buttons(root); if(!list.length) return; if(!focusEl||!list.includes(focusEl)){ setFocus(list.find(b=>!b.classList.contains('x'))||list[0]); return; }
     const r0=focusEl.getBoundingClientRect(), c0={x:r0.left+r0.width/2,y:r0.top+r0.height/2}; let best=null, bd=1e9;

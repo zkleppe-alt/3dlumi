@@ -22,6 +22,6 @@ const VANQUISH=(()=>{
     try{ ENGINE.hold&&ENGINE.hold(1); holdI=setInterval(()=>{ try{ ENGINE.hold&&ENGINE.hold(1); }catch(e){} },500); }catch(e){}
     try{ const m=AUDIO2D.audio.master; if(m){ vol0=m.gain.value; m.gain.setTargetAtTime(0,AUDIO2D.audio.ctx.currentTime,0.15); } }catch(e){}   // the realm hushes (not saved to the volume settings)
     setTimeout(()=>{ try{ f.focus(); }catch(e){} },300); }
-  window.addEventListener('keydown',e=>{ if(box&&e.key==='Escape'){ e.stopImmediatePropagation(); close(); } },true);
+  window.addEventListener('keydown',e=>{ if(box&&(e.key||'').toLowerCase()==='escape'){ e.stopImmediatePropagation(); close(); } },true);
   return {open,close,isOpen:()=>!!box};
 })();

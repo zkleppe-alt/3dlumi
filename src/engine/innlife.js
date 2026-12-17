@@ -25,11 +25,11 @@ const INNLIFE=(()=>{
   function open(title,body,close){ shut(); pane=document.createElement('div'); pane.id='innPane';
     pane.style.cssText='position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(10,8,6,0.55);font-family:Georgia,serif;color:#3a2a18';
     pane.innerHTML='<div style="background:#f4e6c4;border:3px solid #6a4a28;border-radius:12px;box-shadow:0 8px 30px #000a;padding:14px 16px;max-width:min(560px,94vw);width:100%;max-height:92vh;overflow:auto">'
-      +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:20px">'+title+'</b><button data-x="1" style="font-size:18px;background:#6a4a28;color:#f4e6c4;border:0;border-radius:8px;padding:4px 12px;cursor:pointer">✕</button></div><div class="ib"></div></div>';
+      +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:20px">'+title+'</b><button data-x="1" class="x" style="font-size:18px;background:#6a4a28;color:#f4e6c4;border:0;border-radius:8px;padding:4px 12px;cursor:pointer">✕</button></div><div class="ib"></div></div>';
     document.body.appendChild(pane); pane.querySelector('[data-x]').onclick=()=>shut(); pane.addEventListener('keydown',e=>{ if(e.key==='Escape') shut(); });
     onClose=close; try{ ENGINE.hold&&ENGINE.hold(1); holdI=setInterval(()=>{ try{ ENGINE.hold&&ENGINE.hold(1); }catch(e){} },400); }catch(e){} body(pane.querySelector('.ib')); }
   function shut(){ if(holdI){ clearInterval(holdI); holdI=null; } if(pane){ pane.remove(); pane=null; const c=onClose; onClose=null; c&&c(); } }
-  document.addEventListener('keydown',e=>{ if(pane&&e.key==='Escape'){ e.stopPropagation(); shut(); } },true);
+  addEventListener('keydown',e=>{ if(pane&&(e.key||'').toLowerCase()==='escape'){ e.stopPropagation(); shut(); } },true);   // V396: on the window, so the controller's Ⓑ (sent to the window) closes it too
   const btn=(t,a,extra)=>'<button data-a="'+a+'" style="font:16px Georgia,serif;background:#8a5a2a;color:#fff6e0;border:0;border-radius:8px;padding:8px 14px;margin:4px;cursor:pointer;'+(extra||'')+'">'+t+'</button>';
   // ── the regulars' respect ──
   function won(lv,who,game){ const s=S(); s.innWins=s.innWins||{}; const k=lv.id; s.innWins[k]=(s.innWins[k]||0)+1; const n=s.innWins[k];
@@ -38,7 +38,7 @@ const INNLIFE=(()=>{
   const respected=lv=>((S().innWins||{})[lv.id]||0)>=3;
   // ═══ DICE ═══
   const PIPS=[[],[[50,50]],[[28,28],[72,72]],[[26,26],[50,50],[74,74]],[[28,28],[72,28],[28,72],[72,72]],[[28,28],[72,28],[50,50],[28,72],[72,72]],[[28,26],[72,26],[28,50],[72,50],[28,74],[72,74]]];
-  const die=(v,keep,i,act)=>'<div '+(act?'data-k="'+i+'"':'')+' style="display:inline-block;width:56px;height:56px;margin:4px;background:#fffaf0;border:2px solid '+(keep?'#c8402e':'#6a4a28')+';border-radius:10px;position:relative;cursor:'+(act?'pointer':'default')+';box-shadow:'+(keep?'0 0 0 3px #f0b040':'none')+'">'
+  const die=(v,keep,i,act)=>'<div '+(act?'data-pad="1" data-k="'+i+'"':'')+' style="display:inline-block;width:56px;height:56px;margin:4px;background:#fffaf0;border:2px solid '+(keep?'#c8402e':'#6a4a28')+';border-radius:10px;position:relative;cursor:'+(act?'pointer':'default')+';box-shadow:'+(keep?'0 0 0 3px #f0b040':'none')+'">'
     +PIPS[v].map(([x,y])=>'<span style="position:absolute;left:'+(x-8)+'%;top:'+(y-8)+'%;width:16%;height:16%;border-radius:50%;background:#2a1a0e"></span>').join('')+'</div>';
   function rank(d){ const a=d.slice().sort((x,y)=>x-y), sum=a[0]+a[1]+a[2]; if(a[0]===a[2]) return [3,a[0]*10+sum,'three '+a[0]+'s'];
     if(a[1]===a[0]+1&&a[2]===a[1]+1) return [2,sum,'a run '+a.join('-')]; if(a[0]===a[1]||a[1]===a[2]){ const p=a[1]; return [1,p*10+sum,'a pair of '+p+'s']; } return [0,sum,'nothing — '+sum+' pips']; }
@@ -82,7 +82,7 @@ const INNLIFE=(()=>{
     open('⛀ Draughts with '+esc(f.who),el=>{ const draw=()=>{ const ms=over?[]:moves(B,true), from=new Set(ms.map(m=>m.from.join(','))), targ=sel?ms.filter(m=>m.from.join(',')===sel):[];
         let h='<div style="display:grid;grid-template-columns:repeat(8,1fr);width:min(400px,84vw);aspect-ratio:1;margin:0 auto;border:4px solid #5a3a1a">';
         for(let r=0;r<8;r++) for(let c=0;c<8;c++){ const dark=(r+c)%2===1, v=B[r][c], t=targ.find(m=>{ const e=m.path[m.path.length-1]; return e[0]===r&&e[1]===c; });
-          h+='<div data-c="'+r+','+c+'" style="background:'+(dark?(t?'#7a9a4a':'#6a4426'):'#e8d0a0')+';display:flex;align-items:center;justify-content:center;cursor:'+(dark?'pointer':'default')+'">';
+          h+='<div data-pad="1" data-c="'+r+','+c+'" style="background:'+(dark?(t?'#7a9a4a':'#6a4426'):'#e8d0a0')+';display:flex;align-items:center;justify-content:center;cursor:'+(dark?'pointer':'default')+'">';
           if(v) h+='<div style="width:76%;height:76%;border-radius:50%;background:'+(v>0?'#f4ecd8':'#3a1a12')+';border:3px solid '+(sel===r+','+c?'#f0b040':(v>0?'#b8a078':'#1a0a06'))+';box-shadow:inset 0 -3px 0 #0004;display:flex;align-items:center;justify-content:center;color:'+(v>0?'#a07a2a':'#e8c060')+';font-size:min(4vw,22px)">'+(Math.abs(v)===2?'♛':'')+'</div>';
           h+='</div>'; }
         h+='</div><p style="text-align:center;min-height:2.6em">'+msg+'</p><div style="text-align:center">'+(over?btn('Another game','again'):'')+btn('Leave the table','x')+'</div>';
