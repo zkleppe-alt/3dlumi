@@ -67,17 +67,20 @@ const NORTH=(function(){
         if(d<best[0]) best=[d,a[3]+(b[3]-a[3])*t]; } return best; };
     // ── the mountain: a massif rising to the summit, ridges and gullies, the trail cut into it, the summit levelled ──
     const fbm=(x,z)=>Math.sin(x*0.11+Math.sin(z*0.07)*2)*1.6+Math.sin(z*0.13+x*0.05)*1.3+Math.sin((x+z)*0.31)*0.6+Math.sin((x-z)*0.53)*0.3;
-    const mount=(x,z)=>{ const d=Math.hypot(x-MX,(z-MZ)*0.9); return Math.max(-1,(TOP+5)/(1+Math.pow(d/42,2.4))-2+fbm(x,z)*(0.4+Math.min(1,d/40))*1.4+Math.max(0,Math.sin(x*0.09+z*0.04)*3)*(d>30?1:0)); };
+    const NWm=typeof NORTHWILD!=='undefined'&&NORTHWILD.on();   // V399: with the slopes open, the ripples are gentler and the ridges rise without a step
+    const fbmS=(x,z)=>Math.sin(x*0.11+Math.sin(z*0.07)*2)*1.6+Math.sin(z*0.13+x*0.05)*1.3+(Math.sin((x+z)*0.31)*0.6+Math.sin((x-z)*0.53)*0.3)*0.35;
+    const mount=NWm?((x,z)=>{ const d=Math.hypot(x-MX,(z-MZ)*0.9), r=(1-Math.min(1,Math.max(0,(34-d)/8))); return Math.max(-1,(TOP+5)/(1+Math.pow(d/42,2.4))-2+fbmS(x,z)*(0.4+Math.min(1,d/40))*1.25+Math.max(0,Math.sin(x*0.09+z*0.04)*3)*r); })
+      :((x,z)=>{ const d=Math.hypot(x-MX,(z-MZ)*0.9); return Math.max(-1,(TOP+5)/(1+Math.pow(d/42,2.4))-2+fbm(x,z)*(0.4+Math.min(1,d/40))*1.4+Math.max(0,Math.sin(x*0.09+z*0.04)*3)*(d>30?1:0)); });
     const GW=0.5, NX=Math.round(124/GW), NZ=Math.round(170/GW), GH=new Float32Array(NX*NZ), WKM=new Uint8Array(NX*NZ), PD=new Float32Array(NX*NZ);
     for(let j=0;j<NZ;j++) for(let i=0;i<NX;i++){ const x=i*GW-2, z=j*GW-2, k=j*NX+i, [pd,ph]=pathAt(x,z), ds=Math.hypot(x-MX,z-MZ); let h=mount(x,z);
       const wp=pd<2.4?1:pd<7?1-ease((pd-2.4)/4.6):0; h=h*(1-wp)+ph*wp; if(pd>2.4&&pd<7&&h<ph) h=ph-(ph-h)*0.6;   // cut into the hillside, the outer side falls away
       const ws=ds<PR?1:ds<PR+6?1-ease((ds-PR)/6):0; h=h*(1-ws)+TOP*ws;
       if(z>150){ const wf=Math.min(1,(z-150)/8); h=h*(1-wf)+Math.max(0,ph)*wf*0+0*wf; }   // the meadow at the trail's foot
-      if(NW&&ds>PR+2) h=NORTHWILD.shape(x,z,h,mount);
+      if(NW&&ds>PR+2&&pd>2.2) h=NORTHWILD.shape(x,z,h,mount,pathAt);
       GH[k]=h; PD[k]=pd; WKM[k]=(pd<1.9&&z<163)||(ds<PR-0.6)?1:0; }
     // V399: off the trail, wherever the slope is gentle enough and below the snow
     if(NW) for(let j=1;j<NZ-1;j++) for(let i=1;i<NX-1;i++){ const k=j*NX+i; if(WKM[k]) continue; const x=i*GW-2, z=j*GW-2; if(x<4||x>116||z<4||z>161||Math.hypot(x-MX,z-MZ)<PR+1.5) continue; if(GH[k]>27) continue;
-      const sl=Math.max(Math.abs(GH[k+1]-GH[k-1]),Math.abs(GH[k+NX]-GH[k-NX]))/(2*GW); if(sl>0.62||NORTHWILD.inLake(x,z)) continue; WKM[k]=1; }
+      const sl=Math.max(Math.abs(GH[k+1]-GH[k-1]),Math.abs(GH[k+NX]-GH[k-NX]))/(2*GW); if(NORTHWILD.inLake(x,z)) continue; if(sl>0.85&&!NORTHWILD.onPath(x,z)) continue; WKM[k]=1; }
     const gAt=(x,z)=>{ const fx=(x+2)/GW, fz=(z+2)/GW, i=Math.max(0,Math.min(NX-2,Math.floor(fx))), j=Math.max(0,Math.min(NZ-2,Math.floor(fz))), tx=Math.min(1,Math.max(0,fx-i)), tz=Math.min(1,Math.max(0,fz-j)), k=j*NX+i;
       return (GH[k]*(1-tx)+GH[k+1]*tx)*(1-tz)+(GH[k+NX]*(1-tx)+GH[k+NX+1]*tx)*tz; };
     const wAt=(x,z)=>{ const i=Math.round((x+2)/GW), j=Math.round((z+2)/GW); return i>=0&&j>=0&&i<NX&&j<NZ&&WKM[j*NX+i]===1; };
@@ -115,7 +118,7 @@ const NORTH=(function(){
       Object.entries(kinds).forEach(([k,list])=>{ if(!list.length||typeof TREE_GEO==='undefined'||!TREE_GEO[k]) return; const im=new THREE.InstancedMesh(TREE_GEO[k](),tm,list.length), M=new THREE.Matrix4(), Q=new THREE.Quaternion(), Y=new THREE.Vector3(0,1,0);
         list.forEach(([x,y,z,s,r],i)=>{ Q.setFromAxisAngle(Y,r); M.compose(new THREE.Vector3(x,y-0.1,z),Q,new THREE.Vector3(s,s*1.15,s)); im.setMatrixAt(i,M); }); im.castShadow=true; im.receiveShadow=true; scene.add(im); });
       const rocks=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.6,1),new THREE.MeshLambertMaterial({color:0x8a8a92}),260), M=new THREE.Matrix4(), Q=new THREE.Quaternion(); let n=0;
-      for(let i=0;i<900&&n<260;i++){ const x=hsh(i,31)*124-2, z=hsh(37,i)*170-2; if(pdAt(x,z)<2.8||Math.hypot(x-MX,z-MZ)<PR+1) continue; const s=0.6+hsh(i,5)*1.8; Q.setFromEuler(new THREE.Euler(hsh(i,1),hsh(i,2)*6,hsh(i,3))); M.compose(new THREE.Vector3(x,gAt(x,z)-0.2,z),Q,new THREE.Vector3(s,s*0.7,s*1.1)); rocks.setMatrixAt(n++,M); }
+      for(let i=0;i<900&&n<260;i++){ const x=hsh(i,31)*124-2, z=hsh(37,i)*170-2; if(pdAt(x,z)<2.8||Math.hypot(x-MX,z-MZ)<PR+1||(NW&&NORTHWILD.clear(x,z))) continue; const s=0.6+hsh(i,5)*1.8; Q.setFromEuler(new THREE.Euler(hsh(i,1),hsh(i,2)*6,hsh(i,3))); M.compose(new THREE.Vector3(x,gAt(x,z)-0.2,z),Q,new THREE.Vector3(s,s*0.7,s*1.1)); rocks.setMatrixAt(n++,M); }
       rocks.count=n; rocks.castShadow=true; scene.add(rocks); }
     // ── along the way: lanterns, waystones with verses, a stream and its footbridge, a lookout bench ──
     const at=u=>{ const s=u*L; let i=PTS.findIndex(p=>p[2]>=s); if(i<1) i=1; const a=PTS[i-1], b=PTS[i], t=(s-a[2])/Math.max(0.001,b[2]-a[2]), x=a[0]+(b[0]-a[0])*t, z=a[1]+(b[1]-a[1])*t, dx=b[0]-a[0], dz=b[1]-a[1], l=Math.hypot(dx,dz)||1; return {x,z,nx:-dz/l,nz:dx/l,y:gAt(x,z),fwd:Math.atan2(dx,dz)}; };
@@ -126,7 +129,7 @@ const NORTH=(function(){
     WAY.forEach(([u,ref,txt],i)=>{ const p=at(u), sd=i%2?-1:1, x=p.x+p.nx*2.1*sd, z=p.z+p.nz*2.1*sd, g=group(x,gAt(x,z)-0.1,z,scene); g.rotation.y=p.fwd+(sd>0?-Math.PI/2:Math.PI/2);
       B(0.7,1.3,0.32,0x8a8478,0,0,0,g); B(0.8,0.12,0.4,0x7a7468,0,1.3,0,g); const sp=Sp(0.18,0x8a8478,0,1.45,0,g,8,6); sp.scale.y=0.6; B(0.5,0.05,0.02,0x5a5448,0,0.85,0.17,g); B(0.05,0.4,0.02,0x5a5448,0,0.65,0.17,g); Sp(0.06,0x6a8a4a,0.3,0.1,0.2,g,6,4);
       lv.spots.push({x:p.x+p.nx*1.0*sd,z:p.z+p.nz*1.0*sd,r:1.2,label:'Read',who:'A waystone',lines:[`Cut into the stone: “${txt}” — ${ref}`]}); });
-    { const p=at(0.24); const sx=p.x, sz=p.z; const pos=[], col=[]; for(let k=-40;k<40;k++){ const x0=sx+k*1.0, x1=x0+1.0, w=0.9, f=x=>sz+Math.sin(x*0.15)*3+(x-sx)*0.15; [[x0,-w],[x0,w],[x1,w],[x0,-w],[x1,w],[x1,-w]].forEach(([x,o])=>{ const z=f(x)+o; pos.push(x,gAt(x,z)+0.06,z); col.push(0.32,0.62,0.78); }); }
+    { const p=at(0.24); const sx=p.x, sz=p.z; const pos=[], col=[]; for(let k=NW?-20:-40;k<(NW?26:40);k++){ const x0=sx+k*1.0, x1=x0+1.0, w=0.9, f=x=>sz+Math.sin(x*0.15)*3+(x-sx)*0.15; [[x0,-w],[x0,w],[x1,w],[x0,-w],[x1,w],[x1,-w]].forEach(([x,o])=>{ const z=f(x)+o; pos.push(x,gAt(x,z)+0.06,z); col.push(0.32,0.62,0.78); }); }
       const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.computeVertexNormals(); scene.add(new THREE.Mesh(g,new THREE.MeshPhongMaterial({vertexColors:true,shininess:60,side:THREE.DoubleSide})));
       const br=group(sx,p.y,sz,scene); br.rotation.y=p.fwd; for(let i=0;i<9;i++) B(1.9,0.07,0.26,i%2?0x8a6440:0x7a5634,0,0.15+Math.sin(i/8*Math.PI)*0.12,-1.1+i*0.27,br); [-1,1].forEach(sd=>{ B(0.07,0.07,2.6,0x5a3c22,sd*0.92,0.75,0,br); [-1.1,0,1.1].forEach(q=>B(0.08,0.75,0.08,0x5a3c22,sd*0.92,0,q,br)); }); }
     { const p=at(0.47), sd=1, x=p.x+p.nx*2.4*sd, z=p.z+p.nz*2.4*sd, g=group(x,gAt(x,z),z,scene); g.rotation.y=p.fwd-Math.PI/2; B(1.4,0.08,0.4,0x7a5432,0,0.42,0,g); [-0.6,0.6].forEach(q=>B(0.08,0.42,0.36,0x5a3c22,q,0,0,g)); B(1.4,0.36,0.06,0x7a5432,0,0.5,-0.18,g);

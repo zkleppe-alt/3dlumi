@@ -2990,3 +2990,38 @@ Zak: "a full Bible you can access and read — just like a Bible app … after y
   - keys: ← → or A D turn the chapter; Esc clears a selection, then closes.
 - **The gift:** once `S.chapels>0` and the knight is free on the realm, General Aiden (the 'general' look, Hearthvale's tint) appears seven paces off and walks up to him. He speaks (Psalm 119:11), gives the Bible, a toast and a journal entry follow, then he walks off and fades.
 - **Checked:** Aiden walks up and speaks; the Bible opens at Psalm 23; a gold highlight and a bookmark are kept on the ★ page; John's chapter grid; the search "still waters" finds Psalm 23:2.
+
+
+## V399 — the Northern Reach opened up
+Zak: "hone in the seminary a little bit … the world around it should be more explorable, with fishing spots, people living out there, and other features". He chose a mountain lake to fish, a hamlet of folk, open slopes to roam and quiet hidden places: "I want the beauty and scenery to be part of it."
+
+**engine/northwild.js (new, `NORTHWILD`).** `?reach=0` gives the old trail-only Reach.
+- **Shaping the land (`shape(x,z,h,mount,pathAt)`, called from north.js's heightfield off the trail):**
+  - shelves cut level for Highmeadow, the chapel knoll and the hermit's cell, each at the average height round its middle;
+  - the tarn's bench and basin (an ellipse 9×6.5);
+  - the stream's bed (0.45 deep);
+  - the glade's pool, at least 2.5 below the tarn, and the 2.4 ledge north of it that the water falls from;
+  - five side paths graded evenly from where they leave the trail (or the place above) to their shelf: Highmeadow, the tarn, tarn → glade, glade → chapel, and the hermit.
+- **Where you can walk:** off the trail wherever the slope is under 0.85 and below 27 (not the summit snow), not in the tarn, and always on a side path. Trees (registered by north.js as it plants them, r 0.42), cottages, walls, rocks, stones and chests are solid. The jetty is walkable at its own height (`lv._jetty`, with `lv.ground` and `canMove` wrapped).
+- **north.js with NORTHWILD:**
+  - the ripples in the mountain are gentler (the high-frequency terms ×0.35) and the ridges rise smoothly (the old step at d=30 caused a cliff ring);
+  - the crossing stream at the 0.24 mark is shortened, so it no longer runs through Highmeadow or the glade;
+  - boulders and trees keep off the new places.
+- **What's built (`dress`):**
+  - **Paths and meadows:** earth side paths; about 5,000 wildflowers in patches with stems; about 3,200 grass tufts; 14 butterflies; a hawk; ten sheep grazing (rigged).
+  - **Highmeadow:** four stone cottages with slate or wood roofs, chimney smoke and window boxes; the school's barn; a well on the green ("Drink", John 4:14); a fenced kitchen garden; a dry-stone sheepfold with six sheep; a woodpile; three skeps; a signpost.
+    - Folk: Abigail the shepherdess (Isaiah 40:11), Amos the woodcutter, Hannah the beekeeper (Psalm 119:103), Brother Silas, Little Phoebe and Old Ezra.
+    - A bench to sit on and rest (Psalm 16:6; a journal entry).
+  - **The Tarn:** the lake; reeds, shore stones and lily pads; Old Jonah's hut with nets drying; a walkable jetty; a moored boat; Old Jonah of the Tarn ("Be still"); a bench to rest (Psalm 23; a journal entry).
+    - Fishing from three places: sit, wait for "❗ A bite!", then Reel! for a trout or perch, healing a little while you wait.
+  - **The stream:** water ribbons with pebbled banks, and two footbridges.
+  - **The waterfall glade:** a pool, a ring of mossy rocks, a falling sheet with spray, ferns and a cool light; a bench to rest (Isaiah 55:1; a journal entry); a scripture stone (Psalm 104:10); a chest behind the falls (120 g and a potion).
+  - **The ruined chapel:** broken nave walls, the east end with its window arch, the door arch, the altar with its stone cross, wildflowers in the nave and a fallen stone.
+    - "Kneel" rests you (Matthew 18:20; a journal entry); a chest (200 g and a Greater Healing); a scripture stone (Isaiah 55:12).
+  - **The hermit's cell:** a round stone cell with a turf roof and a cross over the door, rocks and a little garden; Brother Anselm the hermit; a bench at the view (Psalm 121:1; a journal entry); a chest (80 g and a potion).
+  - **Elsewhere:** a scripture stone and bench on the east shoulder (Psalm 36:6; Psalm 19:1), a scripture stone in the west meadows (Psalm 95:4), and a chest under a pine in the west woods (60 g and a potion).
+- **HUD:** zones Highmeadow, The Tarn, The Waterfall Glade, The Ruined Chapel and The Hermit's Cell.
+- **Checked:**
+  - From the trail's foot, on foot, every one of the 28 spots and every person can be reached, and the summit too; walkable ground is about 14,300 square units (it was the trail alone).
+  - Fishing at the tarn: a bite, then a catch.
+  - The glade chest gives 120 g; the jetty is walkable at its height.

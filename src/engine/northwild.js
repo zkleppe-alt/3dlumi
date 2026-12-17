@@ -19,12 +19,18 @@ const NORTHWILD=(function(){
   // the places (Reach coords: x 0–120, z 0–165; the summit at 60,20, the trail's foot at 60,158)
   const HAM={x:24,z:124,r:12}, TARN={x:94,z:78,rx:9,rz:6.5,bench:14}, GLADE={x:100,z:117,r:5}, CHAP={x:105,z:135,r:6}, HERM={x:21,z:57,r:4.5};
   const STREAM=[[95,85],[97,94],[99,104],[100,112.5],[100,117],[101.5,124],[100,131],[103,142],[106,152],[108,167]];
-  const SIDE={ham:[[57,138],[48,136],[38,131],[30,127]], tarn:[[75,83],[82,82],[88,80]], glade:[[92,86],[93,96],[95,106],[97,114]], chap:[[101,120],[103,128]], herm:[[44,64],[36,62],[28,59],[23,58]]};
+  const SIDE={ham:[[57,138],[48,136],[38,131],[30,127]], tarn:[[75,83],[82,82],[86,80.5]], glade:[[87,84],[90,94],[92,104],[94,112],[96,117.5]], chap:[[103.5,119.5],[104,126],[104.5,129.5]], herm:[[44,64],[36,62],[28,59],[23.5,58.5]]};
+  const SEND={ham:['trail','ham'], tarn:['trail','tarn'], glade:['tarn','glade'], chap:['glade','chap'], herm:['trail','herm']};
   const dSeg=(px,pz,P)=>{ let b=1e9, bt=0, bi=0; for(let i=0;i<P.length-1;i++){ const [ax,az]=P[i], [bx,bz]=P[i+1], vx=bx-ax, vz=bz-az, l2=vx*vx+vz*vz||1, t=Math.max(0,Math.min(1,((px-ax)*vx+(pz-az)*vz)/l2)), d=Math.hypot(px-ax-vx*t,pz-az-vz*t); if(d<b){ b=d; bt=t; bi=i; } } return [b,bi,bt]; };
   const lakeR=(x,z)=>Math.hypot((x-TARN.x)/TARN.rx,(z-TARN.z)/TARN.rz);
-  let HC=null;   // the levels the shelves are cut to
-  function shape(x,z,h,mount){ if(!on()) return h;
-    if(!HC) HC={ham:mount(HAM.x,HAM.z)+0.2, tarn:mount(TARN.x,TARN.z)+0.6, chap:mount(CHAP.x,CHAP.z)+0.6, herm:mount(HERM.x,HERM.z)+0.3, glade:mount(GLADE.x,GLADE.z)};
+  let HC=null, PROF=null;   // the levels the shelves are cut to; each side path's graded profile
+  const avg=(mount,cx,cz,r)=>{ let s=mount(cx,cz), n=1; for(let k=0;k<12;k++){ const a=k/12*Math.PI*2; s+=mount(cx+Math.cos(a)*r,cz+Math.sin(a)*r); n++; } return s/n; };
+  function prep(mount,pathAt){ HC={ham:avg(mount,HAM.x,HAM.z,8)+0.2, tarn:avg(mount,TARN.x,TARN.z,9)+0.6, chap:avg(mount,CHAP.x,CHAP.z,6)+0.4, herm:avg(mount,HERM.x,HERM.z,5)+0.3};
+    HC.glade=Math.min(HC.tarn-2.5,avg(mount,GLADE.x,GLADE.z,7));
+    PROF={}; for(const k in SIDE){ const P=SIDE[k], [a,b]=SEND[k]; const hs=a==='trail'?(pathAt?pathAt(P[0][0],P[0][1])[1]:avg(mount,P[0][0],P[0][1],2)):HC[a], he=HC[b]; let L=0; const segL=[]; for(let i=0;i<P.length-1;i++){ const l=Math.hypot(P[i+1][0]-P[i][0],P[i+1][1]-P[i][1]); segL.push(l); L+=l; } PROF[k]={hs,he,L,segL}; } }
+  const onPath=(x,z)=>{ for(const k in SIDE) if(dSeg(x,z,SIDE[k])[0]<1.35) return true; return false; };
+  function shape(x,z,h,mount,pathAt){ if(!on()) return h;
+    if(!HC) prep(mount,pathAt);
     const flat=(cx,cz,r0,r1,hc)=>{ const d=Math.hypot(x-cx,z-cz), w=1-sm(r0,r1,d); h=h*(1-w)+hc*w; };
     flat(HAM.x,HAM.z,HAM.r,HAM.r+9,HC.ham); flat(CHAP.x,CHAP.z,CHAP.r,CHAP.r+6,HC.chap); flat(HERM.x,HERM.z,HERM.r,HERM.r+5,HC.herm);
     { const r=lakeR(x,z), w=1-sm(1.4,2.3,r); h=h*(1-w)+HC.tarn*w; if(r<1.05) h=HC.tarn-0.2-1.3*(1-r*r); }
@@ -32,6 +38,8 @@ const NORTHWILD=(function(){
     const [ds,si,st]=dSeg(x,z,STREAM); if(ds<2.6){ const cut=0.45*(1-sm(0.5,2.6,ds)); h-=cut; }
     { const d=Math.hypot(x-GLADE.x,z-GLADE.z); const w=1-sm(GLADE.r,GLADE.r+5,d); h=h*(1-w)+HC.glade*w; if(d<2.6) h=HC.glade-0.35*(1-(d/2.6)**2);
       if(z<GLADE.z-2.8&&z>GLADE.z-13&&Math.abs(x-GLADE.x)<9){ const up=2.4*sm(GLADE.z-2.8,GLADE.z-4.6,z)*(1-sm(6,9,Math.abs(x-GLADE.x))); h+=up; } }
+    // the side paths last: graded evenly from where they leave the trail (or the place above) to the shelf they lead to
+    for(const k in SIDE){ const [d,si,st]=dSeg(x,z,SIDE[k]); if(d>3.2) continue; const pr=PROF[k]; let sl=0; for(let i=0;i<si;i++) sl+=pr.segL[i]; sl+=pr.segL[si]*st; const hp=pr.hs+(pr.he-pr.hs)*(sl/pr.L), w=1-sm(1.3,3.2,d); h=h*(1-w)+hp*w; }
     return h; }
   const inLake=(x,z)=>lakeR(x,z)<0.96;
   const clear=(x,z)=>{ if(!on()) return false; if(Math.hypot(x-HAM.x,z-HAM.z)<HAM.r+5||lakeR(x,z)<1.7||Math.hypot(x-CHAP.x,z-CHAP.z)<CHAP.r+2||Math.hypot(x-HERM.x,z-HERM.z)<HERM.r+1||Math.hypot(x-GLADE.x,z-GLADE.z)<GLADE.r+1.5) return true;
@@ -228,5 +236,5 @@ const NORTHWILD=(function(){
   }
   function zone(p,base){ const x=p.x, z=p.z; if(Math.hypot(x-HAM.x,z-HAM.z)<HAM.r+6) return 'Highmeadow'; if(lakeR(x,z)<2.2) return 'The Tarn'; if(Math.hypot(x-GLADE.x,z-GLADE.z)<GLADE.r+4) return 'The Waterfall Glade';
     if(Math.hypot(x-CHAP.x,z-CHAP.z)<CHAP.r+5) return 'The Ruined Chapel'; if(Math.hypot(x-HERM.x,z-HERM.z)<HERM.r+5) return 'The Hermit’s Cell'; return base; }
-  return {on,shape,clear,inLake,addTree,solidAt,dress,zone};
+  return {on,shape,clear,inLake,onPath,addTree,solidAt,dress,zone};
 })();
