@@ -61,7 +61,7 @@ const ENGINE=(function(){
   // ── HUD ──
   const plateH=$('placeName'), zoneEl=$('zone'), talkB=$('talk'), swingB=$('swing'), say=$('say'), sayWho=$('sayWho'), sayText=$('sayText'), sayMore=$('sayMore'), fade=$('fade'), acts=$('acts');
   const REST_POSE=new Set(['sit','fish','lie']);
-  let gms=0;   // V409: game time (ms), stopped by menus and conversations
+  let gms=0, shN=0;   // V409: game time (ms), stopped by menus and conversations
   let snapCam=0, pendGo=null, goT=0; let lastZone='', near=null, convo=null, busy=false, ps=1, presT=0, holdT=0, holdMode=null;
   // V140: THE PACE — on foot he walks (a brisk walk, the stick's push for slower); sprint is a toggle (V / L3 / the 🏃 button),
   //  and crouch is a toggle (X / ✚→ / the 🦶 button): a slow creep, low, that the demons are slower to notice. Either one turns
@@ -334,7 +334,7 @@ const ENGINE=(function(){
       if(!paused&&!busy) L.custom.tick(dt,t,input);
       L.anim.forEach(fn=>fn(t,dt)); if(L.custom.camera) L.custom.camera(cam,dt);
       if(PETS3D) PETS3D.tick(dt,t,P,L);
-      R.render(L.scene,cam); requestAnimationFrame(frame); return; }
+      R.shadowMap.needsUpdate=true; R.render(L.scene,cam); requestAnimationFrame(frame); return; }
     if(mlock&&!lockable()) mouseFree();
     if(holdT>0) holdT-=dt; const hold=holdT>0;   // ENGINE.hold(s): sat in a chair and the like — no walking, swinging or guarding
     /* V407: a fight stops for the fall, a scene, a kneel — but not for a rest: sitting (a bench, a campfire, a chair), lying down or
@@ -456,6 +456,9 @@ const ENGINE=(function(){
         cam.position.lerp(_fpE,fpMix); const tgt=_fpT.multiplyScalar(8).add(_fpE); cam.lookAt(_fpL.lerp(tgt,fpMix)); }
       if(fpMix>0||fpFov){ const base=L.combat&&typeof COMBAT!=='undefined'&&COMBAT.aimCam?cam.fov:(ENGINE.fov0||55), f=base*(1+(K._fpFov!==undefined?K._fpFov:0.45)*fpMix); if(Math.abs(cam.fov-f)>0.01){ cam.fov=f; cam.updateProjectionMatrix(); } fpFov=fpMix>0; } }   // a wider eye, so his hands are in it
     if(window.__view){ cam.position.set(...window.__view.p); cam.lookAt(...window.__view.l); }
+    if(typeof LIGHTPOOL!=='undefined'&&LIGHTPOOL) LIGHTPOOL.tick(L,P,L.id==='world');   // V410: four pool lamps stand in for the realm's
+    /* V410: on Low and Medium the sun's shadow map is redrawn every other frame (it was half the draw calls of a frame) */
+    { const tier=(typeof HUD!=='undefined'&&HUD.tier)||'high'; R.shadowMap.autoUpdate=false; if(tier==='high'||tier==='ultra'||(shN++%2)===0||snapCam>0) R.shadowMap.needsUpdate=true; }
     { const PO=window.KLK_POST; if(PO&&PO.on) PO.render(L.scene,cam); else R.render(L.scene,cam); } requestAnimationFrame(frame); }   /* V135: High/Ultra draw through post.js */
 
   return { REST_POSE, gnow:()=>gms, pace:PACE, add, get, go, start, speak, set redirect(f){ redirect=f; }, get redirect(){ return redirect; }, P, K, cam, renderer:R, moveInput:()=>moveDir()||{x:0,z:0}, levels, hud, dressKnight, get level(){ return L; }, unstick:(q)=>unstick(L,q), talking:()=>convo&&convo.f, get yaw(){ return yaw; }, set yaw(v){ yaw=v; }, get pitch(){ return pitch; }, set pitch(v){ pitch=v; }, get fp(){ return FP; }, set fp(v){ FP=!!v; try{ localStorage.setItem('klk3d_fp',FP?'1':'0'); }catch(e){} if(FP) pitch=0.45; }, get fpMix(){ return fpMix; }, get busy(){ return busy; }, hold(s,mode){ holdT=s; holdMode=mode||null; }, get holdMode(){ return holdT>0?holdMode:null; }, knock(fx,fz){ if(J.on||(L&&L.mounted&&L.mounted())) return false; const dx=P.x-fx, dz=P.z-fz, d=Math.hypot(dx,dz)||1; P.face=Math.atan2(-dx,-dz); holdT=2.65; holdMode='knock'; K._kn=0; K._kmode=false; J.kx=dx/d; J.kz=dz/d; J.kt=0.55; if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('knock'); }catch(_){} return true; },   /* V165: shoved over (Dylan): he faces the shove and goes down backwards */ get holding(){ return holdT>0; }, calm, get ps(){ return ps; }, get airH(){ return J.h; }, pad:PAD, get airborne(){ return J.on; }, jump, plunge(){ if(J.on&&J.h>0.15){ J.v=Math.min(J.v,-10); return true; } return false; } };

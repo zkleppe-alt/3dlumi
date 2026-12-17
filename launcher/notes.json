@@ -1,5 +1,16 @@
 [
  {
+  "v": "V410",
+  "date": "2026-12-17",
+  "title": "Smoother and steadier on phones",
+  "notes": [
+   "Fixed a memory leak: each time you stepped back into the realm, the old demons, and every spark from a sword strike, stayed in graphics memory. Long sessions on a phone could slowly fill up and crash the game. They're now cleared away.",
+   "The realm's lamps no longer make the game stutter as you walk in and out of their reach.",
+   "On Low and Medium graphics, the sun's shadows and the cloth of capes and cloaks update every other frame. That's a noticeable saving on phones, with no visible difference.",
+   "Hidden and far-off things no longer cost any work each frame."
+  ]
+ },
+ {
   "v": "V409",
   "date": "2026-12-17",
   "title": "A pause is a pause",

@@ -14,15 +14,15 @@ const DEMONS2=(function(){
     for(let i=0;i<P.length;i++) pos[i]=P[i]/D.s; for(let i=0;i<Q.length;i++) nor[i]=Q[i]/127; for(let i=0;i<C.length;i++) col[i]=C[i]/255; for(let i=0;i<Wt.length;i++) sw[i]=Wt[i]/255;
     g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.BufferAttribute(nor,3)); g.setAttribute('color',new THREE.BufferAttribute(col,3));
     g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(Array.from(J),4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4)); g.setIndex(new THREE.BufferAttribute(I,1));
-    g.computeBoundingSphere(); g.boundingSphere.radius*=1.6; return GEO[kind]=g; }
+    g.computeBoundingSphere(); g.boundingSphere.radius*=1.6; return GEO[kind]=g; g.userData.shared=true; }
   const EYEC={pounce:0xffc83a,claw:0xff5a3a,brute:0xff8a2a,spit:0xb8ff5a};
-  const _G={}; const glow=h=>_G[h]||(_G[h]=new THREE.MeshBasicMaterial({color:h}));
-  const _D={}; const dripM=h=>_D[h]||(_D[h]=new THREE.MeshPhongMaterial({color:h,transparent:true,opacity:0.7,shininess:90,specular:0xffffff}));
+  const _G={}; const glow=h=>_G[h]||(_G[h]=SHARED(new THREE.MeshBasicMaterial({color:h})));
+  const _D={}; const dripM=h=>_D[h]||(_D[h]=SHARED(new THREE.MeshPhongMaterial({color:h,transparent:true,opacity:0.7,shininess:90,specular:0xffffff})));
   const EYEG=new THREE.SphereGeometry(1,12,10);
   const _HALO={}; function haloMat(h){ if(_HALO[h]) return _HALO[h]; const cv=document.createElement('canvas'); cv.width=cv.height=32; const x=cv.getContext('2d'), gr=x.createRadialGradient(16,16,0,16,16,16), col=new THREE.Color(h);
     gr.addColorStop(0,`rgba(${col.r*255|0},${col.g*255|0},${col.b*255|0},0.9)`); gr.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=gr; x.fillRect(0,0,32,32);
-    return _HALO[h]=new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.55}); }
-  const AURA=new THREE.MeshBasicMaterial({color:0x7a2ad0,transparent:true,opacity:0.32,depthWrite:false,blending:THREE.AdditiveBlending});
+    return _HALO[h]=SHARED(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.55})); }
+  const AURA=SHARED(new THREE.MeshBasicMaterial({color:0x7a2ad0,transparent:true,opacity:0.32,depthWrite:false,blending:THREE.AdditiveBlending}));
   const ready=()=>typeof DEMON2_DATA!=='undefined'&&!!DEMON2_DATA&&!(typeof LOOK2!=='undefined'&&!LOOK2);
 
   // ── V329: how each one moves. Every frame the bones go back to rest and the pose of the moment is laid over it, from what

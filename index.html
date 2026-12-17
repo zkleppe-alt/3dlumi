@@ -6,7 +6,7 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* V229: an installable web app — play offline, in its own window (sw.js); only where it is served over the web.
    V282: installed (its own window), it keeps the version you have until you choose to update, like the desktop launcher. */
-window.KLK_VER='V409';
+window.KLK_VER='V410';
 try{ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search))) addEventListener('load',async()=>{
   try{ const reg=await navigator.serviceWorker.register('sw.js'); const app=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
     if(!app) return; await navigator.serviceWorker.ready; const sw=navigator.serviceWorker.controller||reg.active; if(!sw) return; sw.postMessage({pin:true});
@@ -2022,6 +2022,35 @@ try{ window.LYREBOOK=LYREBOOK; }catch(e){}
       if(live(v)){ o[k]=v; continue; } if(Array.isArray(v)&&v.some(live)){ o[k]=v.slice(); continue; } try{ o[k]=JSON.parse(JSON.stringify(v)); }catch(e){ o[k]=v; } } return o; };
   [THREE.Object3D,THREE.Material].forEach(C=>{ const c0=C.prototype.copy; C.prototype.copy=function(src,rec){ const ud=src.userData; src.userData={}; try{ c0.call(this,src,rec); } finally{ src.userData=ud; } this.userData=cp(ud||{}); return this; }; });
 })();
+/* V410: NO MATRIX WORK FOR WHAT ISN'T DRAWN. three.js recomputes every object's matrices every frame — 37,000 in the realm.
+   A hidden object (visible false), or one put on the far layer (5, cullFar / the folk draw distance: not drawn, no shadow),
+   now skips that, children and all, unless forced. When it's shown again it recomputes its own matrix that frame (updateMatrix marks it). */
+(function(){ if(typeof THREE==='undefined'||THREE.__umwPatch) return; THREE.__umwPatch=true; const umw=THREE.Object3D.prototype.updateMatrixWorld;
+  THREE.Object3D.prototype.updateMatrixWorld=function(force){ if(!force&&(this.visible===false||(this.layers.mask===32&&!this.isLight))) return; return umw.call(this,force); }; })();   /* an explicit updateMatrixWorld(true) (a bake, a build) always runs */
+/* V410: THE LAMP POOL. three.js builds every lit shader for the number of point lights in view; the realm's 60-odd lamps are
+   shown and hidden with distance, so that number kept changing and every lit material recompiled mid-walk (a stutter).
+   Now every PointLight is known from birth (ALL); in the realm, each is taken out of the scene graph as soon as it's put in
+   (it lives on as a "virtual" lamp, still flickered and dimmed by its own code), and four pool lights stand in for the four
+   nearest lit ones — moved every frame, re-chosen four times a second. The count the shaders see never changes. */
+const LIGHTPOOL=(function(){ if(typeof THREE==='undefined') return null; const ALL=new Set(), N=4;
+  const PL0=THREE.PointLight; class PL extends PL0{ constructor(...a){ super(...a); if(!this._pool) ALL.add(this); } } THREE.PointLight=PL;
+  const _v=new THREE.Vector3(); let pool=null, sceneOf=null, pick=[], pickT=0;
+  const rootOf=o=>{ while(o&&o.parent) o=o.parent; return o; };
+  const lit=v=>{ if(!(v.intensity>0)) return false; for(let o=v._home;o;o=o.parent) if(o.visible===false) return false; return v.visible!==false; };
+  const where=(v,out)=>{ const h=v._home; h.updateWorldMatrix(true,false); return out.copy(v._lp).applyMatrix4(h.matrixWorld); };
+  function tick(L,P,on){ if(!L||!L.scene) return; const sc=L.scene, now=performance.now();
+    if(!on){ for(const v of ALL) if(v._virt&&!v.parent&&v._home&&rootOf(v._home)===sc){ v._home.add(v); v.position.copy(v._lp); v._virt=false; }   // a lamp that goes with you (his own) hangs again here
+      return; }
+    if(sceneOf!==sc){ if(pool) pool.forEach(l=>l.parent&&l.parent.remove(l)); pool=[]; for(let i=0;i<N;i++){ const l=new PL0(0xffffff,0,1,2); l._pool=true; sc.add(l); pool.push(l); } sceneOf=sc; pick=[]; pickT=0; }
+    for(const v of ALL) if(v.parent&&!v._pool&&rootOf(v)===sc){ v._home=v.parent; v._lp=v.position.clone(); v.parent.remove(v); v._virt=true; }
+    if(now-pickT>250){ pickT=now; const c=[];
+      for(const v of ALL){ const r=v._virt?(v._home?rootOf(v._home):null):rootOf(v);
+        if(!r||!r.isScene){ if(v._virt||!v.parent) ALL.delete(v); continue; }   // let go with its chunk or its level: forget it
+        if(!v._virt||r!==sc||!lit(v)) continue; c.push([where(v,_v).distanceToSquared(P),v]); }
+      c.sort((a,b)=>a[0]-b[0]); pick=c.slice(0,N).map(q=>q[1]); }
+    for(let i=0;i<N;i++){ const l=pool[i], v=pick[i]; if(v&&lit(v)){ where(v,l.position); l.color.copy(v.color); l.intensity=v.intensity; l.distance=v.distance; l.decay=v.decay; } else l.intensity=0; } }
+  return { tick, get count(){ return ALL.size; }, ALL };
+})();
 // V291 — the graphics tier this device will run at, known before the renderer is up (what HUD's Auto will choose): the player's
 //  own choice, else Low on a software renderer, Medium on a phone or tablet, High on a computer. For things sized once at build.
 const GFX_GUESS=(()=>{ let v=null; return ()=>{ if(v) return v; try{ const p=localStorage.getItem('klk3d_gfx'); if(p&&p!=='auto'){ v=p; return v; } }catch(e){}
@@ -2068,8 +2097,21 @@ const LOOK2=!/[?&]classic\b/.test(location.search)&&(()=>{ try{ return localStor
 const hsh=(x,y)=>(((x*73856093)^(y*19349663))>>>0)%1000/1000;      // stable 0..1 per tile
 const _FC={}, _LC={}, _BC={};
 function flat(h,o){ if(!o&&_FC[h]) return _FC[h]; const m=new THREE.MeshPhongMaterial(Object.assign({color:h,flatShading:true,shininess:6,specular:0x111111},o||{})); if(!o) _FC[h]=m; return m; }
-function lam(h){ return _LC[h]||(_LC[h]=new THREE.MeshLambertMaterial({color:h})); }
-function glow(h){ return _BC[h]||(_BC[h]=new THREE.MeshBasicMaterial({color:h})); }
+/* V410: GPU LEAKS. A thing taken out of a scene keeps its geometry, materials and textures on the GPU until they're disposed.
+   SHARED(m) marks a cached material (or geometry) that many things use, so a disposer leaves it be. MARK() is the newest
+   geometry / material / texture id so far — what a builder makes after it is its own. disposeTree(o,mark) frees what o owns:
+   geometry, materials and their maps made after mark (all of them when no mark), never a SHARED one, and a skinned mesh's
+   skeleton. fxGone(o) is the cheap one for effects: their geometry is made fresh each time, their materials mostly cached. */
+function SHARED(m){ if(m) m.userData.shared=true; return m; }
+function MARK(){ return [new THREE.BufferGeometry().id,new THREE.Material().id,new THREE.Texture().id]; }
+function disposeTree(o,mk){ if(!o) return; const G=mk?mk[0]:-1, M=mk?mk[1]:-1, X=mk?mk[2]:-1;
+  o.traverse(q=>{ if(q.isSkinnedMesh&&q.skeleton&&q.skeleton.dispose&&!q.skeleton._gone){ q.skeleton._gone=1; q.skeleton.dispose(); }
+    const g=q.geometry; if(g&&g.dispose&&!(g.userData&&g.userData.shared)&&g.id>G) g.dispose();
+    const ms=q.material?(Array.isArray(q.material)?q.material:[q.material]):[]; ms.forEach(m=>{ if(!m||!m.dispose||(m.userData&&m.userData.shared)||m.id<=M) return;
+      for(const k in m){ const v=m[k]; if(v&&v.isTexture&&!(v.userData&&v.userData.shared)&&v.id>X) v.dispose(); } m.dispose(); }); }); }
+function fxGone(o){ if(!o) return; if(o.parent) o.parent.remove(o); o.traverse(q=>{ const g=q.geometry; if(g&&g.dispose&&!(g.userData&&g.userData.shared)) g.dispose(); }); }
+function lam(h){ return _LC[h]||(_LC[h]=SHARED(new THREE.MeshLambertMaterial({color:h}))); }
+function glow(h){ return _BC[h]||(_BC[h]=SHARED(new THREE.MeshBasicMaterial({color:h}))); }
 const mt=c=>typeof c==='number'?flat(c):c;
 function B(w,h,d,c,x,y,z,par){ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mt(c)); m.position.set(x,y+h/2,z); par.add(m); return m; }
 function Cy(rt,rb,h,s,c,x,y,z,par){ const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,s),mt(c)); m.position.set(x,y+h/2,z); par.add(m); return m; }
@@ -2153,7 +2195,7 @@ function detailify(mat,o){ o=Object.assign({amp:0.16,strata:0.1,grit:0.1,mode:'a
           diffuseColor.rgb*=clamp(k,0.6,1.3); }`); };
   mat.customProgramCacheKey=()=>'detail'+o.amp+'_'+o.strata+'_'+o.grit+'_'+o.mode+'_'+(o.flora||0); return mat; }
 // a building material: flat-shaded like the rest, with a surface (roof shingles, dressed stone, plaster, planks)
-const _BM={}; function bmat(h,mode){ const k=h+':'+mode; return _BM[k]||(_BM[k]=detailify(new THREE.MeshPhongMaterial({color:h,flatShading:true,shininess:6,specular:0x111111}),{mode})); }
+const _BM={}; function bmat(h,mode){ const k=h+':'+mode; return _BM[k]||(_BM[k]=SHARED(detailify(new THREE.MeshPhongMaterial({color:h,flatShading:true,shininess:6,specular:0x111111}),{mode}))); }
 // ── bake a static model: every plain flat-coloured part into one vertex-coloured mesh, the rest merged per material
 //    (surfaced walls and roofs, glowing windows) — a building of a hundred parts becomes a handful of draws ──
 const _VCM=new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:6,specular:0x111111});
@@ -2220,7 +2262,7 @@ function tileFloor(list,y,mat){ const at=new Map(); list.forEach(q=>at.set(q.x+'
 // an ink outline for a model built of many parts (the knight, his steed, the demons): each solid part gets a dark shell,
 // pushed out along its normals and drawn from behind — the line the sprites were drawn with
 const _INK={}; function inkMat(th,col){ const k=th+':'+(col||0); if(_INK[k]) return _INK[k]; const m=new THREE.MeshBasicMaterial({color:col||0x1c1418,side:THREE.BackSide});
-  m.onBeforeCompile=sh=>{ sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed+=normalize(normal)*'+th.toFixed(4)+';'); }; m.customProgramCacheKey=()=>'ink'+k; return _INK[k]=m; }
+  m.onBeforeCompile=sh=>{ sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed+=normalize(normal)*'+th.toFixed(4)+';'); }; m.customProgramCacheKey=()=>'ink'+k; m.userData.shared=true; return _INK[k]=m; }
 // THE OCARINA LOOK: no ink lines round anything, and a softer, fuller light (more sky fill, a gentler sun) — set OOT_LOOK=false for the old inked look
 const OOT_LOOK=true;
 function ootLight(scene){ if(!OOT_LOOK||!scene||scene.userData.oot) return; scene.userData.oot=true;
@@ -5078,7 +5120,7 @@ const ENGINE=(function(){
   // ── HUD ──
   const plateH=$('placeName'), zoneEl=$('zone'), talkB=$('talk'), swingB=$('swing'), say=$('say'), sayWho=$('sayWho'), sayText=$('sayText'), sayMore=$('sayMore'), fade=$('fade'), acts=$('acts');
   const REST_POSE=new Set(['sit','fish','lie']);
-  let gms=0;   // V409: game time (ms), stopped by menus and conversations
+  let gms=0, shN=0;   // V409: game time (ms), stopped by menus and conversations
   let snapCam=0, pendGo=null, goT=0; let lastZone='', near=null, convo=null, busy=false, ps=1, presT=0, holdT=0, holdMode=null;
   // V140: THE PACE — on foot he walks (a brisk walk, the stick's push for slower); sprint is a toggle (V / L3 / the 🏃 button),
   //  and crouch is a toggle (X / ✚→ / the 🦶 button): a slow creep, low, that the demons are slower to notice. Either one turns
@@ -5351,7 +5393,7 @@ const ENGINE=(function(){
       if(!paused&&!busy) L.custom.tick(dt,t,input);
       L.anim.forEach(fn=>fn(t,dt)); if(L.custom.camera) L.custom.camera(cam,dt);
       if(PETS3D) PETS3D.tick(dt,t,P,L);
-      R.render(L.scene,cam); requestAnimationFrame(frame); return; }
+      R.shadowMap.needsUpdate=true; R.render(L.scene,cam); requestAnimationFrame(frame); return; }
     if(mlock&&!lockable()) mouseFree();
     if(holdT>0) holdT-=dt; const hold=holdT>0;   // ENGINE.hold(s): sat in a chair and the like — no walking, swinging or guarding
     /* V407: a fight stops for the fall, a scene, a kneel — but not for a rest: sitting (a bench, a campfire, a chair), lying down or
@@ -5473,6 +5515,9 @@ const ENGINE=(function(){
         cam.position.lerp(_fpE,fpMix); const tgt=_fpT.multiplyScalar(8).add(_fpE); cam.lookAt(_fpL.lerp(tgt,fpMix)); }
       if(fpMix>0||fpFov){ const base=L.combat&&typeof COMBAT!=='undefined'&&COMBAT.aimCam?cam.fov:(ENGINE.fov0||55), f=base*(1+(K._fpFov!==undefined?K._fpFov:0.45)*fpMix); if(Math.abs(cam.fov-f)>0.01){ cam.fov=f; cam.updateProjectionMatrix(); } fpFov=fpMix>0; } }   // a wider eye, so his hands are in it
     if(window.__view){ cam.position.set(...window.__view.p); cam.lookAt(...window.__view.l); }
+    if(typeof LIGHTPOOL!=='undefined'&&LIGHTPOOL) LIGHTPOOL.tick(L,P,L.id==='world');   // V410: four pool lamps stand in for the realm's
+    /* V410: on Low and Medium the sun's shadow map is redrawn every other frame (it was half the draw calls of a frame) */
+    { const tier=(typeof HUD!=='undefined'&&HUD.tier)||'high'; R.shadowMap.autoUpdate=false; if(tier==='high'||tier==='ultra'||(shN++%2)===0||snapCam>0) R.shadowMap.needsUpdate=true; }
     { const PO=window.KLK_POST; if(PO&&PO.on) PO.render(L.scene,cam); else R.render(L.scene,cam); } requestAnimationFrame(frame); }   /* V135: High/Ultra draw through post.js */
 
   return { REST_POSE, gnow:()=>gms, pace:PACE, add, get, go, start, speak, set redirect(f){ redirect=f; }, get redirect(){ return redirect; }, P, K, cam, renderer:R, moveInput:()=>moveDir()||{x:0,z:0}, levels, hud, dressKnight, get level(){ return L; }, unstick:(q)=>unstick(L,q), talking:()=>convo&&convo.f, get yaw(){ return yaw; }, set yaw(v){ yaw=v; }, get pitch(){ return pitch; }, set pitch(v){ pitch=v; }, get fp(){ return FP; }, set fp(v){ FP=!!v; try{ localStorage.setItem('klk3d_fp',FP?'1':'0'); }catch(e){} if(FP) pitch=0.45; }, get fpMix(){ return fpMix; }, get busy(){ return busy; }, hold(s,mode){ holdT=s; holdMode=mode||null; }, get holdMode(){ return holdT>0?holdMode:null; }, knock(fx,fz){ if(J.on||(L&&L.mounted&&L.mounted())) return false; const dx=P.x-fx, dz=P.z-fz, d=Math.hypot(dx,dz)||1; P.face=Math.atan2(-dx,-dz); holdT=2.65; holdMode='knock'; K._kn=0; K._kmode=false; J.kx=dx/d; J.kz=dz/d; J.kt=0.55; if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('knock'); }catch(_){} return true; },   /* V165: shoved over (Dylan): he faces the shove and goes down backwards */ get holding(){ return holdT>0; }, calm, get ps(){ return ps; }, get airH(){ return J.h; }, pad:PAD, get airborne(){ return J.on; }, jump, plunge(){ if(J.on&&J.h>0.15){ J.v=Math.min(J.v,-10); return true; } return false; } };
@@ -12416,15 +12461,15 @@ const BOSSFIGHT=(function(){
       if(D.t===D.tel+1){ fire(D.P); K.dust(D.x,D.z); const S2=sty(d); if(D.m){ D.m.position.y=ENGINE.level.ground(D.x,D.z)+0.3; if(S2===STY.storm) D.m.scale.set(1,1,1); }
         if(Math.hypot(p.x-D.x,p.z-D.z)<D.r+0.3&&pl.iframes<=0){ K.hurt(5+lvl*0.55); K.pop(p.x,lv.ground(p.x,p.z)+2,p.z,S2.pop,S2.pc); if(S2===STY.ice&&cfg.shotHit) cfg.shotHit(); }
         if(S2===STY.fire&&cfg.shotWall) for(let ox=-1;ox<=1;ox++) for(let oz=-1;oz<=1;oz++) cfg.shotWall(Math.floor(D.x)+ox,Math.floor(D.z)+oz); }
-      if(D.m){ D.m.material.opacity=Math.max(0,(D.m.material.opacity||1)-0.1); } if(D.t>D.tel+10){ if(D.m) c.fx.remove(D.m); return false; } return true; });
+      if(D.m){ D.m.material.opacity=Math.max(0,(D.m.material.opacity||1)-0.1); } if(D.t>D.tel+10){ if(D.m) fxGone(D.m); return false; } return true; });
     // walls of water in flight
     if(H.walls) H.walls=H.walls.filter(w=>{ w.t++; const k=w.t/w.T; w.pos=w.from+(w.to-w.from)*k; if(w.axis==='z') w.m.position.z=w.pos; else w.m.position.x=w.pos; w.m.material.opacity=0.5*Math.min(1,Math.min(k*6,(1-k)*6));
       const pp=w.axis==='z'?p.z:p.x; if(!w.hit&&Math.abs(pp-w.pos)<0.55&&pl.iframes<=0&&!(cfg.ringSafe&&cfg.ringSafe())){ w.hit=true; K.hurt(6+lvl*0.6); K.knock(w.axis==='z'?0:Math.sign(w.to-w.from)*0.9,w.axis==='z'?Math.sign(w.to-w.from)*0.9:0); }
-      if(k>=1){ c.fx.remove(w.m); return false; } return true; });
+      if(k>=1){ fxGone(w.m); return false; } return true; });
     // lines of root, rising and sinking
     if(H.lines) H.lines=H.lines.filter(L=>{ L.t++; const k=Math.min(1,L.t/L.tel); if(L.t<=L.tel){ fill(L.P,k); return true; }
       if(L.t===L.tel+1){ fire(L.P); L.g.visible=true; K.dust(L.x+Math.sin(L.face)*L.len*0.5,L.z+Math.cos(L.face)*L.len*0.5); if(inside(p.x,p.z,L.x,L.z,L.face,{shape:'line',reach:L.len,w:1.0},0.3)&&pl.iframes<=0) { const S2=sty(d); K.hurt(6+lvl*0.6); K.pop(p.x,lv.ground(p.x,p.z)+2,p.z,S2.pop,S2.pc); } }
-      const u=L.t-L.tel; L.g.scale.y=u<6?u/6:u>40?Math.max(0.01,1-(u-40)/12):1; if(u>52){ c.fx.remove(L.g); return false; } return true; }); }
+      const u=L.t-L.tel; L.g.scale.y=u<6?u/6:u>40?Math.max(0.01,1-(u-40)/12):1; if(u>52){ fxGone(L.g); return false; } return true; }); }
   function wall(d,K,X,both){ const c=K.A(), cfg=c.cfg, W=cfg.W||20, H=cfg.H||20, p=K.P(), lv=ENGINE.level, Hz=d.bf.hz;
     const axis=Math.random()<0.5?'x':'z', mk=(from,to)=>{ const len=axis==='z'?W:H, m=new THREE.Mesh(new THREE.BoxGeometry(axis==='z'?len:0.7,1.6,axis==='z'?0.7:len),new THREE.MeshPhongMaterial({color:0x40c8d8,emissive:0x0a3a40,transparent:true,opacity:0.0,shininess:90,depthWrite:false}));
       m.position.set(axis==='z'?W/2:from,lv.ground(W/2,H/2)+0.8,axis==='z'?from:H/2); c.fx.add(m); (Hz.walls=Hz.walls||[]).push({m,axis,from,to,t:0,T:150,pos:from,hit:false}); };
@@ -12474,7 +12519,7 @@ const BOSSFIGHT=(function(){
           if(s.t===N-34){ s.P=paint(K,'spin',{reach:2.6,un:true}); place(s.P,d.x,d.z,0); d.pose='wind'; d.shape='spin'; }
           if(s.P){ fill(s.P,(s.t-(N-34))/34); d.poseK=(s.t-(N-34))/34; }
           if(s.t>=N){ fire(s.P); d.pose='strike'; SFX.play('bossStrike'); K.shake(0.35); if(inside(p.x,p.z,d.x,d.z,0,{shape:'spin',reach:2.6})) land(d,{un:true,dmg:1.5},K,X,X.dmg); else d.bf.whiff=true; s.ph='end'; s.t=0; } return false; }
-        s.m.material.opacity*=0.85; if(s.t>12){ c.fx.remove(s.m); return true; } return false; }},
+        s.m.material.opacity*=0.85; if(s.t>12){ fxGone(s.m); return true; } return false; }},
     // the Specter calls the sea
     tidalwave:{start(d,K,X){ d.bf.s={t:0}; d.pose='cast'; wall(d,K,X,!!(X.mv.twice&&d.bf.ph>=2)); }, tick(d,K,X){ const s=d.bf.s; s.t++; d.poseK=Math.min(1,s.t/40); return s.t>=70; }},
     // it calls on the hall for something (the finale's shield of shades: cfg.call('shield', d, phase))
@@ -12505,7 +12550,7 @@ const BOSSFIGHT=(function(){
           if(s.t>=N){ s.ph='erupt'; s.t=0; s.P=paint(K,'circle',{reach:1.9,un:true}); place(s.P,d.x,d.z,0); SFX.play('bossTelegraph'); } return false; }
         if(s.ph==='erupt'){ d.guardUntil=now()+300; const tel=Math.round(30*TELK[d.bf.ph]); fill(s.P,s.t/tel); s.trail.scale.setScalar(1+s.t/tel); if(s.t>=tel){ fire(s.P); s.trail.visible=false; d.pose='strike'; d.shape='slam'; d.poseK=1; K.shake(0.6); K.dust(d.x,d.z); SFX.play('bossStrike');
             if(inside(p.x,p.z,d.x,d.z,0,{shape:'circle',reach:1.9})) land(d,{un:true,dmg:1.7},K,X,X.dmg); else d.bf.whiff=true; d.guardUntil=0;
-            if(--s.n>0&&!d.bf.perfect){ s.ph='sink'; s.t=0; d.pose='burrow'; return false; } c.fx.remove(s.trail); return true; } return false; } return true; }},
+            if(--s.n>0&&!d.bf.perfect){ s.ph='sink'; s.t=0; d.pose='burrow'; return false; } fxGone(s.trail); return true; } return false; } return true; }},
     // the Fiend sends roots through the floor at you, in a fan
     spikes:{start(d,K,X){ const p=K.P(), f=Math.atan2(p.x-d.x,p.z-d.z), n=d.bf.ph>=1?5:3; for(let i=0;i<n;i++) spikeLine(d,K,d.x,d.z,f+(i-(n-1)/2)*0.38,9,Math.round(38*TELK[d.bf.ph])+i*4); d.bf.s={t:0}; d.pose='cast'; d.face=f; SFX.play('bossTelegraph'); },
       tick(d,K,X){ const s=d.bf.s; s.t++; d.poseK=Math.min(1,s.t/30); if(s.t===40){ d.pose='strike'; d.shape='slam'; K.shake(0.3); } return s.t>=64; }}};
@@ -12532,7 +12577,7 @@ const BOSSFIGHT=(function(){
     if(bf.mode==='stunned'){ bf.mode='stalk'; bf.t=F.idle[bf.ph]; }
     d.state='bf'; d.walking=false;
     // the turns of the fight: at two-thirds, and at a third
-    const TH=[0.66,0.33]; if(bf.ph<2&&d.hp<d.maxHp*TH[bf.ph]&&(bf.mode==='stalk'||bf.mode==='recover'||bf.mode==='stagger')){ bf.ph++; bf.mode='roar'; bf.t=84; bf.hz=bf.hz||{}; if(bf.hz.beams){ bf.hz.beams.forEach(b=>c.fx.remove(b.g)); bf.hz.beams=null; }
+    const TH=[0.66,0.33]; if(bf.ph<2&&d.hp<d.maxHp*TH[bf.ph]&&(bf.mode==='stalk'||bf.mode==='recover'||bf.mode==='stagger')){ bf.ph++; bf.mode='roar'; bf.t=84; bf.hz=bf.hz||{}; if(bf.hz.beams){ bf.hz.beams.forEach(b=>fxGone(b.g)); bf.hz.beams=null; }
       d.guardUntil=now()+1500; d.pose='roar'; d.poseK=0; K.shake(0.5); SFX.play('bossRoar'); K.pop(d.x,ENGINE.level.ground(d.x,d.z)+(d.g.userData.tall||3.5)+0.6,d.z,'Phase '+(bf.ph+1),'#ff9a6a');
       if(!F.quietPhase) UI.toast('⚠ '+(d.name||'It')+' — '+F.phases[bf.ph-1]+' (jump the shockwave!)',2400); if(cfg.onPhase) cfg.onPhase(d,bf.ph); if(d.bossForm===0) clones(d,K,bf.ph); }
     if(bf.mode==='roar'){ bf.t--; d.pose='roar'; d.poseK=1-bf.t/84; d.face=Math.atan2(dx,dz); d.guardUntil=Math.max(d.guardUntil||0,now()+200);
@@ -13644,9 +13689,9 @@ const COMBAT=(function(){
   // ── a fight on a level ──
   function arena(lv,cfg){ const fx=new THREE.Group(); lv.scene.add(fx);
     lv.combat={cfg,foes:[],shots:[],adds:[],arrows:[],fx,rings:[]}; return lv.combat; }
-  function clear(lv){ const c=lv.combat; if(typeof BOSSFIGHT!=='undefined') c.foes.forEach(f=>f.bf&&BOSSFIGHT.end(f)); c.foes.concat(c.adds).forEach(f=>f.g&&f.g.parent&&f.g.parent.remove(f.g)); c.shots.concat(c.arrows).forEach(s=>s.m&&c.fx.remove(s.m)); c.foes=[]; c.adds=[]; c.shots=[]; c.arrows=[]; }
+  function clear(lv){ const c=lv.combat; if(typeof BOSSFIGHT!=='undefined') c.foes.forEach(f=>f.bf&&BOSSFIGHT.end(f)); c.foes.concat(c.adds).forEach(f=>{ if(!f.g) return; if(f.g.parent) f.g.parent.remove(f.g); if(f.g.userData.mk) disposeTree(f.g,f.g.userData.mk); }); c.shots.concat(c.arrows).forEach(s=>s.m&&fxGone(s.m)); c.foes=[]; c.adds=[]; c.shots=[]; c.arrows=[]; }
   function foe(lv,o){ const c=lv.combat, f=Object.assign({alive:true,hurt:0,knock:0,kdx:0,kdz:0,dying:0,t:Math.random()*60,maxHp:o.hp},o);
-    f.g=o.model||(o.boss&&o.bossForm!=null&&typeof BOSS3D!=="undefined"?BOSS3D.make(o.bossForm,o.level||1):o.boss&&o.look==="paladin"?knightModel("dark"):demonModel(o.level||1,o.form||0,o.boss,o.boss?o.tint:null,null,o.style)); f.g.userData.foe=f;   /* each guardian its own (bosses3d.js) */ if(!o.model&&typeof inkify==="function") inkify(f.g,0.018,0x120a10); if(lv.close&&!o.boss) f.g.scale.multiplyScalar(0.72); { const vs=VIEWMODE.ps(lv); if(vs!==1) f.g.scale.multiplyScalar(o.boss?Math.sqrt(vs):vs); } f.bar=bar(f.g,(o.boss?2.4:1.55)*VIEWMODE.ps(lv)); lv.scene.add(f.g);
+    const MKf=MARK(); f.g=o.model||(o.boss&&o.bossForm!=null&&typeof BOSS3D!=="undefined"?BOSS3D.make(o.bossForm,o.level||1):o.boss&&o.look==="paladin"?knightModel("dark"):demonModel(o.level||1,o.form||0,o.boss,o.boss?o.tint:null,null,o.style)); f.g.userData.foe=f; if(!o.model) f.g.userData.mk=MKf;   /* V410: what it owns is freed when it goes */   /* each guardian its own (bosses3d.js) */ if(!o.model&&typeof inkify==="function") inkify(f.g,0.018,0x120a10); if(lv.close&&!o.boss) f.g.scale.multiplyScalar(0.72); { const vs=VIEWMODE.ps(lv); if(vs!==1) f.g.scale.multiplyScalar(o.boss?Math.sqrt(vs):vs); } f.bar=bar(f.g,(o.boss?2.4:1.55)*VIEWMODE.ps(lv)); lv.scene.add(f.g);
     if(f.boss){ f.state='idle'; f.timer=34; f.moveIdx=0; f.guardUntil=now()+1300; f.anchorx=f.x; f.anchorz=f.z; f.telegraph=0; f.ring=0; f.ringR=0;
       const tr=new THREE.Mesh(new THREE.RingGeometry(0.6,0.85,28),new THREE.MeshBasicMaterial({color:0xff4a6a,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false})); tr.rotation.x=-Math.PI/2; c.fx.add(tr); f.tel=tr;
       const sr=new THREE.Mesh(new THREE.RingGeometry(0.92,1.0,48),new THREE.MeshBasicMaterial({color:0xffb0c0,transparent:true,opacity:0.8,side:THREE.DoubleSide,depthWrite:false})); sr.rotation.x=-Math.PI/2; sr.visible=false; c.fx.add(sr); f.slamM=sr;
@@ -13662,9 +13707,9 @@ const COMBAT=(function(){
   // night falls, or lifts: a demon out on the roads takes its night form (one of four, its own), or sheds it at dawn
   function nightify(f,on){ if(!f||f.boss||f.custom||!f.g||!f.g.parent||!!f.nightForm===!!on) return; const old=f.g;
     if(f.nform==null) f.nform=(Math.random()*4)|0;
-    const g=demonModel(f.level||1,f.form||0,false,null,on?f.nform:null,f.style); if(typeof inkify==="function") inkify(g,0.018,0x120a10);
+    const MK0=MARK(); const g=demonModel(f.level||1,f.form||0,false,null,on?f.nform:null,f.style); g.userData.mk=MK0;   /* V410: what it owns is freed when it goes */ if(typeof inkify==="function") inkify(g,0.018,0x120a10);
     g.scale.copy(old.scale).multiplyScalar(on?1.25:0.8); g.position.copy(old.position); g.rotation.copy(old.rotation); g.visible=old.visible;
-    if(f.bar){ old.remove(f.bar); g.add(f.bar); } old.parent.add(g); old.parent.remove(old); f.g=g; f.nightForm=!!on; }
+    if(f.bar){ old.remove(f.bar); g.add(f.bar); } old.parent.add(g); old.parent.remove(old); if(old.userData.mk){ g.userData.mk=old.userData.mk; disposeTree(old,old.userData.mk); } f.g=g; f.nightForm=!!on; }
   const isNightNow=()=>{ const d=(GAME.S&&GAME.S.dayFrac)||0.4; return d>=0.875||d<0.25; };
   const fv=()=>({x:Math.sin(P().face), z:Math.cos(P().face)});
   let WF=null; const walk=(x,z)=>A().cfg.walk(Math.floor(x),Math.floor(z),WF);   /* V327: WF, the one moving — a level with tiers keeps him on his own floor */
@@ -13889,7 +13934,7 @@ const COMBAT=(function(){
     if(ENGINE.holdMode&&ENGINE.REST_POSE&&ENGINE.REST_POSE.has(ENGINE.holdMode)){ ENGINE.hold(0); UI.toast('⚔️ You’re struck — on your feet!',1200); }   /* V407: a blow stands you up from a rest */
     if(inc>=S().hp&&PK().revive&&A()&&!A().revived){ A().revived=true; S().hp=Math.max(1,Math.round(S().maxHp*PK().revive)); pl.iframes=Math.max(pl.iframes,100); hud(); SFX.play('parry'); pop(P().x,ENGINE.level.ground(P().x,P().z)+2.4,P().z,'Living Water','#8ad8ff'); UI.toast('💧 Living Water — you stand again. (Once a fight.)',2200); return; }
     S().hp=Math.max(0,S().hp-inc); SFX.play(pl.blocking?'block':'hurt'); hud(); if(!pl.blocking&&ENGINE.K.hit) ENGINE.K.hit(); pop(P().x,ENGINE.level.ground(P().x,P().z)+1.9,P().z,'-'+inc,'#ff8a8a'); if(!pl.blocking) hurtFlash();
-    if(S().hp<=0){ S().hp=S().maxHp; pl.iframes=90; hud(); const c=A(); later.length=0; c.shots.forEach(s=>c.fx.remove(s.m)); c.shots=[];
+    if(S().hp<=0){ S().hp=S().maxHp; pl.iframes=90; hud(); const c=A(); later.length=0; c.shots.forEach(s=>fxGone(s.m)); c.shots=[];
       /* V139: he falls first — the sword-and-shield death plays out (held there, untouchable), then the defeat as before */
       if(ENGINE.K.act&&ENGINE.K.act('death',2.6,{arms:true})){ pl.iframes=220; ENGINE.hold(2.7,'down'); const L0=ENGINE.level; setTimeout(()=>{ if(ENGINE.level!==L0) return; c.cfg.onDeath&&c.cfg.onDeath(); },2500); }   /* V403: gone elsewhere meanwhile → the fall isn't carried there */
       else c.cfg.onDeath&&c.cfg.onDeath();
@@ -13953,7 +13998,7 @@ const COMBAT=(function(){
         if(s.dmg!==undefined){ if(s.nova){ if(s.burst===c._novaHit) return; c._novaHit=s.burst; } hurtFromBoss(s.dmg,s.nova); return; }   // a shot that carries its own blow
         if(!s.nova&&cfg.shotHit&&cfg.shotHit(s)) return;
         if(s.nova){ if(s.burst===c._novaHit) return; c._novaHit=s.burst; hurtFromBoss(12+tl*2.4,true); } else hurtFromBoss(4+tl*0.9); } });
-    c.shots=c.shots.filter(s=>{ if(s.life>0) return true; c.fx.remove(s.m); return false; });
+    c.shots=c.shots.filter(s=>{ if(s.life>0) return true; fxGone(s.m); return false; });
     c.adds.forEach(a=>{ WF=a; if(!a.alive) return;
       if(a.flock){ a.wander+=(Math.random()-0.5)*0.35; const nx=a.x+Math.cos(a.wander)*a.speed, nz=a.z+Math.sin(a.wander)*a.speed; if(walk(nx,nz)){ a.x=nx; a.z=nz; a.moving=a.speed>0; } else a.wander+=2.2; return; }
       if(a.husk&&cfg.frozenAdds&&cfg.frozenAdds()){ a.frozen=true; return; } a.frozen=false;
@@ -13982,7 +14027,7 @@ const COMBAT=(function(){
         const wh=s.d0>0.6&&projSolid(s.x,s.z,s.y); if(wh){ s.t=0; const bk=s.kind==='stone'?0.25:0.05; s.stuck=s.kind==='stone'?{g:1,t:150,x:ox-s.vx*bk,z:oz-s.vz*bk}:{w:1,t:480,x:ox+(s.x-ox)*0.6,z:oz+(s.z-oz)*0.6,y:oy+(s.y-oy)*0.6,pitch:Math.atan2(-s.vy,Math.hypot(s.vx,s.vz)),tree:wh==='tree'}; break; } }
       s.t--; if(!s.stuck&&s.t<-240) s.stuck={g:1,t:60,x:s.x,z:s.z}; });
     c.arrows.forEach(s=>{ const k=s.stuck; if(!k||!k.d||k.d.alive!==false) return; const n=Math.hypot(k.ox,k.oz)||1; s.stuck={g:1,t:300,x:k.d.x+k.ox/n*0.4,z:k.d.z+k.oz/n*0.4,y:s.m.position.y}; });   /* the foe falls, the arrow drops beside him */
-    c.arrows=c.arrows.filter(s=>{ if(!s.stuck) return true; if(s.stuck.t-->0) return true; c.fx.remove(s.m); return false; });
+    c.arrows=c.arrows.filter(s=>{ if(!s.stuck) return true; if(s.stuck.t-->0) return true; fxGone(s.m); return false; });
     if(c.arrows.length>40){ const old=c.arrows.filter(s=>s.stuck).slice(0,c.arrows.length-40); old.forEach(s=>{ s.stuck.t=Math.min(s.stuck.t,20); }); }   /* V236: lodged shafts last several seconds — capped, so a long fight doesn't bristle forever */
     if(cfg.tick) cfg.tick(); }
   // V146: every demon fights its own way, and every blow is shown before it comes — the demon's whole body flashes red as
@@ -14077,7 +14122,7 @@ const COMBAT=(function(){
     c.drops.push({x0:d.x,z0:d.z,y0:(d.alt||0)+1.6,tx,tz,t:0,T:44,m,mk,dmg:4+d.level*0.8}); }
   function stepDrops(){ const c=A(); if(!c||!c.drops) return; const p=P(), lv=ENGINE.level;
     c.drops=c.drops.filter(o=>{ o.t++; const k=o.t/o.T, gy=lv.ground(o.tx,o.tz); o.m.position.set(o.x0+(o.tx-o.x0)*k,gy+o.y0*(1-k)+Math.sin(k*Math.PI)*0.8,o.z0+(o.tz-o.z0)*k); o.mk.position.set(o.tx,gy+0.05,o.tz); o.mk.scale.setScalar(1.2-k*0.5); o.mk.material.opacity=0.35+k*0.5;
-      if(o.t>=o.T){ c.fx.remove(o.m); c.fx.remove(o.mk); dust(o.tx,o.tz); if(Math.hypot(p.x-o.tx,p.z-o.tz)<0.8) hurtFromBoss(o.dmg); return false; } return true; }); }
+      if(o.t>=o.T){ fxGone(o.m); fxGone(o.mk); dust(o.tx,o.tz); if(Math.hypot(p.x-o.tx,p.z-o.tz)<0.8) hurtFromBoss(o.dmg); return false; } return true; }); }
   // V177: what the remastered fights may do with the knight and the hall
   const PFK={pl,pop:(x,y,z,t,c)=>pop(x,y,z,t,c),hit:(d,dmg,crit)=>{ const p=P(); COMBAT_PET.on=true; try{ hitFoe(d,dmg,crit,d.x-p.x,d.z-p.z,Math.hypot(d.x-p.x,d.z-p.z)||1,4); } finally{ COMBAT_PET.on=false; } },hud:()=>hud(),shake:v=>{ shake=Math.max(shake,v); },parryBoss:d=>{ d.state='stunned'; d.timer=70; d.walking=false; d.ring=0; d.mark=false; }};
   const BFK={perk:()=>PK(),spirit:()=>spirit(),A:()=>A(),P:()=>P(),pl,PX,pop:(x,y,z,t,c)=>pop(x,y,z,t,c),hurt:dm=>hurtFromBoss(dm),parryNow:()=>parryNow(),parry:d=>parry(d,true),shake:v=>{ shake=Math.max(shake,v); },dust:(x,z)=>dust(x,z),walk:(x,z)=>walk(x,z),ringHit:(d,dm)=>ringHit(d,dm),airH:()=>airH(),face:()=>P().face,add:o=>add(o),
@@ -14132,7 +14177,7 @@ const COMBAT=(function(){
     ENGINE.K.alert=!!(c&&c.foes.some(d=>d.alive&&!d.asleep&&Math.hypot(d.x-ENGINE.P.x,d.z-ENGINE.P.z)<6));   /* foes close: keep the blade out (and draw it) */
     ENGINE.K.guarding=pl.blocking; ENGINE.K.dash=pl.dashing>0?Math.min(1,pl.dashing/4):Math.max(0,(ENGINE.K.dash||0)-0.15); ENGINE.K.air=pl.jumpY||0; ENGINE.K.raise=pl.leap&&pl.leapT<12?1:0; drawLock(ENGINE.level);
     const lv=ENGINE.level, cam=ENGINE.cam, t=now()/1000; let boss=null;
-    c.foes.forEach(d=>{ const g=d.g; if(!d.alive&&d.dying<=0){ if(g.parent){ g.parent.remove(g); } return; }
+    c.foes.forEach(d=>{ const g=d.g; if(!d.alive&&d.dying<=0){ if(g.parent){ g.parent.remove(g); if(g.userData.mk) disposeTree(g,g.userData.mk); } return; }
       const gy=lv.ground(d.x,d.z), RG=!!g.userData.rigged; g.position.set(d.x,gy+(d.boss?(d.alt||0)+(d.alt>0.5?Math.sin(t*3)*0.12:0):RG?0:Math.abs(Math.sin(t*4+d.t))*0.06+0.05),d.z);   /* V329: a rigged demon stands on its feet (its gait does the bobbing) */
       if(d.face!==undefined){ let r=d.face-g.rotation.y; r=Math.atan2(Math.sin(r),Math.cos(r)); g.rotation.y+=r*Math.min(1,dt*8); }
       const tell=d.lunge===1, late=tell&&d.lt<=6, mats=g.userData.mats||[]; mats.forEach(m=>m.emissive&&m.emissive.setHex(d.flash>0?0xffffff:d.hurt>0?0x884444:late?0xff2a10:tell?(Math.floor(t*14)%2?0xaa1010:0x440808):d.stag>0?(Math.floor(t*10)%2?0x6a5200:0x2a2000):(d.boss&&d.state==='telegraph'?0x441122:d.boss&&d.pose==='wind'?0x1c0a0c:d.boss&&(d.state==='stunned'||d.bfOpen)?(Math.floor(t*8)%2?0x5a4a00:0x1a1400):0)));   /* V146: the last beat of a wind-up burns bright — guard now; a reeling demon glints gold */
@@ -14168,9 +14213,9 @@ const COMBAT=(function(){
       s.m.scale.setScalar(ps); s.m.position.set(s.x,s.y,s.z); s.m.rotation.order='YXZ'; s.m.rotation.y=Math.atan2(s.vx,s.vz);
       if(s.kind==='axe'){ s.m.rotation.x=0; s.m.rotation.z=0; { const sp=s.m.getObjectByName('spin'); if(sp) sp.rotation.x-=0.55; } } else if(s.kind==='stone'){ s.m.rotation.x=0; } else { s.m.rotation.x=-Math.atan2(s.vy,Math.hypot(s.vx,s.vz)); s.m.rotation.z+=0.5; } });   /* V237: the nose follows the flight */
     c.rings=c.rings.filter(r=>{ r.t+=dt;
-      if(r.bit){ const b=r.bit; r.m.position.x+=b.vx*dt; r.m.position.z+=b.vz*dt; r.m.position.y+=b.vy*dt; b.vy-=9*dt; r.m.rotation.x+=dt*8; const life=b.dust?0.55:0.35; r.m.scale.setScalar(Math.max(0.05,1-r.t/life)); if(r.t>=life){ c.fx.remove(r.m); return false; } return true; }
-      if(r.slash){ const k=r.t/0.16; r.m.material.opacity=(r.m.userData.op||0.75)*(1-k); if(k>=1){ c.fx.remove(r.m); return false; } return true; }
-      const k=r.t/0.35; r.m.scale.setScalar(1+k*r.max*2.2); r.m.material.opacity=0.85*(1-k); if(k>=1){ c.fx.remove(r.m); return false; } return true; });
+      if(r.bit){ const b=r.bit; r.m.position.x+=b.vx*dt; r.m.position.z+=b.vz*dt; r.m.position.y+=b.vy*dt; b.vy-=9*dt; r.m.rotation.x+=dt*8; const life=b.dust?0.55:0.35; r.m.scale.setScalar(Math.max(0.05,1-r.t/life)); if(r.t>=life){ fxGone(r.m); return false; } return true; }
+      if(r.slash){ const k=r.t/0.16; r.m.material.opacity=(r.m.userData.op||0.75)*(1-k); if(k>=1){ fxGone(r.m); return false; } return true; }
+      const k=r.t/0.35; r.m.scale.setScalar(1+k*r.max*2.2); r.m.material.opacity=0.85*(1-k); if(k>=1){ fxGone(r.m); return false; } return true; });
     bossBar.hidden=!boss; if(boss){ $('bbName').textContent=boss.name||'Guardian'; $('bbFill').style.width=Math.max(0,boss.hp/boss.maxHp*100)+'%'; }
     // the knight flickers while he cannot be hit
     ENGINE.K.visible=!(pl.iframes>0&&pl.iframes%8<3&&!pl.blocking);
@@ -15044,15 +15089,15 @@ const DEMONS2=(function(){
     for(let i=0;i<P.length;i++) pos[i]=P[i]/D.s; for(let i=0;i<Q.length;i++) nor[i]=Q[i]/127; for(let i=0;i<C.length;i++) col[i]=C[i]/255; for(let i=0;i<Wt.length;i++) sw[i]=Wt[i]/255;
     g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.BufferAttribute(nor,3)); g.setAttribute('color',new THREE.BufferAttribute(col,3));
     g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(Array.from(J),4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4)); g.setIndex(new THREE.BufferAttribute(I,1));
-    g.computeBoundingSphere(); g.boundingSphere.radius*=1.6; return GEO[kind]=g; }
+    g.computeBoundingSphere(); g.boundingSphere.radius*=1.6; return GEO[kind]=g; g.userData.shared=true; }
   const EYEC={pounce:0xffc83a,claw:0xff5a3a,brute:0xff8a2a,spit:0xb8ff5a};
-  const _G={}; const glow=h=>_G[h]||(_G[h]=new THREE.MeshBasicMaterial({color:h}));
-  const _D={}; const dripM=h=>_D[h]||(_D[h]=new THREE.MeshPhongMaterial({color:h,transparent:true,opacity:0.7,shininess:90,specular:0xffffff}));
+  const _G={}; const glow=h=>_G[h]||(_G[h]=SHARED(new THREE.MeshBasicMaterial({color:h})));
+  const _D={}; const dripM=h=>_D[h]||(_D[h]=SHARED(new THREE.MeshPhongMaterial({color:h,transparent:true,opacity:0.7,shininess:90,specular:0xffffff})));
   const EYEG=new THREE.SphereGeometry(1,12,10);
   const _HALO={}; function haloMat(h){ if(_HALO[h]) return _HALO[h]; const cv=document.createElement('canvas'); cv.width=cv.height=32; const x=cv.getContext('2d'), gr=x.createRadialGradient(16,16,0,16,16,16), col=new THREE.Color(h);
     gr.addColorStop(0,`rgba(${col.r*255|0},${col.g*255|0},${col.b*255|0},0.9)`); gr.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=gr; x.fillRect(0,0,32,32);
-    return _HALO[h]=new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.55}); }
-  const AURA=new THREE.MeshBasicMaterial({color:0x7a2ad0,transparent:true,opacity:0.32,depthWrite:false,blending:THREE.AdditiveBlending});
+    return _HALO[h]=SHARED(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.55})); }
+  const AURA=SHARED(new THREE.MeshBasicMaterial({color:0x7a2ad0,transparent:true,opacity:0.32,depthWrite:false,blending:THREE.AdditiveBlending}));
   const ready=()=>typeof DEMON2_DATA!=='undefined'&&!!DEMON2_DATA&&!(typeof LOOK2!=='undefined'&&!LOOK2);
 
   // ── V329: how each one moves. Every frame the bones go back to rest and the pose of the moment is laid over it, from what
@@ -15210,7 +15255,7 @@ const BOSSART=(function(){
   const _H={}; function haloTex(){ if(_H.t) return _H.t; const cv=document.createElement('canvas'); cv.width=cv.height=64; const x=cv.getContext('2d'), gr=x.createRadialGradient(32,32,0,32,32,32); gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(0.35,'rgba(255,255,255,0.5)'); gr.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=gr; x.fillRect(0,0,64,64); return _H.t=new THREE.CanvasTexture(cv); }
   const sprite=(col,op)=>new THREE.Sprite(new THREE.SpriteMaterial({map:haloTex(),color:col,transparent:true,opacity:op==null?0.6:op,depthWrite:false,blending:THREE.AdditiveBlending}));
   const gm=c=>new THREE.MeshBasicMaterial({color:c});
-  let _TM=null; function toonMap(){ if(_TM) return _TM; const d=new Uint8Array([104,104,104,255,160,160,160,255,214,214,214,255,246,246,246,255]); _TM=new THREE.DataTexture(d,4,1,THREE.RGBAFormat); _TM.minFilter=_TM.magFilter=THREE.LinearFilter; _TM.needsUpdate=true; return _TM; }   /* V182: soft cel bands for the companions (o.toon) */
+  let _TM=null; function toonMap(){ if(_TM) return _TM; const d=new Uint8Array([104,104,104,255,160,160,160,255,214,214,214,255,246,246,246,255]); _TM=new THREE.DataTexture(d,4,1,THREE.RGBAFormat); _TM.userData=_TM.userData||{}; _TM.userData.shared=true; _TM.minFilter=_TM.magFilter=THREE.LinearFilter; _TM.needsUpdate=true; return _TM; }   /* V182: soft cel bands for the companions (o.toon) */
   function make(key,o){ o=o||{}; const SRC=o.data||(typeof BOSS_DATA!=='undefined'?BOSS_DATA:null), R=SRC&&SRC[key]; if(!R) return null;   /* V181: o.data — another sculpt set (the companions: PET_DATA) */
     const g=new THREE.Group(), PLATE=!o.data&&/^(b5|b7|b8|b9|ab|pk)$/.test(key), bodyM=(o.toon||(!o.phong&&!(typeof LOOK2!=='undefined'&&!LOOK2)))?new THREE.MeshToonMaterial({vertexColors:true,gradientMap:toonMap()}):new THREE.MeshPhongMaterial({vertexColors:true,shininess:PLATE?30:12,specular:PLATE?0x3a3640:0x1a1416}), bones={}, M=R.meta, anim=[]; if(typeof HIDE!=='undefined') HIDE.apply(bodyM,o.skinScale||1,o.skinAmt);
     Object.keys(R.parts).forEach(name=>{ const pv=R.piv[name]||[0,0,0], b=new THREE.Group(); b.position.set(pv[0],pv[1],pv[2]); const m=new THREE.Mesh(geo(key,name,R.parts[name]),bodyM); m.position.set(-pv[0],-pv[1],-pv[2]); m.castShadow=true; b.add(m); g.add(b); bones[name]=b; });
@@ -35824,11 +35869,13 @@ const ARMOR=(function(){
     K.updateMatrixWorld(true); K.getWorldScale(_sc); const sc=_sc.y||1, r=K.rig;
     [r.L,r.R].forEach((G,i)=>{ const T=CAPS[i*2], Sh=CAPS[i*2+1]; G.hip.getWorldPosition(T.a); G.knee.getWorldPosition(T.b); T.r=0.1*sc; Sh.a.copy(T.b); G.knee.localToWorld(Sh.b.set(0,-0.34,0.03)); Sh.r=0.078*sc; });
     r.head.localToWorld(HEAD.c.set(0,0.03,0)); HEAD.r=0.17*sc;
-    const now=performance.now(), dt=Math.min(0.05,Math.max(0.004,((now-(S.clothT||now))/1000)||0.016)); S.clothT=now;
+    /* V410: on Low and Medium the cloth steps every other frame (with the time of two) — it was ~8% of a frame's script */
+    const tier=(typeof HUD!=='undefined'&&HUD.tier)||'high', skipC=(tier==='low'||tier==='medium')&&((S._ck=(S._ck||0)+1)%2===1);
+    const now=performance.now(), dt=Math.min(0.05,Math.max(0.004,((now-(S.clothT||now))/1000)||0.016)); if(!skipC) S.clothT=now;
     shroudSync(K,list,dt); SHC=shieldCol(K,sc); if(SHC) list.forEach(m=>{ if(m.userData.underShield===undefined){ let u=false; for(let o=m;o&&o!==K;o=o.parent) if(o.userData&&(o.userData.mantle||o.userData.fur||o.userData.shroud)) u=true; m.userData.underShield=u||!!m.userData.mantle; } });
     for(const m of list){ if(!m.visible||(m.parent&&!m.parent.visible)){ m.userData.clothX=null; continue; } const pos=m.geometry.attributes.position, A=pos.array, R=m.userData.rest, head=!!m.userData.softHead; let dirty=false;
       _inv.copy(m.matrixWorld).invert();
-      if(!head&&K._cloth!==false){ cloth(m,A,R,dt,sc); pos.needsUpdate=true; continue; }
+      if(!head&&K._cloth!==false){ if(skipC) continue; cloth(m,A,R,dt,sc); pos.needsUpdate=true; continue; }
       for(let i=0;i<A.length;i+=3){ _w.set(R[i],R[i+1],R[i+2]).applyMatrix4(m.matrixWorld); let hit=false;
         if(head){ _d.subVectors(_w,HEAD.c); const L=_d.length(); if(L<HEAD.r){ _w.copy(HEAD.c).addScaledVector(L>1e-5?_d.multiplyScalar(1/L):_d.set(0,1,0),HEAD.r); hit=true; } }
         else for(const C of CAPS){ _ab.subVectors(C.b,C.a); const t=Math.max(0,Math.min(1,_d.subVectors(_w,C.a).dot(_ab)/Math.max(1e-6,_ab.lengthSq()))); _p.copy(C.a).addScaledVector(_ab,t); _d.subVectors(_w,_p); const L=_d.length();

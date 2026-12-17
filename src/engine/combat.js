@@ -142,9 +142,9 @@ const COMBAT=(function(){
   // ── a fight on a level ──
   function arena(lv,cfg){ const fx=new THREE.Group(); lv.scene.add(fx);
     lv.combat={cfg,foes:[],shots:[],adds:[],arrows:[],fx,rings:[]}; return lv.combat; }
-  function clear(lv){ const c=lv.combat; if(typeof BOSSFIGHT!=='undefined') c.foes.forEach(f=>f.bf&&BOSSFIGHT.end(f)); c.foes.concat(c.adds).forEach(f=>f.g&&f.g.parent&&f.g.parent.remove(f.g)); c.shots.concat(c.arrows).forEach(s=>s.m&&c.fx.remove(s.m)); c.foes=[]; c.adds=[]; c.shots=[]; c.arrows=[]; }
+  function clear(lv){ const c=lv.combat; if(typeof BOSSFIGHT!=='undefined') c.foes.forEach(f=>f.bf&&BOSSFIGHT.end(f)); c.foes.concat(c.adds).forEach(f=>{ if(!f.g) return; if(f.g.parent) f.g.parent.remove(f.g); if(f.g.userData.mk) disposeTree(f.g,f.g.userData.mk); }); c.shots.concat(c.arrows).forEach(s=>s.m&&fxGone(s.m)); c.foes=[]; c.adds=[]; c.shots=[]; c.arrows=[]; }
   function foe(lv,o){ const c=lv.combat, f=Object.assign({alive:true,hurt:0,knock:0,kdx:0,kdz:0,dying:0,t:Math.random()*60,maxHp:o.hp},o);
-    f.g=o.model||(o.boss&&o.bossForm!=null&&typeof BOSS3D!=="undefined"?BOSS3D.make(o.bossForm,o.level||1):o.boss&&o.look==="paladin"?knightModel("dark"):demonModel(o.level||1,o.form||0,o.boss,o.boss?o.tint:null,null,o.style)); f.g.userData.foe=f;   /* each guardian its own (bosses3d.js) */ if(!o.model&&typeof inkify==="function") inkify(f.g,0.018,0x120a10); if(lv.close&&!o.boss) f.g.scale.multiplyScalar(0.72); { const vs=VIEWMODE.ps(lv); if(vs!==1) f.g.scale.multiplyScalar(o.boss?Math.sqrt(vs):vs); } f.bar=bar(f.g,(o.boss?2.4:1.55)*VIEWMODE.ps(lv)); lv.scene.add(f.g);
+    const MKf=MARK(); f.g=o.model||(o.boss&&o.bossForm!=null&&typeof BOSS3D!=="undefined"?BOSS3D.make(o.bossForm,o.level||1):o.boss&&o.look==="paladin"?knightModel("dark"):demonModel(o.level||1,o.form||0,o.boss,o.boss?o.tint:null,null,o.style)); f.g.userData.foe=f; if(!o.model) f.g.userData.mk=MKf;   /* V410: what it owns is freed when it goes */   /* each guardian its own (bosses3d.js) */ if(!o.model&&typeof inkify==="function") inkify(f.g,0.018,0x120a10); if(lv.close&&!o.boss) f.g.scale.multiplyScalar(0.72); { const vs=VIEWMODE.ps(lv); if(vs!==1) f.g.scale.multiplyScalar(o.boss?Math.sqrt(vs):vs); } f.bar=bar(f.g,(o.boss?2.4:1.55)*VIEWMODE.ps(lv)); lv.scene.add(f.g);
     if(f.boss){ f.state='idle'; f.timer=34; f.moveIdx=0; f.guardUntil=now()+1300; f.anchorx=f.x; f.anchorz=f.z; f.telegraph=0; f.ring=0; f.ringR=0;
       const tr=new THREE.Mesh(new THREE.RingGeometry(0.6,0.85,28),new THREE.MeshBasicMaterial({color:0xff4a6a,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false})); tr.rotation.x=-Math.PI/2; c.fx.add(tr); f.tel=tr;
       const sr=new THREE.Mesh(new THREE.RingGeometry(0.92,1.0,48),new THREE.MeshBasicMaterial({color:0xffb0c0,transparent:true,opacity:0.8,side:THREE.DoubleSide,depthWrite:false})); sr.rotation.x=-Math.PI/2; sr.visible=false; c.fx.add(sr); f.slamM=sr;
@@ -160,9 +160,9 @@ const COMBAT=(function(){
   // night falls, or lifts: a demon out on the roads takes its night form (one of four, its own), or sheds it at dawn
   function nightify(f,on){ if(!f||f.boss||f.custom||!f.g||!f.g.parent||!!f.nightForm===!!on) return; const old=f.g;
     if(f.nform==null) f.nform=(Math.random()*4)|0;
-    const g=demonModel(f.level||1,f.form||0,false,null,on?f.nform:null,f.style); if(typeof inkify==="function") inkify(g,0.018,0x120a10);
+    const MK0=MARK(); const g=demonModel(f.level||1,f.form||0,false,null,on?f.nform:null,f.style); g.userData.mk=MK0;   /* V410: what it owns is freed when it goes */ if(typeof inkify==="function") inkify(g,0.018,0x120a10);
     g.scale.copy(old.scale).multiplyScalar(on?1.25:0.8); g.position.copy(old.position); g.rotation.copy(old.rotation); g.visible=old.visible;
-    if(f.bar){ old.remove(f.bar); g.add(f.bar); } old.parent.add(g); old.parent.remove(old); f.g=g; f.nightForm=!!on; }
+    if(f.bar){ old.remove(f.bar); g.add(f.bar); } old.parent.add(g); old.parent.remove(old); if(old.userData.mk){ g.userData.mk=old.userData.mk; disposeTree(old,old.userData.mk); } f.g=g; f.nightForm=!!on; }
   const isNightNow=()=>{ const d=(GAME.S&&GAME.S.dayFrac)||0.4; return d>=0.875||d<0.25; };
   const fv=()=>({x:Math.sin(P().face), z:Math.cos(P().face)});
   let WF=null; const walk=(x,z)=>A().cfg.walk(Math.floor(x),Math.floor(z),WF);   /* V327: WF, the one moving — a level with tiers keeps him on his own floor */
@@ -387,7 +387,7 @@ const COMBAT=(function(){
     if(ENGINE.holdMode&&ENGINE.REST_POSE&&ENGINE.REST_POSE.has(ENGINE.holdMode)){ ENGINE.hold(0); UI.toast('⚔️ You’re struck — on your feet!',1200); }   /* V407: a blow stands you up from a rest */
     if(inc>=S().hp&&PK().revive&&A()&&!A().revived){ A().revived=true; S().hp=Math.max(1,Math.round(S().maxHp*PK().revive)); pl.iframes=Math.max(pl.iframes,100); hud(); SFX.play('parry'); pop(P().x,ENGINE.level.ground(P().x,P().z)+2.4,P().z,'Living Water','#8ad8ff'); UI.toast('💧 Living Water — you stand again. (Once a fight.)',2200); return; }
     S().hp=Math.max(0,S().hp-inc); SFX.play(pl.blocking?'block':'hurt'); hud(); if(!pl.blocking&&ENGINE.K.hit) ENGINE.K.hit(); pop(P().x,ENGINE.level.ground(P().x,P().z)+1.9,P().z,'-'+inc,'#ff8a8a'); if(!pl.blocking) hurtFlash();
-    if(S().hp<=0){ S().hp=S().maxHp; pl.iframes=90; hud(); const c=A(); later.length=0; c.shots.forEach(s=>c.fx.remove(s.m)); c.shots=[];
+    if(S().hp<=0){ S().hp=S().maxHp; pl.iframes=90; hud(); const c=A(); later.length=0; c.shots.forEach(s=>fxGone(s.m)); c.shots=[];
       /* V139: he falls first — the sword-and-shield death plays out (held there, untouchable), then the defeat as before */
       if(ENGINE.K.act&&ENGINE.K.act('death',2.6,{arms:true})){ pl.iframes=220; ENGINE.hold(2.7,'down'); const L0=ENGINE.level; setTimeout(()=>{ if(ENGINE.level!==L0) return; c.cfg.onDeath&&c.cfg.onDeath(); },2500); }   /* V403: gone elsewhere meanwhile → the fall isn't carried there */
       else c.cfg.onDeath&&c.cfg.onDeath();
@@ -451,7 +451,7 @@ const COMBAT=(function(){
         if(s.dmg!==undefined){ if(s.nova){ if(s.burst===c._novaHit) return; c._novaHit=s.burst; } hurtFromBoss(s.dmg,s.nova); return; }   // a shot that carries its own blow
         if(!s.nova&&cfg.shotHit&&cfg.shotHit(s)) return;
         if(s.nova){ if(s.burst===c._novaHit) return; c._novaHit=s.burst; hurtFromBoss(12+tl*2.4,true); } else hurtFromBoss(4+tl*0.9); } });
-    c.shots=c.shots.filter(s=>{ if(s.life>0) return true; c.fx.remove(s.m); return false; });
+    c.shots=c.shots.filter(s=>{ if(s.life>0) return true; fxGone(s.m); return false; });
     c.adds.forEach(a=>{ WF=a; if(!a.alive) return;
       if(a.flock){ a.wander+=(Math.random()-0.5)*0.35; const nx=a.x+Math.cos(a.wander)*a.speed, nz=a.z+Math.sin(a.wander)*a.speed; if(walk(nx,nz)){ a.x=nx; a.z=nz; a.moving=a.speed>0; } else a.wander+=2.2; return; }
       if(a.husk&&cfg.frozenAdds&&cfg.frozenAdds()){ a.frozen=true; return; } a.frozen=false;
@@ -480,7 +480,7 @@ const COMBAT=(function(){
         const wh=s.d0>0.6&&projSolid(s.x,s.z,s.y); if(wh){ s.t=0; const bk=s.kind==='stone'?0.25:0.05; s.stuck=s.kind==='stone'?{g:1,t:150,x:ox-s.vx*bk,z:oz-s.vz*bk}:{w:1,t:480,x:ox+(s.x-ox)*0.6,z:oz+(s.z-oz)*0.6,y:oy+(s.y-oy)*0.6,pitch:Math.atan2(-s.vy,Math.hypot(s.vx,s.vz)),tree:wh==='tree'}; break; } }
       s.t--; if(!s.stuck&&s.t<-240) s.stuck={g:1,t:60,x:s.x,z:s.z}; });
     c.arrows.forEach(s=>{ const k=s.stuck; if(!k||!k.d||k.d.alive!==false) return; const n=Math.hypot(k.ox,k.oz)||1; s.stuck={g:1,t:300,x:k.d.x+k.ox/n*0.4,z:k.d.z+k.oz/n*0.4,y:s.m.position.y}; });   /* the foe falls, the arrow drops beside him */
-    c.arrows=c.arrows.filter(s=>{ if(!s.stuck) return true; if(s.stuck.t-->0) return true; c.fx.remove(s.m); return false; });
+    c.arrows=c.arrows.filter(s=>{ if(!s.stuck) return true; if(s.stuck.t-->0) return true; fxGone(s.m); return false; });
     if(c.arrows.length>40){ const old=c.arrows.filter(s=>s.stuck).slice(0,c.arrows.length-40); old.forEach(s=>{ s.stuck.t=Math.min(s.stuck.t,20); }); }   /* V236: lodged shafts last several seconds — capped, so a long fight doesn't bristle forever */
     if(cfg.tick) cfg.tick(); }
   // V146: every demon fights its own way, and every blow is shown before it comes — the demon's whole body flashes red as
@@ -575,7 +575,7 @@ const COMBAT=(function(){
     c.drops.push({x0:d.x,z0:d.z,y0:(d.alt||0)+1.6,tx,tz,t:0,T:44,m,mk,dmg:4+d.level*0.8}); }
   function stepDrops(){ const c=A(); if(!c||!c.drops) return; const p=P(), lv=ENGINE.level;
     c.drops=c.drops.filter(o=>{ o.t++; const k=o.t/o.T, gy=lv.ground(o.tx,o.tz); o.m.position.set(o.x0+(o.tx-o.x0)*k,gy+o.y0*(1-k)+Math.sin(k*Math.PI)*0.8,o.z0+(o.tz-o.z0)*k); o.mk.position.set(o.tx,gy+0.05,o.tz); o.mk.scale.setScalar(1.2-k*0.5); o.mk.material.opacity=0.35+k*0.5;
-      if(o.t>=o.T){ c.fx.remove(o.m); c.fx.remove(o.mk); dust(o.tx,o.tz); if(Math.hypot(p.x-o.tx,p.z-o.tz)<0.8) hurtFromBoss(o.dmg); return false; } return true; }); }
+      if(o.t>=o.T){ fxGone(o.m); fxGone(o.mk); dust(o.tx,o.tz); if(Math.hypot(p.x-o.tx,p.z-o.tz)<0.8) hurtFromBoss(o.dmg); return false; } return true; }); }
   // V177: what the remastered fights may do with the knight and the hall
   const PFK={pl,pop:(x,y,z,t,c)=>pop(x,y,z,t,c),hit:(d,dmg,crit)=>{ const p=P(); COMBAT_PET.on=true; try{ hitFoe(d,dmg,crit,d.x-p.x,d.z-p.z,Math.hypot(d.x-p.x,d.z-p.z)||1,4); } finally{ COMBAT_PET.on=false; } },hud:()=>hud(),shake:v=>{ shake=Math.max(shake,v); },parryBoss:d=>{ d.state='stunned'; d.timer=70; d.walking=false; d.ring=0; d.mark=false; }};
   const BFK={perk:()=>PK(),spirit:()=>spirit(),A:()=>A(),P:()=>P(),pl,PX,pop:(x,y,z,t,c)=>pop(x,y,z,t,c),hurt:dm=>hurtFromBoss(dm),parryNow:()=>parryNow(),parry:d=>parry(d,true),shake:v=>{ shake=Math.max(shake,v); },dust:(x,z)=>dust(x,z),walk:(x,z)=>walk(x,z),ringHit:(d,dm)=>ringHit(d,dm),airH:()=>airH(),face:()=>P().face,add:o=>add(o),
@@ -630,7 +630,7 @@ const COMBAT=(function(){
     ENGINE.K.alert=!!(c&&c.foes.some(d=>d.alive&&!d.asleep&&Math.hypot(d.x-ENGINE.P.x,d.z-ENGINE.P.z)<6));   /* foes close: keep the blade out (and draw it) */
     ENGINE.K.guarding=pl.blocking; ENGINE.K.dash=pl.dashing>0?Math.min(1,pl.dashing/4):Math.max(0,(ENGINE.K.dash||0)-0.15); ENGINE.K.air=pl.jumpY||0; ENGINE.K.raise=pl.leap&&pl.leapT<12?1:0; drawLock(ENGINE.level);
     const lv=ENGINE.level, cam=ENGINE.cam, t=now()/1000; let boss=null;
-    c.foes.forEach(d=>{ const g=d.g; if(!d.alive&&d.dying<=0){ if(g.parent){ g.parent.remove(g); } return; }
+    c.foes.forEach(d=>{ const g=d.g; if(!d.alive&&d.dying<=0){ if(g.parent){ g.parent.remove(g); if(g.userData.mk) disposeTree(g,g.userData.mk); } return; }
       const gy=lv.ground(d.x,d.z), RG=!!g.userData.rigged; g.position.set(d.x,gy+(d.boss?(d.alt||0)+(d.alt>0.5?Math.sin(t*3)*0.12:0):RG?0:Math.abs(Math.sin(t*4+d.t))*0.06+0.05),d.z);   /* V329: a rigged demon stands on its feet (its gait does the bobbing) */
       if(d.face!==undefined){ let r=d.face-g.rotation.y; r=Math.atan2(Math.sin(r),Math.cos(r)); g.rotation.y+=r*Math.min(1,dt*8); }
       const tell=d.lunge===1, late=tell&&d.lt<=6, mats=g.userData.mats||[]; mats.forEach(m=>m.emissive&&m.emissive.setHex(d.flash>0?0xffffff:d.hurt>0?0x884444:late?0xff2a10:tell?(Math.floor(t*14)%2?0xaa1010:0x440808):d.stag>0?(Math.floor(t*10)%2?0x6a5200:0x2a2000):(d.boss&&d.state==='telegraph'?0x441122:d.boss&&d.pose==='wind'?0x1c0a0c:d.boss&&(d.state==='stunned'||d.bfOpen)?(Math.floor(t*8)%2?0x5a4a00:0x1a1400):0)));   /* V146: the last beat of a wind-up burns bright — guard now; a reeling demon glints gold */
@@ -666,9 +666,9 @@ const COMBAT=(function(){
       s.m.scale.setScalar(ps); s.m.position.set(s.x,s.y,s.z); s.m.rotation.order='YXZ'; s.m.rotation.y=Math.atan2(s.vx,s.vz);
       if(s.kind==='axe'){ s.m.rotation.x=0; s.m.rotation.z=0; { const sp=s.m.getObjectByName('spin'); if(sp) sp.rotation.x-=0.55; } } else if(s.kind==='stone'){ s.m.rotation.x=0; } else { s.m.rotation.x=-Math.atan2(s.vy,Math.hypot(s.vx,s.vz)); s.m.rotation.z+=0.5; } });   /* V237: the nose follows the flight */
     c.rings=c.rings.filter(r=>{ r.t+=dt;
-      if(r.bit){ const b=r.bit; r.m.position.x+=b.vx*dt; r.m.position.z+=b.vz*dt; r.m.position.y+=b.vy*dt; b.vy-=9*dt; r.m.rotation.x+=dt*8; const life=b.dust?0.55:0.35; r.m.scale.setScalar(Math.max(0.05,1-r.t/life)); if(r.t>=life){ c.fx.remove(r.m); return false; } return true; }
-      if(r.slash){ const k=r.t/0.16; r.m.material.opacity=(r.m.userData.op||0.75)*(1-k); if(k>=1){ c.fx.remove(r.m); return false; } return true; }
-      const k=r.t/0.35; r.m.scale.setScalar(1+k*r.max*2.2); r.m.material.opacity=0.85*(1-k); if(k>=1){ c.fx.remove(r.m); return false; } return true; });
+      if(r.bit){ const b=r.bit; r.m.position.x+=b.vx*dt; r.m.position.z+=b.vz*dt; r.m.position.y+=b.vy*dt; b.vy-=9*dt; r.m.rotation.x+=dt*8; const life=b.dust?0.55:0.35; r.m.scale.setScalar(Math.max(0.05,1-r.t/life)); if(r.t>=life){ fxGone(r.m); return false; } return true; }
+      if(r.slash){ const k=r.t/0.16; r.m.material.opacity=(r.m.userData.op||0.75)*(1-k); if(k>=1){ fxGone(r.m); return false; } return true; }
+      const k=r.t/0.35; r.m.scale.setScalar(1+k*r.max*2.2); r.m.material.opacity=0.85*(1-k); if(k>=1){ fxGone(r.m); return false; } return true; });
     bossBar.hidden=!boss; if(boss){ $('bbName').textContent=boss.name||'Guardian'; $('bbFill').style.width=Math.max(0,boss.hp/boss.maxHp*100)+'%'; }
     // the knight flickers while he cannot be hit
     ENGINE.K.visible=!(pl.iframes>0&&pl.iframes%8<3&&!pl.blocking);

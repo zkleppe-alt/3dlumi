@@ -3161,3 +3161,22 @@ Zak: "The floor of the walkway to the lighthouse flickers, and the boat decks fl
   - #6 the per-frame seal and stone animations;
   - #7 unbounded shader time;
   - #8 jump integration.
+
+
+## V410 — GPU leaks, lamp pool, shadow and cloth throttle, culled matrices
+- **kit.js:**
+  - `SHARED(m)` marks cached materials and geometry (lam, glow, bmat, inkMat; demons2 glow, drip, halo, AURA, GEO per kind; the bossart toon map).
+  - `MARK()` gives the newest geometry, material and texture ids.
+  - `disposeTree(o, mark)` frees the geometry, materials and maps made after the mark, never a SHARED one, plus skeletons.
+  - `fxGone(o)` removes an effect and disposes its geometry.
+- **combat.js:** `foe()` and `nightify()` mark each model; `clear()`, dead-foe removal and the night swap call `disposeTree`; every `c.fx.remove` → `fxGone` (also in bossfight.js).
+  - Measured per 45-demon respawn: +34 geometries and +15 textures, down from +340–580 and +60.
+- **kit.js `LIGHTPOOL`:**
+  - Every `THREE.PointLight` is registered at construction (a subclass).
+  - In the realm, lamps are detached from the graph as soon as they're added (they stay virtual, with their home and local position kept), and 4 pool lights copy the 4 nearest lit ones: moved every frame, re-chosen every 250 ms.
+  - In other levels, a virtual lamp whose home is in that scene (the knight's own) is hung again.
+  - Measured: 4 point lights in the realm graph at any time; +7 programs over 5 teleports across towns, where it had been +22 in 5 s standing still.
+- **core.js:** `shadowMap.autoUpdate=false`; it's redrawn every frame on High and Ultra (and on any camera snap), every other frame on Low and Medium; custom minigame levels redraw every frame.
+- **armor.js:** cloth steps every other frame on Low and Medium (its dt covers both). Profile: 7.8% → 3.8% of script time.
+- **kit.js:** `Object3D.updateMatrixWorld` skips, when not forced, objects that are hidden or on layer 5 only (not drawn, no shadow). An explicit `updateMatrixWorld(true)` always runs.
+- **Left for later:** freezing static decor matrices (`updateMatrixWorld` is still ~12% of script time); the transparency breakdown (1,378 transparent meshes); the `world.ground` cache.

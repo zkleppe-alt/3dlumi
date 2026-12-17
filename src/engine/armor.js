@@ -1042,11 +1042,13 @@ const ARMOR=(function(){
     K.updateMatrixWorld(true); K.getWorldScale(_sc); const sc=_sc.y||1, r=K.rig;
     [r.L,r.R].forEach((G,i)=>{ const T=CAPS[i*2], Sh=CAPS[i*2+1]; G.hip.getWorldPosition(T.a); G.knee.getWorldPosition(T.b); T.r=0.1*sc; Sh.a.copy(T.b); G.knee.localToWorld(Sh.b.set(0,-0.34,0.03)); Sh.r=0.078*sc; });
     r.head.localToWorld(HEAD.c.set(0,0.03,0)); HEAD.r=0.17*sc;
-    const now=performance.now(), dt=Math.min(0.05,Math.max(0.004,((now-(S.clothT||now))/1000)||0.016)); S.clothT=now;
+    /* V410: on Low and Medium the cloth steps every other frame (with the time of two) — it was ~8% of a frame's script */
+    const tier=(typeof HUD!=='undefined'&&HUD.tier)||'high', skipC=(tier==='low'||tier==='medium')&&((S._ck=(S._ck||0)+1)%2===1);
+    const now=performance.now(), dt=Math.min(0.05,Math.max(0.004,((now-(S.clothT||now))/1000)||0.016)); if(!skipC) S.clothT=now;
     shroudSync(K,list,dt); SHC=shieldCol(K,sc); if(SHC) list.forEach(m=>{ if(m.userData.underShield===undefined){ let u=false; for(let o=m;o&&o!==K;o=o.parent) if(o.userData&&(o.userData.mantle||o.userData.fur||o.userData.shroud)) u=true; m.userData.underShield=u||!!m.userData.mantle; } });
     for(const m of list){ if(!m.visible||(m.parent&&!m.parent.visible)){ m.userData.clothX=null; continue; } const pos=m.geometry.attributes.position, A=pos.array, R=m.userData.rest, head=!!m.userData.softHead; let dirty=false;
       _inv.copy(m.matrixWorld).invert();
-      if(!head&&K._cloth!==false){ cloth(m,A,R,dt,sc); pos.needsUpdate=true; continue; }
+      if(!head&&K._cloth!==false){ if(skipC) continue; cloth(m,A,R,dt,sc); pos.needsUpdate=true; continue; }
       for(let i=0;i<A.length;i+=3){ _w.set(R[i],R[i+1],R[i+2]).applyMatrix4(m.matrixWorld); let hit=false;
         if(head){ _d.subVectors(_w,HEAD.c); const L=_d.length(); if(L<HEAD.r){ _w.copy(HEAD.c).addScaledVector(L>1e-5?_d.multiplyScalar(1/L):_d.set(0,1,0),HEAD.r); hit=true; } }
         else for(const C of CAPS){ _ab.subVectors(C.b,C.a); const t=Math.max(0,Math.min(1,_d.subVectors(_w,C.a).dot(_ab)/Math.max(1e-6,_ab.lengthSq()))); _p.copy(C.a).addScaledVector(_ab,t); _d.subVectors(_w,_p); const L=_d.length();

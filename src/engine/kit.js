@@ -8,6 +8,35 @@
       if(live(v)){ o[k]=v; continue; } if(Array.isArray(v)&&v.some(live)){ o[k]=v.slice(); continue; } try{ o[k]=JSON.parse(JSON.stringify(v)); }catch(e){ o[k]=v; } } return o; };
   [THREE.Object3D,THREE.Material].forEach(C=>{ const c0=C.prototype.copy; C.prototype.copy=function(src,rec){ const ud=src.userData; src.userData={}; try{ c0.call(this,src,rec); } finally{ src.userData=ud; } this.userData=cp(ud||{}); return this; }; });
 })();
+/* V410: NO MATRIX WORK FOR WHAT ISN'T DRAWN. three.js recomputes every object's matrices every frame — 37,000 in the realm.
+   A hidden object (visible false), or one put on the far layer (5, cullFar / the folk draw distance: not drawn, no shadow),
+   now skips that, children and all, unless forced. When it's shown again it recomputes its own matrix that frame (updateMatrix marks it). */
+(function(){ if(typeof THREE==='undefined'||THREE.__umwPatch) return; THREE.__umwPatch=true; const umw=THREE.Object3D.prototype.updateMatrixWorld;
+  THREE.Object3D.prototype.updateMatrixWorld=function(force){ if(!force&&(this.visible===false||(this.layers.mask===32&&!this.isLight))) return; return umw.call(this,force); }; })();   /* an explicit updateMatrixWorld(true) (a bake, a build) always runs */
+/* V410: THE LAMP POOL. three.js builds every lit shader for the number of point lights in view; the realm's 60-odd lamps are
+   shown and hidden with distance, so that number kept changing and every lit material recompiled mid-walk (a stutter).
+   Now every PointLight is known from birth (ALL); in the realm, each is taken out of the scene graph as soon as it's put in
+   (it lives on as a "virtual" lamp, still flickered and dimmed by its own code), and four pool lights stand in for the four
+   nearest lit ones — moved every frame, re-chosen four times a second. The count the shaders see never changes. */
+const LIGHTPOOL=(function(){ if(typeof THREE==='undefined') return null; const ALL=new Set(), N=4;
+  const PL0=THREE.PointLight; class PL extends PL0{ constructor(...a){ super(...a); if(!this._pool) ALL.add(this); } } THREE.PointLight=PL;
+  const _v=new THREE.Vector3(); let pool=null, sceneOf=null, pick=[], pickT=0;
+  const rootOf=o=>{ while(o&&o.parent) o=o.parent; return o; };
+  const lit=v=>{ if(!(v.intensity>0)) return false; for(let o=v._home;o;o=o.parent) if(o.visible===false) return false; return v.visible!==false; };
+  const where=(v,out)=>{ const h=v._home; h.updateWorldMatrix(true,false); return out.copy(v._lp).applyMatrix4(h.matrixWorld); };
+  function tick(L,P,on){ if(!L||!L.scene) return; const sc=L.scene, now=performance.now();
+    if(!on){ for(const v of ALL) if(v._virt&&!v.parent&&v._home&&rootOf(v._home)===sc){ v._home.add(v); v.position.copy(v._lp); v._virt=false; }   // a lamp that goes with you (his own) hangs again here
+      return; }
+    if(sceneOf!==sc){ if(pool) pool.forEach(l=>l.parent&&l.parent.remove(l)); pool=[]; for(let i=0;i<N;i++){ const l=new PL0(0xffffff,0,1,2); l._pool=true; sc.add(l); pool.push(l); } sceneOf=sc; pick=[]; pickT=0; }
+    for(const v of ALL) if(v.parent&&!v._pool&&rootOf(v)===sc){ v._home=v.parent; v._lp=v.position.clone(); v.parent.remove(v); v._virt=true; }
+    if(now-pickT>250){ pickT=now; const c=[];
+      for(const v of ALL){ const r=v._virt?(v._home?rootOf(v._home):null):rootOf(v);
+        if(!r||!r.isScene){ if(v._virt||!v.parent) ALL.delete(v); continue; }   // let go with its chunk or its level: forget it
+        if(!v._virt||r!==sc||!lit(v)) continue; c.push([where(v,_v).distanceToSquared(P),v]); }
+      c.sort((a,b)=>a[0]-b[0]); pick=c.slice(0,N).map(q=>q[1]); }
+    for(let i=0;i<N;i++){ const l=pool[i], v=pick[i]; if(v&&lit(v)){ where(v,l.position); l.color.copy(v.color); l.intensity=v.intensity; l.distance=v.distance; l.decay=v.decay; } else l.intensity=0; } }
+  return { tick, get count(){ return ALL.size; }, ALL };
+})();
 // V291 — the graphics tier this device will run at, known before the renderer is up (what HUD's Auto will choose): the player's
 //  own choice, else Low on a software renderer, Medium on a phone or tablet, High on a computer. For things sized once at build.
 const GFX_GUESS=(()=>{ let v=null; return ()=>{ if(v) return v; try{ const p=localStorage.getItem('klk3d_gfx'); if(p&&p!=='auto'){ v=p; return v; } }catch(e){}
@@ -54,8 +83,21 @@ const LOOK2=!/[?&]classic\b/.test(location.search)&&(()=>{ try{ return localStor
 const hsh=(x,y)=>(((x*73856093)^(y*19349663))>>>0)%1000/1000;      // stable 0..1 per tile
 const _FC={}, _LC={}, _BC={};
 function flat(h,o){ if(!o&&_FC[h]) return _FC[h]; const m=new THREE.MeshPhongMaterial(Object.assign({color:h,flatShading:true,shininess:6,specular:0x111111},o||{})); if(!o) _FC[h]=m; return m; }
-function lam(h){ return _LC[h]||(_LC[h]=new THREE.MeshLambertMaterial({color:h})); }
-function glow(h){ return _BC[h]||(_BC[h]=new THREE.MeshBasicMaterial({color:h})); }
+/* V410: GPU LEAKS. A thing taken out of a scene keeps its geometry, materials and textures on the GPU until they're disposed.
+   SHARED(m) marks a cached material (or geometry) that many things use, so a disposer leaves it be. MARK() is the newest
+   geometry / material / texture id so far — what a builder makes after it is its own. disposeTree(o,mark) frees what o owns:
+   geometry, materials and their maps made after mark (all of them when no mark), never a SHARED one, and a skinned mesh's
+   skeleton. fxGone(o) is the cheap one for effects: their geometry is made fresh each time, their materials mostly cached. */
+function SHARED(m){ if(m) m.userData.shared=true; return m; }
+function MARK(){ return [new THREE.BufferGeometry().id,new THREE.Material().id,new THREE.Texture().id]; }
+function disposeTree(o,mk){ if(!o) return; const G=mk?mk[0]:-1, M=mk?mk[1]:-1, X=mk?mk[2]:-1;
+  o.traverse(q=>{ if(q.isSkinnedMesh&&q.skeleton&&q.skeleton.dispose&&!q.skeleton._gone){ q.skeleton._gone=1; q.skeleton.dispose(); }
+    const g=q.geometry; if(g&&g.dispose&&!(g.userData&&g.userData.shared)&&g.id>G) g.dispose();
+    const ms=q.material?(Array.isArray(q.material)?q.material:[q.material]):[]; ms.forEach(m=>{ if(!m||!m.dispose||(m.userData&&m.userData.shared)||m.id<=M) return;
+      for(const k in m){ const v=m[k]; if(v&&v.isTexture&&!(v.userData&&v.userData.shared)&&v.id>X) v.dispose(); } m.dispose(); }); }); }
+function fxGone(o){ if(!o) return; if(o.parent) o.parent.remove(o); o.traverse(q=>{ const g=q.geometry; if(g&&g.dispose&&!(g.userData&&g.userData.shared)) g.dispose(); }); }
+function lam(h){ return _LC[h]||(_LC[h]=SHARED(new THREE.MeshLambertMaterial({color:h}))); }
+function glow(h){ return _BC[h]||(_BC[h]=SHARED(new THREE.MeshBasicMaterial({color:h}))); }
 const mt=c=>typeof c==='number'?flat(c):c;
 function B(w,h,d,c,x,y,z,par){ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mt(c)); m.position.set(x,y+h/2,z); par.add(m); return m; }
 function Cy(rt,rb,h,s,c,x,y,z,par){ const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,s),mt(c)); m.position.set(x,y+h/2,z); par.add(m); return m; }
@@ -139,7 +181,7 @@ function detailify(mat,o){ o=Object.assign({amp:0.16,strata:0.1,grit:0.1,mode:'a
           diffuseColor.rgb*=clamp(k,0.6,1.3); }`); };
   mat.customProgramCacheKey=()=>'detail'+o.amp+'_'+o.strata+'_'+o.grit+'_'+o.mode+'_'+(o.flora||0); return mat; }
 // a building material: flat-shaded like the rest, with a surface (roof shingles, dressed stone, plaster, planks)
-const _BM={}; function bmat(h,mode){ const k=h+':'+mode; return _BM[k]||(_BM[k]=detailify(new THREE.MeshPhongMaterial({color:h,flatShading:true,shininess:6,specular:0x111111}),{mode})); }
+const _BM={}; function bmat(h,mode){ const k=h+':'+mode; return _BM[k]||(_BM[k]=SHARED(detailify(new THREE.MeshPhongMaterial({color:h,flatShading:true,shininess:6,specular:0x111111}),{mode}))); }
 // ── bake a static model: every plain flat-coloured part into one vertex-coloured mesh, the rest merged per material
 //    (surfaced walls and roofs, glowing windows) — a building of a hundred parts becomes a handful of draws ──
 const _VCM=new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:6,specular:0x111111});
@@ -206,7 +248,7 @@ function tileFloor(list,y,mat){ const at=new Map(); list.forEach(q=>at.set(q.x+'
 // an ink outline for a model built of many parts (the knight, his steed, the demons): each solid part gets a dark shell,
 // pushed out along its normals and drawn from behind — the line the sprites were drawn with
 const _INK={}; function inkMat(th,col){ const k=th+':'+(col||0); if(_INK[k]) return _INK[k]; const m=new THREE.MeshBasicMaterial({color:col||0x1c1418,side:THREE.BackSide});
-  m.onBeforeCompile=sh=>{ sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed+=normalize(normal)*'+th.toFixed(4)+';'); }; m.customProgramCacheKey=()=>'ink'+k; return _INK[k]=m; }
+  m.onBeforeCompile=sh=>{ sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed+=normalize(normal)*'+th.toFixed(4)+';'); }; m.customProgramCacheKey=()=>'ink'+k; m.userData.shared=true; return _INK[k]=m; }
 // THE OCARINA LOOK: no ink lines round anything, and a softer, fuller light (more sky fill, a gentler sun) — set OOT_LOOK=false for the old inked look
 const OOT_LOOK=true;
 function ootLight(scene){ if(!OOT_LOOK||!scene||scene.userData.oot) return; scene.userData.oot=true;

@@ -269,15 +269,15 @@ const BOSSFIGHT=(function(){
       if(D.t===D.tel+1){ fire(D.P); K.dust(D.x,D.z); const S2=sty(d); if(D.m){ D.m.position.y=ENGINE.level.ground(D.x,D.z)+0.3; if(S2===STY.storm) D.m.scale.set(1,1,1); }
         if(Math.hypot(p.x-D.x,p.z-D.z)<D.r+0.3&&pl.iframes<=0){ K.hurt(5+lvl*0.55); K.pop(p.x,lv.ground(p.x,p.z)+2,p.z,S2.pop,S2.pc); if(S2===STY.ice&&cfg.shotHit) cfg.shotHit(); }
         if(S2===STY.fire&&cfg.shotWall) for(let ox=-1;ox<=1;ox++) for(let oz=-1;oz<=1;oz++) cfg.shotWall(Math.floor(D.x)+ox,Math.floor(D.z)+oz); }
-      if(D.m){ D.m.material.opacity=Math.max(0,(D.m.material.opacity||1)-0.1); } if(D.t>D.tel+10){ if(D.m) c.fx.remove(D.m); return false; } return true; });
+      if(D.m){ D.m.material.opacity=Math.max(0,(D.m.material.opacity||1)-0.1); } if(D.t>D.tel+10){ if(D.m) fxGone(D.m); return false; } return true; });
     // walls of water in flight
     if(H.walls) H.walls=H.walls.filter(w=>{ w.t++; const k=w.t/w.T; w.pos=w.from+(w.to-w.from)*k; if(w.axis==='z') w.m.position.z=w.pos; else w.m.position.x=w.pos; w.m.material.opacity=0.5*Math.min(1,Math.min(k*6,(1-k)*6));
       const pp=w.axis==='z'?p.z:p.x; if(!w.hit&&Math.abs(pp-w.pos)<0.55&&pl.iframes<=0&&!(cfg.ringSafe&&cfg.ringSafe())){ w.hit=true; K.hurt(6+lvl*0.6); K.knock(w.axis==='z'?0:Math.sign(w.to-w.from)*0.9,w.axis==='z'?Math.sign(w.to-w.from)*0.9:0); }
-      if(k>=1){ c.fx.remove(w.m); return false; } return true; });
+      if(k>=1){ fxGone(w.m); return false; } return true; });
     // lines of root, rising and sinking
     if(H.lines) H.lines=H.lines.filter(L=>{ L.t++; const k=Math.min(1,L.t/L.tel); if(L.t<=L.tel){ fill(L.P,k); return true; }
       if(L.t===L.tel+1){ fire(L.P); L.g.visible=true; K.dust(L.x+Math.sin(L.face)*L.len*0.5,L.z+Math.cos(L.face)*L.len*0.5); if(inside(p.x,p.z,L.x,L.z,L.face,{shape:'line',reach:L.len,w:1.0},0.3)&&pl.iframes<=0) { const S2=sty(d); K.hurt(6+lvl*0.6); K.pop(p.x,lv.ground(p.x,p.z)+2,p.z,S2.pop,S2.pc); } }
-      const u=L.t-L.tel; L.g.scale.y=u<6?u/6:u>40?Math.max(0.01,1-(u-40)/12):1; if(u>52){ c.fx.remove(L.g); return false; } return true; }); }
+      const u=L.t-L.tel; L.g.scale.y=u<6?u/6:u>40?Math.max(0.01,1-(u-40)/12):1; if(u>52){ fxGone(L.g); return false; } return true; }); }
   function wall(d,K,X,both){ const c=K.A(), cfg=c.cfg, W=cfg.W||20, H=cfg.H||20, p=K.P(), lv=ENGINE.level, Hz=d.bf.hz;
     const axis=Math.random()<0.5?'x':'z', mk=(from,to)=>{ const len=axis==='z'?W:H, m=new THREE.Mesh(new THREE.BoxGeometry(axis==='z'?len:0.7,1.6,axis==='z'?0.7:len),new THREE.MeshPhongMaterial({color:0x40c8d8,emissive:0x0a3a40,transparent:true,opacity:0.0,shininess:90,depthWrite:false}));
       m.position.set(axis==='z'?W/2:from,lv.ground(W/2,H/2)+0.8,axis==='z'?from:H/2); c.fx.add(m); (Hz.walls=Hz.walls||[]).push({m,axis,from,to,t:0,T:150,pos:from,hit:false}); };
@@ -327,7 +327,7 @@ const BOSSFIGHT=(function(){
           if(s.t===N-34){ s.P=paint(K,'spin',{reach:2.6,un:true}); place(s.P,d.x,d.z,0); d.pose='wind'; d.shape='spin'; }
           if(s.P){ fill(s.P,(s.t-(N-34))/34); d.poseK=(s.t-(N-34))/34; }
           if(s.t>=N){ fire(s.P); d.pose='strike'; SFX.play('bossStrike'); K.shake(0.35); if(inside(p.x,p.z,d.x,d.z,0,{shape:'spin',reach:2.6})) land(d,{un:true,dmg:1.5},K,X,X.dmg); else d.bf.whiff=true; s.ph='end'; s.t=0; } return false; }
-        s.m.material.opacity*=0.85; if(s.t>12){ c.fx.remove(s.m); return true; } return false; }},
+        s.m.material.opacity*=0.85; if(s.t>12){ fxGone(s.m); return true; } return false; }},
     // the Specter calls the sea
     tidalwave:{start(d,K,X){ d.bf.s={t:0}; d.pose='cast'; wall(d,K,X,!!(X.mv.twice&&d.bf.ph>=2)); }, tick(d,K,X){ const s=d.bf.s; s.t++; d.poseK=Math.min(1,s.t/40); return s.t>=70; }},
     // it calls on the hall for something (the finale's shield of shades: cfg.call('shield', d, phase))
@@ -358,7 +358,7 @@ const BOSSFIGHT=(function(){
           if(s.t>=N){ s.ph='erupt'; s.t=0; s.P=paint(K,'circle',{reach:1.9,un:true}); place(s.P,d.x,d.z,0); SFX.play('bossTelegraph'); } return false; }
         if(s.ph==='erupt'){ d.guardUntil=now()+300; const tel=Math.round(30*TELK[d.bf.ph]); fill(s.P,s.t/tel); s.trail.scale.setScalar(1+s.t/tel); if(s.t>=tel){ fire(s.P); s.trail.visible=false; d.pose='strike'; d.shape='slam'; d.poseK=1; K.shake(0.6); K.dust(d.x,d.z); SFX.play('bossStrike');
             if(inside(p.x,p.z,d.x,d.z,0,{shape:'circle',reach:1.9})) land(d,{un:true,dmg:1.7},K,X,X.dmg); else d.bf.whiff=true; d.guardUntil=0;
-            if(--s.n>0&&!d.bf.perfect){ s.ph='sink'; s.t=0; d.pose='burrow'; return false; } c.fx.remove(s.trail); return true; } return false; } return true; }},
+            if(--s.n>0&&!d.bf.perfect){ s.ph='sink'; s.t=0; d.pose='burrow'; return false; } fxGone(s.trail); return true; } return false; } return true; }},
     // the Fiend sends roots through the floor at you, in a fan
     spikes:{start(d,K,X){ const p=K.P(), f=Math.atan2(p.x-d.x,p.z-d.z), n=d.bf.ph>=1?5:3; for(let i=0;i<n;i++) spikeLine(d,K,d.x,d.z,f+(i-(n-1)/2)*0.38,9,Math.round(38*TELK[d.bf.ph])+i*4); d.bf.s={t:0}; d.pose='cast'; d.face=f; SFX.play('bossTelegraph'); },
       tick(d,K,X){ const s=d.bf.s; s.t++; d.poseK=Math.min(1,s.t/30); if(s.t===40){ d.pose='strike'; d.shape='slam'; K.shake(0.3); } return s.t>=64; }}};
@@ -385,7 +385,7 @@ const BOSSFIGHT=(function(){
     if(bf.mode==='stunned'){ bf.mode='stalk'; bf.t=F.idle[bf.ph]; }
     d.state='bf'; d.walking=false;
     // the turns of the fight: at two-thirds, and at a third
-    const TH=[0.66,0.33]; if(bf.ph<2&&d.hp<d.maxHp*TH[bf.ph]&&(bf.mode==='stalk'||bf.mode==='recover'||bf.mode==='stagger')){ bf.ph++; bf.mode='roar'; bf.t=84; bf.hz=bf.hz||{}; if(bf.hz.beams){ bf.hz.beams.forEach(b=>c.fx.remove(b.g)); bf.hz.beams=null; }
+    const TH=[0.66,0.33]; if(bf.ph<2&&d.hp<d.maxHp*TH[bf.ph]&&(bf.mode==='stalk'||bf.mode==='recover'||bf.mode==='stagger')){ bf.ph++; bf.mode='roar'; bf.t=84; bf.hz=bf.hz||{}; if(bf.hz.beams){ bf.hz.beams.forEach(b=>fxGone(b.g)); bf.hz.beams=null; }
       d.guardUntil=now()+1500; d.pose='roar'; d.poseK=0; K.shake(0.5); SFX.play('bossRoar'); K.pop(d.x,ENGINE.level.ground(d.x,d.z)+(d.g.userData.tall||3.5)+0.6,d.z,'Phase '+(bf.ph+1),'#ff9a6a');
       if(!F.quietPhase) UI.toast('⚠ '+(d.name||'It')+' — '+F.phases[bf.ph-1]+' (jump the shockwave!)',2400); if(cfg.onPhase) cfg.onPhase(d,bf.ph); if(d.bossForm===0) clones(d,K,bf.ph); }
     if(bf.mode==='roar'){ bf.t--; d.pose='roar'; d.poseK=1-bf.t/84; d.face=Math.atan2(dx,dz); d.guardUntil=Math.max(d.guardUntil||0,now()+200);
