@@ -17,6 +17,30 @@ const BIBLE=(function(){
       const txt=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); D=JSON.parse(txt); return D; })();
     loading.catch(()=>{ loading=null; }); return loading; }
   const NT0=39;   // Matthew
+  // ── V400: the Greek under the English. Words you have learned from Mario are underlined in the New Testament; tap one for
+  //    the Greek word used there and what it means (KJV_GK, from tools/kjv_greek.py and the CrossWire KJV's Strong's tagging) ──
+  let GK=null, gkLoading=null;
+  function loadGK(){ if(GK) return Promise.resolve(GK); if(gkLoading) return gkLoading; if(typeof KJV_GK==='undefined') return Promise.resolve(null);
+    gkLoading=(async()=>{ const bin=atob(KJV_GK), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
+      GK=JSON.parse(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text()); return GK; })(); gkLoading.catch(()=>{ gkLoading=null; }); return gkLoading; }
+  const learned=()=>{ const set=new Set(); try{ if(typeof GREEK!=='undefined') (GREEK.st().done||[]).forEach(x=>set.add(x)); }catch(e){} try{ ((GAME.S.school&&GAME.S.school.done)||[]).forEach(x=>set.add(x)); }catch(e){} return set; };
+  const TL={α:'a',β:'b',γ:'g',δ:'d',ε:'e',ζ:'z',η:'ē',θ:'th',ι:'i',κ:'k',λ:'l',μ:'m',ν:'n',ξ:'x',ο:'o',π:'p',ρ:'r',σ:'s',ς:'s',τ:'t',υ:'u',φ:'ph',χ:'ch',ψ:'ps',ω:'ō'};
+  const tl=w=>[...w].map(c=>TL[c]!==undefined?TL[c]:c).join('').replace(/ou/g,'ou').replace(/^u/,'hu');
+  function linked(t,B,C,V,LS){ const toks=t.replace(/^#\s*/,'').split(' '), L=GK&&GK.v[B+'.'+C+'.'+V], map={};
+    if(L) for(const [i,vi,fi] of L) if(LS.has(GK.voc[vi][4])) map[i]=vi+','+fi;
+    let ital=false, out='', open=null;
+    toks.forEach((tk,i)=>{ const st=tk.includes('['); if(st) ital=true; let h=esc(tk.replace(/[\[\]]/g,'')); if(ital) h='<i>'+h+'</i>'; if(tk.includes(']')) ital=false;
+      const g=map[i]; if(open&&g!==open){ out+='</span>'; open=null; } if(i) out+=' '; if(g&&g!==open){ out+=`<span class="gw" data-pad="1" data-g="${g}">`; open=g; } out+=h; });
+    if(open) out+='</span>'; return out; }
+  let pop=null;
+  function showWord(el){ const [vi,fi]=el.dataset.g.split(',').map(Number), w=GK.voc[vi], f=GK.f[fi]||'', L=(typeof GREEK!=='undefined'&&GREEK.lessons||[]).find(x=>x.id===w[4]);
+    hidePop(); const bd=box.querySelector('.bd'); pop=document.createElement('div'); pop.className='gpop';
+    pop.innerHTML=`<div class="gl" lang="el">${esc(w[1])}</div><div class="gt">${esc(w[2])} — <b>${esc(w[3])}</b></div>`
+      +(f&&f!==w[1].normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()?`<div class="gf">In this verse: <span lang="el">${esc(f)}</span> <span class="ds">(${esc(tl(f))})</span></div>`:'')
+      +`<div class="gs">${esc(w[0].replace('G','Strong’s G'))} · ${L?'learned with Mario: '+esc(L.title):'learned at the Tower School'}</div>`;
+    bd.appendChild(pop); const r=el.getBoundingClientRect(), br=bd.getBoundingClientRect(); let x=r.left-br.left+bd.scrollLeft, y=r.bottom-br.top+bd.scrollTop+6;
+    x=Math.max(6,Math.min(x,bd.clientWidth-pop.offsetWidth-6)); pop.style.left=x+'px'; pop.style.top=y+'px'; el.classList.add('on'); pop._el=el; }
+  function hidePop(){ if(pop){ if(pop._el) pop._el.classList.remove('on'); pop.remove(); pop=null; } }
   const SHORT={'Song of Solomon':'Song of Songs'};
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const fmt=t=>esc(t.replace(/^#\s*/,'')).replace(/\[([^\]]*)\]/g,'<i>$1</i>');
@@ -29,7 +53,7 @@ const BIBLE=(function(){
 #bibleBox .hd .tt{font:700 17px 'Gentium Plus','Noto Serif',Georgia,serif;margin-right:auto;white-space:nowrap}
 #bibleBox .hd button{background:rgba(255,255,255,.08);color:#f2e2b0;border:1px solid rgba(242,193,78,.45);border-radius:8px;padding:6px 10px;font:600 14px var(--f-body,system-ui);cursor:pointer}
 #bibleBox .hd button.on{background:#f2c14e;color:#2a2018}
-#bibleBox .bd{flex:1;overflow:auto;padding:14px 22px 90px;-webkit-overflow-scrolling:touch}
+#bibleBox .bd{position:relative;flex:1;overflow:auto;padding:14px 22px 90px;-webkit-overflow-scrolling:touch}
 #bibleBox h2{font:700 26px 'Gentium Plus','Noto Serif',Georgia,serif;text-align:center;margin:6px 0 2px;color:#5a2a1a}
 #bibleBox h3{font:600 15px var(--f-body,system-ui);text-align:center;margin:0 0 14px;color:#8a6a4a;letter-spacing:.08em;text-transform:uppercase}
 #bibleBox .tx{font-family:'Gentium Plus','Noto Serif',Georgia,serif;line-height:1.7;text-align:justify;hyphens:auto}
@@ -56,6 +80,10 @@ const BIBLE=(function(){
 #bibleBox .hit{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #e2d2b0;padding:9px 4px;cursor:pointer;color:#2a2018;font:16px/1.5 'Gentium Plus','Noto Serif',Georgia,serif}
 #bibleBox .hit b{font:700 13px var(--f-body,system-ui);color:#8a5a2a;display:block}
 #bibleBox .hit mark{background:rgba(242,201,76,.6);color:inherit}
+#bibleBox .gw{border-bottom:2px dotted #b8862a;cursor:help}#bibleBox .gw.on{background:rgba(242,201,76,.5);border-radius:3px}
+#bibleBox .gpop{position:absolute;z-index:5;max-width:min(320px,88%);background:#2e2218;color:#f6efdf;border-radius:12px;padding:10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.45);font:14px/1.45 var(--f-body,system-ui)}
+#bibleBox .gpop .gl{font:600 28px/1.2 'Gentium Plus','Noto Serif','Times New Roman',serif;color:#f2c14e}#bibleBox .gpop .gt{margin:2px 0 4px}#bibleBox .gpop .gf{color:#e8d8b8}#bibleBox .gpop .gf span[lang]{font:600 17px 'Gentium Plus','Noto Serif',serif}#bibleBox .gpop .gs,#bibleBox .gpop .ds{color:#b8a888;font-size:12px}#bibleBox .gpop .gs{margin-top:5px}
+#bibleBox .gnote{text-align:center;color:#8a6a4a;font:13px var(--f-body,system-ui);margin:-8px 0 12px}
 #bibleBox .note{color:#8a6a4a;font:15px var(--f-body,system-ui);text-align:center;margin:18px 0}
 @media (max-width:560px){#bibleBox .bd{padding:12px 14px 96px}#bibleBox .hd .tt{font-size:15px}#bibleBox .hd button{padding:5px 8px;font-size:13px}}
 #bibleBtn{position:fixed;left:calc(26px + env(safe-area-inset-left,0px));bottom:calc(min(264px, 100vh - 176px) + 66px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:50%;border:1px solid rgba(242,193,78,.8);background:rgba(22,32,46,.6);color:#f2e2b0;font:700 24px var(--f-body,system-ui);cursor:pointer;z-index:30}
@@ -74,16 +102,16 @@ const BIBLE=(function(){
   const key=(b,c,v)=>b+'.'+c+'.'+v;
   async function open(to){ mount(); if(!has()) return; box.hidden=false; window.BIBLE_UP=true; if(ENGINE.K&&ENGINE.K.sheathe) try{}catch(e){}
     box.innerHTML='<div class="bk"><div class="bd"><p class="note">Opening…</p></div></div>';
-    try{ await load(); }catch(e){ box.innerHTML='<div class="bk"><div class="hd"><span class="tt">📖 Holy Bible</span><button data-act="x" class="x">✕</button></div><div class="bd"><p class="note">This browser can’t open the Bible’s text. A newer browser will.</p></div></div>'; return; }
+    try{ await load(); loadGK().then(g=>{ if(g&&box&&!box.hidden&&view==='read') render(); }).catch(()=>{}); }catch(e){ box.innerHTML='<div class="bk"><div class="hd"><span class="tt">📖 Holy Bible</span><button data-act="x" class="x">✕</button></div><div class="bd"><p class="note">This browser can’t open the Bible’s text. A newer browser will.</p></div></div>'; return; }
     const b=st(); if(to){ b.b=to[0]; b.c=to[1]; flash=to[2]||null; view='read'; } sel=null; render(); }
   function close(){ if(!box) return; box.hidden=true; window.BIBLE_UP=false; sel=null; try{ GAME.save(); }catch(e){} }
   function step(d){ const b=st(); let B=b.b, C=b.c+d; if(C<1){ B--; if(B<0){ B=0; C=1; } else C=D.t[B].length; } else if(C>D.t[B].length){ B++; if(B>=D.b.length){ B=D.b.length-1; C=D.t[B].length; } else C=1; } b.b=B; b.c=C; sel=null; render(true); }
   function head(){ const T=(id,l)=>`<button data-act="v:${id}" class="${view===id?'on':''}">${l}</button>`;
     return `<div class="hd"><span class="tt">📖 Holy Bible · KJV</span>${T('read','Read')}${T('books','Books')}${T('search','🔍')}${T('marked','★')}<button data-act="fs:-1" aria-label="Smaller text">A−</button><button data-act="fs:1" aria-label="Larger text">A+</button><button data-act="x" class="x" aria-label="Close">✕</button></div>`; }
   function render(top){ const b=st(); let body='';
-    if(view==='read'){ const ch=D.t[b.b][b.c-1]||[];
-      body=`<h2>${esc(SHORT[D.b[b.b]]||D.b[b.b])}</h2><h3>Chapter ${b.c}</h3><div class="tx" style="font-size:${b.fs}px">`+ch.map((t,i)=>{ const v=i+1, k=key(b.b,b.c,v), h=b.hl[k], cls='v'+(b.bm.includes(k)?' bm':'')+(sel===v?' sel':'')+(flash===v?' fl':'');
-        return (t[0]==='#'&&i?'<span class="pg"></span>':'')+`<span class="${cls}" data-pad="1" data-v="${v}" style="${h?'background:'+HL[h]:''}"><sup>${v}</sup>${fmt(t)}</span> `; }).join('')+'</div>'
+    if(view==='read'){ const ch=D.t[b.b][b.c-1]||[], LS=learned(), gkOn=!!GK&&b.b>=NT0&&LS.size>0;
+      body=`<h2>${esc(SHORT[D.b[b.b]]||D.b[b.b])}</h2><h3>Chapter ${b.c}</h3>${gkOn?'<p class="gnote">Words you’ve learned in Greek are underlined — tap one.</p>':''}<div class="tx" style="font-size:${b.fs}px">`+ch.map((t,i)=>{ const v=i+1, k=key(b.b,b.c,v), h=b.hl[k], cls='v'+(b.bm.includes(k)?' bm':'')+(sel===v?' sel':'')+(flash===v?' fl':'');
+        return (t[0]==='#'&&i?'<span class="pg"></span>':'')+`<span class="${cls}" data-pad="1" data-v="${v}" style="${h?'background:'+HL[h]:''}"><sup>${v}</sup>${gkOn?linked(t,b.b,b.c,v,LS):fmt(t)}</span> `; }).join('')+'</div>'
         +`<div class="nav"><button data-act="prev">‹ ${esc(prevRef())}</button><button data-act="next">${esc(nextRef())} ›</button></div>`;
     } else if(view==='books'){ const pick=b._pick===undefined?b.b:b._pick;
       body=`<div class="lbl">The Old Testament</div><div class="grid">${D.b.slice(0,NT0).map((n,i)=>`<button data-act="book:${i}" class="${i===pick?'cur':''}">${esc(n)}</button>`).join('')}</div>`
@@ -98,7 +126,7 @@ const BIBLE=(function(){
       const item=k=>{ const [B,C,V]=k.split('.').map(Number), t=(D.t[B]&&D.t[B][C-1]&&D.t[B][C-1][V-1])||''; return `<button class="hit" data-act="go:${B}:${C}:${V}" ${b.hl[k]?`style="background:${HL[b.hl[k]]}"`:''}><b>${esc(ref(B,C,V))}</b>${fmt(t)}</button>`; };
       body=`<div class="lbl">★ Bookmarks</div>${bm.length?bm.map(item).join(''):'<p class="note">Tap a verse, then ★ to keep your place.</p>'}<div class="lbl">Highlights</div>${hl.length?hl.map(item).join(''):'<p class="note">Tap a verse and choose a colour to highlight it.</p>'}`; }
     const bar=view==='read'&&sel?`<div class="bar"><span class="ref">${esc(ref(b.b,b.c,sel))}</span>${Object.entries(HL).map(([n,c])=>`<button data-act="hl:${n}" style="background:${c.replace(/[\d.]+\)$/,'1)')}" aria-label="Highlight ${n}"></button>`).join('')}<button data-act="hl:" class="w">Clear</button><button data-act="bm" class="w">${b.bm.includes(key(b.b,b.c,sel))?'★ Unmark':'☆ Bookmark'}</button><button data-act="unsel" class="w">✕</button></div>`:'';
-    const sc=box.querySelector('.bd'), y=sc&&!top?sc.scrollTop:0;
+    hidePop(); const sc=box.querySelector('.bd'), y=sc&&!top?sc.scrollTop:0;
     box.innerHTML=`<div class="bk">${head()}<div class="bd">${body}</div>${bar}</div>`;
     const bd=box.querySelector('.bd'); bd.scrollTop=y;
     if(flash&&view==='read'){ const el=bd.querySelector(`[data-v="${flash}"]`); if(el) el.scrollIntoView({block:'center'}); const f=flash; flash=null; setTimeout(()=>{ const e2=box.querySelector(`[data-v="${f}"]`); if(e2) e2.classList.remove('fl'); },1800); }
@@ -112,7 +140,8 @@ const BIBLE=(function(){
     rx=new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi');
     const list=[]; let n=0; for(let B=0;B<D.t.length;B++) for(let C=0;C<D.t[B].length;C++){ const ch=D.t[B][C]; for(let V=0;V<ch.length;V++){ const t=ch[V].replace(/[\[\]#]/g,'').toLowerCase(); if(t.includes(phrase)||(words.length>1&&words.every(w=>t.includes(w)))){ n++; if(list.length<250) list.push([B,C+1,V+1]); } } }
     results={n,list}; render(true); }
-  function onClick(e){ const a=e.target.closest('[data-act]'), v=e.target.closest('[data-v]'), b=st();
+  function onClick(e){ const gw=e.target.closest('.gw'); if(gw&&GK){ e.preventDefault(); if(pop&&pop._el===gw) hidePop(); else showWord(gw); return; } if(pop){ const inPop=e.target.closest('.gpop'); hidePop(); if(inPop) return; }
+    const a=e.target.closest('[data-act]'), v=e.target.closest('[data-v]'), b=st();
     if(a){ const s=a.dataset.act; e.preventDefault();
       if(s==='x') return close();
       if(s.startsWith('v:')){ view=s.slice(2); b._pick=undefined; sel=null; if(view==='search'&&!q) results=null; return render(true); }

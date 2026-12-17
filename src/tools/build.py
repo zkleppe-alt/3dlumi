@@ -20,6 +20,8 @@ cj = lambda f: json.dumps(json.load(open(os.path.join(ROOT, "data", f), encoding
 head = read("data", "built", "head.js").replace("{{SYS}}", "const SYS=" + cj("systems.json") + ";").replace("{{PASTIME}}", "const PASTIME_DATA=" + cj("pastimes.json") + ";")
 CAPF = os.path.join(ROOT, "data", "capital_city.json")   # V391: Stormgate on its own map (tools/capital_city.py)
 KJVF = os.path.join(ROOT, "data", "kjv.gz.b64")
+GKF = os.path.join(ROOT, "data", "kjv_greek.gz.b64")
+if os.path.exists(GKF): head += "\nconst KJV_GK=\"" + open(GKF).read().strip() + "\";"   # V400: the Greek under the New Testament's English (tools/kjv_greek.py)
 if os.path.exists(KJVF): head += "\nconst KJV_GZ=\"" + open(KJVF).read().strip() + "\";"   # V398: the King James Bible (tools/kjv_pack.py)
 if os.path.exists(CAPF): head += "\nconst CAPCITY_DATA=" + json.dumps(json.load(open(CAPF, encoding="utf-8")), separators=(",", ":")) + ";"
 scripts = "\n".join(["(function(){", head] + ["// ── engine/%s ──\n%s" % (m, read("engine", m)) for m in ENGINE if os.path.exists(os.path.join(ROOT, "engine", m))]

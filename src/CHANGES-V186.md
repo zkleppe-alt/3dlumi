@@ -3025,3 +3025,19 @@ Zak: "hone in the seminary a little bit … the world around it should be more e
   - From the trail's foot, on foot, every one of the 28 spots and every person can be reached, and the summit too; walkable ground is about 14,300 square units (it was the trail alone).
   - Fishing at the tarn: a bite, then a catch.
   - The glade chest gives 120 g; the jetty is walkable at its height.
+
+
+## V400 — the Greek under the English
+Zak: "as you learn Greek and Hebrew words in the game there should be an ability to click on the English words with a pop up of the Greek/Hebrew word used in that text and a reminder what it meant."
+- **Source:** the CrossWire KJV (OSIS, word-level Strong's tagging and the Textus Receptus form), from the npm package @metaxia/scriptures-source-crosswire-kjv 2.1.0. Its code is MIT, the KJV text is public domain, and CrossWire's markup is under its "General Public License for distribution for any purpose". tools/kjv_tagged_extract.py keeps the New Testament's tagging only, as data/vendor/crosswire-kjv/nt_tagged.json.gz (1 MB).
+- **tools/kjv_greek.py:**
+  - `VOC`: 70 words the game teaches, each with its Strong's number, lemma, transliteration, the meaning as taught, and the lesson that teaches it (Mario's l3–l14).
+  - Each New Testament verse's tagged words are lined up with the reader's own KJV words (difflib on the plain words; all 7,957 verses matched).
+  - An English article or helper word ("the", "of", "shall") is never the link. εἰμί links only to forms of "be", and nothing else links to them.
+  - Output: data/kjv_greek.gz.b64 (334 KB → 85 KB gz), injected as `KJV_GK`: 21,842 links in 6,825 verses, with 1,167 Greek forms.
+- **engine/bible.js:**
+  - In a New Testament chapter, if you've finished any Greek lessons, the words from those lessons are underlined (dotted gold), with a note under the chapter title. Neighbouring words with the same link, like "should perish", are one link.
+  - Tap one for a pop-up: the lemma, large, with its transliteration and meaning; "In this verse:" with the form used and its transliteration; the Strong's number and which of Mario's lessons taught it.
+  - Tapping again, or anywhere else, closes it. The words are `data-pad`, so Ⓐ opens them on the controller. `KJV_GK` is unpacked once, alongside the text.
+- **Hebrew:** the game teaches no Hebrew yet. The CrossWire Old Testament is tagged with H numbers the same way, so once Hebrew words are taught, the same step can link the Old Testament.
+- **Checked:** with lessons 1–10 done, John 1 and John 3 are underlined (λόγος, θεός, εἰμί, φῶς, σκοτία, χάρις…). Tapping "believeth" in John 3:15 shows πιστεύω, "I believe, trust", in this verse πιστευων (pisteuōn), Strong's G4100, learned with Mario: Doing Words.
