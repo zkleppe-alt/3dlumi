@@ -781,24 +781,27 @@ function forestLevels(D,spec){
 
   // ── ♠ the card table: Robby deals, Cheyenne plays her own hand well, Benji is two ──
   const bj={phase:'bet',deck:[],you:[],dealer:[],chey:[],benji:[],bet:0,msg:''};
+  /* V406: a hand left unfinished — the sheet shut mid-hand stands you and plays it out; a save taken mid-hand (the autosave) and
+     reloaded gives the stake back, since the hand itself is gone */
+  GAME.on(()=>{ const s0=S(); if(s0.bjBet&&bj.phase!=='play'){ const b=s0.bjBet|0; delete s0.bjBet; if(b>0){ GAME.addGold(b); UI.toast(`♠ Your unfinished hand at Robby’s table: ${b} gold back.`,2400); } } });
   const deck=()=>{ const d=[]; for(let s=0;s<4;s++) for(let r=1;r<=13;r++) d.push({r,s}); for(let i=d.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [d[i],d[j]]=[d[j],d[i]]; } return d; };
   const val=h=>{ let t=0,a=0; for(const c of h){ t+=c.r===1?11:Math.min(10,c.r); if(c.r===1) a++; } while(t>21&&a>0){ t-=10; a--; } return t; }, bust=h=>val(h)>21;
   const card=c=>`<span style="display:inline-block;min-width:26px;padding:3px 4px;margin:2px;border:1px solid #888;border-radius:4px;background:#f4f1e8;color:${c.s===1||c.s===2?'#b0141c':'#1a1a1a'};font-weight:700">${({1:'A',11:'J',12:'Q',13:'K'})[c.r]||c.r}${['♠','♥','♦','♣'][c.s]}</span>`;
   const hidden='<span style="display:inline-block;min-width:26px;padding:3px 4px;margin:2px;border:1px solid #444;border-radius:4px;background:#1b2436;color:#5a6a86">?</span>';
-  function settle(){ bj.phase='done'; while(val(bj.chey)<17) bj.chey.push(bj.deck.pop()); while(val(bj.benji)<19&&Math.random()<0.8) bj.benji.push(bj.deck.pop());
+  function settle(quiet){ bj.phase='done'; delete S().bjBet; while(val(bj.chey)<17) bj.chey.push(bj.deck.pop()); while(val(bj.benji)<19&&Math.random()<0.8) bj.benji.push(bj.deck.pop());
     if(!bust(bj.you)||!bust(bj.chey)) while(val(bj.dealer)<17) bj.dealer.push(bj.deck.pop());
     const y=val(bj.you), d=val(bj.dealer); let won=0, line='';
     if(bust(bj.you)) line='Bust. Robby takes it without looking up.';
     else if(y===21&&bj.you.length===2&&!(d===21&&bj.dealer.length===2)){ won=Math.round(bj.bet*2.5); line='Blackjack. “Huh,” says Robby.'; }
     else if(bust(bj.dealer)){ won=bj.bet*2; line='Robby busts. Cheyenne laughs at him.'; } else if(y>d){ won=bj.bet*2; line='You take it.'; } else if(y===d){ won=bj.bet; line='Push. Nobody moves.'; } else line='Robby takes it.';
-    if(won) GAME.addGold(won); bj.msg=line+(won?` +${won} gold`:''); GAME.save(); render(); }
+    if(won) GAME.addGold(won); bj.msg=line+(won?` +${won} gold`:''); GAME.save(); if(quiet) UI.toast('♠ '+bj.msg,2400); else render(); }
   function render(){ const seat=(who,h,hide,note)=>`<div style="margin:6px 0"><div class="ds">${who}${note?' · '+note:''}</div><div>${h.map((c,i)=>hide&&i===1?hidden:card(c)).join('')} <span class="ds">${hide?'':val(h)}${!hide&&bust(h)?' BUST':''}</span></div></div>`;
     let h=''; if(bj.phase==='bet') h=`<p class="gm-intro">Robby shuffles without looking at the cards. Cheyenne is already in. Benji is dealt in because he screams otherwise.</p><p class="gm-hint">You have <b>${(S().gold|0).toLocaleString()}</b> gold.</p>`
       +D.bets.map(b=>`<button class="gm-item" data-act="bet:${b}"><span>Bet ${b}</span></button>`).join('')+`<button class="gm-item" data-act="leave"><span class="ds">Leave the table</span></button>`;
     else { h=seat('Robby (dealer)',bj.dealer,bj.phase==='play')+seat('You',bj.you,false)+seat('Cheyenne',bj.chey,bj.phase==='play')+seat('Benji',bj.benji,bj.phase==='play',bj.phase!=='play'?'two years old':'')+(bj.msg?`<p class="gm-q"><b>${UI.esc(bj.msg)}</b></p>`:'');
       h+=bj.phase==='play'?`<button class="gm-btn" data-act="hit">Hit</button><button class="gm-btn" data-act="stand">Stand</button>`:`<button class="gm-btn" data-act="again">Deal again</button><button class="gm-btn" data-act="leave">Leave the table</button>`; }
-    UI.sheet({title:'♠ The Card Table',html:h,keepScroll:true,act:a=>{ if(a==='leave'){ UI.close(); return; }
-      if(a.startsWith('bet:')){ const b=+a.slice(4); if((S().gold|0)<b){ bj.msg='You haven’t got it.'; UI.toast('You haven’t got it.',1200); return; } GAME.addGold(-b); bj.bet=b; if(bj.deck.length<20) bj.deck=deck();
+    UI.sheet({title:'♠ The Card Table',html:h,keepScroll:true,close:()=>{ if(bj.phase==='play') settle(true); },act:a=>{ if(a==='leave'){ UI.close(); return; }
+      if(a.startsWith('bet:')){ const b=+a.slice(4); if((S().gold|0)<b){ bj.msg='You haven’t got it.'; UI.toast('You haven’t got it.',1200); return; } GAME.addGold(-b); bj.bet=b; S().bjBet=b; if(bj.deck.length<20) bj.deck=deck();
         bj.you=[bj.deck.pop(),bj.deck.pop()]; bj.chey=[bj.deck.pop(),bj.deck.pop()]; bj.benji=[bj.deck.pop(),bj.deck.pop()]; bj.dealer=[bj.deck.pop(),bj.deck.pop()]; bj.phase='play'; bj.msg=''; if(val(bj.you)===21) settle(); else render(); }
       else if(a==='hit'){ bj.you.push(bj.deck.pop()); if(bust(bj.you)||val(bj.you)===21) settle(); else render(); } else if(a==='stand') settle(); else if(a==='again'){ bj.phase='bet'; bj.msg=''; render(); } }}); }
   function blackjack(){ bj.phase='bet'; bj.msg=''; bj.deck=deck(); render(); }

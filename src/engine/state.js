@@ -90,10 +90,14 @@ const GAME=(function(){
     }
     return o; }
   const exportCode=()=>btoa(unescape(encodeURIComponent(JSON.stringify(S))));
-  function importCode(code){ try{ const o=JSON.parse(decodeURIComponent(escape(atob(code.trim())))); if(!o||o.v!==1) return false; S=Object.assign(fresh(),restretch(o)); recalc(); changed(); return true; }catch(e){ return false; } }
-  function save(n){ n=n||slot; try{ localStorage.setItem(KEY+n,JSON.stringify(S)); localStorage.setItem(ACTIVE,String(n)); slot=n; return true; }catch(e){ return false; } }
+  function importCode(code){ try{ const o=JSON.parse(decodeURIComponent(escape(atob(code.trim())))); if(!o||o.v!==1) return false; S=Object.assign(fresh(),mend(restretch(o))); recalc(); changed(); return true; }catch(e){ return false; } }
+  /* V406: a save the browser refuses (private browsing, storage full) says so, once a minute at most, instead of failing silently */
+  let failT=0; const failed=()=>{ const t=Date.now(); if(t-failT<60000) return; failT=t; try{ if(typeof UI!=='undefined'&&UI.toast) UI.toast('⚠️ The game could not save — this browser is refusing to store it (private browsing, or storage full). Play in a normal window to keep your progress.',4200); }catch(e){} };
+  function save(n){ n=n||slot; try{ localStorage.setItem(KEY+n,JSON.stringify(S)); localStorage.setItem(ACTIVE,String(n)); slot=n; return true; }catch(e){ failed(); return false; } }
   function peek(n){ try{ const r=localStorage.getItem(KEY+n); return r?JSON.parse(r):null; }catch(e){ return null; } }
-  function load(n){ const o=peek(n); if(!o) return false; S=Object.assign(fresh(),restretch(o)); slot=n; try{ localStorage.setItem(ACTIVE,String(n)); }catch(e){} recalc(); changed(); return true; }
+  /* V406: a save that names a companion or a form the game no longer has is mended rather than left to break the steed's button */
+  function mend(o){ try{ const p=o&&o.pet; if(p&&SYS.PETS){ const P=SYS.PETS[p.id]; if(!P||!Array.isArray(P.forms)||!P.forms.length) o.pet=null; else { const f=Math.floor(+p.form||0); p.form=Math.max(0,Math.min(P.forms.length-1,isFinite(f)?f:0)); } } }catch(e){} return o; }
+  function load(n){ const o=peek(n); if(!o) return false; S=Object.assign(fresh(),mend(restretch(o))); slot=n; try{ localStorage.setItem(ACTIVE,String(n)); }catch(e){} recalc(); changed(); return true; }
   // a ready-made knight: presets[k].make(S) fills in a fresh save (the wiring file registers them)
   const presets={};
   let defaultPreset=null;

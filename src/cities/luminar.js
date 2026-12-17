@@ -248,7 +248,11 @@
   if(typeof PASTIME_DATA!=='undefined'&&PASTIME_DATA.rogues) world._rogues=rogues(world,PASTIME_DATA.rogues,PASTIME_DATA.doodles);   // Dylan, Ethan, Ranger Cody — and the doodles
   // where you stand is saved, and the warm springs mend you as they do in the game
   let saveT=0, healT=0, autoT=0;
-  world.anim.push((t,dt)=>{ dt=dt||0.016; const P=ENGINE.P; saveT+=dt; if(saveT>1){ saveT=0; S().at={x:P.x,z:P.z}; }
+  world.anim.push((t,dt)=>{ dt=dt||0.016; const P=ENGINE.P; saveT+=dt; if(saveT>1){ saveT=0;
+      /* V406: only firm ground is remembered — not while swimming, sailing, driving the cart, riding (the Dove may be over a roof
+         or the sea), or up on a roof, wall, jetty or deck — so a reload never sets you down in the sea or inside a crag */
+      const K=ENGINE.K, sail=world._sailing&&world._sailing.boating, cart=typeof tradeSystem!=='undefined'&&tradeSystem.current&&tradeSystem.current.driving;
+      if(ENGINE.level===world&&!K.swimming&&!K.diving&&!(K._under>0)&&!sail&&!cart&&!(world.mounted&&world.mounted())&&!(world.aloft&&world.aloft())&&world.WK(Math.floor(P.x),Math.floor(P.z))) S().at={x:P.x,z:P.z}; }
     if(ENGINE.level===world&&!ENGINE.busy){ const now=performance.now(); if(!autoT) autoT=now; else if(now-autoT>30000){ autoT=now; GAME.save(); } }   // V405: the realm saves itself every 30 s (real time: a slow frame rate doesn't stretch it)
     if(world.T(Math.floor(P.x),Math.floor(P.z))===24&&S().hp<S().maxHp){ healT+=dt*1000; if(healT>=120){ healT=0; S().hp=Math.min(S().maxHp,S().hp+Math.max(1,Math.round(2*S().healMult))); ENGINE.hud(); } } else healT=0; });
 

@@ -3104,3 +3104,18 @@ Zak: "The floor of the walkway to the lighthouse flickers, and the boat decks fl
   - The dais chest that raises the key stays per run, since the key and stone reset with the run.
   - Checked in chapel 1: +55 gold, saved, a second open gives 0.
 - **core.js `place()`:** clears `lv._safe`, the shore the rough-water rule returns you to. This is a precaution: the audit's "565-tile yank" turned out to be a test that read the position before a slow headless arrival had finished (2.4–4.2 s), not a game bug.
+
+
+## V406 — safer saves
+- **cities/luminar.js:** `S.at` is recorded only on a walkable tile (`world.WK`) and not while swimming, diving, under water, sailing, driving the cart, mounted, or aloft (roofwalk, wall, jetty, deck). Checked: 3 s swimming at sea left `S.at` where it was.
+- **state.js:**
+  - a refused `localStorage` write toasts a warning, at most once a minute;
+  - `mend()` on load and import: an unknown pet id → `pet=null`; `form` clamped to the forms list (checked: form 99 → 2 of 3).
+- **forest.js (Robby's card table, the gold bets kept as Zak decided):**
+  - the stake is held in `S.bjBet` until `settle()`;
+  - closing the sheet mid-hand runs `settle(true)` (stands, plays it out, toasts the result);
+  - a `GAME.on` listener refunds a leftover `bjBet` when no hand is in play (checked: 25 back after a reload).
+- **Left as they are (documented):**
+  - `S.chapels` is a count, so adding a chapel mid-order would shift it;
+  - the catacomb layout bump drops `keys`, `helper`, `heart` and `names` by design, since doors and chests reset with the layout;
+  - Blockfall's coin is spent once the game starts.

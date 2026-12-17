@@ -1,5 +1,16 @@
 [
  {
+  "v": "V406",
+  "date": "2026-12-17",
+  "title": "Safer saves",
+  "notes": [
+   "The game only remembers where you stood when you're on firm ground, never while swimming, sailing, driving the cart, riding, or up on a roof, wall or jetty. Reloading always sets you down on land.",
+   "If the browser refuses to save (private browsing, or storage full), the game now tells you instead of failing quietly.",
+   "At Robby's card table, closing the table mid-hand stands you and plays the hand out. If the game reloads mid-hand, your stake comes back.",
+   "A save that names a companion form the game no longer has is mended on loading instead of breaking the mount button."
+  ]
+ },
+ {
   "v": "V405",
   "date": "2026-12-17",
   "title": "Autosave",
