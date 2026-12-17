@@ -3144,3 +3144,20 @@ Zak: "The floor of the walkway to the lighthouse flickers, and the boat decks fl
   - The Elixir's cure no longer clears blessings. Inn sleep (services.js) recalcs after clearing them.
   - Checked: atk 84 → 105, def 41 → 51, crit 0.12 → 0.27; iron expiring → def back to 41, might and eagle kept.
 - **combat.js:** `c.revived` resets after 600 steps (10 s) with no living demon within 12 tiles.
+
+
+## V409 — pausing and frame-rate parity
+- **core.js `frame()`:**
+  - `still = paused || convo`. `GAME.tick(still)` skips the clock (day, play time, `GAME.fx`) while still.
+  - Level animations get `dt = 1e-6` while still: the call still happens, but dt-driven gameplay stops. Visuals that run on `t` keep moving, and handlers written `dt||0.016` stay frozen because 1e-6 is truthy.
+  - `ENGINE.gnow()` is the game clock in ms; it only advances when not still.
+- **state.js `tick(still)`:** keeps its timestamp current while paused, so the clock doesn't jump forward after a pause.
+- **combat.js:** the fixed-step catch-up cap goes from 0.1 s to 0.05 s per frame, matching the render loop's frame-time cap. Below 20 fps combat and movement now slow together.
+- **pastimes.js `now()`** and the **northwild.js** Tarn timers now use `ENGINE.gnow()`, so a bite waits through a menu.
+- Checked: with a sheet open for 3 s, blessing timers, game time and `dayFrac` didn't move; they resumed after closing.
+- **Not done (left for after the beta):**
+  - #3 the wall-clock combat windows (parry, charge, boss guard);
+  - #4 death `setTimeout` against the hold;
+  - #6 the per-frame seal and stone animations;
+  - #7 unbounded shader time;
+  - #8 jump integration.

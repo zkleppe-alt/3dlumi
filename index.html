@@ -6,7 +6,7 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* V229: an installable web app — play offline, in its own window (sw.js); only where it is served over the web.
    V282: installed (its own window), it keeps the version you have until you choose to update, like the desktop launcher. */
-window.KLK_VER='V408';
+window.KLK_VER='V409';
 try{ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search))) addEventListener('load',async()=>{
   try{ const reg=await navigator.serviceWorker.register('sw.js'); const app=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
     if(!app) return; await navigator.serviceWorker.ready; const sw=navigator.serviceWorker.controller||reg.active; if(!sw) return; sw.postMessage({pin:true});
@@ -5008,7 +5008,7 @@ const GAME=(function(){
   try{ document.addEventListener('visibilitychange',()=>{ if(document.hidden) bg(); }); addEventListener('pagehide',bg); }catch(e){}
   // the clock: play time, and the hour (the inn sets it)
   let last=performance.now();
-  function tick(){ const now=performance.now(), dt=Math.min(1,(now-last)/1000); last=now; S.playMs+=dt*1000; S.dayFrac+=dt/(72*60);   // a full day every 72 real minutes, as in the game if(S.dayFrac>=1){ S.dayFrac-=1; S.day++; }
+  function tick(still){ const now=performance.now(), dt=Math.min(1,(now-last)/1000); last=now; if(still) return;   // V409: paused — the clock waits S.playMs+=dt*1000; S.dayFrac+=dt/(72*60);   // a full day every 72 real minutes, as in the game if(S.dayFrac>=1){ S.dayFrac-=1; S.day++; }
     let gone=false; for(const k in fx){ fx[k]-=dt; if(fx[k]<=0){ delete fx[k]; gone=true; } } if(gone){ recalc(); changed(); } }
   return { get S(){ return S; }, get slot(){ return slot; }, SLOTS, recalc, gainXp, addGold, canBuy, buySkill, respec, respecCost, spent, wear, drink, eat, fx, skillNode, aogWorn,
     save, load, peek, newGame, set started(v){ started=!!v; }, get started(){ return started; }, presets, set defaultPreset(k){ defaultPreset=k; }, erase, exportCode, importCode, tick, on:f=>listeners.push(f), changed, xpForLevel };
@@ -5078,6 +5078,7 @@ const ENGINE=(function(){
   // ── HUD ──
   const plateH=$('placeName'), zoneEl=$('zone'), talkB=$('talk'), swingB=$('swing'), say=$('say'), sayWho=$('sayWho'), sayText=$('sayText'), sayMore=$('sayMore'), fade=$('fade'), acts=$('acts');
   const REST_POSE=new Set(['sit','fish','lie']);
+  let gms=0;   // V409: game time (ms), stopped by menus and conversations
   let snapCam=0, pendGo=null, goT=0; let lastZone='', near=null, convo=null, busy=false, ps=1, presT=0, holdT=0, holdMode=null;
   // V140: THE PACE — on foot he walks (a brisk walk, the stick's push for slower); sprint is a toggle (V / L3 / the 🏃 button),
   //  and crouch is a toggle (X / ✚→ / the 🦶 button): a slow creep, low, that the demons are slower to notice. Either one turns
@@ -5332,8 +5333,11 @@ const ENGINE=(function(){
   let last=performance.now(); const tmp=new THREE.Vector3();
   function frame(now){ if(window.TITLE_UP||window.BOARD_UP){ last=now; requestAnimationFrame(frame); return; }   /* V179: the title is up — the realm waits behind it, the clock stopped */
     const dt=Math.max(0,Math.min(0.05,(now-last)/1000)); last=now; const t=now/1000; DETAIL_TIME.value=t%1000;
-    GAME.tick();
     const paused=UI.open||(MENU&&MENU.open);
+    /* V409: A PAUSE IS A PAUSE. With a menu, a shop, the Bible or a conversation open, the game clock (the day, play time, the
+       blessings' timers) stands still, and so do the levels' own animations' gameplay: they're handed a vanishing dt (their
+       visuals that run on t — water, flags, fire — still move). gnow() is game time in ms, for timers that must pause too. */
+    const still=paused||!!convo; GAME.tick(still); if(!still) gms+=dt*1000;
     if(!L.custom&&!paused){ const dz=(v,d)=>Math.abs(v)<d?0:(v-Math.sign(v)*d)/(1-d), tx=dz(lv2.x,0.1)+PAD.lx+(keys.turnr?1:0)-(keys.turnl?1:0), ty=dz(lv2.y,0.2)+PAD.ly;   // the look stick and the turn keys
       // as Tears of the Kingdom turns its camera: a curved response (fine aim near the centre), ~3.4 rad/s at full tilt, swelling
       // to ~4 as you hold it there (a half-turn in under a second), a quick ~0.12s spin-up and a quicker settle when you let go — no float, no snap
@@ -5421,7 +5425,7 @@ const ENGINE=(function(){
     L.folk.forEach(f=>{ const u=f.g.userData, fs=ps*ACTOR_S(L); if(u.vs!==fs){ if(u.s0===undefined) u.s0=f.g.scale.x; f.g.scale.setScalar(u.s0*fs); u.vs=fs; } if(f.still){ if(f.near&&typeof folkPose==='function'&&Math.hypot(f.x-P.x,f.z-P.z)<f.near) folkPose(f,t,dt,P,!!(convo&&convo.f===f)); return; }   /* V283: held in place, but alive (f.near: the throne hall's king, guards and minstrels) */ f.g.position.y=f.y+Math.abs(Math.sin(t*1.3+(f.ph||0)))*0.02;
       const want=(convo&&convo.f===f)||Math.hypot(f.x-P.x,f.z-P.z)<2.5 ? Math.atan2(P.x-f.x,P.z-f.z) : (f.rest||0);
       let d=want-f.g.rotation.y; d=Math.atan2(Math.sin(d),Math.cos(d)); f.g.rotation.y+=d*Math.min(1,dt*5); if(typeof folkPose==='function'&&Math.hypot(f.x-P.x,f.z-P.z)<24) folkPose(f,t,dt,P,!!(convo&&convo.f===f)); });
-    L.anim.forEach(fn=>fn(t,dt));
+    { const adt=still?1e-6:dt; L.anim.forEach(fn=>fn(t,adt)); }
     if(PETS3D) PETS3D.tick(dt,t,P,L);
     document.body.classList.toggle('saying',!say.hidden); near=(convo||busy||paused||CL)?null:hold?((L.spots||[]).find(q=>q.holdOK)||null):nearest(); /* V130: while sat, only what belongs to the sitting (the fishing rod's Reel / Stand) */ talkB.hidden=!near&&!convo; if(near) talkB.textContent=near.label||'Talk'; else if(convo) talkB.textContent='Next';
     if(convo&&convo.f&&Math.hypot(convo.f.x-P.x,convo.f.z-P.z)>3.2){ convo=null; say.hidden=true; }
@@ -5471,7 +5475,7 @@ const ENGINE=(function(){
     if(window.__view){ cam.position.set(...window.__view.p); cam.lookAt(...window.__view.l); }
     { const PO=window.KLK_POST; if(PO&&PO.on) PO.render(L.scene,cam); else R.render(L.scene,cam); } requestAnimationFrame(frame); }   /* V135: High/Ultra draw through post.js */
 
-  return { REST_POSE, pace:PACE, add, get, go, start, speak, set redirect(f){ redirect=f; }, get redirect(){ return redirect; }, P, K, cam, renderer:R, moveInput:()=>moveDir()||{x:0,z:0}, levels, hud, dressKnight, get level(){ return L; }, unstick:(q)=>unstick(L,q), talking:()=>convo&&convo.f, get yaw(){ return yaw; }, set yaw(v){ yaw=v; }, get pitch(){ return pitch; }, set pitch(v){ pitch=v; }, get fp(){ return FP; }, set fp(v){ FP=!!v; try{ localStorage.setItem('klk3d_fp',FP?'1':'0'); }catch(e){} if(FP) pitch=0.45; }, get fpMix(){ return fpMix; }, get busy(){ return busy; }, hold(s,mode){ holdT=s; holdMode=mode||null; }, get holdMode(){ return holdT>0?holdMode:null; }, knock(fx,fz){ if(J.on||(L&&L.mounted&&L.mounted())) return false; const dx=P.x-fx, dz=P.z-fz, d=Math.hypot(dx,dz)||1; P.face=Math.atan2(-dx,-dz); holdT=2.65; holdMode='knock'; K._kn=0; K._kmode=false; J.kx=dx/d; J.kz=dz/d; J.kt=0.55; if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('knock'); }catch(_){} return true; },   /* V165: shoved over (Dylan): he faces the shove and goes down backwards */ get holding(){ return holdT>0; }, calm, get ps(){ return ps; }, get airH(){ return J.h; }, pad:PAD, get airborne(){ return J.on; }, jump, plunge(){ if(J.on&&J.h>0.15){ J.v=Math.min(J.v,-10); return true; } return false; } };
+  return { REST_POSE, gnow:()=>gms, pace:PACE, add, get, go, start, speak, set redirect(f){ redirect=f; }, get redirect(){ return redirect; }, P, K, cam, renderer:R, moveInput:()=>moveDir()||{x:0,z:0}, levels, hud, dressKnight, get level(){ return L; }, unstick:(q)=>unstick(L,q), talking:()=>convo&&convo.f, get yaw(){ return yaw; }, set yaw(v){ yaw=v; }, get pitch(){ return pitch; }, set pitch(v){ pitch=v; }, get fp(){ return FP; }, set fp(v){ FP=!!v; try{ localStorage.setItem('klk3d_fp',FP?'1':'0'); }catch(e){} if(FP) pitch=0.45; }, get fpMix(){ return fpMix; }, get busy(){ return busy; }, hold(s,mode){ holdT=s; holdMode=mode||null; }, get holdMode(){ return holdT>0?holdMode:null; }, knock(fx,fz){ if(J.on||(L&&L.mounted&&L.mounted())) return false; const dx=P.x-fx, dz=P.z-fz, d=Math.hypot(dx,dz)||1; P.face=Math.atan2(-dx,-dz); holdT=2.65; holdMode='knock'; K._kn=0; K._kmode=false; J.kx=dx/d; J.kz=dz/d; J.kt=0.55; if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('knock'); }catch(_){} return true; },   /* V165: shoved over (Dylan): he faces the shove and goes down backwards */ get holding(){ return holdT>0; }, calm, get ps(){ return ps; }, get airH(){ return J.h; }, pad:PAD, get airborne(){ return J.on; }, jump, plunge(){ if(J.on&&J.h>0.15){ J.v=Math.min(J.v,-10); return true; } return false; } };
 })();
 
 // ── engine/pets.js ──
@@ -14123,7 +14127,7 @@ const COMBAT=(function(){
   // ── each frame: run the steps, then draw where everything is ──
   function frame(dt,paused){ const c=A(); guardB.hidden=!c; potB.hidden=!c; if(c){ const inv=GAME.S.inventory, n=(inv.potion||0)+(inv.greaterPotion||0)+(inv.elixir||0); const t='🧪'+n; if(potB.textContent!==t) potB.textContent=t; } if(!c){ bossBar.hidden=true; return; }
     shake=Math.max(0,shake-dt*2.2); if(paused) shake=0;
-    if(!paused){ if(hitStop>0){ hitStop-=dt; } else { acc=Math.min(acc+dt,0.1); while(acc>=STEP){ acc-=STEP; step(); } } }   // a blow that lands holds the world still for a blink
+    if(!paused){ if(hitStop>0){ hitStop-=dt; } else { acc=Math.min(acc+dt,0.05);   /* V409: the same 0.05 s a frame as the knight's own movement — below 20 fps both slow together, rather than the demons keeping full speed while he slows */ while(acc>=STEP){ acc-=STEP; step(); } } }   // a blow that lands holds the world still for a blink
     chargeTick(dt); drawTick(); letterbox(!!lock&&!!c);
     ENGINE.K.alert=!!(c&&c.foes.some(d=>d.alive&&!d.asleep&&Math.hypot(d.x-ENGINE.P.x,d.z-ENGINE.P.z)<6));   /* foes close: keep the blade out (and draw it) */
     ENGINE.K.guarding=pl.blocking; ENGINE.K.dash=pl.dashing>0?Math.min(1,pl.dashing/4):Math.max(0,(ENGINE.K.dash||0)-0.15); ENGINE.K.air=pl.jumpY||0; ENGINE.K.raise=pl.leap&&pl.leapT<12?1:0; drawLock(ENGINE.level);
@@ -23018,13 +23022,13 @@ const NORTHWILD=(function(){
       const fishSpots=[[jx1-0.1,jz,-Math.PI/2*-1],[T.x+T.rx*0.98,T.z+2.6,-Math.PI/2],[T.x-1.5,T.z-T.rz*1.0,0]];
       const CATCH=[['trout',5],['perch',3]];
       fishSpots.forEach(([x,z,face],i)=>{ let st=null; const s=spot(x,z,'Fish','The tarn',{r:1.2,action:()=>{
-          if(!st){ if(ENGINE.holdMode) return; const P=ENGINE.P; P.x=x; P.z=z; P.face=i===0?Math.PI/2:face; ENGINE.hold(9999,'fish'); st={t0:performance.now(),bite:3500+Math.random()*7000,ph:'wait'}; s.label='Stand'; UI.toast('🎣 You sit down and cast your line into the tarn.',1600); return; }
+          if(!st){ if(ENGINE.holdMode) return; const P=ENGINE.P; P.x=x; P.z=z; P.face=i===0?Math.PI/2:face; ENGINE.hold(9999,'fish'); st={t0:ENGINE.gnow(),bite:3500+Math.random()*7000,ph:'wait'}; s.label='Stand'; UI.toast('🎣 You sit down and cast your line into the tarn.',1600); return; }
           if(st.ph==='bite'){ let tot=CATCH.reduce((a,e)=>a+e[1],0), r=Math.random()*tot, pick=CATCH[0][0]; for(const [k,w] of CATCH){ if(r<w){ pick=k; break; } r-=w; } const inv=GAME.S.inventory; inv[pick]=(inv[pick]||0)+1; GAME.changed&&GAME.changed(); GAME.save();
-            const g=(typeof PASTIME_DATA!=='undefined'&&PASTIME_DATA.goods&&PASTIME_DATA.goods[pick])||{emoji:'🐟',name:pick}; UI.toast(`${g.emoji||'🐟'} You caught a ${g.name||pick} from the tarn!`,1800); st={t0:performance.now(),bite:4000+Math.random()*8000,ph:'wait'}; s.label='Stand'; return; }
+            const g=(typeof PASTIME_DATA!=='undefined'&&PASTIME_DATA.goods&&PASTIME_DATA.goods[pick])||{emoji:'🐟',name:pick}; UI.toast(`${g.emoji||'🐟'} You caught a ${g.name||pick} from the tarn!`,1800); st={t0:ENGINE.gnow(),bite:4000+Math.random()*8000,ph:'wait'}; s.label='Stand'; return; }
           ENGINE.hold(0); st=null; s.label='Fish'; UI.toast('🎣 You reel in and stand up.',1000); }});
-        an.push(()=>{ if(!st) return; if(ENGINE.level!==lv||ENGINE.holdMode!=='fish'){ if(ENGINE.holdMode==='fish') ENGINE.hold(0); st=null; s.label='Fish'; return; } const t=performance.now()-st.t0;
-          if(st.ph==='wait'&&t>st.bite){ st.ph='bite'; st.t0=performance.now(); s.label='Reel!'; UI.toast('❗ A bite! Reel it in!',1000); }
-          else if(st.ph==='bite'&&t>1400){ st.ph='wait'; st.t0=performance.now(); st.bite=3500+Math.random()*8000; s.label='Stand'; UI.toast('🎣 It got away… wait for the next.',1300); }
+        an.push(()=>{ if(!st) return; if(ENGINE.level!==lv||ENGINE.holdMode!=='fish'){ if(ENGINE.holdMode==='fish') ENGINE.hold(0); st=null; s.label='Fish'; return; } const t=ENGINE.gnow()-st.t0;
+          if(st.ph==='wait'&&t>st.bite){ st.ph='bite'; st.t0=ENGINE.gnow(); s.label='Reel!'; UI.toast('❗ A bite! Reel it in!',1000); }
+          else if(st.ph==='bite'&&t>1400){ st.ph='wait'; st.t0=ENGINE.gnow(); st.bite=3500+Math.random()*8000; s.label='Stand'; UI.toast('🎣 It got away… wait for the next.',1300); }
           if(st.ph==='wait'){ const S0=GAME.S; if(S0.hp<S0.maxHp&&Math.random()<0.01){ S0.hp=Math.min(S0.maxHp,S0.hp+1); ENGINE.hud&&ENGINE.hud(); } } }); }); }
 
     // ═══ the stream, the waterfall glade, the ruined chapel ═══
@@ -25519,7 +25523,7 @@ function surfWave(o){
 //  pastimes(world, D) — call once the world level exists.
 // ════════════════════════════════════════════════════════════════
 function pastimes(world,D){
-  const S=()=>GAME.S, P=ENGINE.P, now=()=>performance.now();
+  const S=()=>GAME.S, P=ENGINE.P, now=()=>(ENGINE.gnow?ENGINE.gnow():performance.now());   // V409: game time — a bite waits while you're in a menu
   const GOODS=D.goods, inv=()=>S().inventory;
 
   // ── 🎣 fishing ──

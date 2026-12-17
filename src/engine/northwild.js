@@ -159,13 +159,13 @@ const NORTHWILD=(function(){
       const fishSpots=[[jx1-0.1,jz,-Math.PI/2*-1],[T.x+T.rx*0.98,T.z+2.6,-Math.PI/2],[T.x-1.5,T.z-T.rz*1.0,0]];
       const CATCH=[['trout',5],['perch',3]];
       fishSpots.forEach(([x,z,face],i)=>{ let st=null; const s=spot(x,z,'Fish','The tarn',{r:1.2,action:()=>{
-          if(!st){ if(ENGINE.holdMode) return; const P=ENGINE.P; P.x=x; P.z=z; P.face=i===0?Math.PI/2:face; ENGINE.hold(9999,'fish'); st={t0:performance.now(),bite:3500+Math.random()*7000,ph:'wait'}; s.label='Stand'; UI.toast('🎣 You sit down and cast your line into the tarn.',1600); return; }
+          if(!st){ if(ENGINE.holdMode) return; const P=ENGINE.P; P.x=x; P.z=z; P.face=i===0?Math.PI/2:face; ENGINE.hold(9999,'fish'); st={t0:ENGINE.gnow(),bite:3500+Math.random()*7000,ph:'wait'}; s.label='Stand'; UI.toast('🎣 You sit down and cast your line into the tarn.',1600); return; }
           if(st.ph==='bite'){ let tot=CATCH.reduce((a,e)=>a+e[1],0), r=Math.random()*tot, pick=CATCH[0][0]; for(const [k,w] of CATCH){ if(r<w){ pick=k; break; } r-=w; } const inv=GAME.S.inventory; inv[pick]=(inv[pick]||0)+1; GAME.changed&&GAME.changed(); GAME.save();
-            const g=(typeof PASTIME_DATA!=='undefined'&&PASTIME_DATA.goods&&PASTIME_DATA.goods[pick])||{emoji:'🐟',name:pick}; UI.toast(`${g.emoji||'🐟'} You caught a ${g.name||pick} from the tarn!`,1800); st={t0:performance.now(),bite:4000+Math.random()*8000,ph:'wait'}; s.label='Stand'; return; }
+            const g=(typeof PASTIME_DATA!=='undefined'&&PASTIME_DATA.goods&&PASTIME_DATA.goods[pick])||{emoji:'🐟',name:pick}; UI.toast(`${g.emoji||'🐟'} You caught a ${g.name||pick} from the tarn!`,1800); st={t0:ENGINE.gnow(),bite:4000+Math.random()*8000,ph:'wait'}; s.label='Stand'; return; }
           ENGINE.hold(0); st=null; s.label='Fish'; UI.toast('🎣 You reel in and stand up.',1000); }});
-        an.push(()=>{ if(!st) return; if(ENGINE.level!==lv||ENGINE.holdMode!=='fish'){ if(ENGINE.holdMode==='fish') ENGINE.hold(0); st=null; s.label='Fish'; return; } const t=performance.now()-st.t0;
-          if(st.ph==='wait'&&t>st.bite){ st.ph='bite'; st.t0=performance.now(); s.label='Reel!'; UI.toast('❗ A bite! Reel it in!',1000); }
-          else if(st.ph==='bite'&&t>1400){ st.ph='wait'; st.t0=performance.now(); st.bite=3500+Math.random()*8000; s.label='Stand'; UI.toast('🎣 It got away… wait for the next.',1300); }
+        an.push(()=>{ if(!st) return; if(ENGINE.level!==lv||ENGINE.holdMode!=='fish'){ if(ENGINE.holdMode==='fish') ENGINE.hold(0); st=null; s.label='Fish'; return; } const t=ENGINE.gnow()-st.t0;
+          if(st.ph==='wait'&&t>st.bite){ st.ph='bite'; st.t0=ENGINE.gnow(); s.label='Reel!'; UI.toast('❗ A bite! Reel it in!',1000); }
+          else if(st.ph==='bite'&&t>1400){ st.ph='wait'; st.t0=ENGINE.gnow(); st.bite=3500+Math.random()*8000; s.label='Stand'; UI.toast('🎣 It got away… wait for the next.',1300); }
           if(st.ph==='wait'){ const S0=GAME.S; if(S0.hp<S0.maxHp&&Math.random()<0.01){ S0.hp=Math.min(S0.maxHp,S0.hp+1); ENGINE.hud&&ENGINE.hud(); } } }); }); }
 
     // ═══ the stream, the waterfall glade, the ruined chapel ═══

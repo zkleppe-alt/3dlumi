@@ -12,7 +12,7 @@
 //  pastimes(world, D) — call once the world level exists.
 // ════════════════════════════════════════════════════════════════
 function pastimes(world,D){
-  const S=()=>GAME.S, P=ENGINE.P, now=()=>performance.now();
+  const S=()=>GAME.S, P=ENGINE.P, now=()=>(ENGINE.gnow?ENGINE.gnow():performance.now());   // V409: game time — a bite waits while you're in a menu
   const GOODS=D.goods, inv=()=>S().inventory;
 
   // ── 🎣 fishing ──

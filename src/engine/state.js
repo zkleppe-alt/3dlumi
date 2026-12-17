@@ -116,7 +116,7 @@ const GAME=(function(){
   try{ document.addEventListener('visibilitychange',()=>{ if(document.hidden) bg(); }); addEventListener('pagehide',bg); }catch(e){}
   // the clock: play time, and the hour (the inn sets it)
   let last=performance.now();
-  function tick(){ const now=performance.now(), dt=Math.min(1,(now-last)/1000); last=now; S.playMs+=dt*1000; S.dayFrac+=dt/(72*60);   // a full day every 72 real minutes, as in the game if(S.dayFrac>=1){ S.dayFrac-=1; S.day++; }
+  function tick(still){ const now=performance.now(), dt=Math.min(1,(now-last)/1000); last=now; if(still) return;   // V409: paused — the clock waits S.playMs+=dt*1000; S.dayFrac+=dt/(72*60);   // a full day every 72 real minutes, as in the game if(S.dayFrac>=1){ S.dayFrac-=1; S.day++; }
     let gone=false; for(const k in fx){ fx[k]-=dt; if(fx[k]<=0){ delete fx[k]; gone=true; } } if(gone){ recalc(); changed(); } }
   return { get S(){ return S; }, get slot(){ return slot; }, SLOTS, recalc, gainXp, addGold, canBuy, buySkill, respec, respecCost, spent, wear, drink, eat, fx, skillNode, aogWorn,
     save, load, peek, newGame, set started(v){ started=!!v; }, get started(){ return started; }, presets, set defaultPreset(k){ defaultPreset=k; }, erase, exportCode, importCode, tick, on:f=>listeners.push(f), changed, xpForLevel };

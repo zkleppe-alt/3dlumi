@@ -1,5 +1,14 @@
 [
  {
+  "v": "V409",
+  "date": "2026-12-17",
+  "title": "A pause is a pause",
+  "notes": [
+   "Opening the menu, a shop, the Bible or a conversation now truly pauses the game. Your meal and tonic blessings stop counting down, the day stops turning, and a fish on the line waits for you.",
+   "On slower phones, the demons no longer keep full speed while your knight slows down. When the frame rate drops, everything slows together, so dodging and walking away stay fair."
+  ]
+ },
+ {
   "v": "V408",
   "date": "2026-12-17",
   "title": "Demons that grow with the land, and blessings that work",
