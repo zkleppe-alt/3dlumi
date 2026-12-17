@@ -677,6 +677,67 @@ function forestLevels(D,spec){
     const e=find(CG,8); if(e) spot(e[0],e[1],'Leave','The way out',()=>ENGINE.go(spec.caveExit.level,spec.caveExit.spawn),0.9);
     if(typeof GREEK!=='undefined') GREEK.place(lv,room,an,13.5,4.5,'john3_16',{r:0.9});   // the old monk's treasured scroll, by his shelf
     lv.spawn=arrival(CG,8); lv.banner='A hidden cave. A narrow way, then still water and the far glow of a fire. Someone dwells deep within…'; return lv; }});
+  // ── V397: the cave behind the Homestead's falls — Sir Aldric's retreat, where as a boy and a young knight he went away to
+  //    train and to study in peace: the still pool and a stone to sit by it, his straw man and his rack, a desk of books and
+  //    a shelf of scrolls, a scripture he cut in the rock, his keepsake chest, and at the back a little shrine to kneel at ──
+  if(typeof HSMEADOW!=='undefined'&&HSMEADOW.ok) ENGINE.add({id:'aldriccave',lazy:()=>{ const K={'#':1,'.':0,E:8,w:40,X:47,L:55,D:50,S:46,T:51,R:52,K:53,Q:54};
+    const CG=HSMEADOW.CAVE.map(r=>[...r].map(c=>K[c]!==undefined?K[c]:0)), ex=HSMEADOW.EXIT, out=()=>{ ENGINE.go('world',{x:ex.x,z:ex.z,face:ex.face}); setTimeout(()=>UI.toast('💦 Out through the spray, into the meadow’s light.',1600),450); };
+    const AC=()=>{ const s=S(); s.aldricCave=s.aldricCave||{}; return s.aldricCave; };
+    const C=gridLevel({ id:'aldriccave', name:'Behind the Falls', grid:CG, bg:0x0c1014, fog:[7,18], close:true, cam:{dist:3.9,min:2,max:6,pitch:0.4,lookH:0.2}, hemi:0.5, lamp:1.0, walls:'rock', wall:0x5a5650, fA:0x4a4640, fB:0x45413c,
+      solid:new Set([1,40,46,47,50,51,52,53,54]), floorCol:t=>t===40?0x10303a:null, zone:'Behind the Falls' });
+    const {lv,room,an,spot}=C, fl=[];
+    for(let y=0;y<CG.length;y++) for(let x=0;x<CG[0].length;x++){ const t=CG[y][x]; if(t!==1) fl.push([x,y]);
+      if(t===47){ const g=group(x+0.5,0,y+0.5,room); B(0.5,1.9,0.9,0x5a5650,-0.25,0,0,g); B(0.04,0.9,0.08,0xe8dcc0,0.03,0.7,0,g); B(0.04,0.08,0.5,0xe8dcc0,0.03,1.25,0,g);   // a cross cut in the rock
+        [[0.3,0],[-0.25,1],[0.05,2]].forEach(([dz,i])=>{ Cy(0.03,0.03,0.12+i*0.05,6,0xf4ecd8,0.28,0,dz,g); flame(0.28,0.18+i*0.05,dz,g,an,1); });
+        const m=new THREE.Mesh(new THREE.PlaneGeometry(0.6,1.0),lam(0x2a3a6a)); m.rotation.x=-Math.PI/2; m.position.set(x+1.4,0.02,y+0.5); room.add(m);
+        const cl=new THREE.PointLight(0xffd8a0,0.6,4,1.6); cl.position.set(x+0.9,1.0,y+0.5); room.add(cl);
+        spot(x+1,y,'Kneel','The little shrine',()=>{ if(ENGINE.holdMode) return; const P=ENGINE.P; P.x=x+1.5; P.z=y+0.5; P.face=-Math.PI/2; if(ENGINE.K.sheathe) ENGINE.K.sheathe(); ENGINE.hold(9,'kneel');
+          UI.toast('🕯️ You kneel at the shrine. The water roars, far off, and then you stop hearing it.',2600);
+          setTimeout(()=>{ const s=S(); s.hp=s.maxHp; ENGINE.hud&&ENGINE.hud(); const first=!AC().prayed; AC().prayed=true; GAME.save();
+            ENGINE.speak('The little shrine',['Three candles, a cross cut in the rock, a worn place in the floor where knees have been. You stay a long while and ask nothing, and are given a great deal.','“O the depth of the riches both of the wisdom and knowledge of God! how unsearchable are his judgments, and his ways past finding out!” — Romans 11:33','“And without controversy great is the mystery of godliness: God was manifest in the flesh.” — 1 Timothy 3:16','(Rested: your strength is full.)']);
+            if(first&&typeof JOURNAL!=='undefined') JOURNAL.write('Behind the falls at the Homestead there is a cave, and at the back of it a little shrine my father cut in the rock. I knelt where he knelt. I did not understand the mysteries any better, but I loved them more.',{place:'Homestead'}); },9000); },1.0); }
+      if(t===55){ const g=group(x+0.5,0,y+0.5,room); const st=new THREE.Mesh(new THREE.DodecahedronGeometry(0.34,0),lam(0x6a665e)); st.scale.set(1.3,0.5,1.0); st.position.y=0.15; g.add(st);
+        spot(x,y,'Sit','A flat stone by the pool',()=>{ if(ENGINE.holdMode) return; const P=ENGINE.P; P.x=x+0.5; P.z=y+0.5; P.face=Math.PI*0.75; if(ENGINE.K.sheathe) ENGINE.K.sheathe(); ENGINE.hold(8,'sit');
+          UI.toast('💧 You sit by the still water. Light from the falls moves on the roof.',2600);
+          setTimeout(()=>{ const s=S(); s.hp=s.maxHp; ENGINE.hud&&ENGINE.hud(); const first=!AC().sat; AC().sat=true; GAME.save();
+            ENGINE.speak('By the still pool',['Not a ripple on it, though the whole river is pouring down a few paces away. The cave keeps the noise outside.','“He maketh me to lie down in green pastures: he leadeth me beside the still waters. He restoreth my soul.” — Psalm 23:2–3','(Rested: your strength is full. The lyre sounds well in here.)']);
+            if(first&&typeof JOURNAL!=='undefined') JOURNAL.write('I sat by the still pool in the cave behind the falls. The whole spring roars outside and in here it is quiet. "He leadeth me beside the still waters."',{place:'Homestead'}); },8000); },0.9); }
+      if(t===50){ const g=group(x+0.5,0,y+0.5,room); B(1.1,0.08,0.6,0x6a4a2e,0,0.72,0,g); [[-0.48,-0.24],[0.48,-0.24],[-0.48,0.24],[0.48,0.24]].forEach(([a,b])=>B(0.07,0.72,0.07,0x5a3c24,a,0,b,g));
+        B(0.36,0.05,0.26,0xe8dcc0,-0.2,0.8,0,g); B(0.3,0.12,0.22,0x6a2a2a,0.28,0.8,0.05,g); B(0.3,0.1,0.22,0x2a3a5a,0.28,0.92,0.04,g); Cy(0.04,0.05,0.14,8,0xf4ecd8,0.4,0.8,-0.18,g); flame(0.4,0.96,-0.18,g,an,0.8);
+        const cl=new THREE.PointLight(0xffd8a0,0.45,3.5,1.6); cl.position.set(x+0.5,1.4,y+0.5); room.add(cl);
+        spot(x,y+1,'Read','His desk',()=>ENGINE.speak('Sir Aldric’s desk',['A psalter, its spine broken in three places from opening. A book of hours. A copybook of Proverbs in a boy’s hand that grows, page by page, into a man’s.','In the margin, beside “Iron sharpeneth iron” (Proverbs 27:17), he has written: “and the Word sharpeneth the man. Both every day.”']),0.9); }
+      if(t===46){ const g=group(x+0.5,0,y+0.5,room); B(0.9,1.6,0.4,0x5a4030,0,0,0.25,g); for(let k=0;k<3;k++){ B(0.86,0.04,0.38,0x6a4c34,0,0.4+k*0.5,0.25,g);
+          for(let j=0;j<5;j++){ const sc=Cy(0.045,0.045,0.3,6,j%2?0xe8dcc0:0xd8c8a0,-0.32+j*0.16,0.44+k*0.5,0.2,g); sc.rotation.x=Math.PI/2; } } }
+      if(t===51){ const g=group(x+0.5,0,y+0.5,room); Cy(0.05,0.05,1.5,6,0x6a4a2e,0,0,0,g); B(0.8,0.06,0.06,0x6a4a2e,0,1.15,0,g); const body=Cy(0.22,0.26,0.75,8,0xc8a860,0,0.55,0,g); Sp(0.17,0xc8a860,0,1.5,0,g,8,6);
+          [[-0.1,0.9],[0.08,0.7],[0.0,1.05]].forEach(([a,b])=>B(0.12,0.1,0.02,0x8a6a42,a,b,0.24,g));   // patched, and patched again
+          spot(x,y+1,'Look','His straw man',()=>ENGINE.speak('The straw man',['Patched all over, re-stuffed a hundred times, a crown of bound reeds on its head. The post is worn smooth at the height of a boy’s sword arm — and higher up, at a man’s.','“Blessed be the Lord my strength, which teacheth my hands to war, and my fingers to fight.” — Psalm 144:1']),0.9); }
+      if(t===52){ const g=group(x+0.5,0,y+0.5,room); [-0.4,0.4].forEach(a=>B(0.07,1.3,0.07,0x5a3c24,a,0,0,g)); B(0.9,0.06,0.08,0x5a3c24,0,1.1,0,g); B(0.9,0.06,0.08,0x5a3c24,0,0.5,0,g);
+          [-0.24,0,0.24].forEach((a,i)=>{ const s=B(0.05,1.0,0.03,i===1?0xb8b8c0:0xb89a68,a,0.15,0.06,g); s.rotation.z=(i-1)*0.06; }); }
+      if(t===53){ const lid=CHEST3D.make(room,x+0.5,y+0.5); if(AC().chest) CHEST3D.set(lid,true);
+        spot(x,y,'Open','An old chest',()=>{ const ac=AC(); if(ac.chest){ ENGINE.speak('The old chest',['Empty now but for the smell of cedar. His sword is at home, where it belongs.']); return; } ac.chest=true; CHEST3D.open(lid);
+          const s=S(), h=s.homesteadDecor||(s.homesteadDecor={inv:{},placed:[]}); h.inv=h.inv||{}; h.inv.aldricSword=(h.inv.aldricSword||0)+1; GAME.save();
+          ENGINE.speak('An old chest',['Cedar, and a boy’s name burnt into the lid with a hot nail: ALDRIC. Inside, wrapped in an oilcloth: a wooden practice sword, the grip bound with leather and worn dark by a small hand.','Under it, a folded page in the same hand:','“I come here when the house is loud. Father says a knight must be strong. Mother says a knight must be still. I think he must be both, so I do both here. — A., aged twelve.”','🗡️ Sir Aldric’s Wooden Sword — a Homestead decoration. Place it from your ☰ Home tab.']);
+          if(typeof JOURNAL!=='undefined') JOURNAL.write('In the cave behind the falls I found my father’s chest: his wooden practice sword, and a page he wrote at twelve. "A knight must be strong, and a knight must be still. I think he must be both." I think so too.',{place:'Homestead'}); },1.0); }
+      if(t===54){ const g=group(x+0.5,0,y+0.5,room); const st=B(0.9,1.3,0.22,0x77736a,0,0,0,g); st.rotation.y=0.3; const pl=new THREE.Mesh(new THREE.PlaneGeometry(0.7,0.9),new THREE.MeshBasicMaterial({color:0xd8d0b8})); pl.position.set(-0.03,0.75,0.12); pl.rotation.y=0.3; g.add(pl);
+          for(let k=0;k<7;k++){ const l=B(0.5-(k%3)*0.08,0.025,0.01,0x4a4640,-0.03,0.42+k*0.1,0.135,g); l.rotation.y=0.3; }
+          spot(x,y+1,'Read','A stone cut with words',()=>{ const first=!AC().stone; AC().stone=true; GAME.save(); ENGINE.speak('The scripture stone',['The letters are cut deep and careful, the way a boy cuts them who has been told it will take all summer and does it anyway:','“This book of the law shall not depart out of thy mouth; but thou shalt meditate therein day and night… for then thou shalt make thy way prosperous, and then thou shalt have good success.” — Joshua 1:8','And under it, smaller, cut later by a man: “Be strong and of a good courage.”']);
+            if(first&&typeof JOURNAL!=='undefined') JOURNAL.write('My father cut Joshua 1:8 into the rock behind the falls when he was a boy. "Thou shalt meditate therein day and night." That is where he trained, and where he studied — the same place.',{place:'Homestead'}); },0.9); } }
+    // the still pool, lit from beneath
+    const wt=fl.filter(([x,y])=>CG[y][x]===40), wm=new THREE.MeshPhongMaterial({color:0x1c4652,emissive:0x06222c,transparent:true,opacity:0.88,shininess:40,specular:0x5a7a88,depthWrite:false});
+    inst(wt,UNIT,wm,([x,y],m)=>{ m.makeScale(1,0.02,1); m.setPosition(x+0.5,0.03,y+0.5); },room,true); an.push(t=>{ wm.emissive.setHSL(0.53,0.6,0.06+0.02*Math.sin(t*0.6)); });
+    // a rim of rounded stones round the pool, so its edge is not a row of squares
+    wt.forEach(([x,y])=>[[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{ const t=CG[y+b]&&CG[y+b][x+a]; if(t===40||t===1||t===undefined) return; for(let k=0;k<3;k++){ const u=(k+0.5)/3+(hsh(x*7+k,y)-0.5)*0.2, px=a?x+0.5+a*0.5:x+u, pz=b?y+0.5+b*0.5:y+u, st=new THREE.Mesh(new THREE.DodecahedronGeometry(0.16+hsh(k,x+y)*0.08,0),lam([0x6a665e,0x5e5a54,0x77736a][k])); st.scale.y=0.55; st.position.set(px,0.06,pz); st.rotation.y=hsh(x,k)*6; room.add(st); } }));
+    const pl=new THREE.PointLight(0x5ad0ff,0.8,7,1.5); pl.position.set(9.5,0.4,5.0); room.add(pl);
+    // the way out: the falls seen from behind, a bright curtain moving
+    { const c=document.createElement('canvas'); c.width=32; c.height=128; const x2=c.getContext('2d'); x2.fillStyle='rgba(200,236,255,0.85)'; x2.fillRect(0,0,32,128); for(let i=0;i<40;i++){ x2.fillStyle=`rgba(255,255,255,${0.3+Math.random()*0.5})`; x2.fillRect(Math.random()*32,Math.random()*128,1+Math.random()*2,10+Math.random()*30); }
+      const tx=new THREE.CanvasTexture(c); tx.wrapS=tx.wrapT=THREE.RepeatWrapping; const cm=new THREE.MeshBasicMaterial({map:tx,transparent:true,opacity:0.9,side:THREE.DoubleSide,depthWrite:false});
+      const e=find(CG,8); if(e){ const cur=new THREE.Mesh(new THREE.PlaneGeometry(1.3,2.75),cm); cur.position.set(e[0]+0.5,1.37,e[1]+0.95); room.add(cur); an.push(t=>{ tx.offset.y=(t*1.5)%1; });
+        const L=new THREE.PointLight(0xe8f8ff,1.0,6,1.5); L.position.set(e[0]+0.5,1.2,e[1]+0.2); room.add(L); spot(e[0],e[1],'Leave','Out through the falls',out,0.9); } }
+    // drips, and a few stalactites
+    fl.forEach(([x,y])=>{ if(hsh(x*3,y*5)>0.22) return; const l=0.2+hsh(y,x*2)*0.5, c=Co(0.07+hsh(x,y)*0.07,l,5,0x5a5650,x+0.5+(hsh(x,9)-0.5)*0.5,2.75-l,y+0.5+(hsh(9,y)-0.5)*0.5,room); c.rotation.x=Math.PI; c.position.y=2.75-l/2; });
+    // moss and ferns where the spray reaches
+    fl.forEach(([x,y])=>{ if(y<11||CG[y][x]!==0||hsh(x*11,y)>0.6) return; for(let k=0;k<3;k++){ const f=Co(0.08,0.3,4,0x4a7a3a,x+0.15+hsh(k,x)*0.7,0,y+0.15+hsh(y,k)*0.7,room); f.rotation.z=(hsh(k,y)-0.5)*0.6; } });
+    lv.spawn=arrival(CG,8); lv.banner='Behind the falls. The roar dims to a hush, and the cave opens out: still water, a desk, a straw man, a little shrine at the back.'; lv.noCombat=true; return lv; }});
   function monkTalk(){ const q=Q(), inv=S().inventory, monk=l=>say('The Old Monk',l);
     if(q.kindness==='done'){ monk('"You are the one who came. The bread is long eaten, the scroll read by firelight — but the kindness stays warm. Go with God, knight." 🕯️'); return; }
     if(q.kindness==='active'){ const scroll=(inv.sacredScroll||0)>=1, food=(inv.wheat||0)>=3;

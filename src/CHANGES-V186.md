@@ -2913,3 +2913,62 @@ Zak: the minigames at the market can only be played by touch or the mouse; are t
 - Still mouse- or touch-only:
   - Lumenfire at the inn tables (picking squares on the 3D board);
   - Vanquish at the war table, which is the friend's own game as it is.
+
+
+## V397 — the Homestead, a hidden meadow in the old wood
+Zak:
+- "push the forest back, patchwork fields, orchard and vineyard, pasture with animals"; "clean up the pond and layout";
+- "maybe waterfall with secret cave", off the eastern mountains;
+- in the cave: a quiet resting place, a keepsake from his father, a scripture stone, "a sweet base where his father used to go away to train and study in peace. A little shrine where one could sit and ponder the mysteries of God";
+- "in the overworld it's a covered woods; once you pass through the entrance you see the secret open meadows, a beautiful forest oasis";
+- done before the freeze.
+
+He asked how other games handle a walk-in map. Skyrim loads its walled cities as separate maps. Breath of the Wild, Witcher 3 and Elden Ring stream the world in squares, so their villages have no loading and carts and travellers move freely. The Homestead stays in the realm the second way, so the Old Mule's cart, the road travellers and the farmhands keep working (and a ride on the cart stays possible later).
+
+**engine/hsmeadow.js (new, `HSMEADOW`).** `?meadow=0` gives the old Homestead.
+
+`patch(WD)`, before the realm is built:
+- **Meadow:** a rounded rectangle, x 65–140 and z 447–519, with a wandering edge (`inM`). The lane's own wood south-west of the gate stays. Forest becomes grass, and a ragged fringe of trees is left in the last two tiles.
+- **Pond:** the old square pond and its sand become meadow. A pond with a natural edge takes its place (POND 99.5,509.5, 7×5). Its tiles are `fishSpots` 'pond'; the old keys for land tiles are deleted.
+- **Falls' pool and rill:** the pool sits under the falls (POOL 118.5,491.5, 4.3×3.7). A rill (tile 20) runs from it down to the pond. Sandy banks here and there.
+- **Lanes (tile 2):**
+  - z 470 from the farm lane east to the orchard and the vineyard;
+  - x 113 down between the fields to the falls;
+  - z 500 on to the pasture gate, x 117, with a ford (tile 12) over the rill.
+- **Solid tiles:** the hedgerows (with gaps), the 42 orchard trees, the vine rows (x 125–133, z 452–466), the pasture's dry-stone wall (x 110–135, z 504–516, gate at 117–118) and the windmill's foot.
+- **Decor:** scarecrows, haystacks, skeps, eight sheep, two horses, a bucket and a crate.
+- **Signs:** THE ORCHARD, THE VINEYARD (John 15:5), THE PASTURE, THE FALLS.
+
+`attach(world, forest)`: everything sits in one group that is drawn only within 95 of the meadow's middle, on the realm.
+- **Fields:** four, each with its own crop (instanced stalks in rows, with flowers): wheat, barley, flax and mustard, plus stooks.
+- **Hedgerows:** instanced leaf clumps with may-flowers.
+- **Orchard:** instanced trunks, crowns and fruit (apples, pears, plums), fallen fruit, a ladder and baskets.
+- **Vineyard:** posts, leaf rows and purple clusters, and a press-house tub.
+- **Pasture:** a dry-stone wall of instanced stones, an open five-bar gate and a stone trough. Three cows on `ANIM3` 'cow'.
+- **Windmill:** `mt_windmill` at 1.6 scale.
+- **The falls (FALLS 122.75,491.5, 6.6 high):**
+  - a crag of grey rock with moss on its lip;
+  - a curved water sheet and a veil with scrolling striped textures;
+  - foam, rings, rising spray and a cool light;
+  - the dark cave mouth behind, with wet stepping stones.
+  - Spots: "Enter: A dark way behind the water" (named apart from Crystalpeak's catacomb, "Behind the falls") and "Look: The falls" (Psalm 42:7).
+- **Folk:** Ploughman Gareth (Matthew 13:31–32), Old Nell in the orchard, Vintner Tobit (John 15), Shepherd Micah (John 10:27) and Little Ruth by the pond.
+- **The arch:** `forest.gate` "THE HOMESTEAD — through the old wood" over the lane at 73.5,541.6.
+- **HUD and map:** they name the whole meadow "Homestead" (`world.zone` wrapped).
+- **Keepsake:** `PASTIME_DATA.trade.decor.aldricSword` "Sir Aldric's Wooden Sword", drawn by `DECOR_KINDS.keepWoodSword`.
+
+**engine/forest.js — the `aldriccave` level** (gridLevel, `HSMEADOW.CAVE`, 21×16):
+- the still pool, lit from below, with a rim of stones; "Sit: A flat stone by the pool" (Psalm 23:2–3, rest, a journal entry);
+- his straw man, patched again and again (Psalm 144:1), and a weapon rack;
+- his desk of books (Proverbs 27:17, with his note in the margin) and a shelf of scrolls;
+- the scripture stone, cut by him as a boy (Joshua 1:8, "Be strong and of a good courage" cut later), with a journal entry;
+- the little shrine, a cross cut in the rock with three candles: "Kneel" (Romans 11:33, 1 Timothy 3:16, rest, a journal entry);
+- his cedar chest: the wooden practice sword (a Homestead decoration) and a page he wrote at twelve, with a journal entry;
+- the falls seen from behind at the way out; "Leave" returns you to the bank by the pool (`HSMEADOW.EXIT`).
+- State is kept in `S.aldricCave` {chest, sat, prayed, stone}.
+
+**cities/luminar.js:** `HSMEADOW.patch(WD)` before the realm is built, and `HSMEADOW.attach(world, world._forest)` with the towns.
+
+**Checked:**
+- From the farmhouse door, on foot, you reach the cave mouth and its exit, the pasture, the orchard, the vine aisles, every field, the pond bank, the windmill, the bazaar, the barn, the gate, the plots, the stand, the falls and every spot in the meadow.
+- The cave round trip: the chest gives the sword decoration; sitting restores you; Read and Look work; Leave puts you on the bank at 121.6,495.4.
