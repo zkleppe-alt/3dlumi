@@ -60,6 +60,7 @@ const ENGINE=(function(){
 
   // ── HUD ──
   const plateH=$('placeName'), zoneEl=$('zone'), talkB=$('talk'), swingB=$('swing'), say=$('say'), sayWho=$('sayWho'), sayText=$('sayText'), sayMore=$('sayMore'), fade=$('fade'), acts=$('acts');
+  const REST_POSE=new Set(['sit','fish','lie']);
   let snapCam=0, pendGo=null, goT=0; let lastZone='', near=null, convo=null, busy=false, ps=1, presT=0, holdT=0, holdMode=null;
   // V140: THE PACE — on foot he walks (a brisk walk, the stick's push for slower); sprint is a toggle (V / L3 / the 🏃 button),
   //  and crouch is a toggle (X / ✚→ / the 🦶 button): a slow creep, low, that the demons are slower to notice. Either one turns
@@ -150,6 +151,11 @@ const ENGINE=(function(){
   // the way the keys are pushing you, in the world (for a dodge roll that goes where you're heading)
   function moveDir(){ let ix=sv.x+PAD.mx, iz=sv.y+PAD.mz; if(keys.a||keys.arrowleft) ix-=1; if(keys.d||keys.arrowright) ix+=1; if(keys.w||keys.arrowup) iz-=1; if(keys.s||keys.arrowdown) iz+=1; const l=Math.hypot(ix,iz); if(l<0.2) return null;
     const sn=Math.sin(yaw), cs=Math.cos(yaw); return {x:(ix*cs+iz*sn)/l, z:(-ix*sn+iz*cs)/l}; }
+  /* V407: let go of everything when the window loses focus (another tab, another app, a system dialog): the key-ups never
+     arrive, and he used to walk on, charge or guard until you pressed the key again */
+  const letGo=()=>{ for(const k in keys) keys[k]=0; for(const b in held) held[b]=false; K.guarding=false;
+    if(typeof COMBAT!=='undefined'){ try{ COMBAT.chargeRelease(); if(COMBAT.pl&&COMBAT.pl.bDown) COMBAT.bUp(); }catch(e){} } };
+  addEventListener('blur',letGo); document.addEventListener('visibilitychange',()=>{ if(document.hidden) letGo(); });
   addEventListener('keyup',e=>{ const k=e.key.toLowerCase(); keys[k]=0; if(k===' '&&typeof COMBAT!=='undefined') COMBAT.chargeRelease(); const b=keyBtn[k]; if(b) held[b]=false; if(b==='B'&&typeof COMBAT!=='undefined') COMBAT.bUp(); });
   // ── the jump: a hop up and over — onto a ledge a little higher than you, down off any height ──
   const J={h:0,v:0,on:false,lx:0,lz:0};
@@ -271,9 +277,9 @@ const ENGINE=(function(){
     if(e.button===0){ if(convo){ act(); return; } strike(); if(L&&L.combat) COMBAT.chargeStart(); }
     else if(e.button===2){ if(L&&L.combat) COMBAT.bDown(); else K.guarding=true; }
     else if(e.button===1){ if(L&&L.combat) COMBAT.toggleLock(); } });
-  addEventListener('mouseup',e=>{ if(e.button===0&&typeof COMBAT!=='undefined') COMBAT.chargeRelease(); if(!mlock) return; if(e.button===2){ if(typeof COMBAT!=='undefined') COMBAT.bUp(); K.guarding=false; } });
+  addEventListener('mouseup',e=>{ if(e.button===0&&typeof COMBAT!=='undefined') COMBAT.chargeRelease(); if(e.button===2) K.guarding=false;   /* V407: even once the mouse is free */ if(!mlock) return; if(e.button===2){ if(typeof COMBAT!=='undefined') COMBAT.bUp(); K.guarding=false; } });
   cv.addEventListener('contextmenu',e=>e.preventDefault());
-  document.addEventListener('pointerlockchange',()=>{ mlock=document.pointerLockElement===cv; document.body.classList.toggle('mlook',mlock); if(!mlock&&typeof COMBAT!=='undefined'&&COMBAT.pl.bDown) COMBAT.bUp(); });
+  document.addEventListener('pointerlockchange',()=>{ mlock=document.pointerLockElement===cv; document.body.classList.toggle('mlook',mlock); if(!mlock){ K.guarding=false; if(typeof COMBAT!=='undefined'&&COMBAT.pl.bDown) COMBAT.bUp(); } });
   addEventListener('mousemove',e=>{ if(!mlock||!L||L.custom) return; const m=MS(), dx=e.movementX||0, dy=e.movementY||0; if(Math.abs(dx)>300||Math.abs(dy)>300) return;   // (a jump some browsers send on lock)
     if(Math.abs(dx)>1) lookT=performance.now();
     yaw-=dx*0.0024*m.sens; pitch=Math.min(1.3,Math.max(PMIN(),pitch+dy*0.0019*m.sens*(m.inv?-1:1)));
@@ -327,7 +333,9 @@ const ENGINE=(function(){
       R.render(L.scene,cam); requestAnimationFrame(frame); return; }
     if(mlock&&!lockable()) mouseFree();
     if(holdT>0) holdT-=dt; const hold=holdT>0;   // ENGINE.hold(s): sat in a chair and the like — no walking, swinging or guarding
-    if(typeof COMBAT!=='undefined') COMBAT.frame(dt,!!(convo||busy||paused||hold));
+    /* V407: a fight stops for the fall, a scene, a kneel — but not for a rest: sitting (a bench, a campfire, a chair), lying down or
+       fishing no longer freezes the demons round you (it had been a free, safe pause anywhere). A blow stands you up (combat.js). */
+    if(typeof COMBAT!=='undefined') COMBAT.frame(dt,!!(convo||busy||paused||(hold&&!REST_POSE.has(holdMode))));
     const l=(convo||busy||paused||hold)?0:Math.hypot(ix,iz);
     K.climbing=!!CL; if(CL) climbStep(dt,(convo||busy||paused||hold)?0:ix,(convo||busy||paused||hold)?0:iz);
     else if(l>0.08){ const onFoot=!(L.mounted&&L.mounted())&&!(L.driving&&L.driving()), sp=(L.speed||4.3)*(onFoot?FOOT_PACE(L,ps)*PACE.mult(L):1)*(GAME.fx.swift?1.3:1)*(onFoot&&GAME.S.equip&&SYS.EQUIP[GAME.S.equip.legs]&&SYS.EQUIP[GAME.S.equip.legs].swift?1+SYS.EQUIP[GAME.S.equip.legs].swift:1)   /* V339: the Shoes of the Gospel of Peace */*(L.speedMult?L.speedMult():1)*(K.swimming?(K._under>0?1.05:0.58):1)*(L.combat?(COMBAT.moveMul?COMBAT.moveMul():COMBAT.pl.blocking?0.6:1):1), s=Math.min(1,l)*sp*dt/l, sn=Math.sin(yaw), cs=Math.cos(yaw), mx=(ix*cs+iz*sn)*s, mz=(-ix*sn+iz*cs)*s;
@@ -446,5 +454,5 @@ const ENGINE=(function(){
     if(window.__view){ cam.position.set(...window.__view.p); cam.lookAt(...window.__view.l); }
     { const PO=window.KLK_POST; if(PO&&PO.on) PO.render(L.scene,cam); else R.render(L.scene,cam); } requestAnimationFrame(frame); }   /* V135: High/Ultra draw through post.js */
 
-  return { pace:PACE, add, get, go, start, speak, set redirect(f){ redirect=f; }, get redirect(){ return redirect; }, P, K, cam, renderer:R, moveInput:()=>moveDir()||{x:0,z:0}, levels, hud, dressKnight, get level(){ return L; }, unstick:(q)=>unstick(L,q), talking:()=>convo&&convo.f, get yaw(){ return yaw; }, set yaw(v){ yaw=v; }, get pitch(){ return pitch; }, set pitch(v){ pitch=v; }, get fp(){ return FP; }, set fp(v){ FP=!!v; try{ localStorage.setItem('klk3d_fp',FP?'1':'0'); }catch(e){} if(FP) pitch=0.45; }, get fpMix(){ return fpMix; }, get busy(){ return busy; }, hold(s,mode){ holdT=s; holdMode=mode||null; }, get holdMode(){ return holdT>0?holdMode:null; }, knock(fx,fz){ if(J.on||(L&&L.mounted&&L.mounted())) return false; const dx=P.x-fx, dz=P.z-fz, d=Math.hypot(dx,dz)||1; P.face=Math.atan2(-dx,-dz); holdT=2.65; holdMode='knock'; K._kn=0; K._kmode=false; J.kx=dx/d; J.kz=dz/d; J.kt=0.55; if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('knock'); }catch(_){} return true; },   /* V165: shoved over (Dylan): he faces the shove and goes down backwards */ get holding(){ return holdT>0; }, calm, get ps(){ return ps; }, get airH(){ return J.h; }, pad:PAD, get airborne(){ return J.on; }, jump, plunge(){ if(J.on&&J.h>0.15){ J.v=Math.min(J.v,-10); return true; } return false; } };
+  return { REST_POSE, pace:PACE, add, get, go, start, speak, set redirect(f){ redirect=f; }, get redirect(){ return redirect; }, P, K, cam, renderer:R, moveInput:()=>moveDir()||{x:0,z:0}, levels, hud, dressKnight, get level(){ return L; }, unstick:(q)=>unstick(L,q), talking:()=>convo&&convo.f, get yaw(){ return yaw; }, set yaw(v){ yaw=v; }, get pitch(){ return pitch; }, set pitch(v){ pitch=v; }, get fp(){ return FP; }, set fp(v){ FP=!!v; try{ localStorage.setItem('klk3d_fp',FP?'1':'0'); }catch(e){} if(FP) pitch=0.45; }, get fpMix(){ return fpMix; }, get busy(){ return busy; }, hold(s,mode){ holdT=s; holdMode=mode||null; }, get holdMode(){ return holdT>0?holdMode:null; }, knock(fx,fz){ if(J.on||(L&&L.mounted&&L.mounted())) return false; const dx=P.x-fx, dz=P.z-fz, d=Math.hypot(dx,dz)||1; P.face=Math.atan2(-dx,-dz); holdT=2.65; holdMode='knock'; K._kn=0; K._kmode=false; J.kx=dx/d; J.kz=dz/d; J.kt=0.55; if(typeof SFX!=='undefined'&&SFX.play) try{ SFX.play('knock'); }catch(_){} return true; },   /* V165: shoved over (Dylan): he faces the shove and goes down backwards */ get holding(){ return holdT>0; }, calm, get ps(){ return ps; }, get airH(){ return J.h; }, pad:PAD, get airborne(){ return J.on; }, jump, plunge(){ if(J.on&&J.h>0.15){ J.v=Math.min(J.v,-10); return true; } return false; } };
 })();

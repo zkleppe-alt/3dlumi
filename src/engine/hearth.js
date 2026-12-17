@@ -83,7 +83,10 @@ const HEARTH=(function(){
     fire.ember.material.color.setRGB(0.6+0.4*k,0.25+0.18*k*Math.abs(Math.sin(t*3)),0.06);
     if(fire.light){ let night=0.5; try{ night=DAYNIGHT.state().night||0; }catch(e){} fire.light.intensity=(0.4+night*1.6)*k*(0.85+0.15*Math.sin(t*17)); }
     fire.smoke.forEach(p=>{ p.t+=dt*0.25; if(p.t>1) p.t-=1; const u=p.t; p.s.position.set(Math.sin(u*5+p.t)*0.15,0.6+u*2.4,Math.cos(u*4)*0.12); const sz=0.25+u*0.9; p.s.scale.set(sz,sz,1); p.s.material.opacity=(burning?0.28:0.14)*Math.sin(Math.PI*u)*k; }); }
+  /* V407: no fire, and no sleep, with demons about */
+  const foesNear=()=>{ const L=ENGINE.level, P=ENGINE.P, c=L&&L.combat; return !!(c&&c.foes&&c.foes.some(d=>d.alive&&!d.dying&&Math.hypot(d.x-P.x,d.z-P.z)<14)); };
   function canBuild(){ const L=ENGINE.level, P=ENGINE.P; if(!L||!(L.id==='world'||/^pw:/.test(L.id))) return 'Only out under the sky.';
+    if(foesNear()) return 'Not with demons this close — deal with them first.';
     if(L.treetops&&L.treetops.up) return 'Not up on the boards — come down to the ground.'; if(S().boating) return 'Not on the water.';
     const x=P.x+Math.sin(P.face)*1.3, z=P.z+Math.cos(P.face)*1.3, tx=Math.floor(x), tz=Math.floor(z); if(L.WK&&!L.WK(tx,tz)) return 'Not here — face open ground.';
     const t=L.T?L.T(tx,tz):0; if([3,20,21,29].includes(t)) return 'Not in the water.'; if((inv().firewood||0)<3) return 'You need three sticks of firewood.'; return null; }
@@ -141,6 +144,7 @@ const HEARTH=(function(){
       if(k==='read'){ const V=VERSES[Math.floor(Math.random()*VERSES.length)]; UI.close(); ENGINE.speak('By firelight',['You open the little book by the light of the fire.',`“${V[0]}” — ${V[1]}`],null,()=>menu()); return; }
       if(k==='lyre'){ UI.close(); lyreFire=true; try{ LYRE.set(true); }catch(e){} UI.toast('🎵 You play by the fire. Put the lyre away when you’re done.',2400); return; }
       if(k==='douse'){ putOut(); stand(); UI.toast('💧 You put out the fire and scatter the ashes.',1800); return; }
+      if(k==='sleep'&&foesNear()){ UI.toast('👹 You can’t sleep with demons this close.',1800); return; }
       if(k==='sleep'){ UI.close(); const s=S(), fade=document.getElementById('fade'); fade.classList.add('on');
         setTimeout(()=>{ if(s.dayFrac>=0.27) s.day=(s.day||1)+1; s.dayFrac=0.27; s.hp=s.maxHp; if(fire) fire.born=performance.now()-fire.life+20000; GAME.changed&&GAME.changed(); GAME.save&&GAME.save(); fade.classList.remove('on');
           ENGINE.speak('Under the stars',['You sleep by the embers under a sky full of stars, and wake to grey light and birdsong, rested.','“I laid me down and slept; I awaked; for the LORD sustained me.” — Psalm 3:5','(Rested and saved.)'],null,()=>stand()); },1300); return; } }}); }

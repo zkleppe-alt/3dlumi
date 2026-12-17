@@ -371,6 +371,7 @@ const COMBAT=(function(){
   function blockSpark(){ const p=P(); pop(p.x,ENGINE.level.ground(p.x,p.z)+1.8,p.z,'blocked','#a8d0ff'); }
   function takeHit(inc){ if(typeof SETTINGS!=='undefined'){ inc=Math.max(1,Math.round(inc*SETTINGS.dmg())); SETTINGS.hitAt=performance.now(); }   /* V364: the difficulty */
     if(typeof PETFIGHT!=='undefined'){ inc=PETFIGHT.soak(inc); if(inc<=0) return; }
+    if(ENGINE.holdMode&&ENGINE.REST_POSE&&ENGINE.REST_POSE.has(ENGINE.holdMode)){ ENGINE.hold(0); UI.toast('⚔️ You’re struck — on your feet!',1200); }   /* V407: a blow stands you up from a rest */
     if(inc>=S().hp&&PK().revive&&A()&&!A().revived){ A().revived=true; S().hp=Math.max(1,Math.round(S().maxHp*PK().revive)); pl.iframes=Math.max(pl.iframes,100); hud(); SFX.play('parry'); pop(P().x,ENGINE.level.ground(P().x,P().z)+2.4,P().z,'Living Water','#8ad8ff'); UI.toast('💧 Living Water — you stand again. (Once a fight.)',2200); return; }
     S().hp=Math.max(0,S().hp-inc); SFX.play(pl.blocking?'block':'hurt'); hud(); if(!pl.blocking&&ENGINE.K.hit) ENGINE.K.hit(); pop(P().x,ENGINE.level.ground(P().x,P().z)+1.9,P().z,'-'+inc,'#ff8a8a'); if(!pl.blocking) hurtFlash();
     if(S().hp<=0){ S().hp=S().maxHp; pl.iframes=90; hud(); const c=A(); later.length=0; c.shots.forEach(s=>c.fx.remove(s.m)); c.shots=[];

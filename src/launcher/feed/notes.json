@@ -1,5 +1,16 @@
 [
  {
+  "v": "V407",
+  "date": "2026-12-17",
+  "title": "No more sticky keys, and no resting mid-fight",
+  "notes": [
+   "Switching to another tab or app while holding a key no longer leaves your knight walking, charging or guarding when you come back.",
+   "Sitting on a bench, sitting by a campfire, or fishing no longer freezes the demons around you. If one strikes, you're back on your feet.",
+   "You can't light a campfire or sleep under the stars with demons close by.",
+   "Letting go of the right mouse button always lowers your shield, even after Esc has freed the mouse."
+  ]
+ },
+ {
   "v": "V406",
   "date": "2026-12-17",
   "title": "Safer saves",

@@ -3119,3 +3119,13 @@ Zak: "The floor of the walkway to the lighthouse flickers, and the boat decks fl
   - `S.chapels` is a count, so adding a chapel mid-order would shift it;
   - the catacomb layout bump drops `keys`, `helper`, `heart` and `names` by design, since doors and chests reset with the layout;
   - Blockfall's coin is spent once the game starts.
+
+
+## V407 — focus loss, resting in a fight
+- **core.js:**
+  - `letGo()` on window `blur` and on `visibilitychange` (hidden): clears `keys` and `held` and `K.guarding`, calls `COMBAT.chargeRelease()`, and `bUp()` if the guard was down. Checked: walk input reads 0 after a blur.
+  - `mouseup` with button 2 always clears `K.guarding`; losing the pointer lock clears it too.
+  - `REST_POSE` = sit, fish, lie (exported). Holds in those poses no longer pass `paused` to `COMBAT.frame`; every other hold (kneel, down, idle, climb, plant) still does. Checked with the frame's flags: sit and fish → not paused; kneel and down → paused.
+- **combat.js `takeHit()`:** a blow taken in a rest pose calls `hold(0)` and toasts "on your feet". Checked: hit while sitting → `holdMode` null.
+- **hearth.js:** `foesNear()` (a living demon within 14 tiles) refuses `canBuild()` and the Sleep option. Checked: the build is refused beside a demon.
+- **Harness note:** General Aiden's Bible gift starts a conversation shortly after a fresh ch5 start, and a conversation pauses combat, so combat tests must dismiss it first.
