@@ -28,6 +28,7 @@ const GAME=(function(){
   //  revive, cmdCd · petDmg, petHeal, petGuard, roar, gbreak, dive, cleanse, wallT, wallShots, wallHeal, wallK, cmdPow).
   //  Damage reduction from everything together stops at 35%.
   const PLAIN={atk:1,def:1,maxHp:1,crit:1,healMult:1,goldMult:1,dmgReduce:1,petBonus:1}, DR_CAP=0.35;
+  const BLESS={might:1,iron:1,eagle:1,swift:1};   // V408: the meals' and tonics' blessings (GAME.fx), read by recalc
   const petLine=id=>{ for(const b in SYS.PET_TREE) if(SYS.PET_TREE[b].nodes.some(n=>n.id===id)) return b; return null; };
   function recalc(){ let atk=S.baseAtk, def=S.baseDef, maxHp=S.baseMaxHp, crit=S.baseCrit, healMult=1, goldMult=1, dmgReduce=0, petBonus=0; const perk={};
     const lv=S.level-1; atk+=lv*3; def+=Math.floor(lv*3/2); maxHp+=lv*12;
@@ -38,6 +39,7 @@ const GAME=(function(){
     if(S.pet){ const L=SYS.PETS[S.pet.id], f=L.forms[S.pet.form], b=f.bonus||{};
       atk+=b.atk||0; def+=b.def||0; maxHp+=b.maxHp||0; crit+=b.crit||0; healMult+=b.healMult||0; dmgReduce+=b.dmgReduce||0;
       if(petBonus>0){ if(L.focus==='offense') atk+=petBonus; else if(L.focus==='defense'){ def+=petBonus; maxHp+=petBonus; } else maxHp+=petBonus*2; } }
+    if(typeof fx!=='undefined'){ if(fx.might) atk=Math.round(atk*1.25); if(fx.iron) def=Math.round(def*1.25); if(fx.eagle) crit+=0.15; }   // V408: the blessings, at last
     const ratio=S.maxHp>0?S.hp/S.maxHp:1;
     Object.assign(S,{atk,def,crit:Math.min(0.75,crit),maxHp,healMult,goldMult,dmgReduce:Math.min(DR_CAP,dmgReduce),perk}); S.hp=Math.min(S.maxHp,Math.round(S.maxHp*ratio)); }
   // ── gainXp: one skill point per level, full heal, pets evolve at PET_EVOLVE_LV ──
@@ -60,8 +62,11 @@ const GAME=(function(){
   // ── potions: heal ×healMult; tonics are timed (not saved, as in the game) ──
   const fx={};
   function drink(id){ const P=SYS.POTIONS[id]; if(!P||!(S.inventory[id]>0)) return null; S.inventory[id]--; let msg='';
-    if(P.heal){ const h=Math.round(P.heal*S.healMult); const before=S.hp; S.hp=Math.min(S.maxHp,S.hp+h); msg=`+${S.hp-before} HP`; if(P.cure) for(const k in fx) delete fx[k]; if(P.fx){ fx[P.fx]=P.ms/1000; msg=P.note; } }   /* V367: a meal heals and blesses */
-    else if(P.fx){ fx[P.fx]=P.ms/1000; msg=P.note; }
+    /* V408: each blessing keeps its own timer — attack, defence, crit and speed stack with each other and run out one by one;
+       the same blessing again keeps whichever time is longer (it doesn't double). The Elixir clears ills, not blessings. */
+    const bless=()=>{ fx[P.fx]=Math.max(fx[P.fx]||0,P.ms/1000); recalc(); };
+    if(P.heal){ const h=Math.round(P.heal*S.healMult); const before=S.hp; S.hp=Math.min(S.maxHp,S.hp+h); msg=`+${S.hp-before} HP`; if(P.cure) for(const k in fx) if(!BLESS[k]) delete fx[k]; if(P.fx){ bless(); msg=P.note; } }   /* V367: a meal heals and blesses */
+    else if(P.fx){ bless(); msg=P.note; }
     else if(P.murky){ const roll=Math.random()*100; let acc=0, out='heal'; for(const [w,k] of SYS.MURKY_TABLE){ acc+=w; if(roll<acc){ out=k; break; } }
       if(out==='heal'){ S.hp=Math.min(S.maxHp,S.hp+60); msg='It tastes of honey. +60 HP'; } else if(out==='gold'){ const g=15+Math.floor(Math.random()*26); S.gold+=g; msg=`A coin at the bottom! +${g}g`; }
       else if(out==='full'){ S.hp=S.maxHp; msg='Clear and cold. Full health!'; } else msg='Hic! "A merry heart doeth good like a medicine." — Prov 17:22'; }
@@ -112,7 +117,7 @@ const GAME=(function(){
   // the clock: play time, and the hour (the inn sets it)
   let last=performance.now();
   function tick(){ const now=performance.now(), dt=Math.min(1,(now-last)/1000); last=now; S.playMs+=dt*1000; S.dayFrac+=dt/(72*60);   // a full day every 72 real minutes, as in the game if(S.dayFrac>=1){ S.dayFrac-=1; S.day++; }
-    for(const k in fx){ fx[k]-=dt; if(fx[k]<=0) delete fx[k]; } }
+    let gone=false; for(const k in fx){ fx[k]-=dt; if(fx[k]<=0){ delete fx[k]; gone=true; } } if(gone){ recalc(); changed(); } }
   return { get S(){ return S; }, get slot(){ return slot; }, SLOTS, recalc, gainXp, addGold, canBuy, buySkill, respec, respecCost, spent, wear, drink, eat, fx, skillNode, aogWorn,
     save, load, peek, newGame, set started(v){ started=!!v; }, get started(){ return started; }, presets, set defaultPreset(k){ defaultPreset=k; }, erase, exportCode, importCode, tick, on:f=>listeners.push(f), changed, xpForLevel };
 })();

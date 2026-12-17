@@ -6,7 +6,7 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* V229: an installable web app — play offline, in its own window (sw.js); only where it is served over the web.
    V282: installed (its own window), it keeps the version you have until you choose to update, like the desktop launcher. */
-window.KLK_VER='V407';
+window.KLK_VER='V408';
 try{ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search))) addEventListener('load',async()=>{
   try{ const reg=await navigator.serviceWorker.register('sw.js'); const app=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
     if(!app) return; await navigator.serviceWorker.ready; const sw=navigator.serviceWorker.controller||reg.active; if(!sw) return; sw.postMessage({pin:true});
@@ -4920,6 +4920,7 @@ const GAME=(function(){
   //  revive, cmdCd · petDmg, petHeal, petGuard, roar, gbreak, dive, cleanse, wallT, wallShots, wallHeal, wallK, cmdPow).
   //  Damage reduction from everything together stops at 35%.
   const PLAIN={atk:1,def:1,maxHp:1,crit:1,healMult:1,goldMult:1,dmgReduce:1,petBonus:1}, DR_CAP=0.35;
+  const BLESS={might:1,iron:1,eagle:1,swift:1};   // V408: the meals' and tonics' blessings (GAME.fx), read by recalc
   const petLine=id=>{ for(const b in SYS.PET_TREE) if(SYS.PET_TREE[b].nodes.some(n=>n.id===id)) return b; return null; };
   function recalc(){ let atk=S.baseAtk, def=S.baseDef, maxHp=S.baseMaxHp, crit=S.baseCrit, healMult=1, goldMult=1, dmgReduce=0, petBonus=0; const perk={};
     const lv=S.level-1; atk+=lv*3; def+=Math.floor(lv*3/2); maxHp+=lv*12;
@@ -4930,6 +4931,7 @@ const GAME=(function(){
     if(S.pet){ const L=SYS.PETS[S.pet.id], f=L.forms[S.pet.form], b=f.bonus||{};
       atk+=b.atk||0; def+=b.def||0; maxHp+=b.maxHp||0; crit+=b.crit||0; healMult+=b.healMult||0; dmgReduce+=b.dmgReduce||0;
       if(petBonus>0){ if(L.focus==='offense') atk+=petBonus; else if(L.focus==='defense'){ def+=petBonus; maxHp+=petBonus; } else maxHp+=petBonus*2; } }
+    if(typeof fx!=='undefined'){ if(fx.might) atk=Math.round(atk*1.25); if(fx.iron) def=Math.round(def*1.25); if(fx.eagle) crit+=0.15; }   // V408: the blessings, at last
     const ratio=S.maxHp>0?S.hp/S.maxHp:1;
     Object.assign(S,{atk,def,crit:Math.min(0.75,crit),maxHp,healMult,goldMult,dmgReduce:Math.min(DR_CAP,dmgReduce),perk}); S.hp=Math.min(S.maxHp,Math.round(S.maxHp*ratio)); }
   // ── gainXp: one skill point per level, full heal, pets evolve at PET_EVOLVE_LV ──
@@ -4952,8 +4954,11 @@ const GAME=(function(){
   // ── potions: heal ×healMult; tonics are timed (not saved, as in the game) ──
   const fx={};
   function drink(id){ const P=SYS.POTIONS[id]; if(!P||!(S.inventory[id]>0)) return null; S.inventory[id]--; let msg='';
-    if(P.heal){ const h=Math.round(P.heal*S.healMult); const before=S.hp; S.hp=Math.min(S.maxHp,S.hp+h); msg=`+${S.hp-before} HP`; if(P.cure) for(const k in fx) delete fx[k]; if(P.fx){ fx[P.fx]=P.ms/1000; msg=P.note; } }   /* V367: a meal heals and blesses */
-    else if(P.fx){ fx[P.fx]=P.ms/1000; msg=P.note; }
+    /* V408: each blessing keeps its own timer — attack, defence, crit and speed stack with each other and run out one by one;
+       the same blessing again keeps whichever time is longer (it doesn't double). The Elixir clears ills, not blessings. */
+    const bless=()=>{ fx[P.fx]=Math.max(fx[P.fx]||0,P.ms/1000); recalc(); };
+    if(P.heal){ const h=Math.round(P.heal*S.healMult); const before=S.hp; S.hp=Math.min(S.maxHp,S.hp+h); msg=`+${S.hp-before} HP`; if(P.cure) for(const k in fx) if(!BLESS[k]) delete fx[k]; if(P.fx){ bless(); msg=P.note; } }   /* V367: a meal heals and blesses */
+    else if(P.fx){ bless(); msg=P.note; }
     else if(P.murky){ const roll=Math.random()*100; let acc=0, out='heal'; for(const [w,k] of SYS.MURKY_TABLE){ acc+=w; if(roll<acc){ out=k; break; } }
       if(out==='heal'){ S.hp=Math.min(S.maxHp,S.hp+60); msg='It tastes of honey. +60 HP'; } else if(out==='gold'){ const g=15+Math.floor(Math.random()*26); S.gold+=g; msg=`A coin at the bottom! +${g}g`; }
       else if(out==='full'){ S.hp=S.maxHp; msg='Clear and cold. Full health!'; } else msg='Hic! "A merry heart doeth good like a medicine." — Prov 17:22'; }
@@ -5004,7 +5009,7 @@ const GAME=(function(){
   // the clock: play time, and the hour (the inn sets it)
   let last=performance.now();
   function tick(){ const now=performance.now(), dt=Math.min(1,(now-last)/1000); last=now; S.playMs+=dt*1000; S.dayFrac+=dt/(72*60);   // a full day every 72 real minutes, as in the game if(S.dayFrac>=1){ S.dayFrac-=1; S.day++; }
-    for(const k in fx){ fx[k]-=dt; if(fx[k]<=0) delete fx[k]; } }
+    let gone=false; for(const k in fx){ fx[k]-=dt; if(fx[k]<=0){ delete fx[k]; gone=true; } } if(gone){ recalc(); changed(); } }
   return { get S(){ return S; }, get slot(){ return slot; }, SLOTS, recalc, gainXp, addGold, canBuy, buySkill, respec, respecCost, spent, wear, drink, eat, fx, skillNode, aogWorn,
     save, load, peek, newGame, set started(v){ started=!!v; }, get started(){ return started; }, presets, set defaultPreset(k){ defaultPreset=k; }, erase, exportCode, importCode, tick, on:f=>listeners.push(f), changed, xpForLevel };
 })();
@@ -6211,7 +6216,7 @@ const SERVICES=(function(){
       +Object.entries(REST_OPTS).map(([k,o])=>`<button class="gm-item" data-act="${k}"><span>${o.icon} ${o.label} <span class="ds">${o.time}</span></span></button>`).join('')
       +`<button class="gm-item" data-act="no"><span>✋ Never mind</span></button>`;
     UI.sheet({title:'🛏 The Gilded Gate Inn',html:h,act:k=>{ UI.close(); if(k==='no') return; const o=REST_OPTS[k], S=GAME.S, fade=$('fade');
-      fade.classList.add('on'); setTimeout(()=>{ if(o.frac<=S.dayFrac) S.day++; S.dayFrac=o.frac; S.hp=S.maxHp; for(const f in GAME.fx) delete GAME.fx[f]; GAME.changed(); GAME.save();
+      fade.classList.add('on'); setTimeout(()=>{ if(o.frac<=S.dayFrac) S.day++; S.dayFrac=o.frac; S.hp=S.maxHp; for(const f in GAME.fx) delete GAME.fx[f]; GAME.recalc(); GAME.changed(); GAME.save();
         fade.classList.remove('on'); UI.toast(o.phrase+' Fully rested — saved.',2600); },1100); }}); }
   const RIBBONS=['','🎀','⭐','🔥','✝','🌊','🍀'];
   function openStylist(){ const S=GAME.S; if(!S.pet){ ENGINE.speak('Pet Stylist',['💈 The stylist smiles — "Bring me a companion to dress, dear!"']); return; }
@@ -13505,6 +13510,18 @@ const ROOTLEGS=(function(){
 const COMBAT_PET={on:false};   /* V314: set while a companion's bite lands (a bite can't drive the Iron Wraith out of the armour) */
 const COMBAT=(function(){
   const PX=1/16, STEP=1/60;
+  /* V408: THE REALM'S DEMONS GROW WITH THEIR GROUND. Before, every demon on the roads struck for 6 less your defence, so by
+     level 5 every blow was 1. Now (the way most RPGs do it: a zone has a level, and the gap between it and yours matters):
+     · a demon's blow is 8% of the health a knight of ITS level would have (100 + 12 per level), softened by your defence on a
+       curve that never reaches zero — def/(def + 20 + 8×its level) — so armour always helps but never makes you untouchable;
+     · each level it stands above you adds 15% to its blows (up to ×2.5), each level below takes 8% off (down to ×0.5);
+     · and your own blows lose 10% for each level you stand below it (down to ×0.5) — under-levelled, they're hard to kill;
+     · a new knight (below level 6) is never struck for more than 12% of his health in one blow, so the first roads teach
+       rather than punish. Its health (luminar.js spawnDemons) is two of a level-matched knight's blows. */
+  const LVGAP={ par:L=>100+12*(L-1),
+    hit(L,mult){ const s=S(), g=L-(s.level||1), raw=LVGAP.par(L)*0.08*mult, gm=g>0?Math.min(2.5,1+0.15*g):Math.max(0.5,1+0.08*g), arm=(s.def||0)/((s.def||0)+20+8*L);
+      let inc=raw*gm*(1-arm); if((s.level||1)<6) inc=Math.min(inc,s.maxHp*0.12); return Math.max(1,Math.round(inc)); },
+    out(L){ const g=L-(S().level||1); return g>0?Math.max(0.5,1-0.1*g):1; } };
   const SWING={ light:{windup:3,dur:12,reach:1.5,half:Math.PI*0.48,mult:1.0,knock:4}, heavy:{windup:6,dur:18,reach:1.7,half:Math.PI*0.62,mult:1.7,knock:8} };
   const GP={name:'Ground Pound',mult:1.6,radius:2.3,knock:14};
   const BOSS_CAP=0.08, BOSS_GATE=300;
@@ -13661,6 +13678,7 @@ const COMBAT=(function(){
     return Math.max(1,Math.round(Math.min(dmg,Math.ceil(d.maxHp*(d.bf&&typeof BOSSFIGHT!=='undefined'?BOSSFIGHT.cap(d):BOSS_CAP)))*(braced?0.3:1)*arm)); }
   function hitFoe(d,dmg,crit,vx,vz,dist,knock){ const c=A();
     if(c.cfg.onHit&&c.cfg.onHit(d)===false){ d.hurt=3; pop(d.x,ENGINE.level.ground(d.x,d.z)+(d.boss?2.6:1.6),d.z,'—','#a8b0c8'); return; }
+    if(c.cfg.mode==='world'&&!d.boss&&d.level) dmg*=LVGAP.out(d.level);   /* V408: under-levelled, your blows bite less */
     dmg=Math.round(dmg); d.hp-=dmg; SFX.play('hit',crit); d.hurt=8; d.flash=5; d.squash=1; spark(d,crit); hitStop=Math.max(hitStop,(knock>=10?0.11:knock>=8?0.085:0.06)+(crit?0.03:0)); shake=Math.max(shake,(knock>=10?0.32:knock>=8?0.2:0.12)+(crit?0.08:0));
     if(d.lunge&&!(styleOf(d)==='brute'&&d.lunge===1&&knock<8)){ d.lunge=0; d.lungeCd=50; }   // a blow breaks a wind-up (the brute's only a heavy one)
     if(!d.boss&&!d.custom&&!d.ai&&d.hp>0&&knock>=(styleOf(d)==='brute'?10:8)&&!(d.down>0)){ d.down=48; d.lunge=0; d.stag=0; pop(d.x,ENGINE.level.ground(d.x,d.z)+1.2,d.z,'Down!','#ffc89a'); }   /* V146: a heavy blow knocks it off its feet */
@@ -13873,7 +13891,7 @@ const COMBAT=(function(){
       else c.cfg.onDeath&&c.cfg.onDeath();
       return true; } return false; }
   // the overworld rule: max(1, atk − def), less the damage reduction; guarding takes a tenth and shoves it off
-  function worldContact(d,dx,dz,dist,mult){ let inc=Math.max(1,Math.round((d.atk||6)*(mult||1))-S().def); inc=Math.max(1,Math.round(inc*(1-S().dmgReduce))); let kb=1.5, ifr=40;
+  function worldContact(d,dx,dz,dist,mult){ let inc=d.level?LVGAP.hit(d.level,mult||1):Math.max(1,Math.round((d.atk||6)*(mult||1))-S().def); inc=Math.max(1,Math.round(inc*(1-S().dmgReduce))); let kb=1.5, ifr=40;
     if(pl.blocking){ inc=Math.max(1,Math.ceil(inc*(PK().blockK||0.1))); blockSpark(); kb=3.2; ifr=70; }
     pl.iframes=ifr; push(d,-dx/dist,-dz/dist,kb); takeHit(inc); }
   function push(d,ux,uz,tiles){ for(let s=0;s<Math.ceil(tiles*4);s++){ const nx=d.x+ux*0.25, nz=d.z+uz*0.25; if(!walk(nx,nz)) break; d.x=nx; d.z=nz; } }
@@ -13887,6 +13905,7 @@ const COMBAT=(function(){
     for(let i=later.length-1;i>=0;i--){ if(--later[i][0]<=0){ const f=later[i][1]; later.splice(i,1); f(); } }
     stepDrops(); if(pl.airSwingT>0) pl.airSwingT--; if(pl.punish>0) pl.punish--; if(pl.counter>0) pl.counter--;
     if(typeof PETFIGHT!=='undefined') PETFIGHT.step(c,PFK);
+    if(c.revived){ const hot=c.foes.some(d=>d.alive&&(d.boss||Math.hypot(d.x-p.x,d.z-p.z)<12)); c._calm=hot?0:(c._calm||0)+1; if(c._calm>=600){ c.revived=false; c._calm=0; } }   /* V408: Living Water comes back once you've been clear of demons for ten seconds */
     if(PK().regen&&(c._rg=(c._rg||0)+1)>=180){ c._rg=0; const s=S(); if(s.hp<s.maxHp&&s.hp>0&&c.foes.some(d=>d.alive&&(d.boss||Math.hypot(d.x-p.x,d.z-p.z)<9))){ s.hp=Math.min(s.maxHp,s.hp+Math.max(1,Math.round(s.maxHp*PK().regen))); hud(); } }
     if(pl.leap){ pl.leapT++; const k=pl.leapT; pl.jumpY=k<=12?Math.sin(k/12*Math.PI/2)*0.95:Math.max(0,0.95*(1-(k-12)/6)); if(k>=18){ pl.leap=0; pl.jumpY=0; } }   // up for twelve steps, down in six
     if(pl.swing>0) pl.swing--; if(pl.iframes>0) pl.iframes--; if(pl.guardBreak>0) pl.guardBreak--; pl.blocking=pl.bDown&&!(pl.guardBreak>0)&&!bowOn(); if(pl.dodgeCd>0) pl.dodgeCd--; if(pl.comboT>0&&--pl.comboT<=0) pl.combo=0;
@@ -37592,11 +37611,11 @@ const NIGHTLIFE=(()=>{
   function spawnDemons(){ COMBAT.clear(world); const P=ENGINE.P;
     WD.zones.forEach((z,zi)=>{ const n=HUNT.count(zi), nb=HUNT.night(); for(let i=0;i<n;i++){ let x,y,tries=0;
       do{ x=z.x0+Math.floor(Math.random()*(z.x1-z.x0)); y=z.y0+Math.floor(Math.random()*(z.y1-z.y0)); tries++; } while((!world.walkTile(x,y)||world.guarded(x,y)||Math.hypot(x+0.5-P.x,y+0.5-P.z)<8)&&tries<40);
-      if(tries<40){ const lvl=z.level+(nb?HUNT.BOOST:0), hp=5+lvl*2; COMBAT.foe(world,{x:x+0.5,z:y+0.5,hp,level:lvl,xp:4+lvl*3,atk:6,form:(Math.random()*4)|0,zi,nightBuff:nb}); } } });
+      if(tries<40){ const lvl=z.level+(nb?HUNT.BOOST:0), hp=Math.round(2*(15+4.5*(lvl-1)));   /* V408: two blows of a level-matched knight */ COMBAT.foe(world,{x:x+0.5,z:y+0.5,hp,level:lvl,xp:4+lvl*3,atk:6,form:(Math.random()*4)|0,zi,nightBuff:nb}); } } });
     // the roads at peace — except where a bounty's cull has called the dark back (spawnCullDemons)
     if(BOUNTY&&S().hunt&&S().hunt.done) BOUNTY.culls().forEach(({zi,n})=>{ const z=WD.zones[zi]; if(!z) return; const nb=HUNT.night(); for(let i=0;i<n;i++){ let x,y,tries=0;
       do{ x=z.x0+Math.floor(Math.random()*(z.x1-z.x0)); y=z.y0+Math.floor(Math.random()*(z.y1-z.y0)); tries++; } while((!world.walkTile(x,y)||Math.hypot(x+0.5-P.x,y+0.5-P.z)<8)&&tries<40);
-      if(tries<40){ const lvl=z.level+(nb?HUNT.BOOST:0), hp=5+lvl*2; COMBAT.foe(world,{x:x+0.5,z:y+0.5,hp,level:lvl,xp:4+lvl*3,atk:6,form:(Math.random()*4)|0,zi,cull:true,nightBuff:nb}); } } }); }
+      if(tries<40){ const lvl=z.level+(nb?HUNT.BOOST:0), hp=Math.round(2*(15+4.5*(lvl-1)));   /* V408: two blows of a level-matched knight */ COMBAT.foe(world,{x:x+0.5,z:y+0.5,hp,level:lvl,xp:4+lvl*3,atk:6,form:(Math.random()*4)|0,zi,cull:true,nightBuff:nb}); } } }); }
   const prime=world.onEnter; world.onEnter=sp=>{ prime(sp); spawnDemons(); };
   if(typeof PASTIME_DATA!=='undefined'&&PASTIME_DATA.rogues) world._rogues=rogues(world,PASTIME_DATA.rogues,PASTIME_DATA.doodles);   // Dylan, Ethan, Ranger Cody — and the doodles
   // where you stand is saved, and the warm springs mend you as they do in the game

@@ -3129,3 +3129,18 @@ Zak: "The floor of the walkway to the lighthouse flickers, and the boat decks fl
 - **combat.js `takeHit()`:** a blow taken in a rest pose calls `hold(0)` and toasts "on your feet". Checked: hit while sitting → `holdMode` null.
 - **hearth.js:** `foesNear()` (a living demon within 14 tiles) refuses `canBuild()` and the Sleep option. Checked: the build is refused beside a demon.
 - **Harness note:** General Aiden's Bible gift starts a conversation shortly after a fresh ch5 start, and a conversation pauses combat, so combat tests must dismiss it first.
+
+
+## V408 — realm demons scale by level; blessings work; revive per fight
+- **combat.js `LVGAP`:**
+  - `hit(L, mult)`: 8% of `par(L) = 100 + 12(L−1)`, × the level gap (+15% per level above you, up to ×2.5; −8% per level below, down to ×0.5), × (1 − def/(def + 20 + 8L)). Below level 6 it's capped at 12% of maxHp.
+  - `worldContact` uses it for any foe with a `level` (the old atk − def otherwise). `hitFoe` in world mode multiplies your blows on non-boss demons by `out(L)`: −10% per level you're under, down to ×0.5.
+  - Dungeon and boss formulas are unchanged.
+- **cities/luminar.js:** realm and cull demons' HP = 2 × (15 + 4.5(L−1)), two blows of a level-matched knight (L3 48 … L14 147); it was 5 + 2L.
+  - Modelled: a new L1 knight in a level 3 zone takes 12 per hit and needs 4 swings. At the ch5 start (L15, def 41) a level 13 demon hits for 12, measured in game (12, 12).
+- **state.js:**
+  - `recalc()` applies `GAME.fx`: might ×1.25 atk, iron ×1.25 def, eagle +0.15 crit.
+  - `drink()` keeps the longer timer for the same blessing and calls `recalc()`; `tick()` recalcs when a blessing expires.
+  - The Elixir's cure no longer clears blessings. Inn sleep (services.js) recalcs after clearing them.
+  - Checked: atk 84 → 105, def 41 → 51, crit 0.12 → 0.27; iron expiring → def back to 41, might and eagle kept.
+- **combat.js:** `c.revived` resets after 600 steps (10 s) with no living demon within 12 tiles.

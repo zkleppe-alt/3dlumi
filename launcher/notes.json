@@ -1,5 +1,15 @@
 [
  {
+  "v": "V408",
+  "date": "2026-12-17",
+  "title": "Demons that grow with the land, and blessings that work",
+  "notes": [
+   "The demons on the roads now match their ground. Each zone has a level: the farther and wilder the land, the harder its demons hit and the longer they take to fell. If you're under-levelled for a zone, you'll feel it. If you've out-grown it, its demons go down fast. A new knight (below level 6) is never hit for more than an eighth of his health at once.",
+   "Meals and tonics now give the blessings they promise: +25% attack, +25% defence and +15% crit, as well as speed. Each keeps its own timer, so they stack with one another and run out one by one. Eating the same blessing again keeps the longer time.",
+   "Living Water, the Psalmist's last gift, comes back once you've been clear of demons for ten seconds, so it really is once a fight now, out on the roads too."
+  ]
+ },
+ {
   "v": "V407",
   "date": "2026-12-17",
   "title": "No more sticky keys, and no resting mid-fight",

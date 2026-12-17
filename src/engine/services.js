@@ -35,7 +35,7 @@ const SERVICES=(function(){
       +Object.entries(REST_OPTS).map(([k,o])=>`<button class="gm-item" data-act="${k}"><span>${o.icon} ${o.label} <span class="ds">${o.time}</span></span></button>`).join('')
       +`<button class="gm-item" data-act="no"><span>✋ Never mind</span></button>`;
     UI.sheet({title:'🛏 The Gilded Gate Inn',html:h,act:k=>{ UI.close(); if(k==='no') return; const o=REST_OPTS[k], S=GAME.S, fade=$('fade');
-      fade.classList.add('on'); setTimeout(()=>{ if(o.frac<=S.dayFrac) S.day++; S.dayFrac=o.frac; S.hp=S.maxHp; for(const f in GAME.fx) delete GAME.fx[f]; GAME.changed(); GAME.save();
+      fade.classList.add('on'); setTimeout(()=>{ if(o.frac<=S.dayFrac) S.day++; S.dayFrac=o.frac; S.hp=S.maxHp; for(const f in GAME.fx) delete GAME.fx[f]; GAME.recalc(); GAME.changed(); GAME.save();
         fade.classList.remove('on'); UI.toast(o.phrase+' Fully rested — saved.',2600); },1100); }}); }
   const RIBBONS=['','🎀','⭐','🔥','✝','🌊','🍀'];
   function openStylist(){ const S=GAME.S; if(!S.pet){ ENGINE.speak('Pet Stylist',['💈 The stylist smiles — "Bring me a companion to dress, dear!"']); return; }

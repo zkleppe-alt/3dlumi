@@ -12,6 +12,18 @@
 const COMBAT_PET={on:false};   /* V314: set while a companion's bite lands (a bite can't drive the Iron Wraith out of the armour) */
 const COMBAT=(function(){
   const PX=1/16, STEP=1/60;
+  /* V408: THE REALM'S DEMONS GROW WITH THEIR GROUND. Before, every demon on the roads struck for 6 less your defence, so by
+     level 5 every blow was 1. Now (the way most RPGs do it: a zone has a level, and the gap between it and yours matters):
+     · a demon's blow is 8% of the health a knight of ITS level would have (100 + 12 per level), softened by your defence on a
+       curve that never reaches zero — def/(def + 20 + 8×its level) — so armour always helps but never makes you untouchable;
+     · each level it stands above you adds 15% to its blows (up to ×2.5), each level below takes 8% off (down to ×0.5);
+     · and your own blows lose 10% for each level you stand below it (down to ×0.5) — under-levelled, they're hard to kill;
+     · a new knight (below level 6) is never struck for more than 12% of his health in one blow, so the first roads teach
+       rather than punish. Its health (luminar.js spawnDemons) is two of a level-matched knight's blows. */
+  const LVGAP={ par:L=>100+12*(L-1),
+    hit(L,mult){ const s=S(), g=L-(s.level||1), raw=LVGAP.par(L)*0.08*mult, gm=g>0?Math.min(2.5,1+0.15*g):Math.max(0.5,1+0.08*g), arm=(s.def||0)/((s.def||0)+20+8*L);
+      let inc=raw*gm*(1-arm); if((s.level||1)<6) inc=Math.min(inc,s.maxHp*0.12); return Math.max(1,Math.round(inc)); },
+    out(L){ const g=L-(S().level||1); return g>0?Math.max(0.5,1-0.1*g):1; } };
   const SWING={ light:{windup:3,dur:12,reach:1.5,half:Math.PI*0.48,mult:1.0,knock:4}, heavy:{windup:6,dur:18,reach:1.7,half:Math.PI*0.62,mult:1.7,knock:8} };
   const GP={name:'Ground Pound',mult:1.6,radius:2.3,knock:14};
   const BOSS_CAP=0.08, BOSS_GATE=300;
@@ -168,6 +180,7 @@ const COMBAT=(function(){
     return Math.max(1,Math.round(Math.min(dmg,Math.ceil(d.maxHp*(d.bf&&typeof BOSSFIGHT!=='undefined'?BOSSFIGHT.cap(d):BOSS_CAP)))*(braced?0.3:1)*arm)); }
   function hitFoe(d,dmg,crit,vx,vz,dist,knock){ const c=A();
     if(c.cfg.onHit&&c.cfg.onHit(d)===false){ d.hurt=3; pop(d.x,ENGINE.level.ground(d.x,d.z)+(d.boss?2.6:1.6),d.z,'—','#a8b0c8'); return; }
+    if(c.cfg.mode==='world'&&!d.boss&&d.level) dmg*=LVGAP.out(d.level);   /* V408: under-levelled, your blows bite less */
     dmg=Math.round(dmg); d.hp-=dmg; SFX.play('hit',crit); d.hurt=8; d.flash=5; d.squash=1; spark(d,crit); hitStop=Math.max(hitStop,(knock>=10?0.11:knock>=8?0.085:0.06)+(crit?0.03:0)); shake=Math.max(shake,(knock>=10?0.32:knock>=8?0.2:0.12)+(crit?0.08:0));
     if(d.lunge&&!(styleOf(d)==='brute'&&d.lunge===1&&knock<8)){ d.lunge=0; d.lungeCd=50; }   // a blow breaks a wind-up (the brute's only a heavy one)
     if(!d.boss&&!d.custom&&!d.ai&&d.hp>0&&knock>=(styleOf(d)==='brute'?10:8)&&!(d.down>0)){ d.down=48; d.lunge=0; d.stag=0; pop(d.x,ENGINE.level.ground(d.x,d.z)+1.2,d.z,'Down!','#ffc89a'); }   /* V146: a heavy blow knocks it off its feet */
@@ -380,7 +393,7 @@ const COMBAT=(function(){
       else c.cfg.onDeath&&c.cfg.onDeath();
       return true; } return false; }
   // the overworld rule: max(1, atk − def), less the damage reduction; guarding takes a tenth and shoves it off
-  function worldContact(d,dx,dz,dist,mult){ let inc=Math.max(1,Math.round((d.atk||6)*(mult||1))-S().def); inc=Math.max(1,Math.round(inc*(1-S().dmgReduce))); let kb=1.5, ifr=40;
+  function worldContact(d,dx,dz,dist,mult){ let inc=d.level?LVGAP.hit(d.level,mult||1):Math.max(1,Math.round((d.atk||6)*(mult||1))-S().def); inc=Math.max(1,Math.round(inc*(1-S().dmgReduce))); let kb=1.5, ifr=40;
     if(pl.blocking){ inc=Math.max(1,Math.ceil(inc*(PK().blockK||0.1))); blockSpark(); kb=3.2; ifr=70; }
     pl.iframes=ifr; push(d,-dx/dist,-dz/dist,kb); takeHit(inc); }
   function push(d,ux,uz,tiles){ for(let s=0;s<Math.ceil(tiles*4);s++){ const nx=d.x+ux*0.25, nz=d.z+uz*0.25; if(!walk(nx,nz)) break; d.x=nx; d.z=nz; } }
@@ -394,6 +407,7 @@ const COMBAT=(function(){
     for(let i=later.length-1;i>=0;i--){ if(--later[i][0]<=0){ const f=later[i][1]; later.splice(i,1); f(); } }
     stepDrops(); if(pl.airSwingT>0) pl.airSwingT--; if(pl.punish>0) pl.punish--; if(pl.counter>0) pl.counter--;
     if(typeof PETFIGHT!=='undefined') PETFIGHT.step(c,PFK);
+    if(c.revived){ const hot=c.foes.some(d=>d.alive&&(d.boss||Math.hypot(d.x-p.x,d.z-p.z)<12)); c._calm=hot?0:(c._calm||0)+1; if(c._calm>=600){ c.revived=false; c._calm=0; } }   /* V408: Living Water comes back once you've been clear of demons for ten seconds */
     if(PK().regen&&(c._rg=(c._rg||0)+1)>=180){ c._rg=0; const s=S(); if(s.hp<s.maxHp&&s.hp>0&&c.foes.some(d=>d.alive&&(d.boss||Math.hypot(d.x-p.x,d.z-p.z)<9))){ s.hp=Math.min(s.maxHp,s.hp+Math.max(1,Math.round(s.maxHp*PK().regen))); hud(); } }
     if(pl.leap){ pl.leapT++; const k=pl.leapT; pl.jumpY=k<=12?Math.sin(k/12*Math.PI/2)*0.95:Math.max(0,0.95*(1-(k-12)/6)); if(k>=18){ pl.leap=0; pl.jumpY=0; } }   // up for twelve steps, down in six
     if(pl.swing>0) pl.swing--; if(pl.iframes>0) pl.iframes--; if(pl.guardBreak>0) pl.guardBreak--; pl.blocking=pl.bDown&&!(pl.guardBreak>0)&&!bowOn(); if(pl.dodgeCd>0) pl.dodgeCd--; if(pl.comboT>0&&--pl.comboT<=0) pl.combo=0;
