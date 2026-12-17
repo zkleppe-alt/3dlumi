@@ -1,5 +1,15 @@
 [
  {
+  "v": "V405",
+  "date": "2026-12-17",
+  "title": "Autosave",
+  "notes": [
+   "The game now saves itself every 30 seconds while you're out in the realm, and whenever you switch away from it or close the tab. Before, it saved only at doors, chests and quest steps, so a phone closing the game in the background could lose your recent gold, XP and catches.",
+   "A chapel's chests stay empty once you've looted them, even if you leave and come back.",
+   "Arriving somewhere new clears the last \"safe shore\" the rough-water current returns you to."
+  ]
+ },
+ {
   "v": "V404",
   "date": "2026-12-17",
   "title": "The Homestead waits for you",

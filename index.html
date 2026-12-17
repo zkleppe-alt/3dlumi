@@ -6,7 +6,7 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* V229: an installable web app — play offline, in its own window (sw.js); only where it is served over the web.
    V282: installed (its own window), it keeps the version you have until you choose to update, like the desktop launcher. */
-window.KLK_VER='V404';
+window.KLK_VER='V405';
 try{ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search))) addEventListener('load',async()=>{
   try{ const reg=await navigator.serviceWorker.register('sw.js'); const app=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
     if(!app) return; await navigator.serviceWorker.ready; const sw=navigator.serviceWorker.controller||reg.active; if(!sw) return; sw.postMessage({pin:true});
@@ -4992,12 +4992,17 @@ const GAME=(function(){
   function newGame(n,preset){ preset=preset||defaultPreset; S=fresh(); slot=n||slot; if(preset&&presets[preset]) presets[preset].make(S); recalc(); if(preset) S.hp=S.maxHp; save(slot); changed(); }
   function erase(n){ try{ localStorage.removeItem(KEY+n); }catch(e){} }
   if(!load(slot)) recalc();
+  /* V405: AUTOSAVE. Before this the game wrote the save only at doors, chests and quest steps, so a phone that closed the tab in
+     the background lost everything since the last door. Now it also saves whenever the page is hidden or closed, and the
+     realm saves every 30 s (cities/luminar.js). Only once a game is under way (started), so the title screen never writes. */
+  let started=false; const bg=()=>{ if(started) save(); };
+  try{ document.addEventListener('visibilitychange',()=>{ if(document.hidden) bg(); }); addEventListener('pagehide',bg); }catch(e){}
   // the clock: play time, and the hour (the inn sets it)
   let last=performance.now();
   function tick(){ const now=performance.now(), dt=Math.min(1,(now-last)/1000); last=now; S.playMs+=dt*1000; S.dayFrac+=dt/(72*60);   // a full day every 72 real minutes, as in the game if(S.dayFrac>=1){ S.dayFrac-=1; S.day++; }
     for(const k in fx){ fx[k]-=dt; if(fx[k]<=0) delete fx[k]; } }
   return { get S(){ return S; }, get slot(){ return slot; }, SLOTS, recalc, gainXp, addGold, canBuy, buySkill, respec, respecCost, spent, wear, drink, eat, fx, skillNode, aogWorn,
-    save, load, peek, newGame, presets, set defaultPreset(k){ defaultPreset=k; }, erase, exportCode, importCode, tick, on:f=>listeners.push(f), changed, xpForLevel };
+    save, load, peek, newGame, set started(v){ started=!!v; }, get started(){ return started; }, presets, set defaultPreset(k){ defaultPreset=k; }, erase, exportCode, importCode, tick, on:f=>listeners.push(f), changed, xpForLevel };
 })();
 
 // ── engine/core.js ──
@@ -5117,7 +5122,7 @@ const ENGINE=(function(){
     ids.slice(0,ids.length-KEEP_ROOMS).forEach(k=>{ const lv=levels[k]; try{ freeScene(lv.scene); }catch(e){} levels[k]={id:k,lazy:lv._lazy}; }); }
   function place(lv,sp){ if(typeof ootLight==='function') ootLight(lv.scene); if(typeof COMBAT!=='undefined') COMBAT.reset(); K.guarding=false; K.alert=false; L=lv;
     /* V403: nothing of the last place comes with you — a hand on a cliff face, or an open-ended sit (the Tarn's rod) */
-    CL=null; if(holdT>30){ holdT=0; holdMode=null; K.fishBend=0; } if(typeof sp==='function') sp=sp(lv); sp=sp||lv.spawn||{x:0,z:0};
+    CL=null; lv._safe=null; if(holdT>30){ holdT=0; holdMode=null; K.fishBend=0; } if(typeof sp==='function') sp=sp(lv); sp=sp||lv.spawn||{x:0,z:0};
     if(!lv.custom||lv.custom.knight!==false) lv.scene.add(K);
     (lv.spots||[]).forEach(q=>{ q._armed=false; q._t0=0; });   // a door you arrive by won't take you straight back out
     P.x=sp.x; P.z=sp.z; P.face=sp.face!==undefined?sp.face:Math.PI; P.y=lv.ground?lv.ground(P.x,P.z):0; J.on=false; J.h=0; J.v=0;
@@ -5136,7 +5141,7 @@ const ENGINE=(function(){
   const redir=(id,sp)=>{ if(redirect){ try{ const r=redirect(id,sp); if(r) return r; }catch(e){ console.warn('redirect',e); } } return [id,sp]; };
   function go(id,sp){ [id,sp]=redir(id,sp); if(busy){ if(performance.now()-goT>300) pendGo=[id,sp]; return; } const lv=get(id); if(!lv) return; busy=true; goT=performance.now(); pendGo=null;   /* V291b: a door pressed just as you arrive is kept, and taken once the fade is done */ convo=null; say.hidden=true; UI.close(); fade.classList.add('on');
     setTimeout(()=>{ if(L&&L.onLeave) L.onLeave(); place(lv, sp||lv.spawn); lv._used=performance.now(); try{ evict(); }catch(e){} GAME.save(); fade.classList.remove('on'); setTimeout(()=>{ busy=false; const q=pendGo; pendGo=null; if(q&&q[0]!==(L&&L.id)) go(q[0],q[1]); },200); }, calm?10:380); }
-  function start(id,sp){ [id,sp]=redir(id,sp); hud(); dressKnight(); const lv=get(id); place(lv, sp||lv.spawn); requestAnimationFrame(frame); }
+  function start(id,sp){ [id,sp]=redir(id,sp); hud(); dressKnight(); const lv=get(id); place(lv, sp||lv.spawn); GAME.started=true; requestAnimationFrame(frame); }
 
   // ── input: keys, joystick, drag to turn, wheel to zoom, and action buttons ──
   const keys={}, held={}, pressed={}; let mvx=0, mvz=0;
@@ -15799,6 +15804,8 @@ const txt=s=>String(s).replace(/<br\s*\/?>/g,'\n').replace(/<[^>]+>/g,'').replac
 function chapelLevels(C,spec){
   const td=C.td, F=C.floors, Tl=C.tiles, T=CHAPEL_THEME(C.town!==undefined?C.town:spec.town), pal=Object.assign({wall:0x5a5470,top:0x6e6888,fA:0x4a4658,fB:0x423e50,glow:0xa8e0d8,accent:0x5a3a7a},{wall:T.wall,top:T.top,fA:T.fA,fB:T.fB},spec.colours||{});   // dressed for the town and its guardian (chapel_themes.js)
   const SOLID=new Set([1,16,20,41,44,58,57,21,22,23,24,25,6,5,7,9,17,26,49,50,51,52,53,54,56]);
+  /* V405: a chapel's chests are looted once for good (kept in the save by town); the run's own state (key, stone, demons) still starts fresh */
+  const loot=()=>{ const S0=GAME.S; S0.chapelLoot=S0.chapelLoot||{}; return S0.chapelLoot[C.town]||(S0.chapelLoot[C.town]={}); };
   let R=null; const fresh=()=>({cleared:{},chests:{},opened:{},lit:{},hasKey:false,risen:{},bossDead:false,checkpoint:null,mirrors:0,briefed:false});
   const idOf=i=>spec.id+':'+i; let N=F.length;
   function arrival(i,returning){ const g=F[i].grid; let want=returning?2:8, at=null;
@@ -15998,8 +16005,8 @@ function chapelLevels(C,spec){
     const spot=(x,y,label,who,action,r)=>lv.spots.push({x:x+0.5,z:y+0.5,r:r||1.0,label,who,action,auto:label==='Leave'||label==='Down'?'any':undefined,ar:0.5});   // step onto the door or the stair down to take it
     function chairSpot(fi){ const g=F[fi].grid; for(let y=0;y<g.length;y++) for(let x=0;x<g[0].length;x++) if(g[y][x]===23) return {x:x+0.5,z:y+1.5,face:Math.PI,yaw:0}; return arrival(fi,false); }
     for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const t=G[y][x];
-      if(t===5) spot(x,y,'Open','Chest',()=>{ const k=i+':'+x+','+y; if(R.chests[k]){ UI.toast('📭 Empty — already looted.',900); return; } R.chests[k]=true; CHEST3D.open(dyn.chests[x+','+y]);
-        const c=f.chests.find(q=>q.x===x&&q.y===y); UI.toast('📦 '+give(c?c.items:[['gold',20+td.lvl*6]]),2600); });
+      if(t===5) spot(x,y,'Open','Chest',()=>{ const k=i+':'+x+','+y; if(R.chests[k]||loot()[k]){ UI.toast('📭 Empty — already looted.',900); return; } R.chests[k]=true; loot()[k]=1; CHEST3D.open(dyn.chests[x+','+y]);
+        const c=f.chests.find(q=>q.x===x&&q.y===y); UI.toast('📦 '+give(c?c.items:[['gold',20+td.lvl*6]]),2600); GAME.save(); });
       else if(t===16) spot(x,y,'Stone','The stone',()=>{ if(R.opened[i]) return; if(!R.hasKey){ ENGINE.speak('The stone',['It will not shift.','There is a keyway cut in its face, and nothing to put in it.']); return; }
         R.hasKey=false; openSeal(); ENGINE.speak('The stone',['The key turns and crumbles.','The stone grinds along its channel.']); },1.1);
       else if(t===18) spot(x,y,'Light','Lampstand',()=>{ const cs=f.candles, k=cs.findIndex(c=>c.x===x&&c.y===y), lit=R.lit[i]||0; if(k<lit) return;
@@ -16046,7 +16053,7 @@ function chapelLevels(C,spec){
       const sm=u=>{ u=Math.max(0,Math.min(1,u)); return u*u*(3-2*u); }; }
     lv.onEnter=sp=>{ if(lv._restIn) setTimeout(lv._restIn,600); COMBAT.clear(lv); onStair=true; g=G.map(r=>r.slice());
       dyn.seals.forEach(s=>{ s.visible=!R.opened[i]; s.position.y=0; }); showCandles(); if(dyn.podium){ dyn.podium.visible=!!R.risen[i]; dyn.kc.set(R.chests['podium:'+i]?'open':'up'); }
-      Object.entries(dyn.chests).forEach(([k,l])=>CHEST3D.set(l,!!R.chests[i+':'+k])); if(dyn.general){ dyn.general.fall=R.bossDead?1:0; }
+      Object.entries(dyn.chests).forEach(([k,l])=>CHEST3D.set(l,!!(R.chests[i+':'+k]||loot()[i+':'+k]))); if(dyn.general){ dyn.general.fall=R.bossDead?1:0; }
       f.demons.forEach(d=>{ const post=d.x+','+d.y; if(d.boss?R.bossDead:R.cleared[i+':'+post]) return; const dirs=[[1,0],[-1,0],[0,1],[0,-1]][Math.random()*4|0];
         COMBAT.foe(lv,Object.assign({x:d.x+0.5,z:d.y+0.5,hx:d.x+0.5,hz:d.y+0.5,post,pdx:dirs[0],pdz:dirs[1],form:(d.x+d.y)%4},d,d.boss?{pat:C.boss,look:C.town===8?'paladin':'demon',tint:C.boss.color,bossForm:C.town,x:d.x+0.5,z:d.y+0.5}:{x:d.x+0.5,z:d.y+0.5})); });
       if(M.onEnter) M.onEnter();
@@ -37573,8 +37580,9 @@ const NIGHTLIFE=(()=>{
   const prime=world.onEnter; world.onEnter=sp=>{ prime(sp); spawnDemons(); };
   if(typeof PASTIME_DATA!=='undefined'&&PASTIME_DATA.rogues) world._rogues=rogues(world,PASTIME_DATA.rogues,PASTIME_DATA.doodles);   // Dylan, Ethan, Ranger Cody — and the doodles
   // where you stand is saved, and the warm springs mend you as they do in the game
-  let saveT=0, healT=0;
+  let saveT=0, healT=0, autoT=0;
   world.anim.push((t,dt)=>{ dt=dt||0.016; const P=ENGINE.P; saveT+=dt; if(saveT>1){ saveT=0; S().at={x:P.x,z:P.z}; }
+    if(ENGINE.level===world&&!ENGINE.busy){ const now=performance.now(); if(!autoT) autoT=now; else if(now-autoT>30000){ autoT=now; GAME.save(); } }   // V405: the realm saves itself every 30 s (real time: a slow frame rate doesn't stretch it)
     if(world.T(Math.floor(P.x),Math.floor(P.z))===24&&S().hp<S().maxHp){ healT+=dt*1000; if(healT>=120){ healT=0; S().hp=Math.min(S().maxHp,S().hp+Math.max(1,Math.round(2*S().healMult))); ENGINE.hud(); } } else healT=0; });
 
   // ── every building's way in ──

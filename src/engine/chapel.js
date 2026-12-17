@@ -11,6 +11,8 @@ const txt=s=>String(s).replace(/<br\s*\/?>/g,'\n').replace(/<[^>]+>/g,'').replac
 function chapelLevels(C,spec){
   const td=C.td, F=C.floors, Tl=C.tiles, T=CHAPEL_THEME(C.town!==undefined?C.town:spec.town), pal=Object.assign({wall:0x5a5470,top:0x6e6888,fA:0x4a4658,fB:0x423e50,glow:0xa8e0d8,accent:0x5a3a7a},{wall:T.wall,top:T.top,fA:T.fA,fB:T.fB},spec.colours||{});   // dressed for the town and its guardian (chapel_themes.js)
   const SOLID=new Set([1,16,20,41,44,58,57,21,22,23,24,25,6,5,7,9,17,26,49,50,51,52,53,54,56]);
+  /* V405: a chapel's chests are looted once for good (kept in the save by town); the run's own state (key, stone, demons) still starts fresh */
+  const loot=()=>{ const S0=GAME.S; S0.chapelLoot=S0.chapelLoot||{}; return S0.chapelLoot[C.town]||(S0.chapelLoot[C.town]={}); };
   let R=null; const fresh=()=>({cleared:{},chests:{},opened:{},lit:{},hasKey:false,risen:{},bossDead:false,checkpoint:null,mirrors:0,briefed:false});
   const idOf=i=>spec.id+':'+i; let N=F.length;
   function arrival(i,returning){ const g=F[i].grid; let want=returning?2:8, at=null;
@@ -210,8 +212,8 @@ function chapelLevels(C,spec){
     const spot=(x,y,label,who,action,r)=>lv.spots.push({x:x+0.5,z:y+0.5,r:r||1.0,label,who,action,auto:label==='Leave'||label==='Down'?'any':undefined,ar:0.5});   // step onto the door or the stair down to take it
     function chairSpot(fi){ const g=F[fi].grid; for(let y=0;y<g.length;y++) for(let x=0;x<g[0].length;x++) if(g[y][x]===23) return {x:x+0.5,z:y+1.5,face:Math.PI,yaw:0}; return arrival(fi,false); }
     for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const t=G[y][x];
-      if(t===5) spot(x,y,'Open','Chest',()=>{ const k=i+':'+x+','+y; if(R.chests[k]){ UI.toast('📭 Empty — already looted.',900); return; } R.chests[k]=true; CHEST3D.open(dyn.chests[x+','+y]);
-        const c=f.chests.find(q=>q.x===x&&q.y===y); UI.toast('📦 '+give(c?c.items:[['gold',20+td.lvl*6]]),2600); });
+      if(t===5) spot(x,y,'Open','Chest',()=>{ const k=i+':'+x+','+y; if(R.chests[k]||loot()[k]){ UI.toast('📭 Empty — already looted.',900); return; } R.chests[k]=true; loot()[k]=1; CHEST3D.open(dyn.chests[x+','+y]);
+        const c=f.chests.find(q=>q.x===x&&q.y===y); UI.toast('📦 '+give(c?c.items:[['gold',20+td.lvl*6]]),2600); GAME.save(); });
       else if(t===16) spot(x,y,'Stone','The stone',()=>{ if(R.opened[i]) return; if(!R.hasKey){ ENGINE.speak('The stone',['It will not shift.','There is a keyway cut in its face, and nothing to put in it.']); return; }
         R.hasKey=false; openSeal(); ENGINE.speak('The stone',['The key turns and crumbles.','The stone grinds along its channel.']); },1.1);
       else if(t===18) spot(x,y,'Light','Lampstand',()=>{ const cs=f.candles, k=cs.findIndex(c=>c.x===x&&c.y===y), lit=R.lit[i]||0; if(k<lit) return;
@@ -258,7 +260,7 @@ function chapelLevels(C,spec){
       const sm=u=>{ u=Math.max(0,Math.min(1,u)); return u*u*(3-2*u); }; }
     lv.onEnter=sp=>{ if(lv._restIn) setTimeout(lv._restIn,600); COMBAT.clear(lv); onStair=true; g=G.map(r=>r.slice());
       dyn.seals.forEach(s=>{ s.visible=!R.opened[i]; s.position.y=0; }); showCandles(); if(dyn.podium){ dyn.podium.visible=!!R.risen[i]; dyn.kc.set(R.chests['podium:'+i]?'open':'up'); }
-      Object.entries(dyn.chests).forEach(([k,l])=>CHEST3D.set(l,!!R.chests[i+':'+k])); if(dyn.general){ dyn.general.fall=R.bossDead?1:0; }
+      Object.entries(dyn.chests).forEach(([k,l])=>CHEST3D.set(l,!!(R.chests[i+':'+k]||loot()[i+':'+k]))); if(dyn.general){ dyn.general.fall=R.bossDead?1:0; }
       f.demons.forEach(d=>{ const post=d.x+','+d.y; if(d.boss?R.bossDead:R.cleared[i+':'+post]) return; const dirs=[[1,0],[-1,0],[0,1],[0,-1]][Math.random()*4|0];
         COMBAT.foe(lv,Object.assign({x:d.x+0.5,z:d.y+0.5,hx:d.x+0.5,hz:d.y+0.5,post,pdx:dirs[0],pdz:dirs[1],form:(d.x+d.y)%4},d,d.boss?{pat:C.boss,look:C.town===8?'paladin':'demon',tint:C.boss.color,bossForm:C.town,x:d.x+0.5,z:d.y+0.5}:{x:d.x+0.5,z:d.y+0.5})); });
       if(M.onEnter) M.onEnter();

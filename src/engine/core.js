@@ -114,7 +114,7 @@ const ENGINE=(function(){
     ids.slice(0,ids.length-KEEP_ROOMS).forEach(k=>{ const lv=levels[k]; try{ freeScene(lv.scene); }catch(e){} levels[k]={id:k,lazy:lv._lazy}; }); }
   function place(lv,sp){ if(typeof ootLight==='function') ootLight(lv.scene); if(typeof COMBAT!=='undefined') COMBAT.reset(); K.guarding=false; K.alert=false; L=lv;
     /* V403: nothing of the last place comes with you — a hand on a cliff face, or an open-ended sit (the Tarn's rod) */
-    CL=null; if(holdT>30){ holdT=0; holdMode=null; K.fishBend=0; } if(typeof sp==='function') sp=sp(lv); sp=sp||lv.spawn||{x:0,z:0};
+    CL=null; lv._safe=null; if(holdT>30){ holdT=0; holdMode=null; K.fishBend=0; } if(typeof sp==='function') sp=sp(lv); sp=sp||lv.spawn||{x:0,z:0};
     if(!lv.custom||lv.custom.knight!==false) lv.scene.add(K);
     (lv.spots||[]).forEach(q=>{ q._armed=false; q._t0=0; });   // a door you arrive by won't take you straight back out
     P.x=sp.x; P.z=sp.z; P.face=sp.face!==undefined?sp.face:Math.PI; P.y=lv.ground?lv.ground(P.x,P.z):0; J.on=false; J.h=0; J.v=0;
@@ -133,7 +133,7 @@ const ENGINE=(function(){
   const redir=(id,sp)=>{ if(redirect){ try{ const r=redirect(id,sp); if(r) return r; }catch(e){ console.warn('redirect',e); } } return [id,sp]; };
   function go(id,sp){ [id,sp]=redir(id,sp); if(busy){ if(performance.now()-goT>300) pendGo=[id,sp]; return; } const lv=get(id); if(!lv) return; busy=true; goT=performance.now(); pendGo=null;   /* V291b: a door pressed just as you arrive is kept, and taken once the fade is done */ convo=null; say.hidden=true; UI.close(); fade.classList.add('on');
     setTimeout(()=>{ if(L&&L.onLeave) L.onLeave(); place(lv, sp||lv.spawn); lv._used=performance.now(); try{ evict(); }catch(e){} GAME.save(); fade.classList.remove('on'); setTimeout(()=>{ busy=false; const q=pendGo; pendGo=null; if(q&&q[0]!==(L&&L.id)) go(q[0],q[1]); },200); }, calm?10:380); }
-  function start(id,sp){ [id,sp]=redir(id,sp); hud(); dressKnight(); const lv=get(id); place(lv, sp||lv.spawn); requestAnimationFrame(frame); }
+  function start(id,sp){ [id,sp]=redir(id,sp); hud(); dressKnight(); const lv=get(id); place(lv, sp||lv.spawn); GAME.started=true; requestAnimationFrame(frame); }
 
   // ── input: keys, joystick, drag to turn, wheel to zoom, and action buttons ──
   const keys={}, held={}, pressed={}; let mvx=0, mvz=0;

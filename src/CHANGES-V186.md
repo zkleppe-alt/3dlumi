@@ -3094,3 +3094,13 @@ Zak: "The floor of the walkway to the lighthouse flickers, and the boat decks fl
   - The Caravan Bazaar (dh_shop) and the King's Tourney sign inside the meadow are part of the prize now; the Tourney can still be entered from Stormgate.
 - **combat.js `takeHit()`:** the death `setTimeout` runs `onDeath` only if the level hasn't changed since the fall.
 - **riding.js:** `world.onLeave` also resets `flyY`.
+
+
+## V405 — autosave; chapel chests looted once
+- **state.js:** autosave on `visibilitychange` (hidden) and `pagehide`, only once `GAME.started` (set by `ENGINE.start`), so the title screen never writes.
+- **cities/luminar.js:** the realm saves every 30 s of real time while you're in it and not mid-travel (`performance.now()`, not frame dt: in testing, a slow frame rate stretched a dt timer to minutes).
+  - Checked: 1 save in 36 s idle, with the gold matching; `pagehide` → 1 save with current gold.
+- **chapel.js:** regular chests are recorded in `S.chapelLoot[town]['floor:x,y']` and saved on opening; a fresh run shows them open and empty.
+  - The dais chest that raises the key stays per run, since the key and stone reset with the run.
+  - Checked in chapel 1: +55 gold, saved, a second open gives 0.
+- **core.js `place()`:** clears `lv._safe`, the shore the rough-water rule returns you to. This is a precaution: the audit's "565-tile yank" turned out to be a test that read the position before a slow headless arrival had finished (2.4–4.2 s), not a game bug.

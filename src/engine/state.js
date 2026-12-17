@@ -100,10 +100,15 @@ const GAME=(function(){
   function newGame(n,preset){ preset=preset||defaultPreset; S=fresh(); slot=n||slot; if(preset&&presets[preset]) presets[preset].make(S); recalc(); if(preset) S.hp=S.maxHp; save(slot); changed(); }
   function erase(n){ try{ localStorage.removeItem(KEY+n); }catch(e){} }
   if(!load(slot)) recalc();
+  /* V405: AUTOSAVE. Before this the game wrote the save only at doors, chests and quest steps, so a phone that closed the tab in
+     the background lost everything since the last door. Now it also saves whenever the page is hidden or closed, and the
+     realm saves every 30 s (cities/luminar.js). Only once a game is under way (started), so the title screen never writes. */
+  let started=false; const bg=()=>{ if(started) save(); };
+  try{ document.addEventListener('visibilitychange',()=>{ if(document.hidden) bg(); }); addEventListener('pagehide',bg); }catch(e){}
   // the clock: play time, and the hour (the inn sets it)
   let last=performance.now();
   function tick(){ const now=performance.now(), dt=Math.min(1,(now-last)/1000); last=now; S.playMs+=dt*1000; S.dayFrac+=dt/(72*60);   // a full day every 72 real minutes, as in the game if(S.dayFrac>=1){ S.dayFrac-=1; S.day++; }
     for(const k in fx){ fx[k]-=dt; if(fx[k]<=0) delete fx[k]; } }
   return { get S(){ return S; }, get slot(){ return slot; }, SLOTS, recalc, gainXp, addGold, canBuy, buySkill, respec, respecCost, spent, wear, drink, eat, fx, skillNode, aogWorn,
-    save, load, peek, newGame, presets, set defaultPreset(k){ defaultPreset=k; }, erase, exportCode, importCode, tick, on:f=>listeners.push(f), changed, xpForLevel };
+    save, load, peek, newGame, set started(v){ started=!!v; }, get started(){ return started; }, presets, set defaultPreset(k){ defaultPreset=k; }, erase, exportCode, importCode, tick, on:f=>listeners.push(f), changed, xpForLevel };
 })();
