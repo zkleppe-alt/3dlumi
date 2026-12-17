@@ -63,7 +63,7 @@ function riding(world){
   function flyTarget(){ const sx=Math.sin(P.face), sz=Math.cos(P.face); let top=-1e9;
     for(const [f,l] of [[0,0],[1.5,0],[3,0],[4.5,0],[6.5,0],[9,0],[1.5,1.5],[1.5,-1.5],[0,1.5],[0,-1.5],[4,2],[4,-2]]){ const x=P.x+sx*f+sz*l, z=P.z+sz*f-sx*l; top=Math.max(top,topAt(x,z)); }
     return Math.max(top+1.6,Math.max(baseGround(P.x,P.z),-0.1)+3.5); }
-  world.ground=(x,z)=>{ const g=baseGround(x,z), ab=mounted&&ability(); if(ab==='fly'){ if(flyY!==null&&x===P.x&&z===P.z) return flyY;   /* only the rider's own spot: the folk and the demons below stay on their ground */ return Math.max(g,-0.1)+0.15; } if(ab==='swim'&&SWIM_PASS.has(world.T(Math.floor(x),Math.floor(z)))) return -0.2; return g; };
+  world.ground=(x,z)=>{ const g=baseGround(x,z), ab=mounted&&ability(); if(ab==='fly'){ if(flyY!==null&&x===P.x&&z===P.z) return flyY; }   /* V403: only the rider's own spot is lifted — the folk, the demons and your pet keep their true ground (before, every one of them was raised 0.15 and stayed up) */ if(ab==='swim'&&SWIM_PASS.has(world.T(Math.floor(x),Math.floor(z)))) return -0.2; return g; };
   // ── the steed under the knight ──
   function build(){ const p=S().pet; if(!p) return; const key=p.id+':'+p.form+(typeof PETLOOKS!=='undefined'?PETLOOKS.key(S()):''); if(model&&modelKey===key) return; if(model) world.scene.remove(model);
     const L=STEED_LOOK[p.id]||STEED_LOOK.faithful; model=horseModel({kind:L.kind,coat:L.coat,mane:L.mane}); if(typeof petLookApply!=='undefined') petLookApply(model,PETLOOKS.shown(),S().mountSkin,L.kind); model.visible=false; world.scene.add(model); modelKey=key; }

@@ -112,7 +112,9 @@ const ENGINE=(function(){
   function evict(){ const cur=L&&L.id, ids=Object.keys(levels).filter(k=>levels[k]&&levels[k]._lazy&&k!==cur);
     if(ids.length<=KEEP_ROOMS) return; ids.sort((a,b)=>(levels[a]._used||0)-(levels[b]._used||0));
     ids.slice(0,ids.length-KEEP_ROOMS).forEach(k=>{ const lv=levels[k]; try{ freeScene(lv.scene); }catch(e){} levels[k]={id:k,lazy:lv._lazy}; }); }
-  function place(lv,sp){ if(typeof ootLight==='function') ootLight(lv.scene); if(typeof COMBAT!=='undefined') COMBAT.reset(); K.guarding=false; K.alert=false; L=lv; if(typeof sp==='function') sp=sp(lv); sp=sp||lv.spawn||{x:0,z:0};
+  function place(lv,sp){ if(typeof ootLight==='function') ootLight(lv.scene); if(typeof COMBAT!=='undefined') COMBAT.reset(); K.guarding=false; K.alert=false; L=lv;
+    /* V403: nothing of the last place comes with you — a hand on a cliff face, or an open-ended sit (the Tarn's rod) */
+    CL=null; if(holdT>30){ holdT=0; holdMode=null; K.fishBend=0; } if(typeof sp==='function') sp=sp(lv); sp=sp||lv.spawn||{x:0,z:0};
     if(!lv.custom||lv.custom.knight!==false) lv.scene.add(K);
     (lv.spots||[]).forEach(q=>{ q._armed=false; q._t0=0; });   // a door you arrive by won't take you straight back out
     P.x=sp.x; P.z=sp.z; P.face=sp.face!==undefined?sp.face:Math.PI; P.y=lv.ground?lv.ground(P.x,P.z):0; J.on=false; J.h=0; J.v=0;
@@ -230,7 +232,7 @@ const ENGINE=(function(){
   { const jb=document.createElement('button'); jb.id='jumpBtn'; jb.className='act'; jb.textContent='⤴'; jb.setAttribute('aria-label','Jump');
     jb.style.cssText='right:calc(104px + env(safe-area-inset-right,0px));bottom:calc(152px + env(safe-area-inset-bottom,0px));width:56px;height:56px;font-size:22px';
     jb.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); jump(); }); document.body.appendChild(jb); }
-  function strike(){ if(holdT>0||convo||busy||UI.open||(MENU&&MENU.open)) return; if(L&&L.combat) COMBAT.attack(); else K.swing((K._sn=(K._sn||0)+1)%2?1:2); }
+  function strike(){ if(CL||holdT>0||convo||busy||UI.open||(MENU&&MENU.open)) return; if(L&&L.combat) COMBAT.attack(); else K.swing((K._sn=(K._sn||0)+1)%2?1:2); }
   const stick=$('stick'), knob=$('knob'); let sv={x:0,y:0}, sid=null;
   function stickMove(e){ const r=stick.getBoundingClientRect(); let dx=e.clientX-(r.left+r.width/2), dy=e.clientY-(r.top+r.height/2); const l=Math.hypot(dx,dy), M=Math.max(30,r.width*0.37); if(l>M){dx*=M/l;dy*=M/l;} sv={x:dx/M,y:dy/M}; knob.style.transform=`translate(${dx}px,${dy}px)`; }
   stick.addEventListener('pointerdown',e=>{ sid=e.pointerId; stick.setPointerCapture(sid); stickMove(e); e.preventDefault(); });
@@ -396,7 +398,7 @@ const ENGINE=(function(){
       let d=want-f.g.rotation.y; d=Math.atan2(Math.sin(d),Math.cos(d)); f.g.rotation.y+=d*Math.min(1,dt*5); if(typeof folkPose==='function'&&Math.hypot(f.x-P.x,f.z-P.z)<24) folkPose(f,t,dt,P,!!(convo&&convo.f===f)); });
     L.anim.forEach(fn=>fn(t,dt));
     if(PETS3D) PETS3D.tick(dt,t,P,L);
-    document.body.classList.toggle('saying',!say.hidden); near=(convo||busy||paused)?null:hold?((L.spots||[]).find(q=>q.holdOK)||null):nearest(); /* V130: while sat, only what belongs to the sitting (the fishing rod's Reel / Stand) */ talkB.hidden=!near&&!convo; if(near) talkB.textContent=near.label||'Talk'; else if(convo) talkB.textContent='Next';
+    document.body.classList.toggle('saying',!say.hidden); near=(convo||busy||paused||CL)?null:hold?((L.spots||[]).find(q=>q.holdOK)||null):nearest(); /* V130: while sat, only what belongs to the sitting (the fishing rod's Reel / Stand) */ talkB.hidden=!near&&!convo; if(near) talkB.textContent=near.label||'Talk'; else if(convo) talkB.textContent='Next';
     if(convo&&convo.f&&Math.hypot(convo.f.x-P.x,convo.f.z-P.z)>3.2){ convo=null; say.hidden=true; }
     const z=L.zone?L.zone(P):''; if(z!==lastZone){ lastZone=z; zoneEl.textContent=z; }
     const CQ=L.close||L.interior, AS=ACTOR_S(L), EYE=L.interior?1.6*AS:L.close?0.9:1, HY=L.interior?1.2*AS:L.close?0.9*CLOSE_S:0.9;   // indoors: a low camera at his shoulder, as in Hyrule's houses

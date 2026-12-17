@@ -3075,3 +3075,11 @@ Zak: "The floor of the walkway to the lighthouse flickers, and the boat decks fl
   - the raised fore and stern decks are `deckBoards`;
   - the harbour wall's caps alternate stone shades, each 0.04 shorter than its run (fine seams), their tops 0.015 above the wall.
 - **sgdock.js:** each hull segment's deck slab is replaced by `deckBoards`, 0.012 above the hull, along the ship's length; the quarterdeck too.
+
+
+## V403 — QA pass: state carried across levels
+- **core.js `place()`:** clears the climb state (`CL=null`), and any open-ended hold over 30 s (the Tarn's rod, `hold(9999,'fish')`) along with `K.fishBend`. Short holds set just before a `go()` are untouched.
+- **core.js:** `near` is null while climbing (no doors or spots mid-climb); `strike()` does nothing while climbing.
+- **northwild.js:** the Tarn's fishing anim releases the hold when you leave the level or the hold is broken.
+- **riding.js `world.ground`:** while flying, only the rider's own spot returns `flyY`; every other spot returns its true ground. Before, all spots read ground+0.15, and world.js's raise-only folk pass lifted every villager 0.15 for good.
+- Checked: fishing at the Tarn then `go('world')` → `holdMode` null; dove mount/dismount → no folk height changed (40 of 40).

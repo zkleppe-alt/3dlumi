@@ -1,5 +1,15 @@
 [
  {
+  "v": "V403",
+  "date": "2026-12-17",
+  "title": "Fixes from the QA pass: stuck fishing, climbing, floating folk",
+  "notes": [
+   "Leaving the Northern Reach while still fishing at the Tarn no longer leaves your knight frozen in the next place.",
+   "A climb never follows you through a door: a hand on a cliff face is let go when you travel, doors and spots don't answer while you hang, and you can't swing a sword mid-climb.",
+   "Flying the Great Dove no longer lifts the villagers, demons and your pet off the ground."
+  ]
+ },
+ {
   "v": "V402",
   "date": "2026-12-17",
   "title": "Decks that look like decks, and no more flicker",
