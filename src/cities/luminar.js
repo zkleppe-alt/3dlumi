@@ -468,7 +468,7 @@
     function begin(pet){ nbg(false); GAME.newGame(slotN||GAME.slot,preset); const s=S(); s.name=name||'Knight'; const form=s.pet?s.pet.form:0; s.pet={id:pet,form,name:SYS.PETS[pet].name,ribbon:'',equip:{}}; GAME.recalc(); GAME.changed(); GAME.save();
       if(preset!=='ch0'){ GAME.onNew(); return; }
       // a new knight wakes in the bed upstairs at Tobias's, and the old man comes up to him
-      s.tutorial={step:0,done:false}; const f=SYS.PETS[pet].forms[0];
+      s.tutorial={step:0,done:false}; s.petWaits=true; const f=SYS.PETS[pet].forms[0];   // V413: it waits by the fire downstairs (pets.js)
       ENGINE.go('in:tobias:1'); setTimeout(()=>ENGINE.speak('Tobias',[`Easy now, ${s.name}. You slept like the dead.`,`${f.emoji} And there’s a ${f.name} curled by the fire downstairs that won’t be shooed off. Yours, it seems.`,'Get your legs under you. I’ll be downstairs by the fire — come down and I’ll show you what you need to know.']),700); }
     draw(); }
   /* V179: the title screen (engine/title.js) comes first; choosing an empty slot there brings up the new-game choices for that slot */

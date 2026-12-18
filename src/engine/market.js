@@ -180,7 +180,7 @@ const MARKET=(()=>{
     // wares hung and stacked at the open back
     box(g,0.3,0.25,0.3,0xa8804a,-0.55,0.62,0.15); cyl(g,0.12,0.12,0.3,0x6a8a4a,-0.6,0.66,-0.18,8); for(let i=0;i<3;i++){ const pt=cyl(g,0.07,0.05,0.14,[0xb85a30,0x3a6a8a,0xd8b040][i],-0.75,0.98-i*0.02,-0.25+i*0.25,8); }
     return g; }
-  function bunting(par,a,b,h,cols){ const n=10, pts=[]; for(let i=0;i<=n;i++){ const k=i/n; pts.push(new THREE.Vector3(a.x+(b.x-a.x)*k,h-Math.sin(k*Math.PI)*0.35,a.z+(b.z-a.z)*k)); }
+  function bunting(par,a,b,h,cols){ const n=10, pts=[]; for(let i=0;i<=n;i++){ const k=i/n; pts.push(new THREE.Vector3(a.x+(b.x-a.x)*k,h+(a.dy||0)+((b.dy||0)-(a.dy||0))*k-Math.sin(k*Math.PI)*0.35,a.z+(b.z-a.z)*k)); }
     const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x4a3420})); par.add(line);
     for(let i=0;i<n;i++){ const p=pts[i].clone().lerp(pts[i+1],0.5), sh=new THREE.Shape(); sh.moveTo(-0.11,0); sh.lineTo(0.11,0); sh.lineTo(0,-0.24); sh.closePath();
       const fl=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshLambertMaterial({color:cols[i%cols.length],side:THREE.DoubleSide})); fl.position.copy(p); fl.rotation.y=Math.atan2(b.x-a.x,b.z-a.z)+Math.PI/2; fl.userData.sw=i; par.add(fl); } }
@@ -218,7 +218,7 @@ const MARKET=(()=>{
     { const p=P(Math.PI*1.68,3.0); const f=person('peasant',p,'The Fair-Keeper',['Ring toss, the test of strength, the archery butts — all free on market day! A ribbon for the first win at each.','No wagers at my fair, knight. Just the joy of it — and a ribbon if you’re good.']); if(f){ f.still=true; f.idle=true; } }
     // bunting on poles round the square
     const poles=[0.3,1.25,2.2,3.15,4.1,5.05].map(a=>P(a+0.15,5.2));
-    poles.forEach(p=>{ cyl(g,0.05,0.06,2.6*sc,0x6a4426,p.x,1.3*sc,p.z,6); });
+    poles.forEach(p=>{ p.dy=W.ground(m.x+p.x,m.z+p.z)-g.position.y; cyl(g,0.05,0.06,2.6*sc,0x6a4426,p.x,1.3*sc+p.dy,p.z,6); });   // V413: each on its own ground
     poles.forEach((p,i)=>{ const q=poles[(i+1)%poles.length]; bunting(g,p,q,2.5*sc,BUNT[town]||BUNT.Hearthvale); });
     // a juggler in the middle, and the townsfolk browsing; children running
     { const f=person('peasant',{x:0.3,z:-0.4},'A juggler',['Hup! Hup! — don’t look at me, look at the balls!','Three is easy. Four is a gift. Five is showing off.']); if(f){ f.still=true; m.jug=f;
@@ -227,6 +227,9 @@ const MARKET=(()=>{
     const crowd=['peasantF','farmer','monk','pilgrimF','fisher','smithF','peasant'], kids=['child','child'];
     crowd.slice(0,R>=5?6:R>=4?4:3).forEach((look,i)=>{ const a=i*1.1+0.4, f=person(look,P(a,1.8+hh(town,i)*0.8),['A townsman','A townswoman'][i%2],[['Market day’s the best day of the week.','Have you tried the '+(item(sp.items[0][0])||{name:'cakes'}).name+'? Worth every coin.','There’s a pedlar in from the far roads — strange things on that wagon!','My boy won a ribbon at the ring toss last week. He hasn’t taken it off since.'][(i+(S().day||0))%4]]); if(f){ f.wander={k:i,kid:false}; } });
     kids.slice(0,R>=4?2:1).forEach((look,i)=>{ const f=person(look,P(i*3+1,1.2),'A child',[['Watch me! I can run all the way round!','Did you see the juggler? He dropped one. Nobody saw but me.'][i%2]]); if(f){ f.wander={k:i+10,kid:true}; } });
+    /* V413: each stall, wagon, game and pole stands on its own ground — they were all set at the square's centre height, and on
+       Hearthvale's slope half the fair games floated (a tester saw it). Groups and meshes straight under the fair alike. */
+    g.children.forEach(c=>{ if(c.isGroup) c.position.y=W.ground(m.x+c.position.x,m.z+c.position.z)-g.position.y; });
     if(typeof mergeByMat==='function') try{ g.children.forEach(c=>{ if(c.isGroup&&!c.userData.keep) mergeByMat(c); }); }catch(e){}
     m.built=true; }
   function destroy(m){ if(!m.built) return; m.built=false; try{ m.folk.forEach(f=>{ const i=W.folk.indexOf(f); if(i>=0) W.folk.splice(i,1); if(typeof folkSleep==='function') folkSleep(f); if(f.g&&f.g.parent) f.g.parent.remove(f.g); }); }catch(e){}

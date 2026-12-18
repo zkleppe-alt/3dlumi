@@ -39,7 +39,7 @@ const ROUTINE=(()=>{ const API={spd:1};
     const beds=b=>{ const J=WD.interiors&&WD.interiors[b.interior]; const n=((J&&J.npcs)||[]).filter(q=>!/cat|dog|hound|goat|hen/i.test(q.name||'')).length; return Math.max(1,4-n); };
     const halls={}; (WD.buildings||[]).forEach(b=>{ if(!/keep|inn/.test(b.style||'')) return; const [t,d]=townOf(b.x+b.w/2,b.y+b.h/2); if(d>48) return; const cur=halls[t]; if(!cur||(b.style==='keep'&&cur.style!=='keep')) halls[t]=b; });
     const folk=(lv.folk||[]).filter(f=>f.town&&f.key&&/^v:/.test(f.key)).concat((lv.folk||[]).filter(f=>f.quest&&f.town));   // V296: and those who asked an errand
-    const load={}; folk.forEach(f=>{ const guard=!f.quest&&/soldier|guard|watcher/.test(f.key.split(':').pop()); f.R={x0:f.x,z0:f.z,rest0:f.rest||0,ph:'out',path:null,i:0,guard,kid:/child/.test(f.key)};
+    const load={}; folk.forEach(f=>{ const guard=!f.quest&&/soldier|guard|watcher/.test(f.key.split(':').pop()); f.R={x0:f.x,z0:f.z,rest0:f.rest||0,ph:'out',path:null,i:0,guard,kid:/child/.test(f.key),sit0:!!f.sit,kneel0:!!f.kneel};   // V413: how they were set out (a porch sitter stays seated when he comes back out)
       const H=houses[f.town]||[]; if(guard){ const hb=halls[f.town]||H[0]; f.R.hall=hb; return; }
       const need=f.quest&&f.quest.lost?2:1;   // one who was lost goes home with the one who asked: a bed for each
       const cand=H.map(b=>({b,d:Math.hypot(b.x+b.w/2-f.x,b.y+b.h/2-f.z)})).sort((a,c)=>a.d-c.d); const pick=cand.find(c=>(load[c.b.id]||0)+need<=beds(c.b))||cand.find(c=>(load[c.b.id]||0)<4)||cand[0]; if(!pick) return;
@@ -62,8 +62,8 @@ const ROUTINE=(()=>{ const API={spd:1};
     function goIn(f,far){ const b=f.R.house||f.R.hall; if(!b){ hide(f,true); f.R.ph='home'; return; } const D=doorOf(b);
       if(far){ place(f,D.sx,D.sz); hide(f,true); f.R.ph='home'; return; } f.R.ph='going'; startWalk(f,D.sx,D.sz,(failed)=>{ if(failed) place(f,D.sx,D.sz); f.R.ph='home'; f.walking=false; f.R.fade=1; }); }
     function comeOut(f,far){ const b=f.R.house||f.R.hall; const D=b?doorOf(b):{sx:f.R.x0,sz:f.R.z0};
-      if(far){ f.R.fade=0; place(f,f.R.x0,f.R.z0); hide(f,false); f.rest=f.R.rest0; f.R.ph='out'; f.sit=f.seat===true||f.seat==='sit'; f.kneel=f.seat==='kneel'; return; } f.R.fade=0; place(f,D.sx,D.sz); hide(f,false); f.R.ph='coming';
-      startWalk(f,f.R.x0,f.R.z0,(failed)=>{ place(f,f.R.x0,f.R.z0); f.R.ph='out'; f.walking=false; f.rest=f.R.rest0; f.sit=f.seat===true||f.seat==='sit'; f.kneel=f.seat==='kneel'; }); }
+      if(far){ f.R.fade=0; place(f,f.R.x0,f.R.z0); hide(f,false); f.rest=f.R.rest0; f.R.ph='out'; f.sit=f.seat===true||f.seat==='sit'||!!f.R.sit0; f.kneel=f.seat==='kneel'||!!f.R.kneel0; return; } f.R.fade=0; place(f,D.sx,D.sz); hide(f,false); f.R.ph='coming';
+      startWalk(f,f.R.x0,f.R.z0,(failed)=>{ place(f,f.R.x0,f.R.z0); f.R.ph='out'; f.walking=false; f.rest=f.R.rest0; f.sit=f.seat===true||f.seat==='sit'||!!f.R.sit0; f.kneel=f.seat==='kneel'||!!f.R.kneel0; }); }
     let acc=0;
     lv.anim.push((t,dt)=>{ dt=Math.min(dt||0.016,0.1); const P=typeof ENGINE!=='undefined'&&ENGINE.P; if(!P) return; const fr=frac();
       // walking
@@ -87,7 +87,7 @@ const ROUTINE=(()=>{ const API={spd:1};
           const pl=new THREE.PointLight(0xffc070,0.5,4.5,1.8); pl.position.y=-0.02; l.add(pl); f.g.userData.lantern=l; } });
     });
     lv.routine=true; }
-  function adopt(f,mate){ if(!f||!mate||!mate.R) return; f.R={x0:f.x,z0:f.z,rest0:f.rest||0,ph:'out',path:null,i:0,house:mate.R.house,go:(mate.R.go||0.84)+0.004,back:(mate.R.back||0.28)+0.004,gate:mate.R.gate}; f.home=mate.home; }
+  function adopt(f,mate){ if(!f||!mate||!mate.R) return; f.R={x0:f.x,z0:f.z,rest0:f.rest||0,ph:'out',path:null,i:0,sit0:!!f.sit,kneel0:!!f.kneel,house:mate.R.house,go:(mate.R.go||0.84)+0.004,back:(mate.R.back||0.28)+0.004,gate:mate.R.gate}; f.home=mate.home; }
   // V379: a town's own module can say who sleeps where (Hearthvale's porch-sitters and workers go home to the houses they sit by)
   const addResident=(id,v)=>{ const L=(RES[id]=RES[id]||[]); if(!L.some(q=>q.who===v.who)) L.push(v); };
   return Object.assign(API,{attach,adopt,night,residents:id=>(RES[id]||[]),addResident,inNight});

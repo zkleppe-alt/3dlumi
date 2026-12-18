@@ -1,5 +1,17 @@
 [
  {
+  "v": "V413",
+  "date": "2026-12-18",
+  "title": "Fixes from the first beta reports",
+  "notes": [
+   "Your new companion now waits curled by the fire downstairs at Tobias's cottage, as he says, until you go and greet it. If you head outside first, it trots after you.",
+   "Folk sitting on porches and benches (Old Jethro, Grandmother Lois and the rest) now really sit on the bench instead of standing inside it.",
+   "The windmills have proper arms: a hub, timber spars and framed sails.",
+   "Market-day stalls, games and bunting each stand on their own ground, so nothing floats on a slope.",
+   "Market stalls now stand on the ground that they block, so there's no invisible wall beside them."
+  ]
+ },
+ {
   "v": "V412",
   "date": "2026-12-17",
   "title": "Made for your phone",

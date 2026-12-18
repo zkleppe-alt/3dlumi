@@ -178,7 +178,15 @@ Object.assign(DECOR_KINDS,{
     [[1.2,0.6],[-1.1,-0.7]].forEach(([x,z])=>{ const p=group(x,0,z,g); DECOR_KINDS.palm({x:x*7},p,[]); }); },
   mt_cottage(d,g){ g.position.x+=0.5; g.position.z+=1; B(1.8,1.2,1.6,0xe8e0d0,0,0,0,g); const r=prism(2.1,1.0,1.9,0x5a6a7a); r.position.y=1.2; g.add(r); B(0.4,0.7,0.04,0x5a3c20,0,0,0.82,g); },
   mt_windmill(d,g,an){ g.position.x+=0.5; g.position.z+=0.5; Cy(0.5,0.8,2.6,8,0xe8e0d0,0,0,0,g); Co(0.6,0.8,8,0x8e4a36,0,2.6,0,g); const hub=group(0,2.3,0.75,g);
-    for(let i=0;i<4;i++){ const s=B(0.25,1.6,0.04,0xf4eedc,0,0.8,0,group(0,0,0,hub)); s.parent.rotation.z=i*Math.PI/2; } an.push((t)=>{ hub.rotation.z=t*0.8; }); }
+    /* V413: a real hub and spars — a tester saw sails floating with nothing holding them. An axle out of the cap, a hub boss,
+       and on each arm a timber spar from the hub to the tip with the sail cloth hung beside it on two cross-bars. */
+    B(0.1,0.1,0.55,0x5a3a22,0,2.25,0.45,g);
+    { const boss=Cy(0.14,0.14,0.18,10,0x4a3020,0,-0.09,0,hub); boss.rotation.x=Math.PI/2; }
+    for(let i=0;i<4;i++){ const arm=group(0,0,0,hub); arm.rotation.z=i*Math.PI/2;
+      B(0.07,1.9,0.07,0x5a3a22,0,-0.05,0.03,arm);
+      B(0.3,1.4,0.03,0xf4eedc,0.17,0.45,0,arm);
+      B(0.38,0.04,0.05,0x5a3a22,0.15,0.45,0.03,arm); B(0.38,0.04,0.05,0x5a3a22,0.15,1.8,0.03,arm); }
+    an.push((t)=>{ hub.rotation.z=t*0.8; }); }
 });
 // ════════════════════════════════════════════════════════════════
 //  V112 (LOOK2): the village props re-sculpted in the characters' manner — barrels of bent staves with iron hoops and a lid,

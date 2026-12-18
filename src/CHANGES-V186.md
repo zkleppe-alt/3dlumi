@@ -3212,3 +3212,19 @@ Zak: "The floor of the walkway to the lighthouse flickers, and the boat decks fl
   - Chapel XP: chapel 1 (Ironhold, foes L5) 10 foes / 150 XP; chapel 2 (L8) 14 / 336; chapel 3 (L11) 14 / 462.
   - A rusher can still arrive about 2 levels under par from Saltmere on; that means ×1.3 incoming and ×0.8 outgoing on the roads.
 - **Updates and feedback:** `launcher/version.json` build 412. Installed apps compare the build number and offer the update; browser tabs fetch fresh. Feedback posts to the Google Form (no-cors, so success can't be confirmed from the page); the email fallback is RestfulKnightGames@gmail.com.
+
+
+## V413 — first beta reports (KITFO CEO, Dec 18)
+- **pets.js `PETS3D`:**
+  - `S.petWaits` (set by luminar.js `journey().begin()` for a new game): no pet upstairs in `in:tobias:1`.
+  - In `in:tobias:0` the pet lies on the hearth (the "Warm" spot +0.6, +0.3) with a "Greet" spot that `claim()`s it.
+  - Going from the cottage to anywhere else claims it with a toast. Levels reached without having been in the cottage show no pet while it waits, which avoids claiming it during the new game's own setup.
+- **core.js:** still folk with `sit`, `kneel` or `lie` and no `near` are posed within 20 tiles; before, only `near` folk were posed, so porch sitters stood.
+  - **people.js `folkPose`:** classic figures sit with `legs` at `SIT_LEG = −1.45`.
+  - **hearthvale.js:** porch and lodge sitters at depth 0.36, raised by `PORCH_SIT_Y = 0.24` onto the bench.
+  - **routine.js:** `R.sit0` and `R.kneel0` keep a resident's set-out pose when they come back out.
+- **decor.js `mt_windmill`:** axle, hub boss, four spars from the hub, sails hung beside them on two cross-bars. The old sails began 0.8 out from the hub with nothing joining them.
+- **market.js `build()`:** each child group sits on its own ground (`W.ground` − the fair's base height); poles get `p.dy` and the bunting follows it. Hearthvale's fair ground ranges 0.02–0.61.
+- **world.js `STALL_FIX`** (marketStall, farmStand, awning, haycart): the builder's own +0.5 offset is dropped, so the model is centred on the 2×2 tiles it blocks (it was half a tile east).
+- **Reported, not reproduced:** helmets clipping on Hearthvale's guards and knights; front, side and back lineups of every helmeted look showed no head through a helm. Asked for a screenshot.
+- **Queued:** the opening cutscene's people and bats, the shield-up animation, steep road bumps at (123,94), and a face-the-mouse button.

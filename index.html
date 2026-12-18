@@ -7,7 +7,7 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* V229: an installable web app — play offline, in its own window (sw.js); only where it is served over the web.
    V282: installed (its own window), it keeps the version you have until you choose to update, like the desktop launcher. */
-window.KLK_VER='V412';
+window.KLK_VER='V413';
 try{ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search))) addEventListener('load',async()=>{
   try{ const reg=await navigator.serviceWorker.register('sw.js'); const app=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
     if(!app) return; await navigator.serviceWorker.ready; const sw=navigator.serviceWorker.controller||reg.active; if(!sw) return; sw.postMessage({pin:true});
@@ -4357,6 +4357,7 @@ function poseMat(pose){ const m=new THREE.MeshPhongMaterial({vertexColors:true,s
   m.customProgramCacheKey=()=>'folkpose'; return m; }
 // how the folk move: at rest they breathe and glance about; as you come near they turn their head to you (and some wave);
 // in talk they gesture and nod; and anyone walking swings arms and legs
+const SIT_LEG=-1.45;
 function folkPose(f,t,dt,P,talking){ const u=f.g.userData; if(u.castK){ castPose(f,t,dt,P,talking); return; } const ps=u.pose; if(!ps) return; const ph=f.ph||0, d=Math.hypot(f.x-P.x,f.z-P.z);
   const st=u._ps||(u._ps={hy:0,hp:0,ax:0,az:0,lx:0,rx:0,rz:0,wave:0,met:false,wk:0}); const k=Math.min(1,dt*6);
   if(d<3.2&&!st.met){ st.met=true; if(hsh(Math.floor(ph*100),7)<0.45) st.wave=1.6; } if(d>6) st.met=false;
@@ -4364,7 +4365,7 @@ function folkPose(f,t,dt,P,talking){ const u=f.g.userData; if(u.castK){ castPose
   if(d<2.6){ let a=Math.atan2(P.x-f.x,P.z-f.z)-f.g.rotation.y; a=Math.atan2(Math.sin(a),Math.cos(a)); hy=Math.max(-0.7,Math.min(0.7,a)); hp=-0.08; }
   if(talking){ st.wave=0; hp=-0.06+Math.sin(t*3.1+ph)*0.07; rx=-0.55-0.35*Math.max(0,Math.sin(t*2.2+ph)); rz=-0.15-0.12*Math.sin(t*1.4+ph); if(!u.heldL) lx=-0.25-0.2*Math.max(0,Math.sin(t*1.9+ph+1.7)); }
   if(st.wave>0){ st.wave-=dt; rx=-2.7; rz=-0.35+Math.sin(t*11)*0.32; }
-  const wk=f.walking?1:0; st.wk+=(wk-st.wk)*k; if(st.wk>0.01){ const w=Math.sin(t*8+ph)*0.5*st.wk; rx+=-w*0.8; lx+=w*0.8; ps.legs.value.set(w,-w); } else ps.legs.value.set(0,0);
+  const wk=f.walking?1:0; st.wk+=(wk-st.wk)*k; if(st.wk>0.01){ const w=Math.sin(t*8+ph)*0.5*st.wk; rx+=-w*0.8; lx+=w*0.8; ps.legs.value.set(w,-w); } else if(f.sit) ps.legs.value.set(SIT_LEG,SIT_LEG); else ps.legs.value.set(0,0);   /* V413: seated — both legs out before him */
   st.hy+=(hy-st.hy)*k; st.hp+=(hp-st.hp)*k; st.rx+=(rx-st.rx)*Math.min(1,dt*(st.wave>0?14:7)); st.rz+=(rz-st.rz)*Math.min(1,dt*(st.wave>0?14:7)); st.lx+=(lx-st.lx)*k;
   ps.head.value.set(st.hy,st.hp,0); ps.armR.value.set(st.rx,st.rz); ps.armL.value.set(st.lx,0); }
 // helper: put a person into a level at tile (x,y), facing rest, saying lines
@@ -5484,7 +5485,7 @@ const ENGINE=(function(){
     if(typeof ARMOR!=='undefined'&&ARMOR.tick) ARMOR.tick(K);   /* V245: cloth kept out of the body */ K.position.set(P.x,P.y+J.h+(typeof COMBAT!=='undefined'?COMBAT.pl.jumpY*ps:0)+(K._bob||0)-(K._under>0?0.3*Math.min(1,K._underT*4,K._under*4):0),P.z); K.falling=J.on&&J.fall&&!K.diving?J.fallT:0; if(J.on&&!K.diving) K.air=Math.max(K.air||0,J.fall?1:Math.min(1,J.h*1.4+0.25)); else if(K.diving) K.air=0; else if(!L.combat) K.air=0; K.rotation.y=P.face+(K.spinA||0);   // (small legs step faster to cover the same ground)
     if(typeof DIALOGUE!=='undefined'&&(++presT%20)===0) L.folk.forEach(f=>{ if(!f.key||f.R) return; const on=DIALOGUE.present(f.key);   /* V286: the day's routine (routine.js) shows and hides the townsfolk it walks home */   // who the story has here now
       if(!on&&!f._phide){ f._phide=true; f.g.visible=false; f.mute=true; f.ghost=true; } else if(on&&f._phide){ f._phide=false; f.g.visible=true; f.mute=false; f.ghost=false; } });
-    L.folk.forEach(f=>{ const u=f.g.userData, fs=ps*ACTOR_S(L); if(u.vs!==fs){ if(u.s0===undefined) u.s0=f.g.scale.x; f.g.scale.setScalar(u.s0*fs); u.vs=fs; } if(f.still){ if(f.near&&typeof folkPose==='function'&&Math.hypot(f.x-P.x,f.z-P.z)<f.near) folkPose(f,t,dt,P,!!(convo&&convo.f===f)); return; }   /* V283: held in place, but alive (f.near: the throne hall's king, guards and minstrels) */ f.g.position.y=f.y+Math.abs(Math.sin(t*1.3+(f.ph||0)))*0.02;
+    L.folk.forEach(f=>{ const u=f.g.userData, fs=ps*ACTOR_S(L); if(u.vs!==fs){ if(u.s0===undefined) u.s0=f.g.scale.x; f.g.scale.setScalar(u.s0*fs); u.vs=fs; } if(f.still){ const nr=f.near||((f.sit||f.kneel||f.lie)?20:0); if(nr&&typeof folkPose==='function'&&Math.hypot(f.x-P.x,f.z-P.z)<nr) folkPose(f,t,dt,P,!!(convo&&convo.f===f)); return; }   /* V413: a seated, kneeling or lying figure takes its pose when you're near (porch sitters stood inside their benches) */   /* V283: held in place, but alive (f.near: the throne hall's king, guards and minstrels) */ f.g.position.y=f.y+Math.abs(Math.sin(t*1.3+(f.ph||0)))*0.02;
       const want=(convo&&convo.f===f)||Math.hypot(f.x-P.x,f.z-P.z)<2.5 ? Math.atan2(P.x-f.x,P.z-f.z) : (f.rest||0);
       let d=want-f.g.rotation.y; d=Math.atan2(Math.sin(d),Math.cos(d)); f.g.rotation.y+=d*Math.min(1,dt*5); if(typeof folkPose==='function'&&Math.hypot(f.x-P.x,f.z-P.z)<24) folkPose(f,t,dt,P,!!(convo&&convo.f===f)); });
     { const adt=still?1e-6:dt; L.anim.forEach(fn=>fn(t,adt)); }
@@ -5609,15 +5610,27 @@ function petModel(kind,form,ribbon){ if(typeof PETART!=='undefined'){ const a=PE
   return inkify(shade(g),0.014); }
 
 const PETS3D=(function(){ let m=null, key='', st={x:0,z:0,face:0}, lvId=null; const kOf=S=>S.pet.id+S.pet.form+(S.pet.ribbon||'')+(typeof PETLOOKS!=='undefined'?PETLOOKS.key(S):'');
-  function place(lv){ const S=GAME.S; if(m&&m.parent) m.parent.remove(m); m=null; lvId=lv.id;
-    if(!S.pet||lv.noPet||(lv.custom&&!lv.custom.pet)) return; const k=kOf(S); if(k!==key||!m){ key=k; const L=(S.pet.form>=2&&typeof STEED_LOOK!=='undefined')?STEED_LOOK[S.pet.id]:null;   // a final form walks at your side in its full shape (steeds.js), smaller than when it carries you
+  /* V413: A NEW KNIGHT'S COMPANION WAITS BY THE FIRE. Tobias says it's curled by the fire downstairs, yet it was already at your heel
+     when you woke upstairs (a tester saw it). Now (S.petWaits, set for a new game) it isn't with you upstairs; downstairs it lies by
+     Tobias's fire until you go to it ("Greet"). Step outside without greeting it and it trots after you anyway. */
+  const WAIT_IN=new Set(['in:tobias:0','in:tobias:1']);
+  function claim(msg){ const S=GAME.S; if(!S.petWaits) return; S.petWaits=false; const f=SYS.PETS[S.pet.id].forms[S.pet.form||0];
+    try{ UI.toast(msg||(f.emoji+' The '+f.name+' uncurls from the hearth and pads to your side. It’s yours now.'),2800); }catch(e){} try{ GAME.save(); }catch(e){} }
+  function place(lv){ const S=GAME.S; if(m&&m.parent) m.parent.remove(m); m=null; const was=lvId; lvId=lv.id;
+    if(!S.pet||lv.noPet||(lv.custom&&!lv.custom.pet)) return;
+    if(S.petWaits&&!WAIT_IN.has(lv.id)){ if(!WAIT_IN.has(was)) return;   /* not yet in the cottage (the new game is still setting out): nothing to show */
+      const f=SYS.PETS[S.pet.id].forms[S.pet.form||0]; claim(f.emoji+' Your '+f.name+' trots out of the cottage after you.'); }
+    if(S.petWaits&&lv.id==='in:tobias:1') return;   /* upstairs: it's by the fire below */ const k=kOf(S); if(k!==key||!m){ key=k; const L=(S.pet.form>=2&&typeof STEED_LOOK!=='undefined')?STEED_LOOK[S.pet.id]:null;   // a final form walks at your side in its full shape (steeds.js), smaller than when it carries you
       if(L&&typeof horseModel==='function'){ m=horseModel({kind:L.kind,coat:L.coat,mane:L.mane}); m.userData.petScale=0.58; const fly=L.kind==='dove'; m.userData.animate=(t,moving)=>m.userData.gallop(t,moving?0.45:0,0); }
       else m=petModel(S.pet.id,S.pet.form,S.pet.ribbon);
       if(typeof petLookApply!=='undefined') petLookApply(m,PETLOOKS.shown(),SYS.PETS[S.pet.id].forms[S.pet.form].ability?S.mountSkin:null,L&&L.kind); }
-    const P=ENGINE.P; st={x:P.x-0.8,z:P.z+0.8,face:P.face}; m.scale.setScalar(VIEWMODE.ps(lv)*ACTOR_S(lv)*(m.userData.petScale||1)); lv.scene.add(m); }
+    const P=ENGINE.P; st={x:P.x-0.8,z:P.z+0.8,face:P.face}; m.scale.setScalar(VIEWMODE.ps(lv)*ACTOR_S(lv)*(m.userData.petScale||1)); lv.scene.add(m);
+    if(S.petWaits&&lv.id==='in:tobias:0'){ const hr=lv.spots.find(q=>q.label==='Warm'), tb=(lv.folk||[]).find(q=>q.who==='Tobias'); const fx=hr?hr.x+0.6:tb?tb.x+0.9:P.x+1.5, fz=hr?hr.z+0.3:tb?tb.z+0.5:P.z;   /* on the hearthstones */ st={x:fx,z:fz,face:Math.PI,wait:true};
+      if(!lv._petSpot){ const sp={x:fx,z:fz,r:1.3,label:'Greet',get who(){ const S=GAME.S; return S.pet?SYS.PETS[S.pet.id].forms[S.pet.form||0].name:'Companion'; },hide:()=>!GAME.S.petWaits,action:()=>{ claim(); st.wait=false; }}; lv.spots.push(sp); lv._petSpot=sp; } } }
   function tick(dt,t,P,lv){ const S=GAME.S; if(lv.id!==lvId) return;
     if(lv.noPet) return; if(S.pet&&(!m||key!==kOf(S))){ place(lv); }
     if(!m) return; if(lv.custom&&!lv.custom.pet) return;
+    if(st.wait&&S.petWaits){ m.position.set(st.x,lv.ground?lv.ground(st.x,st.z):0,st.z); m.rotation.y=st.face; m.userData.animate(t,false); return; }   // V413: curled by the fire
     const vs=VIEWMODE.ps(lv); let tx=P.x-(Math.sin(P.face)*0.9-Math.cos(P.face)*0.5)*vs, tz=P.z-(Math.cos(P.face)*0.9+Math.sin(P.face)*0.5)*vs, fast=0;
     if(st.dartT>0){ st.dartT-=dt; tx=st.dx; tz=st.dz; fast=1; }   /* V185: darting in to strike (petfight.js) */
     const d=Math.hypot(tx-st.x,tz-st.z);
@@ -6773,7 +6786,15 @@ Object.assign(DECOR_KINDS,{
     [[1.2,0.6],[-1.1,-0.7]].forEach(([x,z])=>{ const p=group(x,0,z,g); DECOR_KINDS.palm({x:x*7},p,[]); }); },
   mt_cottage(d,g){ g.position.x+=0.5; g.position.z+=1; B(1.8,1.2,1.6,0xe8e0d0,0,0,0,g); const r=prism(2.1,1.0,1.9,0x5a6a7a); r.position.y=1.2; g.add(r); B(0.4,0.7,0.04,0x5a3c20,0,0,0.82,g); },
   mt_windmill(d,g,an){ g.position.x+=0.5; g.position.z+=0.5; Cy(0.5,0.8,2.6,8,0xe8e0d0,0,0,0,g); Co(0.6,0.8,8,0x8e4a36,0,2.6,0,g); const hub=group(0,2.3,0.75,g);
-    for(let i=0;i<4;i++){ const s=B(0.25,1.6,0.04,0xf4eedc,0,0.8,0,group(0,0,0,hub)); s.parent.rotation.z=i*Math.PI/2; } an.push((t)=>{ hub.rotation.z=t*0.8; }); }
+    /* V413: a real hub and spars — a tester saw sails floating with nothing holding them. An axle out of the cap, a hub boss,
+       and on each arm a timber spar from the hub to the tip with the sail cloth hung beside it on two cross-bars. */
+    B(0.1,0.1,0.55,0x5a3a22,0,2.25,0.45,g);
+    { const boss=Cy(0.14,0.14,0.18,10,0x4a3020,0,-0.09,0,hub); boss.rotation.x=Math.PI/2; }
+    for(let i=0;i<4;i++){ const arm=group(0,0,0,hub); arm.rotation.z=i*Math.PI/2;
+      B(0.07,1.9,0.07,0x5a3a22,0,-0.05,0.03,arm);
+      B(0.3,1.4,0.03,0xf4eedc,0.17,0.45,0,arm);
+      B(0.38,0.04,0.05,0x5a3a22,0.15,0.45,0.03,arm); B(0.38,0.04,0.05,0x5a3a22,0.15,1.8,0.03,arm); }
+    an.push((t)=>{ hub.rotation.z=t*0.8; }); }
 });
 // ════════════════════════════════════════════════════════════════
 //  V112 (LOOK2): the village props re-sculpted in the characters' manner — barrels of bent staves with iron hoops and a lid,
@@ -9835,6 +9856,9 @@ const TILE_COL={2:0xbd9a66,4:0x6cb065,6:0xb3ada2,7:0x3f7a44,8:0xbd9a5e,9:0xa89c8
 const CHUNK=16;
 // V387: market stalls, awnings, lamp-posts, carts, wells and the like were drawn at the old 'classic' size in the grand overworld,
 // so a stall's counter came up to the knight's chin. In the overworld they are drawn at 0.72, so counters stand at a person's waist.
+/* V413: these stalls' builders add half a tile of their own on top of the tile centring below, so they stood half a tile east of
+   the ground they block (a tester walked into a Hearthvale stall's empty side). Their own half is dropped. */
+const STALL_FIX=new Set(['marketStall','farmStand','awning','haycart']);
 const PROP_SIZED=new Set(['marketStall','awning','farmStand','lantern','haycart','hsWell','brazier','sawpit','chopblock']), PROP_S=0.72;
 const PERSON_SIZED=new Set(['barrel','fishBarrel','crate','bucket','waterjug','planter','scarecrow','snowman','weaponRack','horse','mule','mt_sheep','hsSkep','sandcastle','umbrella']);
 // a merged, vertex-coloured geometry from [geometry, colour] parts (for instanced trees)
@@ -11492,7 +11516,7 @@ function buildWorld(WD,opt){
   const _DL={}; const DECOR_LIVE=k=>_DL[k]!==undefined?_DL[k]:(_DL[k]=/ANIM3|userData|\ban\b|requestAnimationFrame|setInterval|setTimeout/.test(String(DECOR_KINDS[k]||'')));   // V291: decor that moves or is changed later isn't merged
   function dressChunk(ch){ const before=new Set(ch.g.children), AN=ch.anims=[];
     WD.buildings.forEach(b=>{ if(b.deck===undefined&&!b.cave&&!b.inca&&!b.noDraw&&chunkAt(b.x+b.w/2,b.y+b.h/2)===ch) buildHouse(b,ch.g,AN); });   /* V391: b.noDraw — Stormgate's houses, now in the capital's own map */   /* (the treetops draw their own) */
-    WD.decor.forEach(d=>{ if(chunkAt(d.x,d.y)!==ch) return; const fn=(typeof HEARTHVALE!=='undefined'&&HEARTHVALE.decor(d))||(typeof CRYSTALPEAK!=='undefined'&&CRYSTALPEAK.decor(d))||(typeof HELLGATE!=='undefined'&&HELLGATE.decor(d))||(typeof DUSTHAVEN!=='undefined'&&DUSTHAVEN.decor(d))||(typeof SALTMERE!=='undefined'&&SALTMERE.decor(d))||(typeof ASHFIELD!=='undefined'&&ASHFIELD.decor(d))||DECOR_KINDS[d.kind];   /* V369b: Dusthaven's stalls, tents and lamps in the souk's dress */ if(!fn) return; const g=new THREE.Group(), an0=AN.length; fn(d,g,AN); if(PERSON_SIZED.has(d.kind)) g.scale.setScalar(VIEWMODE.ps(lv)); else if(PROP_SIZED.has(d.kind)&&VIEWMODE.ps(lv)<1) g.scale.setScalar(PROP_S);
+    WD.decor.forEach(d=>{ if(chunkAt(d.x,d.y)!==ch) return; const fn=(typeof HEARTHVALE!=='undefined'&&HEARTHVALE.decor(d))||(typeof CRYSTALPEAK!=='undefined'&&CRYSTALPEAK.decor(d))||(typeof HELLGATE!=='undefined'&&HELLGATE.decor(d))||(typeof DUSTHAVEN!=='undefined'&&DUSTHAVEN.decor(d))||(typeof SALTMERE!=='undefined'&&SALTMERE.decor(d))||(typeof ASHFIELD!=='undefined'&&ASHFIELD.decor(d))||DECOR_KINDS[d.kind];   /* V369b: Dusthaven's stalls, tents and lamps in the souk's dress */ if(!fn) return; const g=new THREE.Group(), an0=AN.length; fn(d,g,AN); if(STALL_FIX.has(d.kind)){ if(g.position.x===0.5) g.position.x=0; if(g.position.z===0.5) g.position.z=0; } if(PERSON_SIZED.has(d.kind)) g.scale.setScalar(VIEWMODE.ps(lv)); else if(PROP_SIZED.has(d.kind)&&VIEWMODE.ps(lv)<1) g.scale.setScalar(PROP_S);
       g.position.x+=d.x+(d.w===2?1:0.5); g.position.z+=d.y+(d.w===2?1:0.5); g.position.y=EH(d.x,d.y)+0.02+(ROLL?roll(d.x+(d.w===2?1:0.5),d.y+(d.w===2?1:0.5)):0); if(d.kind==='lighthouse'&&LIFT(d.x,d.y)>1) g.scale.multiplyScalar(1.7); if(typeof LOOK2!=='undefined'&&LOOK2){ soften(g); g.traverse(o=>{ if(o.isMesh&&o.geometry&&o.geometry.type==='IcosahedronGeometry'&&o.material&&o.material.userData.soft){ const gg=o.geometry.parameters; o.geometry=new THREE.SphereGeometry(gg.radius,14,10); } }); const r=ROLL?roll(d.x+(d.w===2?1:0.5),d.y+(d.w===2?1:0.5)):0; g.position.y+=r; } shade(g); if(AN.length===an0&&!Object.keys(g.userData).length&&!DECOR_LIVE(d.kind)) try{ mergeByMat(g); freezeStill(g); }catch(e){}   /* V291: still decor, one mesh a material */ ch.g.add(g); });   // the capital's harbour lights stand tall
     signs.forEach(s=>{ if(chunkAt(s.x,s.y)!==ch) return; const g=group(s.wx,EH(Math.floor(s.wx),Math.floor(s.wz))+0.02,s.wz,ch.g);
       if(TOWN_SIGN.test(s.v.split('\n')[0].trim())){ townSign(g,s); shade(g); return; }
@@ -21018,13 +21042,14 @@ const HEARTHVALE=(function(){
     // ═══ people: on their porches by day (indoors at night), at work ═══
     const FOLK=[];
     const sitter=(x,z,y,face,who,look,lines,sit)=>{ try{ const f=addPerson(world,scene,look,x,z,y,who,lines,{rest:face}); if(!f) return; f.still=true; f.y=y; f.rest=face; if(f.g){ f.g.position.y=y; f.g.rotation.y=face; } if(sit) f.sit=true; FOLK.push(f); return f; }catch(e){ console.warn('hv folk',who,e); } };
-    const porchSeat=(id,who,look,lines)=>{ const p=PORCHES.find(q=>q.b.id===id); if(!p||!p.toW) return; const [x,z]=p.toW(p.seat[0]+0.2,0.42); sitter(x,z,p.H+0.02,Math.atan2(p.n[0],p.n[1]),who,look,lines,true); };
+    const PORCH_SIT_Y=0.24;
+    const porchSeat=(id,who,look,lines)=>{ const p=PORCHES.find(q=>q.b.id===id); if(!p||!p.toW) return; const [x,z]=p.toW(p.seat[0]+0.2,0.36); sitter(x,z,p.H+PORCH_SIT_Y,Math.atan2(p.n[0],p.n[1]),who,look,lines,true); };   /* V413: up on the bench's seat, not on the boards in front of it */
     porchSeat('hv_home2','Grandmother Lois','peasantF',['Sit a while, if your legs are tired. I’ve sat on this porch fifty summers.','I taught my daughter her letters from the Psalms, and she taught hers. “Thy word is a lamp unto my feet.”','The new houses up the hill? Young folk like a view. I like my own front step.']);
     porchSeat('hv_home6','Uncle Barnabas','peasant',['Whittling a whistle for the miller’s boy. Hold still and you’ll hear it when it’s done.','Barnabas means “son of encouragement”. I try to live up to it — come by any time you need a kind word.','The sawmill’s brought work to the vale. Good timber off the hill, good planks for the porches.']);
     porchSeat('hv_home7','Keturah','peasantF',['Shelling peas for supper. The garden’s been good to us this year.','“Consider the lilies of the field, how they grow.” I do, every morning, out here.','If you see Farmer Eli, tell him the peas are ready and so is his pie.']);
     porchSeat('tobias','Old Jethro','elder',['Tobias lets me sit on his porch. Best spot in the vale for watching the road.','I’ve seen knights come through before. None so polite as you.','When the bell rings on the Lord’s day, I’m first through the chapel door. Slowest, too.']);
-    { const o=hp('lodge'); const [x,z]=toW(o,-1.25,o.d/2+0.42); sitter(x,z,o.H+0.02,ROT[o.face],'Old Silas','elder',['Built this lodge with my own hands, log by log, when the hill was all trees.','From my balcony I can see the whole vale. Go on up and look — the stair’s round the side.','“I will lift up mine eyes unto the hills.” I just never had to lift them far.'],true); }
-    { const o=hp('goat'); const [x,z]=toW(o,-1.25,o.d/2+0.42); sitter(x,z,o.H+0.02,ROT[o.face],'Hannah the goatherd','peasantF',['My goats are up on the hill — the gate’s on the far side of their pen. Mind the billy, he butts.','Goat’s milk, goat’s cheese, and a goat’s opinion about everything.','I named the little white one Abigail. She’s wiser than the rest of them put together.'],true); }
+    { const o=hp('lodge'); const [x,z]=toW(o,-1.25,o.d/2+0.42); sitter(x,z,o.H+PORCH_SIT_Y,ROT[o.face],'Old Silas','elder',['Built this lodge with my own hands, log by log, when the hill was all trees.','From my balcony I can see the whole vale. Go on up and look — the stair’s round the side.','“I will lift up mine eyes unto the hills.” I just never had to lift them far.'],true); }
+    { const o=hp('goat'); const [x,z]=toW(o,-1.25,o.d/2+0.42); sitter(x,z,o.H+PORCH_SIT_Y,ROT[o.face],'Hannah the goatherd','peasantF',['My goats are up on the hill — the gate’s on the far side of their pen. Mind the billy, he butts.','Goat’s milk, goat’s cheese, and a goat’s opinion about everything.','I named the little white one Abigail. She’s wiser than the rest of them put together.'],true); }
     // at work: the sawyer at his saw, the watchman on his tower, a girl on the barn's loft landing feeding the goats hay
     const worker=(x,z,y,face,who,look,lines)=>sitter(x,z,y,face,who,look,lines,false);
     worker(MILLD.bx-0.9,MILLD.cz-0.6,MILLD.H,Math.PI/2,'Gideon the sawyer','peasant',['Mind the blade! The stream does the work — the wheel turns, the saw runs, and I feed it oak.','Every porch in this valley is planked from my saw. Good, honest boards.','Gideon in the Book threshed wheat in a winepress, hiding. I saw logs in the open and sing while I do it.']);
@@ -23264,7 +23289,7 @@ const ROUTINE=(()=>{ const API={spd:1};
     const beds=b=>{ const J=WD.interiors&&WD.interiors[b.interior]; const n=((J&&J.npcs)||[]).filter(q=>!/cat|dog|hound|goat|hen/i.test(q.name||'')).length; return Math.max(1,4-n); };
     const halls={}; (WD.buildings||[]).forEach(b=>{ if(!/keep|inn/.test(b.style||'')) return; const [t,d]=townOf(b.x+b.w/2,b.y+b.h/2); if(d>48) return; const cur=halls[t]; if(!cur||(b.style==='keep'&&cur.style!=='keep')) halls[t]=b; });
     const folk=(lv.folk||[]).filter(f=>f.town&&f.key&&/^v:/.test(f.key)).concat((lv.folk||[]).filter(f=>f.quest&&f.town));   // V296: and those who asked an errand
-    const load={}; folk.forEach(f=>{ const guard=!f.quest&&/soldier|guard|watcher/.test(f.key.split(':').pop()); f.R={x0:f.x,z0:f.z,rest0:f.rest||0,ph:'out',path:null,i:0,guard,kid:/child/.test(f.key)};
+    const load={}; folk.forEach(f=>{ const guard=!f.quest&&/soldier|guard|watcher/.test(f.key.split(':').pop()); f.R={x0:f.x,z0:f.z,rest0:f.rest||0,ph:'out',path:null,i:0,guard,kid:/child/.test(f.key),sit0:!!f.sit,kneel0:!!f.kneel};   // V413: how they were set out (a porch sitter stays seated when he comes back out)
       const H=houses[f.town]||[]; if(guard){ const hb=halls[f.town]||H[0]; f.R.hall=hb; return; }
       const need=f.quest&&f.quest.lost?2:1;   // one who was lost goes home with the one who asked: a bed for each
       const cand=H.map(b=>({b,d:Math.hypot(b.x+b.w/2-f.x,b.y+b.h/2-f.z)})).sort((a,c)=>a.d-c.d); const pick=cand.find(c=>(load[c.b.id]||0)+need<=beds(c.b))||cand.find(c=>(load[c.b.id]||0)<4)||cand[0]; if(!pick) return;
@@ -23287,8 +23312,8 @@ const ROUTINE=(()=>{ const API={spd:1};
     function goIn(f,far){ const b=f.R.house||f.R.hall; if(!b){ hide(f,true); f.R.ph='home'; return; } const D=doorOf(b);
       if(far){ place(f,D.sx,D.sz); hide(f,true); f.R.ph='home'; return; } f.R.ph='going'; startWalk(f,D.sx,D.sz,(failed)=>{ if(failed) place(f,D.sx,D.sz); f.R.ph='home'; f.walking=false; f.R.fade=1; }); }
     function comeOut(f,far){ const b=f.R.house||f.R.hall; const D=b?doorOf(b):{sx:f.R.x0,sz:f.R.z0};
-      if(far){ f.R.fade=0; place(f,f.R.x0,f.R.z0); hide(f,false); f.rest=f.R.rest0; f.R.ph='out'; f.sit=f.seat===true||f.seat==='sit'; f.kneel=f.seat==='kneel'; return; } f.R.fade=0; place(f,D.sx,D.sz); hide(f,false); f.R.ph='coming';
-      startWalk(f,f.R.x0,f.R.z0,(failed)=>{ place(f,f.R.x0,f.R.z0); f.R.ph='out'; f.walking=false; f.rest=f.R.rest0; f.sit=f.seat===true||f.seat==='sit'; f.kneel=f.seat==='kneel'; }); }
+      if(far){ f.R.fade=0; place(f,f.R.x0,f.R.z0); hide(f,false); f.rest=f.R.rest0; f.R.ph='out'; f.sit=f.seat===true||f.seat==='sit'||!!f.R.sit0; f.kneel=f.seat==='kneel'||!!f.R.kneel0; return; } f.R.fade=0; place(f,D.sx,D.sz); hide(f,false); f.R.ph='coming';
+      startWalk(f,f.R.x0,f.R.z0,(failed)=>{ place(f,f.R.x0,f.R.z0); f.R.ph='out'; f.walking=false; f.rest=f.R.rest0; f.sit=f.seat===true||f.seat==='sit'||!!f.R.sit0; f.kneel=f.seat==='kneel'||!!f.R.kneel0; }); }
     let acc=0;
     lv.anim.push((t,dt)=>{ dt=Math.min(dt||0.016,0.1); const P=typeof ENGINE!=='undefined'&&ENGINE.P; if(!P) return; const fr=frac();
       // walking
@@ -23312,7 +23337,7 @@ const ROUTINE=(()=>{ const API={spd:1};
           const pl=new THREE.PointLight(0xffc070,0.5,4.5,1.8); pl.position.y=-0.02; l.add(pl); f.g.userData.lantern=l; } });
     });
     lv.routine=true; }
-  function adopt(f,mate){ if(!f||!mate||!mate.R) return; f.R={x0:f.x,z0:f.z,rest0:f.rest||0,ph:'out',path:null,i:0,house:mate.R.house,go:(mate.R.go||0.84)+0.004,back:(mate.R.back||0.28)+0.004,gate:mate.R.gate}; f.home=mate.home; }
+  function adopt(f,mate){ if(!f||!mate||!mate.R) return; f.R={x0:f.x,z0:f.z,rest0:f.rest||0,ph:'out',path:null,i:0,sit0:!!f.sit,kneel0:!!f.kneel,house:mate.R.house,go:(mate.R.go||0.84)+0.004,back:(mate.R.back||0.28)+0.004,gate:mate.R.gate}; f.home=mate.home; }
   // V379: a town's own module can say who sleeps where (Hearthvale's porch-sitters and workers go home to the houses they sit by)
   const addResident=(id,v)=>{ const L=(RES[id]=RES[id]||[]); if(!L.some(q=>q.who===v.who)) L.push(v); };
   return Object.assign(API,{attach,adopt,night,residents:id=>(RES[id]||[]),addResident,inNight});
@@ -23501,7 +23526,7 @@ const MARKET=(()=>{
     // wares hung and stacked at the open back
     box(g,0.3,0.25,0.3,0xa8804a,-0.55,0.62,0.15); cyl(g,0.12,0.12,0.3,0x6a8a4a,-0.6,0.66,-0.18,8); for(let i=0;i<3;i++){ const pt=cyl(g,0.07,0.05,0.14,[0xb85a30,0x3a6a8a,0xd8b040][i],-0.75,0.98-i*0.02,-0.25+i*0.25,8); }
     return g; }
-  function bunting(par,a,b,h,cols){ const n=10, pts=[]; for(let i=0;i<=n;i++){ const k=i/n; pts.push(new THREE.Vector3(a.x+(b.x-a.x)*k,h-Math.sin(k*Math.PI)*0.35,a.z+(b.z-a.z)*k)); }
+  function bunting(par,a,b,h,cols){ const n=10, pts=[]; for(let i=0;i<=n;i++){ const k=i/n; pts.push(new THREE.Vector3(a.x+(b.x-a.x)*k,h+(a.dy||0)+((b.dy||0)-(a.dy||0))*k-Math.sin(k*Math.PI)*0.35,a.z+(b.z-a.z)*k)); }
     const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x4a3420})); par.add(line);
     for(let i=0;i<n;i++){ const p=pts[i].clone().lerp(pts[i+1],0.5), sh=new THREE.Shape(); sh.moveTo(-0.11,0); sh.lineTo(0.11,0); sh.lineTo(0,-0.24); sh.closePath();
       const fl=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshLambertMaterial({color:cols[i%cols.length],side:THREE.DoubleSide})); fl.position.copy(p); fl.rotation.y=Math.atan2(b.x-a.x,b.z-a.z)+Math.PI/2; fl.userData.sw=i; par.add(fl); } }
@@ -23539,7 +23564,7 @@ const MARKET=(()=>{
     { const p=P(Math.PI*1.68,3.0); const f=person('peasant',p,'The Fair-Keeper',['Ring toss, the test of strength, the archery butts — all free on market day! A ribbon for the first win at each.','No wagers at my fair, knight. Just the joy of it — and a ribbon if you’re good.']); if(f){ f.still=true; f.idle=true; } }
     // bunting on poles round the square
     const poles=[0.3,1.25,2.2,3.15,4.1,5.05].map(a=>P(a+0.15,5.2));
-    poles.forEach(p=>{ cyl(g,0.05,0.06,2.6*sc,0x6a4426,p.x,1.3*sc,p.z,6); });
+    poles.forEach(p=>{ p.dy=W.ground(m.x+p.x,m.z+p.z)-g.position.y; cyl(g,0.05,0.06,2.6*sc,0x6a4426,p.x,1.3*sc+p.dy,p.z,6); });   // V413: each on its own ground
     poles.forEach((p,i)=>{ const q=poles[(i+1)%poles.length]; bunting(g,p,q,2.5*sc,BUNT[town]||BUNT.Hearthvale); });
     // a juggler in the middle, and the townsfolk browsing; children running
     { const f=person('peasant',{x:0.3,z:-0.4},'A juggler',['Hup! Hup! — don’t look at me, look at the balls!','Three is easy. Four is a gift. Five is showing off.']); if(f){ f.still=true; m.jug=f;
@@ -23548,6 +23573,9 @@ const MARKET=(()=>{
     const crowd=['peasantF','farmer','monk','pilgrimF','fisher','smithF','peasant'], kids=['child','child'];
     crowd.slice(0,R>=5?6:R>=4?4:3).forEach((look,i)=>{ const a=i*1.1+0.4, f=person(look,P(a,1.8+hh(town,i)*0.8),['A townsman','A townswoman'][i%2],[['Market day’s the best day of the week.','Have you tried the '+(item(sp.items[0][0])||{name:'cakes'}).name+'? Worth every coin.','There’s a pedlar in from the far roads — strange things on that wagon!','My boy won a ribbon at the ring toss last week. He hasn’t taken it off since.'][(i+(S().day||0))%4]]); if(f){ f.wander={k:i,kid:false}; } });
     kids.slice(0,R>=4?2:1).forEach((look,i)=>{ const f=person(look,P(i*3+1,1.2),'A child',[['Watch me! I can run all the way round!','Did you see the juggler? He dropped one. Nobody saw but me.'][i%2]]); if(f){ f.wander={k:i+10,kid:true}; } });
+    /* V413: each stall, wagon, game and pole stands on its own ground — they were all set at the square's centre height, and on
+       Hearthvale's slope half the fair games floated (a tester saw it). Groups and meshes straight under the fair alike. */
+    g.children.forEach(c=>{ if(c.isGroup) c.position.y=W.ground(m.x+c.position.x,m.z+c.position.z)-g.position.y; });
     if(typeof mergeByMat==='function') try{ g.children.forEach(c=>{ if(c.isGroup&&!c.userData.keep) mergeByMat(c); }); }catch(e){}
     m.built=true; }
   function destroy(m){ if(!m.built) return; m.built=false; try{ m.folk.forEach(f=>{ const i=W.folk.indexOf(f); if(i>=0) W.folk.splice(i,1); if(typeof folkSleep==='function') folkSleep(f); if(f.g&&f.g.parent) f.g.parent.remove(f.g); }); }catch(e){}
@@ -37917,7 +37945,7 @@ const NIGHTLIFE=(()=>{
     function begin(pet){ nbg(false); GAME.newGame(slotN||GAME.slot,preset); const s=S(); s.name=name||'Knight'; const form=s.pet?s.pet.form:0; s.pet={id:pet,form,name:SYS.PETS[pet].name,ribbon:'',equip:{}}; GAME.recalc(); GAME.changed(); GAME.save();
       if(preset!=='ch0'){ GAME.onNew(); return; }
       // a new knight wakes in the bed upstairs at Tobias's, and the old man comes up to him
-      s.tutorial={step:0,done:false}; const f=SYS.PETS[pet].forms[0];
+      s.tutorial={step:0,done:false}; s.petWaits=true; const f=SYS.PETS[pet].forms[0];   // V413: it waits by the fire downstairs (pets.js)
       ENGINE.go('in:tobias:1'); setTimeout(()=>ENGINE.speak('Tobias',[`Easy now, ${s.name}. You slept like the dead.`,`${f.emoji} And there’s a ${f.name} curled by the fire downstairs that won’t be shooed off. Yours, it seems.`,'Get your legs under you. I’ll be downstairs by the fire — come down and I’ll show you what you need to know.']),700); }
     draw(); }
   /* V179: the title screen (engine/title.js) comes first; choosing an empty slot there brings up the new-game choices for that slot */

@@ -534,6 +534,7 @@ function poseMat(pose){ const m=new THREE.MeshPhongMaterial({vertexColors:true,s
   m.customProgramCacheKey=()=>'folkpose'; return m; }
 // how the folk move: at rest they breathe and glance about; as you come near they turn their head to you (and some wave);
 // in talk they gesture and nod; and anyone walking swings arms and legs
+const SIT_LEG=-1.45;
 function folkPose(f,t,dt,P,talking){ const u=f.g.userData; if(u.castK){ castPose(f,t,dt,P,talking); return; } const ps=u.pose; if(!ps) return; const ph=f.ph||0, d=Math.hypot(f.x-P.x,f.z-P.z);
   const st=u._ps||(u._ps={hy:0,hp:0,ax:0,az:0,lx:0,rx:0,rz:0,wave:0,met:false,wk:0}); const k=Math.min(1,dt*6);
   if(d<3.2&&!st.met){ st.met=true; if(hsh(Math.floor(ph*100),7)<0.45) st.wave=1.6; } if(d>6) st.met=false;
@@ -541,7 +542,7 @@ function folkPose(f,t,dt,P,talking){ const u=f.g.userData; if(u.castK){ castPose
   if(d<2.6){ let a=Math.atan2(P.x-f.x,P.z-f.z)-f.g.rotation.y; a=Math.atan2(Math.sin(a),Math.cos(a)); hy=Math.max(-0.7,Math.min(0.7,a)); hp=-0.08; }
   if(talking){ st.wave=0; hp=-0.06+Math.sin(t*3.1+ph)*0.07; rx=-0.55-0.35*Math.max(0,Math.sin(t*2.2+ph)); rz=-0.15-0.12*Math.sin(t*1.4+ph); if(!u.heldL) lx=-0.25-0.2*Math.max(0,Math.sin(t*1.9+ph+1.7)); }
   if(st.wave>0){ st.wave-=dt; rx=-2.7; rz=-0.35+Math.sin(t*11)*0.32; }
-  const wk=f.walking?1:0; st.wk+=(wk-st.wk)*k; if(st.wk>0.01){ const w=Math.sin(t*8+ph)*0.5*st.wk; rx+=-w*0.8; lx+=w*0.8; ps.legs.value.set(w,-w); } else ps.legs.value.set(0,0);
+  const wk=f.walking?1:0; st.wk+=(wk-st.wk)*k; if(st.wk>0.01){ const w=Math.sin(t*8+ph)*0.5*st.wk; rx+=-w*0.8; lx+=w*0.8; ps.legs.value.set(w,-w); } else if(f.sit) ps.legs.value.set(SIT_LEG,SIT_LEG); else ps.legs.value.set(0,0);   /* V413: seated — both legs out before him */
   st.hy+=(hy-st.hy)*k; st.hp+=(hp-st.hp)*k; st.rx+=(rx-st.rx)*Math.min(1,dt*(st.wave>0?14:7)); st.rz+=(rz-st.rz)*Math.min(1,dt*(st.wave>0?14:7)); st.lx+=(lx-st.lx)*k;
   ps.head.value.set(st.hy,st.hp,0); ps.armR.value.set(st.rx,st.rz); ps.armL.value.set(st.lx,0); }
 // helper: put a person into a level at tile (x,y), facing rest, saying lines

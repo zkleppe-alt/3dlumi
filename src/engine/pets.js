@@ -63,15 +63,27 @@ function petModel(kind,form,ribbon){ if(typeof PETART!=='undefined'){ const a=PE
   return inkify(shade(g),0.014); }
 
 const PETS3D=(function(){ let m=null, key='', st={x:0,z:0,face:0}, lvId=null; const kOf=S=>S.pet.id+S.pet.form+(S.pet.ribbon||'')+(typeof PETLOOKS!=='undefined'?PETLOOKS.key(S):'');
-  function place(lv){ const S=GAME.S; if(m&&m.parent) m.parent.remove(m); m=null; lvId=lv.id;
-    if(!S.pet||lv.noPet||(lv.custom&&!lv.custom.pet)) return; const k=kOf(S); if(k!==key||!m){ key=k; const L=(S.pet.form>=2&&typeof STEED_LOOK!=='undefined')?STEED_LOOK[S.pet.id]:null;   // a final form walks at your side in its full shape (steeds.js), smaller than when it carries you
+  /* V413: A NEW KNIGHT'S COMPANION WAITS BY THE FIRE. Tobias says it's curled by the fire downstairs, yet it was already at your heel
+     when you woke upstairs (a tester saw it). Now (S.petWaits, set for a new game) it isn't with you upstairs; downstairs it lies by
+     Tobias's fire until you go to it ("Greet"). Step outside without greeting it and it trots after you anyway. */
+  const WAIT_IN=new Set(['in:tobias:0','in:tobias:1']);
+  function claim(msg){ const S=GAME.S; if(!S.petWaits) return; S.petWaits=false; const f=SYS.PETS[S.pet.id].forms[S.pet.form||0];
+    try{ UI.toast(msg||(f.emoji+' The '+f.name+' uncurls from the hearth and pads to your side. It’s yours now.'),2800); }catch(e){} try{ GAME.save(); }catch(e){} }
+  function place(lv){ const S=GAME.S; if(m&&m.parent) m.parent.remove(m); m=null; const was=lvId; lvId=lv.id;
+    if(!S.pet||lv.noPet||(lv.custom&&!lv.custom.pet)) return;
+    if(S.petWaits&&!WAIT_IN.has(lv.id)){ if(!WAIT_IN.has(was)) return;   /* not yet in the cottage (the new game is still setting out): nothing to show */
+      const f=SYS.PETS[S.pet.id].forms[S.pet.form||0]; claim(f.emoji+' Your '+f.name+' trots out of the cottage after you.'); }
+    if(S.petWaits&&lv.id==='in:tobias:1') return;   /* upstairs: it's by the fire below */ const k=kOf(S); if(k!==key||!m){ key=k; const L=(S.pet.form>=2&&typeof STEED_LOOK!=='undefined')?STEED_LOOK[S.pet.id]:null;   // a final form walks at your side in its full shape (steeds.js), smaller than when it carries you
       if(L&&typeof horseModel==='function'){ m=horseModel({kind:L.kind,coat:L.coat,mane:L.mane}); m.userData.petScale=0.58; const fly=L.kind==='dove'; m.userData.animate=(t,moving)=>m.userData.gallop(t,moving?0.45:0,0); }
       else m=petModel(S.pet.id,S.pet.form,S.pet.ribbon);
       if(typeof petLookApply!=='undefined') petLookApply(m,PETLOOKS.shown(),SYS.PETS[S.pet.id].forms[S.pet.form].ability?S.mountSkin:null,L&&L.kind); }
-    const P=ENGINE.P; st={x:P.x-0.8,z:P.z+0.8,face:P.face}; m.scale.setScalar(VIEWMODE.ps(lv)*ACTOR_S(lv)*(m.userData.petScale||1)); lv.scene.add(m); }
+    const P=ENGINE.P; st={x:P.x-0.8,z:P.z+0.8,face:P.face}; m.scale.setScalar(VIEWMODE.ps(lv)*ACTOR_S(lv)*(m.userData.petScale||1)); lv.scene.add(m);
+    if(S.petWaits&&lv.id==='in:tobias:0'){ const hr=lv.spots.find(q=>q.label==='Warm'), tb=(lv.folk||[]).find(q=>q.who==='Tobias'); const fx=hr?hr.x+0.6:tb?tb.x+0.9:P.x+1.5, fz=hr?hr.z+0.3:tb?tb.z+0.5:P.z;   /* on the hearthstones */ st={x:fx,z:fz,face:Math.PI,wait:true};
+      if(!lv._petSpot){ const sp={x:fx,z:fz,r:1.3,label:'Greet',get who(){ const S=GAME.S; return S.pet?SYS.PETS[S.pet.id].forms[S.pet.form||0].name:'Companion'; },hide:()=>!GAME.S.petWaits,action:()=>{ claim(); st.wait=false; }}; lv.spots.push(sp); lv._petSpot=sp; } } }
   function tick(dt,t,P,lv){ const S=GAME.S; if(lv.id!==lvId) return;
     if(lv.noPet) return; if(S.pet&&(!m||key!==kOf(S))){ place(lv); }
     if(!m) return; if(lv.custom&&!lv.custom.pet) return;
+    if(st.wait&&S.petWaits){ m.position.set(st.x,lv.ground?lv.ground(st.x,st.z):0,st.z); m.rotation.y=st.face; m.userData.animate(t,false); return; }   // V413: curled by the fire
     const vs=VIEWMODE.ps(lv); let tx=P.x-(Math.sin(P.face)*0.9-Math.cos(P.face)*0.5)*vs, tz=P.z-(Math.cos(P.face)*0.9+Math.sin(P.face)*0.5)*vs, fast=0;
     if(st.dartT>0){ st.dartT-=dt; tx=st.dx; tz=st.dz; fast=1; }   /* V185: darting in to strike (petfight.js) */
     const d=Math.hypot(tx-st.x,tz-st.z);
