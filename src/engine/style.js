@@ -139,7 +139,7 @@ vec3 artGrade(vec3 c){ vec2 q=vArtW.xz+vArtW.y*vec2(0.37,0.61);
   let swI=0, swSc=null; function sweep(){ const L=ENGINE.level; if(!L) return; dress(L); const sc=L.scene; if(sc!==swSc){ swSc=sc; swI=0; } const ch=sc.children; if(!ch.length) return; let n=0, k=0;
     while(n<3000&&k<ch.length){ const o0=ch[swI%ch.length]; swI++; k++; o0.traverse(o=>{ n++; if((o.userData.ink||o.userData.outline)&&o.visible) o.visible=false; }); } }
   let last=performance.now();
-  (function loop(){ const n=performance.now(); T.value+=(n-last)/1000; last=n; try{ const L=ENGINE.level; if(L&&L.artGrass) L.artGrass.userData.update(); }catch(e){} requestAnimationFrame(loop); })();
+  (function loop(){ const n=performance.now(); T.value+=(n-last)/1000; if(T.value>2048) T.value-=2048; last=n;   /* V411: kept small — a 32-bit shader clock past hours of play loses the precision a sway needs */ try{ const L=ENGINE.level; if(L&&L.artGrass) L.artGrass.userData.update(); }catch(e){} requestAnimationFrame(loop); })();
   setInterval(()=>{ try{ sweep(); }catch(e){} },300);
   return { on, mode, set(m){ try{ localStorage.setItem('klk3d_art',m); }catch(e){} location.reload(); }, sweep, mergeSoft, BLADE, grassMat };   // V220: the blade and its wind, for other places to grow grass
 })();

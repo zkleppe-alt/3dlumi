@@ -6,7 +6,7 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* V229: an installable web app — play offline, in its own window (sw.js); only where it is served over the web.
    V282: installed (its own window), it keeps the version you have until you choose to update, like the desktop launcher. */
-window.KLK_VER='V410';
+window.KLK_VER='V411';
 try{ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search))) addEventListener('load',async()=>{
   try{ const reg=await navigator.serviceWorker.register('sw.js'); const app=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
     if(!app) return; await navigator.serviceWorker.ready; const sw=navigator.serviceWorker.controller||reg.active; if(!sw) return; sw.postMessage({pin:true});
@@ -2025,8 +2025,27 @@ try{ window.LYREBOOK=LYREBOOK; }catch(e){}
 /* V410: NO MATRIX WORK FOR WHAT ISN'T DRAWN. three.js recomputes every object's matrices every frame — 37,000 in the realm.
    A hidden object (visible false), or one put on the far layer (5, cullFar / the folk draw distance: not drawn, no shadow),
    now skips that, children and all, unless forced. When it's shown again it recomputes its own matrix that frame (updateMatrix marks it). */
-(function(){ if(typeof THREE==='undefined'||THREE.__umwPatch) return; THREE.__umwPatch=true; const umw=THREE.Object3D.prototype.updateMatrixWorld;
-  THREE.Object3D.prototype.updateMatrixWorld=function(force){ if(!force&&(this.visible===false||(this.layers.mask===32&&!this.isLight))) return; return umw.call(this,force); }; })();   /* an explicit updateMatrixWorld(true) (a bake, a build) always runs */
+(function(){ if(typeof THREE==='undefined'||THREE.__umwPatch) return; THREE.__umwPatch=true; const O=THREE.Object3D.prototype, umw=O.updateMatrixWorld, um=O.updateMatrix;
+  /* V411: a matrix is only recomposed when position, rotation or scale actually changed — a still object (most of the world)
+     costs ten comparisons a frame instead of a compose and a multiply, and its children aren't forced to follow */
+  O.updateMatrix=function(){ const p=this.position, q=this.quaternion, s=this.scale; let c=this._mc;
+    if(c&&c[0]===p.x&&c[1]===p.y&&c[2]===p.z&&c[3]===q._x&&c[4]===q._y&&c[5]===q._z&&c[6]===q._w&&c[7]===s.x&&c[8]===s.y&&c[9]===s.z) return;
+    if(!c) c=this._mc=new Float64Array(10); c[0]=p.x; c[1]=p.y; c[2]=p.z; c[3]=q._x; c[4]=q._y; c[5]=q._z; c[6]=q._w; c[7]=s.x; c[8]=s.y; c[9]=s.z; um.call(this); };
+  O.updateMatrixWorld=function(force){
+    if(!force&&(this.visible===false||(this.layers.mask===32&&!this.isLight))){ this._mwSkip=true; return; }   /* not drawn: skipped (V410) */
+    if(this._mwSkip){ this._mwSkip=false; force=true; }   /* shown again: brought fully up to date, whatever moved meanwhile */
+    umw.call(this,force); if(this._shk===undefined&&this.isMesh) tinyShadow(this); };
+  /* V411: the tiniest parts (a buckle, a finger, a pebble) no longer cast a shadow of their own — over a thousand shadow draws
+     near the knight. Judged once, by world size; the knight's own figure keeps every one. */
+  const _s=new THREE.Vector3();
+  function tinyShadow(m){ m._shk=1; if(!m.castShadow||m.isInstancedMesh||m.isSkinnedMesh) return; const g=m.geometry; if(!g) return;
+    if(!g.boundingSphere) g.computeBoundingSphere(); if(!g.boundingSphere) return;
+    let K=null; try{ K=ENGINE.K; }catch(e){ m._shk=undefined; return; }   // the engine not up yet: judge it later
+    for(let o=m;o;o=o.parent) if(o===K) return;
+    m.matrixWorld.decompose(_v0,_q0,_s); const r=g.boundingSphere.radius*Math.max(Math.abs(_s.x),Math.abs(_s.y),Math.abs(_s.z));
+    if(r>0&&r<0.16) m.castShadow=false; }
+  const _v0=new THREE.Vector3(), _q0=new THREE.Quaternion();
+})();   /* an explicit updateMatrixWorld(true) (a bake, a build) always runs */
 /* V410: THE LAMP POOL. three.js builds every lit shader for the number of point lights in view; the realm's 60-odd lamps are
    shown and hidden with distance, so that number kept changing and every lit material recompiled mid-walk (a stutter).
    Now every PointLight is known from birth (ALL); in the realm, each is taken out of the scene graph as soon as it's put in
@@ -3685,7 +3704,7 @@ function buildKnight(){
         C.cape.uKick.value=hSpr(sCck,-mo.vy*0.04,70,11,dt); C.cape.uWave.value=0.008+0.016*a+0.02*rf;
         if(K._shB){ capeP.rotation.x=Math.min(capeP.rotation.x,0.08); C.cape.uBend.value*=0.4; C.cape.uKick.value=Math.max(-0.02,Math.min(0.02,C.cape.uKick.value)); }   /* V235: a shield slung on the back pins the cape under it (V236: after the kick is set, so the pin holds) */
         C.cape.uSway.value=hSpr(sCcs,-dTy*0.08+(K.rotation.z||0)*0.5,25,6,dt);
-        C.cape.uT.value=C.skF.uT.value=C.skB.uT.value=t*(1+a+rf); if(window.NOCLOTH) for(const k in C) for(const u in C[k]) C[k][u].value=0; }
+        C.cape.uT.value=C.skF.uT.value=C.skB.uT.value=(t%2048)*(1+a+rf);   /* V411: the shader's clock kept small */ if(window.NOCLOTH) for(const k in C) for(const u in C[k]) C[k][u].value=0; }
       if(K._sheathRest!==undefined) sheathP.rotation.x=hSpr(sShX,K._sheathRest+Math.max(0,L.hip.rotation.x)*0.55+Math.max(0,-L.hip.rotation.x)*0.15,90,8,dt);
       sPlX.v+=mo.vy*1.6*dt*20; sPlZ.v+=(torso.rotation.y-pTy)*6; pTy=torso.rotation.y;
       plume.rotation.x=hSpr(sPlX,-0.1*a-0.3*rf-Math.max(0,mo.acc)*0.02+Math.sin(t*2.2)*0.03*(1-a),55,5,dt); plume.rotation.z=hSpr(sPlZ,Math.sin(t*1.7)*0.035+(K.rotation.z||0),45,4.5,dt); };
@@ -4813,7 +4832,7 @@ const castPerson=(function(){
     const prev=K.onAnim; K.onAnim=(dt,t,a,rf,s)=>{ if(prev) prev(dt,t,a,rf,s); const lx=r.L.hip.rotation.x, rx=r.R.hip.rotation.x; if(lx0===null) lx0=lx; const lv=Math.max(-3,Math.min(3,(lx-lx0)/Math.max(dt,1e-3))); lx0=lx;
       const hk=D.skirtHinge===undefined?1:D.skirtHinge; skF.rotation.x=sp(S.f,Math.min(lx,rx,0)*0.95*hk,240,19,dt); skB.rotation.x=sp(S.b,(Math.max(lx,rx,0)*0.9+0.04*a)*hk,200,16,dt);
       U.F.uBend.value=sp(S.cf,Math.max(-0.2,Math.min(0.25,-lv*0.03)),90,14,dt); U.B.uBend.value=sp(S.cb,Math.max(-0.2,Math.min(0.25,lv*0.03))+0.06*rf,90,14,dt);
-      U.F.uWave.value=U.B.uWave.value=0.004+0.008*a; U.F.uT.value=U.B.uT.value=t*(1+a); };
+      U.F.uWave.value=U.B.uWave.value=0.004+0.008*a; U.F.uT.value=U.B.uT.value=(t%2048)*(1+a); };
     if(D.headScale) r.head.scale.setScalar(D.headScale);
     /* V283: a closed helm (one with a visor) is worn over the whole head: the sculpted face under it is hidden, and the helm let out
        a little and set higher, so the head of the body inside never shows through it (the Royal Guard's helms sat at their necks) */
@@ -5243,12 +5262,12 @@ const ENGINE=(function(){
   function ripple(L,x,z,k){ const R=L._rips||(L._rips=[]); let r=R.find(o=>!o.on); if(!r){ if(R.length>=40) r=R.reduce((a,b)=>a.age>b.age?a:b); else { const m=new THREE.Mesh(new THREE.RingGeometry(0.16,0.2,32),new THREE.MeshBasicMaterial({color:0xeaf6ff,transparent:true,opacity:0.5,depthWrite:false})); m.rotation.x=-Math.PI/2; m.renderOrder=2; L.scene.add(m); r={m}; R.push(r); } }
     r.on=true; r.age=0; r.k=k; r.m.visible=true; r.m.position.set(x,-0.285,z); }
   function bubble(L,P){ const m=L._bubM||(L._bubM=new THREE.MeshBasicMaterial({color:0xeaf8ff,transparent:true,opacity:0.7,depthWrite:false})), g=L._bubG||(L._bubG=new THREE.SphereGeometry(0.025,5,4)), s=new THREE.Mesh(g,m);
-    s.position.set(P.x+(Math.random()-0.5)*0.2,-0.55,P.z+(Math.random()-0.5)*0.2); L.scene.add(s); const st=()=>{ s.position.y+=0.012; s.position.x+=(Math.random()-0.5)*0.004; if(s.position.y<-0.31) requestAnimationFrame(st); else { L.scene.remove(s); ripple(L,s.position.x,s.position.z,0.18); } }; requestAnimationFrame(st); }
+    s.position.set(P.x+(Math.random()-0.5)*0.2,-0.55,P.z+(Math.random()-0.5)*0.2); L.scene.add(s); let l=performance.now(); const st=()=>{ const n=performance.now(), f=Math.min(6,(n-l)/16.67); l=n; s.position.y+=0.012*f; s.position.x+=(Math.random()-0.5)*0.004*f; if(s.position.y<-0.31) requestAnimationFrame(st); else { L.scene.remove(s); ripple(L,s.position.x,s.position.z,0.18); } }; requestAnimationFrame(st); }
   function tickRipples(L,dt){ for(const r of L._rips||[]){ if(!r.on) continue; r.age+=dt; const u=r.age/1.5; if(u>=1){ r.on=false; r.m.visible=false; continue; } r.m.scale.setScalar(0.6+u*3.2*r.k); r.m.material.opacity=0.5*(1-u)*r.k; } }
   // a few drops kicked up by a wading foot
   function kick(L,P){ const m=L._kickM||(L._kickM=new THREE.MeshBasicMaterial({color:0xf4fbff,transparent:true,opacity:0.8,depthWrite:false})), g=L._kickG||(L._kickG=new THREE.SphereGeometry(0.03,5,3));
     for(let i=0;i<4;i++){ const s=new THREE.Mesh(g,m), a=P.face+(Math.random()-0.5)*1.6; s.position.set(P.x+Math.sin(a)*0.1,-0.29,P.z+Math.cos(a)*0.1); L.scene.add(s); let vy=1.0+Math.random()*0.8, vx=Math.sin(a)*0.5, vz=Math.cos(a)*0.5, life=0;
-      const st=()=>{ life+=0.016; vy-=9*0.016; s.position.x+=vx*0.016; s.position.z+=vz*0.016; s.position.y+=vy*0.016; if(life<0.5&&s.position.y>-0.3) requestAnimationFrame(st); else L.scene.remove(s); }; requestAnimationFrame(st); } }
+      let l=performance.now(); const st=()=>{ const n=performance.now(), d=Math.min(0.1,(n-l)/1000); l=n; life+=d; vy-=9*d; s.position.x+=vx*d; s.position.z+=vz*d; s.position.y+=vy*d; if(life<0.5&&s.position.y>-0.3) requestAnimationFrame(st); else L.scene.remove(s); }; requestAnimationFrame(st); } }   /* V411: by time, not by frames */
   // ── V335: CLIMBING. Walk into a marked face (paint-dabs or vines; world.js lv.climbAt) and he takes hold. Push into it to
   //  climb, away to climb down, sideways to shimmy along the route (onto the next marked tile of the same face); at the top
   //  he pulls himself up; at the foot he steps off; jump lets go (a fall, with its usual hurt). No stamina. From the top of a
@@ -5423,7 +5442,7 @@ const ENGINE=(function(){
     if(J.on&&J.fall&&J.fvx!==undefined){ const nx=P.x+J.fvx*dt, nz=P.z+J.fvz*dt; if(!L.canMove||L.canMove(P.x,P.z,nx,nz)){ P.x=nx; P.z=nz; J.lx=P.x; J.lz=P.z; } else { J.fvx*=0.3; J.fvz*=0.3; } J.fvx*=Math.max(0,1-dt*1.2); J.fvz*=Math.max(0,1-dt*1.2); }
     { const over=J.on&&J.fall&&L.swimAt&&L.swimAt(Math.floor(P.x),Math.floor(P.z))&&(P.y+J.h-(L.swimY||-0.58))>1.4&&!(L.mounted&&L.mounted());   // V331: a long fall over deep water: he dives
       if(over&&!K.diving){ K.diving=true; K._diveT=0; } if(K.diving){ K._diveT+=dt; if(!J.on||!J.fall) K.diving=false; } }
-    if(J.on){ const top=P.y+J.h; J.peak=Math.max(J.peak||top,top); J.v-=(J.fall?(J.v>0?11:13):17)*dt; if(J.fall) J.v=Math.max(J.v,-9.5); J.fallT=(J.fallT||0)+dt; let nh=top+J.v*dt;   /* V165: a drop off a ledge hangs a moment, then falls — softer than a hop's gravity, and never faster than a man falls in a few yards */ if(J.v<0&&nh<=gy){ J.on=false; J.v=0; J.h=0; P.y=gy; J.fall=false; J.fvx=J.fvz=undefined; if(typeof COMBAT!=='undefined'&&COMBAT.landed) COMBAT.landed();
+    if(J.on){ const top=P.y+J.h; J.peak=Math.max(J.peak||top,top); const v0=J.v; J.v-=(J.fall?(J.v>0?11:13):17)*dt; if(J.fall) J.v=Math.max(J.v,-9.5); J.fallT=(J.fallT||0)+dt; let nh=top+(v0+J.v)*0.5*dt;   /* V411: the mean of the step's velocities — exact under steady gravity, so a hop rises as high at 30 fps as at 120 */   /* V165: a drop off a ledge hangs a moment, then falls — softer than a hop's gravity, and never faster than a man falls in a few yards */ if(J.v<0&&nh<=gy){ J.on=false; J.v=0; J.h=0; P.y=gy; J.fall=false; J.fvx=J.fvz=undefined; if(typeof COMBAT!=='undefined'&&COMBAT.landed) COMBAT.landed();
         /* V143: a long drop lands hard — he takes it on bent knees and a hand, and needs a moment to rise */
         const drop=(J.peak||gy)-gy; J.peak=0; fallLand(L,P,drop,t); if(typeof SFX!=='undefined'&&SFX.play) SFX.play(drop>1.6?'stairStep':'step'); const free=!(L.mounted&&L.mounted())&&!(typeof COMBAT!=='undefined'&&COMBAT.pl.leap); K.landK=free?Math.min(1,Math.max(0,(drop-0.4)/2.2)):0; K.landT=0;   /* V165: the knees take it — a dip for a hop, a deep crouch with a hand down for a long drop */
         if(free&&drop>2.0&&K.act&&K.act('land',0.95,{arms:true,w:0.4,u0:0.08,u1:0.85})){ holdT=Math.max(holdT,0.45); holdMode=null; K.landK*=0.6; } J.fallT=0; }   /* the hard landing's clip carries most of a long drop; the knee dip the rest */ else if(J.fall){ P.y=nh; J.h=0; }   /* V165: falling, he and the camera go down together — before, the body hung at the ledge's height and then snapped to the floor */
@@ -11894,7 +11913,7 @@ vec3 artGrade(vec3 c){ vec2 q=vArtW.xz+vArtW.y*vec2(0.37,0.61);
   let swI=0, swSc=null; function sweep(){ const L=ENGINE.level; if(!L) return; dress(L); const sc=L.scene; if(sc!==swSc){ swSc=sc; swI=0; } const ch=sc.children; if(!ch.length) return; let n=0, k=0;
     while(n<3000&&k<ch.length){ const o0=ch[swI%ch.length]; swI++; k++; o0.traverse(o=>{ n++; if((o.userData.ink||o.userData.outline)&&o.visible) o.visible=false; }); } }
   let last=performance.now();
-  (function loop(){ const n=performance.now(); T.value+=(n-last)/1000; last=n; try{ const L=ENGINE.level; if(L&&L.artGrass) L.artGrass.userData.update(); }catch(e){} requestAnimationFrame(loop); })();
+  (function loop(){ const n=performance.now(); T.value+=(n-last)/1000; if(T.value>2048) T.value-=2048; last=n;   /* V411: kept small — a 32-bit shader clock past hours of play loses the precision a sway needs */ try{ const L=ENGINE.level; if(L&&L.artGrass) L.artGrass.userData.update(); }catch(e){} requestAnimationFrame(loop); })();
   setInterval(()=>{ try{ sweep(); }catch(e){} },300);
   return { on, mode, set(m){ try{ localStorage.setItem('klk3d_art',m); }catch(e){} location.reload(); }, sweep, mergeSoft, BLADE, grassMat };   // V220: the blade and its wind, for other places to grow grass
 })();
@@ -12206,7 +12225,7 @@ const BOSS3D=(function(){
 //  The guardians' own rules (guardians.js) still run over it: lamps, the Wraith's solidity, the stones, the roots.
 // ════════════════════════════════════════════════════════════════
 const BOSSFIGHT=(function(){
-  const now=()=>performance.now(), PI=Math.PI;
+  const now=()=>(COMBAT.now?COMBAT.now():performance.now()), PI=Math.PI;   // V411: combat's own clock
   const AMBER=0xffa040, RED=0xff2a2a;
   // ── the guardians' fights ──
   //  a step: tel (ticks of wind-up), shape (arc | thrust | slam | spin | claw), reach, arc (half-angle) or w (width), dmg,
@@ -13578,7 +13597,10 @@ const COMBAT=(function(){
   let hitStop=0, shake=0, lock=null;   // the freeze when a blow lands, the camera's jolt, and the foe you're locked on to
   const later=[]; let acc=0;
   const S=()=>GAME.S, P=()=>ENGINE.P, L=()=>ENGINE.level, A=()=>L()&&L().combat;
-  const now=()=>performance.now();
+  /* V411: COMBAT'S OWN CLOCK. The parry window, the block tap, a charge, a bow's draw and a boss's guard ran on the wall clock while
+     blows and wind-ups ran on the fixed step — so a pause, a hit-stop or a slow phone shifted one against the other. Now all of them
+     run on this clock, which moves 1/60 s with each combat step and not at all while combat stands still. */
+  let CMS=1e6; const now=()=>CMS;
   // V185: the trees' perks (state.js recalc → S.perk). myBlow: a blow's last word — a certain critical after a perfect dodge
   //  (Punisher), a harder one after a parry (Counter), the critical's weight (Sword of the Spirit).
   const PK=()=>S().perk||{};
@@ -13936,7 +13958,7 @@ const COMBAT=(function(){
     S().hp=Math.max(0,S().hp-inc); SFX.play(pl.blocking?'block':'hurt'); hud(); if(!pl.blocking&&ENGINE.K.hit) ENGINE.K.hit(); pop(P().x,ENGINE.level.ground(P().x,P().z)+1.9,P().z,'-'+inc,'#ff8a8a'); if(!pl.blocking) hurtFlash();
     if(S().hp<=0){ S().hp=S().maxHp; pl.iframes=90; hud(); const c=A(); later.length=0; c.shots.forEach(s=>fxGone(s.m)); c.shots=[];
       /* V139: he falls first — the sword-and-shield death plays out (held there, untouchable), then the defeat as before */
-      if(ENGINE.K.act&&ENGINE.K.act('death',2.6,{arms:true})){ pl.iframes=220; ENGINE.hold(2.7,'down'); const L0=ENGINE.level; setTimeout(()=>{ if(ENGINE.level!==L0) return; c.cfg.onDeath&&c.cfg.onDeath(); },2500); }   /* V403: gone elsewhere meanwhile → the fall isn't carried there */
+      if(ENGINE.K.act&&ENGINE.K.act('death',2.6,{arms:true})){ pl.iframes=220; ENGINE.hold(2.7,'down'); const L0=ENGINE.level, g0=ENGINE.gnow?ENGINE.gnow():0; const iv=setInterval(()=>{ if(ENGINE.level!==L0){ clearInterval(iv); return; } if(ENGINE.gnow&&ENGINE.gnow()-g0<2500) return; clearInterval(iv); c.cfg.onDeath&&c.cfg.onDeath(); },100); }   /* V411: 2.5 s of game time, the clock the fall's own hold runs on — a slow phone no longer sends him home mid-fall */   /* V403: gone elsewhere meanwhile → the fall isn't carried there */
       else c.cfg.onDeath&&c.cfg.onDeath();
       return true; } return false; }
   // the overworld rule: max(1, atk − def), less the damage reduction; guarding takes a tenth and shoves it off
@@ -14172,7 +14194,7 @@ const COMBAT=(function(){
   // ── each frame: run the steps, then draw where everything is ──
   function frame(dt,paused){ const c=A(); guardB.hidden=!c; potB.hidden=!c; if(c){ const inv=GAME.S.inventory, n=(inv.potion||0)+(inv.greaterPotion||0)+(inv.elixir||0); const t='🧪'+n; if(potB.textContent!==t) potB.textContent=t; } if(!c){ bossBar.hidden=true; return; }
     shake=Math.max(0,shake-dt*2.2); if(paused) shake=0;
-    if(!paused){ if(hitStop>0){ hitStop-=dt; } else { acc=Math.min(acc+dt,0.05);   /* V409: the same 0.05 s a frame as the knight's own movement — below 20 fps both slow together, rather than the demons keeping full speed while he slows */ while(acc>=STEP){ acc-=STEP; step(); } } }   // a blow that lands holds the world still for a blink
+    if(!paused){ if(hitStop>0){ hitStop-=dt; } else { acc=Math.min(acc+dt,0.05);   /* V409: the same 0.05 s a frame as the knight's own movement — below 20 fps both slow together, rather than the demons keeping full speed while he slows */ while(acc>=STEP){ acc-=STEP; CMS+=STEP*1000; step(); } } }   // a blow that lands holds the world still for a blink
     chargeTick(dt); drawTick(); letterbox(!!lock&&!!c);
     ENGINE.K.alert=!!(c&&c.foes.some(d=>d.alive&&!d.asleep&&Math.hypot(d.x-ENGINE.P.x,d.z-ENGINE.P.z)<6));   /* foes close: keep the blade out (and draw it) */
     ENGINE.K.guarding=pl.blocking; ENGINE.K.dash=pl.dashing>0?Math.min(1,pl.dashing/4):Math.max(0,(ENGINE.K.dash||0)-0.15); ENGINE.K.air=pl.jumpY||0; ENGINE.K.raise=pl.leap&&pl.leapT<12?1:0; drawLock(ENGINE.level);
@@ -14232,7 +14254,7 @@ const COMBAT=(function(){
     const ex=p.x-fw.x*2.1*ps+rt.x*0.7*ps, ez=p.z-fw.z*2.1*ps+rt.z*0.7*ps, ey=p.y+1.75*ps; _v3.set(ex,ey,ez); cam.position.lerp(_v3,aimMix);
     const ap=aimPitch(), cp=Math.cos(ap), L0=new THREE.Vector3(); cam.getWorldDirection(L0); L0.multiplyScalar(22).add(cam.position); const L1=_v3.set(ex+fw.x*22*cp,ey+Math.sin(ap)*22,ez+fw.z*22*cp);   /* V237: the look goes up and down too */
     cam.lookAt(L0.lerp(L1,aimMix)); const f=fov0*(1-0.18*aimMix); if(Math.abs(cam.fov-f)>0.01){ cam.fov=f; cam.updateProjectionMatrix(); } }
-  return { _aimPoint:()=>aimPoint(), aimCam, get aiming(){ return !!A()&&shoulder(); }, moveMul, nightify, chargeStart, chargeRelease, get charging(){ return charge.on&&charge.k>0; }, arena, foe, add, shot, clear, meter, tint(col,o){ tintV.style.boxShadow=`inset 0 0 120px 40px ${col}`; tintV.style.opacity=o; }, hurtFromBoss:(d,p)=>hurtFromBoss(d,p), hitBy:(d,dmg,fx,fz)=>hitBy(d,dmg,fx,fz), hurtRaw:(inc,ifr)=>{ if(pl.iframes>0) return; pl.iframes=ifr; takeHit(inc); }, blocking:()=>pl.blocking, attack, bDown, bUp, dodge, frame, reset, pl, PX, solid, toggleLock, switchLock, lockTarget:()=>lock&&lock.alive?lock:null, landed, get shakeAmt(){ return shake; }, demonModel, knightModel, pop, takeHit, get later(){ return later; }, mirrorBurst(tl){
+  return { now, _aimPoint:()=>aimPoint(), aimCam, get aiming(){ return !!A()&&shoulder(); }, moveMul, nightify, chargeStart, chargeRelease, get charging(){ return charge.on&&charge.k>0; }, arena, foe, add, shot, clear, meter, tint(col,o){ tintV.style.boxShadow=`inset 0 0 120px 40px ${col}`; tintV.style.opacity=o; }, hurtFromBoss:(d,p)=>hurtFromBoss(d,p), hitBy:(d,dmg,fx,fz)=>hitBy(d,dmg,fx,fz), hurtRaw:(inc,ifr)=>{ if(pl.iframes>0) return; pl.iframes=ifr; takeHit(inc); }, blocking:()=>pl.blocking, attack, bDown, bUp, dodge, frame, reset, pl, PX, solid, toggleLock, switchLock, lockTarget:()=>lock&&lock.alive?lock:null, landed, get shakeAmt(){ return shake; }, demonModel, knightModel, pop, takeHit, get later(){ return later; }, mirrorBurst(tl){
     if(pl.iframes>0) return; let inc=Math.max(1,Math.round((8+tl*0.5)-S().def*0.4)); if(pl.blocking) inc=Math.max(1,Math.ceil(inc*0.4)); pl.iframes=18; takeHit(inc); } };
 })();
 
@@ -16107,7 +16129,7 @@ function chapelLevels(C,spec){
       else if(t===7) spot(x,y+0.6,'Talk',td.general,()=>{ if(!R.bossDead){ ENGINE.speak(td.general,[`The demon ${td.boss} binds me — strike it down first!`]); return; } if(dyn.general&&dyn.general.fall<1){ UI.toast('…he is still coming down.',900); return; } trial(lv); },1.4); }
     if(dyn.podium) lv.spots.push({x:f.podium.x+0.5,z:f.podium.y+0.5,r:1.3,label:'Open',who:'The chest on the dais',action:()=>{ if(!dyn.podium.visible) return; if(R.chests['podium:'+i]){ UI.toast('📭 Empty — the key is already yours.',900); return; }
       R.chests['podium:'+i]=true; GAME.save(); dyn.kc.open(()=>{ R.hasKey=true; ENGINE.speak('An iron key',['Black with age, warm from the light it lay in. It will not last — use it on the stone that seals the stair.']); }); }});
-    function openSeal(){ R.opened[i]=true; dyn.seals.forEach(s=>{ let k=0; const f2=t=>{ k+=0.02; s.position.y=-k*1.5; if(k<1) requestAnimationFrame(f2); else s.visible=false; }; f2(); }); UI.toast('⛓ The wall grinds back — a way opens beyond.',1600); }
+    function openSeal(){ R.opened[i]=true; dyn.seals.forEach(s=>{ let k=0, l=performance.now(); const f2=()=>{ const n=performance.now(); k+=Math.min(0.1,(n-l)/1000)*1.2; l=n; s.position.y=-k*1.5; if(k<1) requestAnimationFrame(f2); else s.visible=false; }; f2(); });   /* V411: by time (0.83 s), not by frames — a 120 Hz screen had it in half that */ UI.toast('⛓ The wall grinds back — a way opens beyond.',1600); }
     function showCandles(){ const lit=R.lit[i]||0; dyn.candles.forEach(c=>{ const k=f.candles.findIndex(q=>q.x===c.x&&q.y===c.y); c.fl.visible=k>=0&&k<lit; }); }
     // the stair up: step onto it (the game's rule — and only once the floor is clear)
     let onStair=true, warned=0;
@@ -27792,7 +27814,7 @@ function deepSystem(world,D,riding){
       const m=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshBasicMaterial({map:tx,transparent:true,opacity:temple?0.045:0.1,blending:THREE.AdditiveBlending,depthWrite:false,color:0x9fe8ff}));
       m.rotation.x=-Math.PI/2; m.position.set(W/2,0.012+i*0.004,H/2); m.renderOrder=2; Rg.add(m); an.push(t=>{ tx.offset.set(t*u,t*v); }); });
     // ── swaying kelp and seagrass (a sway in the vertex shader, per instance) ──
-    const swayU={value:0}; an.push(t=>swayU.value=t);
+    const swayU={value:0}; an.push(t=>swayU.value=t%2048);
     const swayMat=col=>{ const m=new THREE.MeshLambertMaterial({color:col}); m.onBeforeCompile=sh=>{ sh.uniforms.uT=swayU; sh.vertexShader='uniform float uT;\n'+sh.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\n#ifdef USE_INSTANCING\n float ph=instanceMatrix[3][0]*0.9+instanceMatrix[3][2]*0.7;\n transformed.x+=sin(uT*1.2+ph)*0.22*transformed.y*transformed.y; transformed.z+=cos(uT*0.9+ph)*0.12*transformed.y;\n#endif'); }; return m; };
     const kelp=[], blades=[]; for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const t=base[y][x];

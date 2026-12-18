@@ -14,7 +14,7 @@
 //  The guardians' own rules (guardians.js) still run over it: lamps, the Wraith's solidity, the stones, the roots.
 // ════════════════════════════════════════════════════════════════
 const BOSSFIGHT=(function(){
-  const now=()=>performance.now(), PI=Math.PI;
+  const now=()=>(COMBAT.now?COMBAT.now():performance.now()), PI=Math.PI;   // V411: combat's own clock
   const AMBER=0xffa040, RED=0xff2a2a;
   // ── the guardians' fights ──
   //  a step: tel (ticks of wind-up), shape (arc | thrust | slam | spin | claw), reach, arc (half-angle) or w (width), dmg,

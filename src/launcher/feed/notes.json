@@ -1,5 +1,16 @@
 [
  {
+  "v": "V411",
+  "date": "2026-12-17",
+  "title": "Lighter on the processor, fairer in a fight",
+  "notes": [
+   "The world does far less work each frame. Things that stand still (most of it) no longer get recalculated, and the tiniest parts (buckles, pebbles, fingers) no longer cast shadows of their own.",
+   "Parrying, blocking, charging a blow and drawing a bow now keep the same time as the demons' attacks, even through a pause or on a slow phone.",
+   "A hop rises the same height whatever your frame rate. Bubbles, splashes and opening chapel walls play at the right speed on fast screens. Grass, capes and water stay smooth however long you play.",
+   "On a slow phone, falling in battle no longer sends you home before the fall has finished."
+  ]
+ },
+ {
   "v": "V410",
   "date": "2026-12-17",
   "title": "Smoother and steadier on phones",

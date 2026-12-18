@@ -67,7 +67,7 @@ const castPerson=(function(){
     const prev=K.onAnim; K.onAnim=(dt,t,a,rf,s)=>{ if(prev) prev(dt,t,a,rf,s); const lx=r.L.hip.rotation.x, rx=r.R.hip.rotation.x; if(lx0===null) lx0=lx; const lv=Math.max(-3,Math.min(3,(lx-lx0)/Math.max(dt,1e-3))); lx0=lx;
       const hk=D.skirtHinge===undefined?1:D.skirtHinge; skF.rotation.x=sp(S.f,Math.min(lx,rx,0)*0.95*hk,240,19,dt); skB.rotation.x=sp(S.b,(Math.max(lx,rx,0)*0.9+0.04*a)*hk,200,16,dt);
       U.F.uBend.value=sp(S.cf,Math.max(-0.2,Math.min(0.25,-lv*0.03)),90,14,dt); U.B.uBend.value=sp(S.cb,Math.max(-0.2,Math.min(0.25,lv*0.03))+0.06*rf,90,14,dt);
-      U.F.uWave.value=U.B.uWave.value=0.004+0.008*a; U.F.uT.value=U.B.uT.value=t*(1+a); };
+      U.F.uWave.value=U.B.uWave.value=0.004+0.008*a; U.F.uT.value=U.B.uT.value=(t%2048)*(1+a); };
     if(D.headScale) r.head.scale.setScalar(D.headScale);
     /* V283: a closed helm (one with a visor) is worn over the whole head: the sculpted face under it is hidden, and the helm let out
        a little and set higher, so the head of the body inside never shows through it (the Royal Guard's helms sat at their necks) */

@@ -31,7 +31,10 @@ const COMBAT=(function(){
   let hitStop=0, shake=0, lock=null;   // the freeze when a blow lands, the camera's jolt, and the foe you're locked on to
   const later=[]; let acc=0;
   const S=()=>GAME.S, P=()=>ENGINE.P, L=()=>ENGINE.level, A=()=>L()&&L().combat;
-  const now=()=>performance.now();
+  /* V411: COMBAT'S OWN CLOCK. The parry window, the block tap, a charge, a bow's draw and a boss's guard ran on the wall clock while
+     blows and wind-ups ran on the fixed step — so a pause, a hit-stop or a slow phone shifted one against the other. Now all of them
+     run on this clock, which moves 1/60 s with each combat step and not at all while combat stands still. */
+  let CMS=1e6; const now=()=>CMS;
   // V185: the trees' perks (state.js recalc → S.perk). myBlow: a blow's last word — a certain critical after a perfect dodge
   //  (Punisher), a harder one after a parry (Counter), the critical's weight (Sword of the Spirit).
   const PK=()=>S().perk||{};
@@ -389,7 +392,7 @@ const COMBAT=(function(){
     S().hp=Math.max(0,S().hp-inc); SFX.play(pl.blocking?'block':'hurt'); hud(); if(!pl.blocking&&ENGINE.K.hit) ENGINE.K.hit(); pop(P().x,ENGINE.level.ground(P().x,P().z)+1.9,P().z,'-'+inc,'#ff8a8a'); if(!pl.blocking) hurtFlash();
     if(S().hp<=0){ S().hp=S().maxHp; pl.iframes=90; hud(); const c=A(); later.length=0; c.shots.forEach(s=>fxGone(s.m)); c.shots=[];
       /* V139: he falls first — the sword-and-shield death plays out (held there, untouchable), then the defeat as before */
-      if(ENGINE.K.act&&ENGINE.K.act('death',2.6,{arms:true})){ pl.iframes=220; ENGINE.hold(2.7,'down'); const L0=ENGINE.level; setTimeout(()=>{ if(ENGINE.level!==L0) return; c.cfg.onDeath&&c.cfg.onDeath(); },2500); }   /* V403: gone elsewhere meanwhile → the fall isn't carried there */
+      if(ENGINE.K.act&&ENGINE.K.act('death',2.6,{arms:true})){ pl.iframes=220; ENGINE.hold(2.7,'down'); const L0=ENGINE.level, g0=ENGINE.gnow?ENGINE.gnow():0; const iv=setInterval(()=>{ if(ENGINE.level!==L0){ clearInterval(iv); return; } if(ENGINE.gnow&&ENGINE.gnow()-g0<2500) return; clearInterval(iv); c.cfg.onDeath&&c.cfg.onDeath(); },100); }   /* V411: 2.5 s of game time, the clock the fall's own hold runs on — a slow phone no longer sends him home mid-fall */   /* V403: gone elsewhere meanwhile → the fall isn't carried there */
       else c.cfg.onDeath&&c.cfg.onDeath();
       return true; } return false; }
   // the overworld rule: max(1, atk − def), less the damage reduction; guarding takes a tenth and shoves it off
@@ -625,7 +628,7 @@ const COMBAT=(function(){
   // ── each frame: run the steps, then draw where everything is ──
   function frame(dt,paused){ const c=A(); guardB.hidden=!c; potB.hidden=!c; if(c){ const inv=GAME.S.inventory, n=(inv.potion||0)+(inv.greaterPotion||0)+(inv.elixir||0); const t='🧪'+n; if(potB.textContent!==t) potB.textContent=t; } if(!c){ bossBar.hidden=true; return; }
     shake=Math.max(0,shake-dt*2.2); if(paused) shake=0;
-    if(!paused){ if(hitStop>0){ hitStop-=dt; } else { acc=Math.min(acc+dt,0.05);   /* V409: the same 0.05 s a frame as the knight's own movement — below 20 fps both slow together, rather than the demons keeping full speed while he slows */ while(acc>=STEP){ acc-=STEP; step(); } } }   // a blow that lands holds the world still for a blink
+    if(!paused){ if(hitStop>0){ hitStop-=dt; } else { acc=Math.min(acc+dt,0.05);   /* V409: the same 0.05 s a frame as the knight's own movement — below 20 fps both slow together, rather than the demons keeping full speed while he slows */ while(acc>=STEP){ acc-=STEP; CMS+=STEP*1000; step(); } } }   // a blow that lands holds the world still for a blink
     chargeTick(dt); drawTick(); letterbox(!!lock&&!!c);
     ENGINE.K.alert=!!(c&&c.foes.some(d=>d.alive&&!d.asleep&&Math.hypot(d.x-ENGINE.P.x,d.z-ENGINE.P.z)<6));   /* foes close: keep the blade out (and draw it) */
     ENGINE.K.guarding=pl.blocking; ENGINE.K.dash=pl.dashing>0?Math.min(1,pl.dashing/4):Math.max(0,(ENGINE.K.dash||0)-0.15); ENGINE.K.air=pl.jumpY||0; ENGINE.K.raise=pl.leap&&pl.leapT<12?1:0; drawLock(ENGINE.level);
@@ -685,6 +688,6 @@ const COMBAT=(function(){
     const ex=p.x-fw.x*2.1*ps+rt.x*0.7*ps, ez=p.z-fw.z*2.1*ps+rt.z*0.7*ps, ey=p.y+1.75*ps; _v3.set(ex,ey,ez); cam.position.lerp(_v3,aimMix);
     const ap=aimPitch(), cp=Math.cos(ap), L0=new THREE.Vector3(); cam.getWorldDirection(L0); L0.multiplyScalar(22).add(cam.position); const L1=_v3.set(ex+fw.x*22*cp,ey+Math.sin(ap)*22,ez+fw.z*22*cp);   /* V237: the look goes up and down too */
     cam.lookAt(L0.lerp(L1,aimMix)); const f=fov0*(1-0.18*aimMix); if(Math.abs(cam.fov-f)>0.01){ cam.fov=f; cam.updateProjectionMatrix(); } }
-  return { _aimPoint:()=>aimPoint(), aimCam, get aiming(){ return !!A()&&shoulder(); }, moveMul, nightify, chargeStart, chargeRelease, get charging(){ return charge.on&&charge.k>0; }, arena, foe, add, shot, clear, meter, tint(col,o){ tintV.style.boxShadow=`inset 0 0 120px 40px ${col}`; tintV.style.opacity=o; }, hurtFromBoss:(d,p)=>hurtFromBoss(d,p), hitBy:(d,dmg,fx,fz)=>hitBy(d,dmg,fx,fz), hurtRaw:(inc,ifr)=>{ if(pl.iframes>0) return; pl.iframes=ifr; takeHit(inc); }, blocking:()=>pl.blocking, attack, bDown, bUp, dodge, frame, reset, pl, PX, solid, toggleLock, switchLock, lockTarget:()=>lock&&lock.alive?lock:null, landed, get shakeAmt(){ return shake; }, demonModel, knightModel, pop, takeHit, get later(){ return later; }, mirrorBurst(tl){
+  return { now, _aimPoint:()=>aimPoint(), aimCam, get aiming(){ return !!A()&&shoulder(); }, moveMul, nightify, chargeStart, chargeRelease, get charging(){ return charge.on&&charge.k>0; }, arena, foe, add, shot, clear, meter, tint(col,o){ tintV.style.boxShadow=`inset 0 0 120px 40px ${col}`; tintV.style.opacity=o; }, hurtFromBoss:(d,p)=>hurtFromBoss(d,p), hitBy:(d,dmg,fx,fz)=>hitBy(d,dmg,fx,fz), hurtRaw:(inc,ifr)=>{ if(pl.iframes>0) return; pl.iframes=ifr; takeHit(inc); }, blocking:()=>pl.blocking, attack, bDown, bUp, dodge, frame, reset, pl, PX, solid, toggleLock, switchLock, lockTarget:()=>lock&&lock.alive?lock:null, landed, get shakeAmt(){ return shake; }, demonModel, knightModel, pop, takeHit, get later(){ return later; }, mirrorBurst(tl){
     if(pl.iframes>0) return; let inc=Math.max(1,Math.round((8+tl*0.5)-S().def*0.4)); if(pl.blocking) inc=Math.max(1,Math.ceil(inc*0.4)); pl.iframes=18; takeHit(inc); } };
 })();

@@ -103,7 +103,7 @@ function deepSystem(world,D,riding){
       const m=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshBasicMaterial({map:tx,transparent:true,opacity:temple?0.045:0.1,blending:THREE.AdditiveBlending,depthWrite:false,color:0x9fe8ff}));
       m.rotation.x=-Math.PI/2; m.position.set(W/2,0.012+i*0.004,H/2); m.renderOrder=2; Rg.add(m); an.push(t=>{ tx.offset.set(t*u,t*v); }); });
     // ── swaying kelp and seagrass (a sway in the vertex shader, per instance) ──
-    const swayU={value:0}; an.push(t=>swayU.value=t);
+    const swayU={value:0}; an.push(t=>swayU.value=t%2048);
     const swayMat=col=>{ const m=new THREE.MeshLambertMaterial({color:col}); m.onBeforeCompile=sh=>{ sh.uniforms.uT=swayU; sh.vertexShader='uniform float uT;\n'+sh.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\n#ifdef USE_INSTANCING\n float ph=instanceMatrix[3][0]*0.9+instanceMatrix[3][2]*0.7;\n transformed.x+=sin(uT*1.2+ph)*0.22*transformed.y*transformed.y; transformed.z+=cos(uT*0.9+ph)*0.12*transformed.y;\n#endif'); }; return m; };
     const kelp=[], blades=[]; for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const t=base[y][x];

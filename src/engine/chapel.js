@@ -233,7 +233,7 @@ function chapelLevels(C,spec){
       else if(t===7) spot(x,y+0.6,'Talk',td.general,()=>{ if(!R.bossDead){ ENGINE.speak(td.general,[`The demon ${td.boss} binds me — strike it down first!`]); return; } if(dyn.general&&dyn.general.fall<1){ UI.toast('…he is still coming down.',900); return; } trial(lv); },1.4); }
     if(dyn.podium) lv.spots.push({x:f.podium.x+0.5,z:f.podium.y+0.5,r:1.3,label:'Open',who:'The chest on the dais',action:()=>{ if(!dyn.podium.visible) return; if(R.chests['podium:'+i]){ UI.toast('📭 Empty — the key is already yours.',900); return; }
       R.chests['podium:'+i]=true; GAME.save(); dyn.kc.open(()=>{ R.hasKey=true; ENGINE.speak('An iron key',['Black with age, warm from the light it lay in. It will not last — use it on the stone that seals the stair.']); }); }});
-    function openSeal(){ R.opened[i]=true; dyn.seals.forEach(s=>{ let k=0; const f2=t=>{ k+=0.02; s.position.y=-k*1.5; if(k<1) requestAnimationFrame(f2); else s.visible=false; }; f2(); }); UI.toast('⛓ The wall grinds back — a way opens beyond.',1600); }
+    function openSeal(){ R.opened[i]=true; dyn.seals.forEach(s=>{ let k=0, l=performance.now(); const f2=()=>{ const n=performance.now(); k+=Math.min(0.1,(n-l)/1000)*1.2; l=n; s.position.y=-k*1.5; if(k<1) requestAnimationFrame(f2); else s.visible=false; }; f2(); });   /* V411: by time (0.83 s), not by frames — a 120 Hz screen had it in half that */ UI.toast('⛓ The wall grinds back — a way opens beyond.',1600); }
     function showCandles(){ const lit=R.lit[i]||0; dyn.candles.forEach(c=>{ const k=f.candles.findIndex(q=>q.x===c.x&&q.y===c.y); c.fl.visible=k>=0&&k<lit; }); }
     // the stair up: step onto it (the game's rule — and only once the floor is clear)
     let onStair=true, warned=0;

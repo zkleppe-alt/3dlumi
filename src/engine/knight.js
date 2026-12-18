@@ -1100,7 +1100,7 @@ function buildKnight(){
         C.cape.uKick.value=hSpr(sCck,-mo.vy*0.04,70,11,dt); C.cape.uWave.value=0.008+0.016*a+0.02*rf;
         if(K._shB){ capeP.rotation.x=Math.min(capeP.rotation.x,0.08); C.cape.uBend.value*=0.4; C.cape.uKick.value=Math.max(-0.02,Math.min(0.02,C.cape.uKick.value)); }   /* V235: a shield slung on the back pins the cape under it (V236: after the kick is set, so the pin holds) */
         C.cape.uSway.value=hSpr(sCcs,-dTy*0.08+(K.rotation.z||0)*0.5,25,6,dt);
-        C.cape.uT.value=C.skF.uT.value=C.skB.uT.value=t*(1+a+rf); if(window.NOCLOTH) for(const k in C) for(const u in C[k]) C[k][u].value=0; }
+        C.cape.uT.value=C.skF.uT.value=C.skB.uT.value=(t%2048)*(1+a+rf);   /* V411: the shader's clock kept small */ if(window.NOCLOTH) for(const k in C) for(const u in C[k]) C[k][u].value=0; }
       if(K._sheathRest!==undefined) sheathP.rotation.x=hSpr(sShX,K._sheathRest+Math.max(0,L.hip.rotation.x)*0.55+Math.max(0,-L.hip.rotation.x)*0.15,90,8,dt);
       sPlX.v+=mo.vy*1.6*dt*20; sPlZ.v+=(torso.rotation.y-pTy)*6; pTy=torso.rotation.y;
       plume.rotation.x=hSpr(sPlX,-0.1*a-0.3*rf-Math.max(0,mo.acc)*0.02+Math.sin(t*2.2)*0.03*(1-a),55,5,dt); plume.rotation.z=hSpr(sPlZ,Math.sin(t*1.7)*0.035+(K.rotation.z||0),45,4.5,dt); };

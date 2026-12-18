@@ -11,8 +11,27 @@
 /* V410: NO MATRIX WORK FOR WHAT ISN'T DRAWN. three.js recomputes every object's matrices every frame — 37,000 in the realm.
    A hidden object (visible false), or one put on the far layer (5, cullFar / the folk draw distance: not drawn, no shadow),
    now skips that, children and all, unless forced. When it's shown again it recomputes its own matrix that frame (updateMatrix marks it). */
-(function(){ if(typeof THREE==='undefined'||THREE.__umwPatch) return; THREE.__umwPatch=true; const umw=THREE.Object3D.prototype.updateMatrixWorld;
-  THREE.Object3D.prototype.updateMatrixWorld=function(force){ if(!force&&(this.visible===false||(this.layers.mask===32&&!this.isLight))) return; return umw.call(this,force); }; })();   /* an explicit updateMatrixWorld(true) (a bake, a build) always runs */
+(function(){ if(typeof THREE==='undefined'||THREE.__umwPatch) return; THREE.__umwPatch=true; const O=THREE.Object3D.prototype, umw=O.updateMatrixWorld, um=O.updateMatrix;
+  /* V411: a matrix is only recomposed when position, rotation or scale actually changed — a still object (most of the world)
+     costs ten comparisons a frame instead of a compose and a multiply, and its children aren't forced to follow */
+  O.updateMatrix=function(){ const p=this.position, q=this.quaternion, s=this.scale; let c=this._mc;
+    if(c&&c[0]===p.x&&c[1]===p.y&&c[2]===p.z&&c[3]===q._x&&c[4]===q._y&&c[5]===q._z&&c[6]===q._w&&c[7]===s.x&&c[8]===s.y&&c[9]===s.z) return;
+    if(!c) c=this._mc=new Float64Array(10); c[0]=p.x; c[1]=p.y; c[2]=p.z; c[3]=q._x; c[4]=q._y; c[5]=q._z; c[6]=q._w; c[7]=s.x; c[8]=s.y; c[9]=s.z; um.call(this); };
+  O.updateMatrixWorld=function(force){
+    if(!force&&(this.visible===false||(this.layers.mask===32&&!this.isLight))){ this._mwSkip=true; return; }   /* not drawn: skipped (V410) */
+    if(this._mwSkip){ this._mwSkip=false; force=true; }   /* shown again: brought fully up to date, whatever moved meanwhile */
+    umw.call(this,force); if(this._shk===undefined&&this.isMesh) tinyShadow(this); };
+  /* V411: the tiniest parts (a buckle, a finger, a pebble) no longer cast a shadow of their own — over a thousand shadow draws
+     near the knight. Judged once, by world size; the knight's own figure keeps every one. */
+  const _s=new THREE.Vector3();
+  function tinyShadow(m){ m._shk=1; if(!m.castShadow||m.isInstancedMesh||m.isSkinnedMesh) return; const g=m.geometry; if(!g) return;
+    if(!g.boundingSphere) g.computeBoundingSphere(); if(!g.boundingSphere) return;
+    let K=null; try{ K=ENGINE.K; }catch(e){ m._shk=undefined; return; }   // the engine not up yet: judge it later
+    for(let o=m;o;o=o.parent) if(o===K) return;
+    m.matrixWorld.decompose(_v0,_q0,_s); const r=g.boundingSphere.radius*Math.max(Math.abs(_s.x),Math.abs(_s.y),Math.abs(_s.z));
+    if(r>0&&r<0.16) m.castShadow=false; }
+  const _v0=new THREE.Vector3(), _q0=new THREE.Quaternion();
+})();   /* an explicit updateMatrixWorld(true) (a bake, a build) always runs */
 /* V410: THE LAMP POOL. three.js builds every lit shader for the number of point lights in view; the realm's 60-odd lamps are
    shown and hidden with distance, so that number kept changing and every lit material recompiled mid-walk (a stutter).
    Now every PointLight is known from birth (ALL); in the realm, each is taken out of the scene graph as soon as it's put in

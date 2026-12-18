@@ -3180,3 +3180,22 @@ Zak: "The floor of the walkway to the lighthouse flickers, and the boat decks fl
 - **armor.js:** cloth steps every other frame on Low and Medium (its dt covers both). Profile: 7.8% → 3.8% of script time.
 - **kit.js:** `Object3D.updateMatrixWorld` skips, when not forced, objects that are hidden or on layer 5 only (not drawn, no shadow). An explicit `updateMatrixWorld(true)` always runs.
 - **Left for later:** freezing static decor matrices (`updateMatrixWorld` is still ~12% of script time); the transparency breakdown (1,378 transparent meshes); the `world.ground` cache.
+
+
+## V411 — still objects, tiny shadows, combat clock, frame-rate leftovers
+- **kit.js `Object3D.updateMatrix`:** recomposes only when position, quaternion or scale changed (cached in `_mc`), so `matrixWorldNeedsUpdate` stays false for still objects and their children aren't forced.
+  - `updateMatrixWorld`: an object skipped while hidden or far is forced up to date on its first visible frame.
+  - Checked: 20,824 visible objects compared against a fresh parent × compose, 0 mismatches.
+  - Profile: idle time 33% → 50% of the frame (script busy time down by about a quarter).
+- **kit.js `tinyShadow`:** judged once per mesh at its first matrix update. A non-instanced, non-skinned mesh whose world bounding radius is under 0.16 stops casting a shadow; the knight's own figure is exempt.
+  - Before: 1,146 such casters within 30 tiles of the knight.
+- **combat.js:** its own clock `CMS`, +1/60 s per combat step, standing still while combat is paused or in hit-stop. `now()` uses it for the parry and block-tap windows, charge, bow draw and boss guard; bossfight.js uses `COMBAT.now()`.
+  - Checked: it tracks game time exactly while running, and moved 0 ms during a 1.5 s menu.
+- **combat.js death:** `onDeath` after 2.5 s of `ENGINE.gnow()`, polled every 100 ms, not a wall-clock `setTimeout`.
+- **core.js jump:** height steps by the mean of the step's velocities (exact under constant gravity).
+  - Bubble and wade-splash particles step by real time.
+- **chapel.js `openSeal`:** by time (0.83 s).
+- **Shader clocks wrapped at 2048 s:** style.js grass, knight.js cape and cloth, deep.js sway, cast.js.
+- **Left:**
+  - the `world.ground` cache (about 1% of script time);
+  - transparency: 1,029 visible transparent meshes, mostly MeshBasic glows and fading Phong/Lambert parts. Sorting costs little; overdraw is small because they're small.
