@@ -3199,3 +3199,16 @@ Zak: "The floor of the walkway to the lighthouse flickers, and the boat decks fl
 - **Left:**
   - the `world.ground` cache (about 1% of script time);
   - transparency: 1,029 visible transparent meshes, mostly MeshBasic glows and fading Phong/Lambert parts. Sorting costs little; overdraw is small because they're small.
+
+
+## V412 — phone viewport, audio unlock, road XP (pre-release audits)
+- **shell.html:** `<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">` was missing, never present in the site's history.
+  - Without it, phones laid the page out at 980 px wide and shrank it. Every dialogue, menu and the companion choice came out at roughly a third of its size, and none of shell.html's phone rules (`max-width:440px`, `pointer:coarse` sizing, 62 `safe-area-inset` uses) ever applied.
+  - Checked at 390×844 and 844×390: the HUD, joystick, Guard/Swing/Next, dialogue and ☰ menu are all phone-sized.
+- **audio2d.js:** every `pointerdown`, `touchend` and `keydown` (capture, passive) wakes the mixer `A()` if it isn't running. iOS only starts audio inside a gesture.
+- **cities/luminar.js:** realm demon XP is 6 + 4.5L, up from 4 + 3L. V408 demons take 2–3 blows at par instead of 1.
+- **Progression audit:**
+  - The main path's road zones are at or below the expected chapter level on every leg: Hearthvale→Ironhold zones 3–4 (expected L1–5), Ironhold→Saltmere 5 (L5–7), Saltmere→Thornwood 9 (L7–10), Thornwood→Dusthaven ≤9 (L10–13), Dusthaven→Crystalpeak 11 (L13–15), later legs 11–14 at L15+.
+  - Chapel XP: chapel 1 (Ironhold, foes L5) 10 foes / 150 XP; chapel 2 (L8) 14 / 336; chapel 3 (L11) 14 / 462.
+  - A rusher can still arrive about 2 levels under par from Saltmere on; that means ×1.3 incoming and ×0.8 outgoing on the roads.
+- **Updates and feedback:** `launcher/version.json` build 412. Installed apps compare the build number and offer the update; browser tabs fetch fresh. Feedback posts to the Google Form (no-cors, so success can't be confirmed from the page); the email fallback is RestfulKnightGames@gmail.com.

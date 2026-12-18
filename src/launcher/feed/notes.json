@@ -1,5 +1,15 @@
 [
  {
+  "v": "V412",
+  "date": "2026-12-17",
+  "title": "Made for your phone",
+  "notes": [
+   "On phones the game now lays itself out for the phone's own screen. Text, menus and buttons are full-size and readable, instead of a shrunken desktop page.",
+   "Sound wakes with your first tap or key press, as phones require.",
+   "Demons on the roads give half again as much experience, since they now take a few more blows to bring down."
+  ]
+ },
+ {
   "v": "V411",
   "date": "2026-12-17",
   "title": "Lighter on the processor, fairer in a fight",

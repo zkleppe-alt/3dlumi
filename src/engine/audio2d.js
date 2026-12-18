@@ -195,6 +195,9 @@ function volBar(v){
   for(let i=0;i<4;i++) s += i<n ? '█' : '░';
   return s;
 }
+/* V412: phones (iPhone above all) only let sound start inside a tap or a key press. Every tap and key now wakes the mixer, so
+   the first touch of the game brings its sound up even if nothing played a note in that same moment. */
+try{ ['pointerdown','touchend','keydown'].forEach(ev=>addEventListener(ev,()=>{ try{ if(!audio.ctx||audio.ctx.state!=='running') A(); }catch(e){} },{capture:true,passive:true})); }catch(e){}
 function A(){   // lazily build the graph; returns a running context or null
   if(audio.ctx){ if(audio.ctx.state==='suspended') audio.ctx.resume(); return audio.ctx.state==='running'?audio.ctx:null; }
   try{

@@ -239,11 +239,11 @@
   function spawnDemons(){ COMBAT.clear(world); const P=ENGINE.P;
     WD.zones.forEach((z,zi)=>{ const n=HUNT.count(zi), nb=HUNT.night(); for(let i=0;i<n;i++){ let x,y,tries=0;
       do{ x=z.x0+Math.floor(Math.random()*(z.x1-z.x0)); y=z.y0+Math.floor(Math.random()*(z.y1-z.y0)); tries++; } while((!world.walkTile(x,y)||world.guarded(x,y)||Math.hypot(x+0.5-P.x,y+0.5-P.z)<8)&&tries<40);
-      if(tries<40){ const lvl=z.level+(nb?HUNT.BOOST:0), hp=Math.round(2*(15+4.5*(lvl-1)));   /* V408: two blows of a level-matched knight */ COMBAT.foe(world,{x:x+0.5,z:y+0.5,hp,level:lvl,xp:4+lvl*3,atk:6,form:(Math.random()*4)|0,zi,nightBuff:nb}); } } });
+      if(tries<40){ const lvl=z.level+(nb?HUNT.BOOST:0), hp=Math.round(2*(15+4.5*(lvl-1)));   /* V408: two blows of a level-matched knight */ COMBAT.foe(world,{x:x+0.5,z:y+0.5,hp,level:lvl,xp:Math.round(6+lvl*4.5),atk:6,form:(Math.random()*4)|0,zi,nightBuff:nb}); } } });
     // the roads at peace — except where a bounty's cull has called the dark back (spawnCullDemons)
     if(BOUNTY&&S().hunt&&S().hunt.done) BOUNTY.culls().forEach(({zi,n})=>{ const z=WD.zones[zi]; if(!z) return; const nb=HUNT.night(); for(let i=0;i<n;i++){ let x,y,tries=0;
       do{ x=z.x0+Math.floor(Math.random()*(z.x1-z.x0)); y=z.y0+Math.floor(Math.random()*(z.y1-z.y0)); tries++; } while((!world.walkTile(x,y)||Math.hypot(x+0.5-P.x,y+0.5-P.z)<8)&&tries<40);
-      if(tries<40){ const lvl=z.level+(nb?HUNT.BOOST:0), hp=Math.round(2*(15+4.5*(lvl-1)));   /* V408: two blows of a level-matched knight */ COMBAT.foe(world,{x:x+0.5,z:y+0.5,hp,level:lvl,xp:4+lvl*3,atk:6,form:(Math.random()*4)|0,zi,cull:true,nightBuff:nb}); } } }); }
+      if(tries<40){ const lvl=z.level+(nb?HUNT.BOOST:0), hp=Math.round(2*(15+4.5*(lvl-1)));   /* V408: two blows of a level-matched knight */ COMBAT.foe(world,{x:x+0.5,z:y+0.5,hp,level:lvl,xp:Math.round(6+lvl*4.5),atk:6,form:(Math.random()*4)|0,zi,cull:true,nightBuff:nb}); } } }); }
   const prime=world.onEnter; world.onEnter=sp=>{ prime(sp); spawnDemons(); };
   if(typeof PASTIME_DATA!=='undefined'&&PASTIME_DATA.rogues) world._rogues=rogues(world,PASTIME_DATA.rogues,PASTIME_DATA.doodles);   // Dylan, Ethan, Ranger Cody — and the doodles
   // where you stand is saved, and the warm springs mend you as they do in the game
