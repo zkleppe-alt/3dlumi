@@ -3241,3 +3241,23 @@ From the tester's notes sent outside the feedback form (camera "not centred, a d
   - Tried and reverted: a raise pass in world.js, and a road grade cap there. Hearthvale's own shape runs after both, so they had no effect.
 - **knight.js guard:** `K._bw` (block clip weight) and `K._g` (guard arm mix) now follow a linear ramp through smoothstep (`_bwL`, `_gL`). The shield rises over 0.16 s and lowers over 0.2 s; the arms take 0.14 s and 0.18 s. Before, the exponential blends at dt×10 and dt×16 had made it snap.
 - **Queued:** the opening cutscene's people and bats, a face-the-mouse button, and helmet clipping (needs a screenshot). The remaining road steps lie outside Hearthvale, at (255,143) and (102,760).
+
+## V415 — 2026-12-19 — the opening as a storybook of paper puppets
+Zak's design: "a storybook opening and flopping pages with the same type animations but they're storybook puppets". Chosen: paper puppets on sticks, the words on the left page, and a closed cover that opens first.
+- **intro.js, the puppets:** `knight`, `horse`, `demon`, `figure` and `dove` are redrawn as jointed card puppets with the same signatures. Each:
+  - `piece()` gives a filled shape, a pale cut edge and a soft shadow on the backdrop; `SHK` keeps shadows in device pixels.
+  - `pin()` is a brass fastener at each joint; `limb()` is a jointed limb.
+  - `rod()` hangs below the walkers and riders; `thread()` hangs from above for the demons and doves.
+  - Each bobs and sways.
+  - The knight has a blue tabard with a gold cross, a red cloak, a steel helm and plume, and a sword arm on a pin. `o.raise` lifts the arm, `o.ride` seats him with no rod of his own, and `o.walk` swings the legs.
+  - People get colours: Lady Elara, Tobias and the child in scene E were dark silhouettes.
+- **intro.js, the backdrops:** the scenery brushes (`ridge`, `house`, `castle`, `pine`, `oak`, `cloud`) are wrapped to throw card shadows, so the backdrops read as layered cut paper.
+- **intro.js, the book:**
+  - `COVER` is 3.6 s: the leather cover (gold title and shield) flips open onto the title page and the endpaper while the book slides to centre.
+  - Each beat opens with a 1.05 s `leaf()` turn. Its front is the last picture, frozen at its end; its back is the next text page. The leaf is a cos-scaled sheet with a shear lift and shading.
+  - `textPage()` sets the words with a red-and-gold drop cap; the verse is centred in italic with its reference. Punctuation glues to a bold name.
+  - `picPage()` frames the scene on the page, sliding with the action through `FOCUS[i](p)`, and adds grain and vignette.
+  - Page numbers run 2–15. The table, the boards, the page edges and a candlelight vignette sit around the book.
+- **Layout:** landscape screens show the words left and the picture right of the spine. Tall screens (h > 1.05 w) show the picture above a horizontal spine and the words below, and the pages flip vertically.
+- **Removed:** the letterbox bars and the DOM caption.
+- **API:** `INTRO.total` is now `COVER + TOT`; `play(done,{at,freeze})` is unchanged.
