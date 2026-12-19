@@ -448,7 +448,7 @@ function buildKnight(){
         // the clips laid over the gaits: a blow (the body of Mixamo's sword-and-shield attacks, timed to the swing — the sword arm
         //  keeps its own cut), the guard (the block stance: knees bent, weight back behind the shield)
         if(K._swU!==undefined){ swing=K._swU; srate=0; sk=0; }   /* test hook: hold a blow at one moment */
-        K._bw=(K._bw||0)+((K.guarding&&swing<0?1:0)-(K._bw||0))*Math.min(1,dt*10); let ov=null;
+        { const tg=K.guarding&&swing<0?1:0; K._bwL=Math.max(0,Math.min(1,(K._bwL||0)+(tg?dt/0.16:-dt/0.2))); const u=K._bwL; K._bw=u*u*(3-2*u); }   /* V414: the shield comes up on an ease (a tester found it snapped), in a sixth of a second */ let ov=null;
         // V139: the rest of Zak's clips — a one-shot (K.act: falling in battle, kneeling to sow), the bow's draw and loose, the
         //  jump and the long fall, the sword drawn and sheathed; and the gaits change with him: sword away, a calmer stand and an
         //  easy run; badly hurt, the injured walk
@@ -494,7 +494,7 @@ function buildKnight(){
     K.mot.v=vS; K.mot.acc=acc; K.mot.vy=vy; K.mot.a=a; K.mot.rf=rf; K.mot.ph=ph;
     // the guard, eased in and out (~0.1 s): upper arm forward and in, forearm level across the chest, the shield squarely
     //  in front of him with its point down; a slight crouch and the torso turned shield-side into the blow
-    K._g=(K._g||0)+((K.guarding?1:0)-(K._g||0))*Math.min(1,dt*16); const gk=K._g, ik=1-gk, mixv=(a,b)=>a*ik+b*gk; const rest=-(AL.sh.rotation.x+AL.el.rotation.x);
+    { K._gL=Math.max(0,Math.min(1,(K._gL||0)+(K.guarding?dt/0.14:-dt/0.18))); const u=K._gL; K._g=u*u*(3-2*u); } const gk=K._g, ik=1-gk, mixv=(a,b)=>a*ik+b*gk; const rest=-(AL.sh.rotation.x+AL.el.rotation.x);
     if(!K._shB&&onArm()){ AL.sh.rotation.x=mixv(AL.sh.rotation.x,-1.22);   /* V271: not while it rides on his back */ AL.sh.rotation.y=mixv(0,0.15); AL.sh.rotation.z=mixv(AL.sh.rotation.z,-0.22);
     AL.el.rotation.x=mixv(AL.el.rotation.x,0); AL.el.rotation.z=mixv(0,-1.5);
     sh.rotation.z=mixv(rest,Math.PI/2); shM.rotation.set(0,mixv(K.shRY,Math.PI/2),0); shM.position.z=0; shM.position.y=mixv(K.shY,K.shY+0.01); shM.position.x=mixv(K.shX,K.shX+0.007); }
@@ -711,7 +711,7 @@ function buildKnight(){
         else { const l=q.lengthSq(); if(l<0.25||l>4){ if(l<1e-8) q.set(0,0,0,1); else q.normalize(); bad=bad||(n+'.'+k+' (unnormalised)'); } }
         const sc=o.scale; if(!(isFinite(sc.x)&&isFinite(sc.y)&&isFinite(sc.z))||Math.abs(sc.x*sc.y*sc.z)<1e-6){ sc.set(1,1,1); bad=bad||(n+'.'+k+' (scale)'); } } }
       [sArmR.x,sArmR.y,sArmR.z,sArmR.e,sArmL.x,sArmL.y,sArmL.z,sArmL.e,sHandR,sLean,sCape,sGx,sGy].forEach(o=>{ if(!isFinite(o.x)||!isFinite(o.v)){ o.x=0; o.v=0; bad=bad||'spring'; } });
-      ['_sr','_2h','_fpw','_fpA','_bwR','_rk','_g','shTurn','armOut'].forEach(k=>{ if(K[k]!==undefined&&typeof K[k]==='number'&&!isFinite(K[k])){ K[k]=k==='armOut'?0.1:0; bad=bad||k; } });
+      ['_sr','_2h','_fpw','_fpA','_bwR','_rk','_g','_gL','_bwL','shTurn','armOut'].forEach(k=>{ if(K[k]!==undefined&&typeof K[k]==='number'&&!isFinite(K[k])){ K[k]=k==='armOut'?0.1:0; bad=bad||k; } });
       if(bad&&!K.npc&&!K._nanSaid){ K._nanSaid=true; try{ console.warn('[KLK] limb reset after a bad number:',bad,{mode,act:K._act&&K._act.n,st:K._st,w:K._wid,fam:K._fam,carry:K._carry}); }catch(e){} } }
     if(K.onAnim) K.onAnim(dt,t,a,rf,s);
   };

@@ -3228,3 +3228,16 @@ Zak: "The floor of the walkway to the lighthouse flickers, and the boat decks fl
 - **world.js `STALL_FIX`** (marketStall, farmStand, awning, haycart): the builder's own +0.5 offset is dropped, so the model is centred on the 2×2 tiles it blocks (it was half a tile east).
 - **Reported, not reproduced:** helmets clipping on Hearthvale's guards and knights; front, side and back lineups of every helmeted look showed no head through a helm. Asked for a screenshot.
 - **Queued:** the opening cutscene's people and bats, the shield-up animation, steep road bumps at (123,94), and a face-the-mouse button.
+
+## V414 — 2026-12-19 — a steadier camera, folk who walk forwards, the Lodge road, an eased shield
+From the tester's notes sent outside the feedback form (camera "not centred, a delay when I look around"; NPCs "doing moon walks").
+- **core.js camera:** the whole camera no longer lerps toward its target (`cam.position.lerp(tmp, dt*8)`). `camF` follows the knight at dt×12 and the camera sits at `tmp + (camF − P)`, so yaw and pitch apply at once and `lookAt` stays on P. Walking test: knight NDC x stays 0; vertical drift 0.13–0.38 (V413: 0.13–0.63). `snapCam` and `camHard` still win.
+- **core.js folk facing:** walking folk face the way they actually moved since the last frame (`f._px`, `f._pz`, `f._hd`; turn at dt×10). Facing the player when near now applies only when standing. The `f.still` branch (roadlife patrols, caravans) gets the same rule; before this, its early return skipped any rotation. Sampled 30 walkers: 0 sideways or backwards (V413: patrols about 1.1 rad off).
+- **hearthvale.js `shape`:**
+  - Road vertices (`ROADT`: any of the four tiles about it is road 2 or 12) take grade 0.4, not a pad-cut's 1.3.
+  - House pads never fix a road vertex. The Hilltop Lodge's pad had held the Trade Road's south lane at 9.06, beside 5.0 on the lane west of it.
+  - A raise pass lets a road meet a higher end, skipping vertices within 3 of a pad.
+  - Road-step sweep (centre-to-centre between neighbouring road tiles > 0.45): 105 → 49; the worst step went from 1.59 at (138,95) to 1.04 at (255,143), which lies outside Hearthvale.
+  - Tried and reverted: a raise pass in world.js, and a road grade cap there. Hearthvale's own shape runs after both, so they had no effect.
+- **knight.js guard:** `K._bw` (block clip weight) and `K._g` (guard arm mix) now follow a linear ramp through smoothstep (`_bwL`, `_gL`). The shield rises over 0.16 s and lowers over 0.2 s; the arms take 0.14 s and 0.18 s. Before, the exponential blends at dt×10 and dt×16 had made it snap.
+- **Queued:** the opening cutscene's people and bats, a face-the-mouse button, and helmet clipping (needs a screenshot). The remaining road steps lie outside Hearthvale, at (255,143) and (102,760).

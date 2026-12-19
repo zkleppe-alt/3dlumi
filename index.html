@@ -7,7 +7,7 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* V229: an installable web app — play offline, in its own window (sw.js); only where it is served over the web.
    V282: installed (its own window), it keeps the version you have until you choose to update, like the desktop launcher. */
-window.KLK_VER='V413';
+window.KLK_VER='V414';
 try{ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search))) addEventListener('load',async()=>{
   try{ const reg=await navigator.serviceWorker.register('sw.js'); const app=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
     if(!app) return; await navigator.serviceWorker.ready; const sw=navigator.serviceWorker.controller||reg.active; if(!sw) return; sw.postMessage({pin:true});
@@ -3053,7 +3053,7 @@ function buildKnight(){
         // the clips laid over the gaits: a blow (the body of Mixamo's sword-and-shield attacks, timed to the swing — the sword arm
         //  keeps its own cut), the guard (the block stance: knees bent, weight back behind the shield)
         if(K._swU!==undefined){ swing=K._swU; srate=0; sk=0; }   /* test hook: hold a blow at one moment */
-        K._bw=(K._bw||0)+((K.guarding&&swing<0?1:0)-(K._bw||0))*Math.min(1,dt*10); let ov=null;
+        { const tg=K.guarding&&swing<0?1:0; K._bwL=Math.max(0,Math.min(1,(K._bwL||0)+(tg?dt/0.16:-dt/0.2))); const u=K._bwL; K._bw=u*u*(3-2*u); }   /* V414: the shield comes up on an ease (a tester found it snapped), in a sixth of a second */ let ov=null;
         // V139: the rest of Zak's clips — a one-shot (K.act: falling in battle, kneeling to sow), the bow's draw and loose, the
         //  jump and the long fall, the sword drawn and sheathed; and the gaits change with him: sword away, a calmer stand and an
         //  easy run; badly hurt, the injured walk
@@ -3099,7 +3099,7 @@ function buildKnight(){
     K.mot.v=vS; K.mot.acc=acc; K.mot.vy=vy; K.mot.a=a; K.mot.rf=rf; K.mot.ph=ph;
     // the guard, eased in and out (~0.1 s): upper arm forward and in, forearm level across the chest, the shield squarely
     //  in front of him with its point down; a slight crouch and the torso turned shield-side into the blow
-    K._g=(K._g||0)+((K.guarding?1:0)-(K._g||0))*Math.min(1,dt*16); const gk=K._g, ik=1-gk, mixv=(a,b)=>a*ik+b*gk; const rest=-(AL.sh.rotation.x+AL.el.rotation.x);
+    { K._gL=Math.max(0,Math.min(1,(K._gL||0)+(K.guarding?dt/0.14:-dt/0.18))); const u=K._gL; K._g=u*u*(3-2*u); } const gk=K._g, ik=1-gk, mixv=(a,b)=>a*ik+b*gk; const rest=-(AL.sh.rotation.x+AL.el.rotation.x);
     if(!K._shB&&onArm()){ AL.sh.rotation.x=mixv(AL.sh.rotation.x,-1.22);   /* V271: not while it rides on his back */ AL.sh.rotation.y=mixv(0,0.15); AL.sh.rotation.z=mixv(AL.sh.rotation.z,-0.22);
     AL.el.rotation.x=mixv(AL.el.rotation.x,0); AL.el.rotation.z=mixv(0,-1.5);
     sh.rotation.z=mixv(rest,Math.PI/2); shM.rotation.set(0,mixv(K.shRY,Math.PI/2),0); shM.position.z=0; shM.position.y=mixv(K.shY,K.shY+0.01); shM.position.x=mixv(K.shX,K.shX+0.007); }
@@ -3316,7 +3316,7 @@ function buildKnight(){
         else { const l=q.lengthSq(); if(l<0.25||l>4){ if(l<1e-8) q.set(0,0,0,1); else q.normalize(); bad=bad||(n+'.'+k+' (unnormalised)'); } }
         const sc=o.scale; if(!(isFinite(sc.x)&&isFinite(sc.y)&&isFinite(sc.z))||Math.abs(sc.x*sc.y*sc.z)<1e-6){ sc.set(1,1,1); bad=bad||(n+'.'+k+' (scale)'); } } }
       [sArmR.x,sArmR.y,sArmR.z,sArmR.e,sArmL.x,sArmL.y,sArmL.z,sArmL.e,sHandR,sLean,sCape,sGx,sGy].forEach(o=>{ if(!isFinite(o.x)||!isFinite(o.v)){ o.x=0; o.v=0; bad=bad||'spring'; } });
-      ['_sr','_2h','_fpw','_fpA','_bwR','_rk','_g','shTurn','armOut'].forEach(k=>{ if(K[k]!==undefined&&typeof K[k]==='number'&&!isFinite(K[k])){ K[k]=k==='armOut'?0.1:0; bad=bad||k; } });
+      ['_sr','_2h','_fpw','_fpA','_bwR','_rk','_g','_gL','_bwL','shTurn','armOut'].forEach(k=>{ if(K[k]!==undefined&&typeof K[k]==='number'&&!isFinite(K[k])){ K[k]=k==='armOut'?0.1:0; bad=bad||k; } });
       if(bad&&!K.npc&&!K._nanSaid){ K._nanSaid=true; try{ console.warn('[KLK] limb reset after a bad number:',bad,{mode,act:K._act&&K._act.n,st:K._st,w:K._wid,fam:K._fam,carry:K._carry}); }catch(e){} } }
     if(K.onAnim) K.onAnim(dt,t,a,rf,s);
   };
@@ -5141,7 +5141,7 @@ const ENGINE=(function(){
   // ── HUD ──
   const plateH=$('placeName'), zoneEl=$('zone'), talkB=$('talk'), swingB=$('swing'), say=$('say'), sayWho=$('sayWho'), sayText=$('sayText'), sayMore=$('sayMore'), fade=$('fade'), acts=$('acts');
   const REST_POSE=new Set(['sit','fish','lie']);
-  let gms=0, shN=0;   // V409: game time (ms), stopped by menus and conversations
+  let gms=0, shN=0; const camF=new THREE.Vector3(), _cP=new THREE.Vector3();   // V409: game time (ms), stopped by menus and conversations
   let snapCam=0, pendGo=null, goT=0; let lastZone='', near=null, convo=null, busy=false, ps=1, presT=0, holdT=0, holdMode=null;
   // V140: THE PACE — on foot he walks (a brisk walk, the stick's push for slower); sprint is a toggle (V / L3 / the 🏃 button),
   //  and crouch is a toggle (X / ✚→ / the 🦶 button): a slow creep, low, that the demons are slower to notice. Either one turns
@@ -5485,9 +5485,18 @@ const ENGINE=(function(){
     if(typeof ARMOR!=='undefined'&&ARMOR.tick) ARMOR.tick(K);   /* V245: cloth kept out of the body */ K.position.set(P.x,P.y+J.h+(typeof COMBAT!=='undefined'?COMBAT.pl.jumpY*ps:0)+(K._bob||0)-(K._under>0?0.3*Math.min(1,K._underT*4,K._under*4):0),P.z); K.falling=J.on&&J.fall&&!K.diving?J.fallT:0; if(J.on&&!K.diving) K.air=Math.max(K.air||0,J.fall?1:Math.min(1,J.h*1.4+0.25)); else if(K.diving) K.air=0; else if(!L.combat) K.air=0; K.rotation.y=P.face+(K.spinA||0);   // (small legs step faster to cover the same ground)
     if(typeof DIALOGUE!=='undefined'&&(++presT%20)===0) L.folk.forEach(f=>{ if(!f.key||f.R) return; const on=DIALOGUE.present(f.key);   /* V286: the day's routine (routine.js) shows and hides the townsfolk it walks home */   // who the story has here now
       if(!on&&!f._phide){ f._phide=true; f.g.visible=false; f.mute=true; f.ghost=true; } else if(on&&f._phide){ f._phide=false; f.g.visible=true; f.mute=false; f.ghost=false; } });
-    L.folk.forEach(f=>{ const u=f.g.userData, fs=ps*ACTOR_S(L); if(u.vs!==fs){ if(u.s0===undefined) u.s0=f.g.scale.x; f.g.scale.setScalar(u.s0*fs); u.vs=fs; } if(f.still){ const nr=f.near||((f.sit||f.kneel||f.lie)?20:0); if(nr&&typeof folkPose==='function'&&Math.hypot(f.x-P.x,f.z-P.z)<nr) folkPose(f,t,dt,P,!!(convo&&convo.f===f)); return; }   /* V413: a seated, kneeling or lying figure takes its pose when you're near (porch sitters stood inside their benches) */   /* V283: held in place, but alive (f.near: the throne hall's king, guards and minstrels) */ f.g.position.y=f.y+Math.abs(Math.sin(t*1.3+(f.ph||0)))*0.02;
-      const want=(convo&&convo.f===f)||Math.hypot(f.x-P.x,f.z-P.z)<2.5 ? Math.atan2(P.x-f.x,P.z-f.z) : (f.rest||0);
-      let d=want-f.g.rotation.y; d=Math.atan2(Math.sin(d),Math.cos(d)); f.g.rotation.y+=d*Math.min(1,dt*5); if(typeof folkPose==='function'&&Math.hypot(f.x-P.x,f.z-P.z)<24) folkPose(f,t,dt,P,!!(convo&&convo.f===f)); });
+    L.folk.forEach(f=>{ const u=f.g.userData, fs=ps*ACTOR_S(L); if(u.vs!==fs){ if(u.s0===undefined) u.s0=f.g.scale.x; f.g.scale.setScalar(u.s0*fs); u.vs=fs; } if(f.still){ if(f.walking&&!f.g.alert){ const mx=f.x-(f._px===undefined?f.x:f._px), mz=f.z-(f._pz===undefined?f.z:f._pz), m=Math.hypot(mx,mz); f._px=f.x; f._pz=f.z; if(m>0.003&&m<1.5) f._hd=Math.atan2(mx,mz);
+        if(f._hd!==undefined){ let d=f._hd-f.g.rotation.y; d=Math.atan2(Math.sin(d),Math.cos(d)); f.g.rotation.y+=d*Math.min(1,dt*10); } }   /* V414: folk moved by their own code (a patrol, a caravan) face the way they go */
+      const nr=f.near||((f.sit||f.kneel||f.lie)?20:0); if(nr&&typeof folkPose==='function'&&Math.hypot(f.x-P.x,f.z-P.z)<nr) folkPose(f,t,dt,P,!!(convo&&convo.f===f)); return; }   /* V413: a seated, kneeling or lying figure takes its pose when you're near (porch sitters stood inside their benches) */   /* V283: held in place, but alive (f.near: the throne hall's king, guards and minstrels) */ f.g.position.y=f.y+Math.abs(Math.sin(t*1.3+(f.ph||0)))*0.02;
+      /* V414: NO MORE MOONWALKING. A walker faced whatever its own code last called its heading — a road's line, a turn not yet
+         made — and the body only swung round to it slowly, so folk slid sideways and backwards round every bend (a tester saw
+         moonwalks). Now anyone on the move faces the way they're truly going, measured from where they were a frame ago, and turns
+         to it briskly; standing, they turn to their rest or to you as before. */
+      const mvx=f.x-(f._px===undefined?f.x:f._px), mvz=f.z-(f._pz===undefined?f.z:f._pz), mv=Math.hypot(mvx,mvz); f._px=f.x; f._pz=f.z;
+      if(mv>0.003&&mv<1.5) f._hd=Math.atan2(mvx,mvz);
+      const onMove=f.walking&&!f.g.alert&&f._hd!==undefined&&mv>0.0005;   /* a fighter keeps facing his foe */
+      const want=(convo&&convo.f===f)||(!onMove&&Math.hypot(f.x-P.x,f.z-P.z)<2.5) ? Math.atan2(P.x-f.x,P.z-f.z) : onMove ? f._hd : (f.rest||0);
+      let d=want-f.g.rotation.y; d=Math.atan2(Math.sin(d),Math.cos(d)); f.g.rotation.y+=d*Math.min(1,dt*(onMove?10:5)); if(typeof folkPose==='function'&&Math.hypot(f.x-P.x,f.z-P.z)<24) folkPose(f,t,dt,P,!!(convo&&convo.f===f)); });
     { const adt=still?1e-6:dt; L.anim.forEach(fn=>fn(t,adt)); }
     if(PETS3D) PETS3D.tick(dt,t,P,L);
     document.body.classList.toggle('saying',!say.hidden); near=(convo||busy||paused||CL)?null:hold?((L.spots||[]).find(q=>q.holdOK)||null):nearest(); /* V130: while sat, only what belongs to the sitting (the fishing rod's Reel / Stand) */ talkB.hidden=!near&&!convo; if(near) talkB.textContent=near.label||'Talk'; else if(convo) talkB.textContent='Next';
@@ -5522,7 +5531,11 @@ const ENGINE=(function(){
     { const tg=typeof COMBAT!=='undefined'&&L.combat&&COMBAT.lockTarget(); const want=tg?Math.min(0.5,0.12+Math.hypot(tg.x-P.x,tg.z-P.z)*0.05):0; lockMix+=(want-lockMix)*Math.min(1,dt*4); if(tg){ lockPt.x=tg.x; lockPt.z=tg.z; }   // locked on: frame the foe as well as you
       if(lockMix>0.005){ tmp.x-=(lockPt.x-P.x)*lockMix*0.6; tmp.z-=(lockPt.z-P.z)*lockMix*0.6; tmp.y+=lockMix*0.8; } }
     if(!Number.isFinite(P.y)) P.y=L.ground?L.ground(P.x,P.z)||0:0; if(!Number.isFinite(tmp.x+tmp.y+tmp.z)) tmp.set(P.x,P.y+2.5,P.z+3.5); if(!Number.isFinite(cam.position.x+cam.position.y+cam.position.z)) cam.position.copy(tmp);   /* V176c: a bad height never sticks the camera in nowhere */
-    if(snapCam>0){ cam.position.copy(tmp); snapCam--; } else cam.position.lerp(tmp,Math.min(1,dt*8)); { const HB=L.camHard; if(HB&&HB(cam.position.x,cam.position.z,cam.position.y)&&!HB(tmp.x,tmp.z,tmp.y)) cam.position.copy(tmp); }   /* V160: gliding after the knight, never through the stone: if the glide is in a wall, go straight to the clear spot */ const upK=Math.max(0,0.14-PIT)*dist*1.15+airLook*0.55; cam.lookAt(P.x+(lockPt.x-P.x)*lockMix+(CQ?-Math.sin(yaw)*(L.interior?2.6*AS:1.2):0),P.y+(ps<1?0.9*ps+0.35:HY)+(L.cam.lookH||0)+upK,P.z+(lockPt.z-P.z)*lockMix+(CQ?-Math.cos(yaw)*(L.interior?2.6*AS:1.2):0));   // in close quarters, look past him down the way ahead
+    /* V414: THE KNIGHT STAYS PUT ON THE SCREEN. The whole camera used to glide after its target, so turning the view left him
+       sliding off-centre for a beat (a tester felt dizzy). Now only the knight's own travel is smoothed (camF follows him); the
+       angle you turn to is applied at once, so he sits in the same spot on screen while you look around. */
+    if(snapCam>0||!camF.ok){ camF.set(P.x,P.y,P.z); camF.ok=true; } else camF.lerp(_cP.set(P.x,P.y,P.z),Math.min(1,dt*12));
+    if(snapCam>0){ cam.position.copy(tmp); snapCam--; } else cam.position.set(tmp.x+(camF.x-P.x),tmp.y+(camF.y-P.y),tmp.z+(camF.z-P.z)); { const HB=L.camHard; if(HB&&HB(cam.position.x,cam.position.z,cam.position.y)&&!HB(tmp.x,tmp.z,tmp.y)) cam.position.copy(tmp); }   /* V160: gliding after the knight, never through the stone: if the glide is in a wall, go straight to the clear spot */ const upK=Math.max(0,0.14-PIT)*dist*1.15+airLook*0.55; cam.lookAt(P.x+(lockPt.x-P.x)*lockMix+(CQ?-Math.sin(yaw)*(L.interior?2.6*AS:1.2):0),P.y+(ps<1?0.9*ps+0.35:HY)+(L.cam.lookH||0)+upK,P.z+(lockPt.z-P.z)*lockMix+(CQ?-Math.cos(yaw)*(L.interior?2.6*AS:1.2):0));   // in close quarters, look past him down the way ahead
     if(typeof COMBAT!=='undefined'&&COMBAT.shakeAmt>0.001&&!calm){ const a=COMBAT.shakeAmt*(ps<1?0.6:1); cam.position.x+=(Math.random()-0.5)*a; cam.position.y+=(Math.random()-0.5)*a; cam.position.z+=(Math.random()-0.5)*a; }   // the blow lands
     if(L.follow) L.follow(P);
     if(L.cine) L.cine(cam,dt);   /* V150: a level's own cutscene camera (it blends from the follow camera and back) */
@@ -10876,6 +10889,9 @@ function buildWorld(WD,opt){
     // V120: in the mountains, well away from roads and anything built, the land may rise steeper than a walk — real crags
     //  and cliffs to go round (lv.canMove keeps you off them); everywhere else, and always near a road or a door, a walk
     for(let v=0;v<N;v++) GR[v]=(0.42-0.16*WR[v])+0.75*MW[v]*(1-WR[v])*sm((DD[v]-5)/7);   // V395: on a road the land climbs at a gentler grade (0.26 a tile)
+    /* V414: on the road itself, never a mountain's grade — where the road map's blur thinned out on a climb (up to the drovers'
+       hilltop east of Hearthvale, a tester found it rising 1.6 in a tile), the mountains' steeper allowance had leaked onto it */
+    for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const t=T(x,y); if(t!==2&&t!==12) continue; for(const v of [y*R1+x,y*R1+x+1,(y+1)*R1+x,(y+1)*R1+x+1]) GR[v]=Math.min(GR[v],0.36); }
     // V121: THE PILGRIM'S PASS — the road to Hellgate climbs as the Northern Reach's trail does: a winding trail (its curve
     //  and heights from STRETCH.trek.samples) up to a high pass and down into Hellgate's valley, walled on both hands by crags
     //  too steep to climb, rising with their distance from the trail to snowy tops; it blends into the country at the box's edges
@@ -20618,17 +20634,27 @@ const HEARTHVALE=(function(){
     // the house pads: each house is let into the hill on a level — cut at the back, built up at the front (its stone terrace
     //  and the stilts under its porch take the rest); the pads hold, and the hill above is eased down to them at a walk
     const FIX=new Uint8Array(w*h); PADH={};
+    /* V414: a pad never takes the road — the Hilltop Lodge's had held the Trade Road's south lane up at the lodge's own floor,
+       a step of three paces' height off the road beside it */
+    const ROADT=(x,y)=>{ for(const [a,b] of [[0,0],[-1,0],[0,-1],[-1,-1]]){ const t=T(x+a,y+b); if(t===2||t===12) return true; } return false; };
     PADS.forEach(pd=>{ const [x0,y0,x1,y1]=pd.r; let mn=1e9, mx=-1e9; for(let y=Math.floor(y0);y<=Math.ceil(y1);y++) for(let x=Math.floor(x0);x<=Math.ceil(x1);x++){ const u=U[y*R1+x]; mn=Math.min(mn,u); mx=Math.max(mx,u); }
-      let h0=mn+(mx-mn)*pd.k; if(pd.front){ const fx=Math.round(pd.front[0]), fy=Math.round(pd.front[1]); h0=Math.max(h0,U[fy*R1+fx]-0.1); } PADH[pd.id]=h0; for(let y=Math.floor(y0);y<=Math.ceil(y1);y++) for(let x=Math.floor(x0);x<=Math.ceil(x1);x++){ U[y*R1+x]=h0; FIX[(y-Y0)*w+(x-X0)]=1; } });
+      let h0=mn+(mx-mn)*pd.k; if(pd.front){ const fx=Math.round(pd.front[0]), fy=Math.round(pd.front[1]); h0=Math.max(h0,U[fy*R1+fx]-0.1); } PADH[pd.id]=h0; for(let y=Math.floor(y0);y<=Math.ceil(y1);y++) for(let x=Math.floor(x0);x<=Math.ceil(x1);x++){ if(ROADT(x,y)) continue; U[y*R1+x]=h0; FIX[(y-Y0)*w+(x-X0)]=1; } });
     // right behind a pad the bank may be steep (a cut, its foot hidden by the house), so a cut doesn't carry up the whole hill
     const PDst=new Float32Array(w*h); for(let q=0;q<w*h;q++) PDst[q]=FIX[q]?0:1e9;
     for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const q=y*w+x; if(x) PDst[q]=Math.min(PDst[q],PDst[q-1]+1); if(y) PDst[q]=Math.min(PDst[q],PDst[q-w]+1); }
     for(let y=h-1;y>=0;y--) for(let x=w-1;x>=0;x--){ const q=y*w+x; if(x<w-1) PDst[q]=Math.min(PDst[q],PDst[q+1]+1); if(y<h-1) PDst[q]=Math.min(PDst[q],PDst[q+w]+1); }
-    const GG=(x,y,v)=>PDst[(y-Y0)*w+(x-X0)]<=1.5?1.3:Math.max(GR[v],0.52);
+    /* V414: a road through the hill quarter climbs at a walk, even passing a house's cut (it had made a step of 1.6 on the
+       Trade Road east of the gate, that a tester tripped on) */
+    const GG=(x,y,v)=>ROADT(x,y)?0.4:PDst[(y-Y0)*w+(x-X0)]<=1.5?1.3:Math.max(GR[v],0.52);
     for(let pass=0;pass<2;pass++){
       for(let y=Y0;y<=Y1;y++) for(let x=X0;x<=X1;x++){ if(FIX[(y-Y0)*w+(x-X0)]) continue; const v=y*R1+x, G=GG(x,y,v); U[v]=Math.min(U[v],U[v-1]+G,U[v-R1]+G,U[v-R1-1]+G*1.41,U[v-R1+1]+G*1.41); }
       for(let y=Y1;y>=Y0;y--) for(let x=X1;x>=X0;x--){ if(FIX[(y-Y0)*w+(x-X0)]) continue; const v=y*R1+x, G=GG(x,y,v); U[v]=Math.min(U[v],U[v+1]+G,U[v+R1]+G,U[v+R1+1]+G*1.41,U[v+R1-1]+G*1.41); } }
    
+    /* V414: and where the hill's foot was cut lower than the road's top end, the road is built up to meet it — an even ramp,
+       not a step (the road's own tiles only, and not beside a house, whose pad holds the road at its door) */
+    for(let pass=0;pass<3;pass++){
+      for(let y=Y0;y<=Y1;y++) for(let x=X0;x<=X1;x++){ if(PDst[(y-Y0)*w+(x-X0)]<=3||!ROADT(x,y)) continue; const v=y*R1+x; U[v]=Math.max(U[v],U[v-1]-0.4,U[v-R1]-0.4); }
+      for(let y=Y1;y>=Y0;y--) for(let x=X1;x>=X0;x--){ if(PDst[(y-Y0)*w+(x-X0)]<=3||!ROADT(x,y)) continue; const v=y*R1+x; U[v]=Math.max(U[v],U[v+1]-0.4,U[v+R1]-0.4); } }
     CLEAR.forEach(([x0,y0,x1,y1])=>{ for(let y=Math.floor(y0);y<=Math.ceil(y1);y++) for(let x=Math.floor(x0);x<=Math.ceil(x1);x++) o.clear&&o.clear(x,y); }); }
 
   // ═══ the plan (static: the decor and the trees under it give way before the world is drawn) ═══

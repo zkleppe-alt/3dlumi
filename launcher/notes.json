@@ -1,5 +1,16 @@
 [
  {
+  "v": "V414",
+  "date": "2026-12-19",
+  "title": "A steadier camera, and folk who walk forwards",
+  "notes": [
+   "The camera keeps your knight in the same spot on the screen. Turning the view is immediate, and only his own steps are eased, so looking around no longer feels dizzy.",
+   "People on the roads and in town face the way they walk. Patrols, caravans and townsfolk no longer slide sideways or moonwalk.",
+   "The Trade Road's climb past Hilltop Lodge, east of Hearthvale, is now an even ramp instead of a knee-high step. Roads through Hearthvale's hill quarter climb at a walk.",
+   "Raising your shield eases up smoothly instead of snapping into place."
+  ]
+ },
+ {
   "v": "V413",
   "date": "2026-12-18",
   "title": "Fixes from the first beta reports",

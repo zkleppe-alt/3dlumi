@@ -1056,6 +1056,9 @@ function buildWorld(WD,opt){
     // V120: in the mountains, well away from roads and anything built, the land may rise steeper than a walk — real crags
     //  and cliffs to go round (lv.canMove keeps you off them); everywhere else, and always near a road or a door, a walk
     for(let v=0;v<N;v++) GR[v]=(0.42-0.16*WR[v])+0.75*MW[v]*(1-WR[v])*sm((DD[v]-5)/7);   // V395: on a road the land climbs at a gentler grade (0.26 a tile)
+    /* V414: on the road itself, never a mountain's grade — where the road map's blur thinned out on a climb (up to the drovers'
+       hilltop east of Hearthvale, a tester found it rising 1.6 in a tile), the mountains' steeper allowance had leaked onto it */
+    for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const t=T(x,y); if(t!==2&&t!==12) continue; for(const v of [y*R1+x,y*R1+x+1,(y+1)*R1+x,(y+1)*R1+x+1]) GR[v]=Math.min(GR[v],0.36); }
     // V121: THE PILGRIM'S PASS — the road to Hellgate climbs as the Northern Reach's trail does: a winding trail (its curve
     //  and heights from STRETCH.trek.samples) up to a high pass and down into Hellgate's valley, walled on both hands by crags
     //  too steep to climb, rising with their distance from the trail to snowy tops; it blends into the country at the box's edges

@@ -61,7 +61,7 @@ const ENGINE=(function(){
   // ── HUD ──
   const plateH=$('placeName'), zoneEl=$('zone'), talkB=$('talk'), swingB=$('swing'), say=$('say'), sayWho=$('sayWho'), sayText=$('sayText'), sayMore=$('sayMore'), fade=$('fade'), acts=$('acts');
   const REST_POSE=new Set(['sit','fish','lie']);
-  let gms=0, shN=0;   // V409: game time (ms), stopped by menus and conversations
+  let gms=0, shN=0; const camF=new THREE.Vector3(), _cP=new THREE.Vector3();   // V409: game time (ms), stopped by menus and conversations
   let snapCam=0, pendGo=null, goT=0; let lastZone='', near=null, convo=null, busy=false, ps=1, presT=0, holdT=0, holdMode=null;
   // V140: THE PACE — on foot he walks (a brisk walk, the stick's push for slower); sprint is a toggle (V / L3 / the 🏃 button),
   //  and crouch is a toggle (X / ✚→ / the 🦶 button): a slow creep, low, that the demons are slower to notice. Either one turns
@@ -405,9 +405,18 @@ const ENGINE=(function(){
     if(typeof ARMOR!=='undefined'&&ARMOR.tick) ARMOR.tick(K);   /* V245: cloth kept out of the body */ K.position.set(P.x,P.y+J.h+(typeof COMBAT!=='undefined'?COMBAT.pl.jumpY*ps:0)+(K._bob||0)-(K._under>0?0.3*Math.min(1,K._underT*4,K._under*4):0),P.z); K.falling=J.on&&J.fall&&!K.diving?J.fallT:0; if(J.on&&!K.diving) K.air=Math.max(K.air||0,J.fall?1:Math.min(1,J.h*1.4+0.25)); else if(K.diving) K.air=0; else if(!L.combat) K.air=0; K.rotation.y=P.face+(K.spinA||0);   // (small legs step faster to cover the same ground)
     if(typeof DIALOGUE!=='undefined'&&(++presT%20)===0) L.folk.forEach(f=>{ if(!f.key||f.R) return; const on=DIALOGUE.present(f.key);   /* V286: the day's routine (routine.js) shows and hides the townsfolk it walks home */   // who the story has here now
       if(!on&&!f._phide){ f._phide=true; f.g.visible=false; f.mute=true; f.ghost=true; } else if(on&&f._phide){ f._phide=false; f.g.visible=true; f.mute=false; f.ghost=false; } });
-    L.folk.forEach(f=>{ const u=f.g.userData, fs=ps*ACTOR_S(L); if(u.vs!==fs){ if(u.s0===undefined) u.s0=f.g.scale.x; f.g.scale.setScalar(u.s0*fs); u.vs=fs; } if(f.still){ const nr=f.near||((f.sit||f.kneel||f.lie)?20:0); if(nr&&typeof folkPose==='function'&&Math.hypot(f.x-P.x,f.z-P.z)<nr) folkPose(f,t,dt,P,!!(convo&&convo.f===f)); return; }   /* V413: a seated, kneeling or lying figure takes its pose when you're near (porch sitters stood inside their benches) */   /* V283: held in place, but alive (f.near: the throne hall's king, guards and minstrels) */ f.g.position.y=f.y+Math.abs(Math.sin(t*1.3+(f.ph||0)))*0.02;
-      const want=(convo&&convo.f===f)||Math.hypot(f.x-P.x,f.z-P.z)<2.5 ? Math.atan2(P.x-f.x,P.z-f.z) : (f.rest||0);
-      let d=want-f.g.rotation.y; d=Math.atan2(Math.sin(d),Math.cos(d)); f.g.rotation.y+=d*Math.min(1,dt*5); if(typeof folkPose==='function'&&Math.hypot(f.x-P.x,f.z-P.z)<24) folkPose(f,t,dt,P,!!(convo&&convo.f===f)); });
+    L.folk.forEach(f=>{ const u=f.g.userData, fs=ps*ACTOR_S(L); if(u.vs!==fs){ if(u.s0===undefined) u.s0=f.g.scale.x; f.g.scale.setScalar(u.s0*fs); u.vs=fs; } if(f.still){ if(f.walking&&!f.g.alert){ const mx=f.x-(f._px===undefined?f.x:f._px), mz=f.z-(f._pz===undefined?f.z:f._pz), m=Math.hypot(mx,mz); f._px=f.x; f._pz=f.z; if(m>0.003&&m<1.5) f._hd=Math.atan2(mx,mz);
+        if(f._hd!==undefined){ let d=f._hd-f.g.rotation.y; d=Math.atan2(Math.sin(d),Math.cos(d)); f.g.rotation.y+=d*Math.min(1,dt*10); } }   /* V414: folk moved by their own code (a patrol, a caravan) face the way they go */
+      const nr=f.near||((f.sit||f.kneel||f.lie)?20:0); if(nr&&typeof folkPose==='function'&&Math.hypot(f.x-P.x,f.z-P.z)<nr) folkPose(f,t,dt,P,!!(convo&&convo.f===f)); return; }   /* V413: a seated, kneeling or lying figure takes its pose when you're near (porch sitters stood inside their benches) */   /* V283: held in place, but alive (f.near: the throne hall's king, guards and minstrels) */ f.g.position.y=f.y+Math.abs(Math.sin(t*1.3+(f.ph||0)))*0.02;
+      /* V414: NO MORE MOONWALKING. A walker faced whatever its own code last called its heading — a road's line, a turn not yet
+         made — and the body only swung round to it slowly, so folk slid sideways and backwards round every bend (a tester saw
+         moonwalks). Now anyone on the move faces the way they're truly going, measured from where they were a frame ago, and turns
+         to it briskly; standing, they turn to their rest or to you as before. */
+      const mvx=f.x-(f._px===undefined?f.x:f._px), mvz=f.z-(f._pz===undefined?f.z:f._pz), mv=Math.hypot(mvx,mvz); f._px=f.x; f._pz=f.z;
+      if(mv>0.003&&mv<1.5) f._hd=Math.atan2(mvx,mvz);
+      const onMove=f.walking&&!f.g.alert&&f._hd!==undefined&&mv>0.0005;   /* a fighter keeps facing his foe */
+      const want=(convo&&convo.f===f)||(!onMove&&Math.hypot(f.x-P.x,f.z-P.z)<2.5) ? Math.atan2(P.x-f.x,P.z-f.z) : onMove ? f._hd : (f.rest||0);
+      let d=want-f.g.rotation.y; d=Math.atan2(Math.sin(d),Math.cos(d)); f.g.rotation.y+=d*Math.min(1,dt*(onMove?10:5)); if(typeof folkPose==='function'&&Math.hypot(f.x-P.x,f.z-P.z)<24) folkPose(f,t,dt,P,!!(convo&&convo.f===f)); });
     { const adt=still?1e-6:dt; L.anim.forEach(fn=>fn(t,adt)); }
     if(PETS3D) PETS3D.tick(dt,t,P,L);
     document.body.classList.toggle('saying',!say.hidden); near=(convo||busy||paused||CL)?null:hold?((L.spots||[]).find(q=>q.holdOK)||null):nearest(); /* V130: while sat, only what belongs to the sitting (the fishing rod's Reel / Stand) */ talkB.hidden=!near&&!convo; if(near) talkB.textContent=near.label||'Talk'; else if(convo) talkB.textContent='Next';
@@ -442,7 +451,11 @@ const ENGINE=(function(){
     { const tg=typeof COMBAT!=='undefined'&&L.combat&&COMBAT.lockTarget(); const want=tg?Math.min(0.5,0.12+Math.hypot(tg.x-P.x,tg.z-P.z)*0.05):0; lockMix+=(want-lockMix)*Math.min(1,dt*4); if(tg){ lockPt.x=tg.x; lockPt.z=tg.z; }   // locked on: frame the foe as well as you
       if(lockMix>0.005){ tmp.x-=(lockPt.x-P.x)*lockMix*0.6; tmp.z-=(lockPt.z-P.z)*lockMix*0.6; tmp.y+=lockMix*0.8; } }
     if(!Number.isFinite(P.y)) P.y=L.ground?L.ground(P.x,P.z)||0:0; if(!Number.isFinite(tmp.x+tmp.y+tmp.z)) tmp.set(P.x,P.y+2.5,P.z+3.5); if(!Number.isFinite(cam.position.x+cam.position.y+cam.position.z)) cam.position.copy(tmp);   /* V176c: a bad height never sticks the camera in nowhere */
-    if(snapCam>0){ cam.position.copy(tmp); snapCam--; } else cam.position.lerp(tmp,Math.min(1,dt*8)); { const HB=L.camHard; if(HB&&HB(cam.position.x,cam.position.z,cam.position.y)&&!HB(tmp.x,tmp.z,tmp.y)) cam.position.copy(tmp); }   /* V160: gliding after the knight, never through the stone: if the glide is in a wall, go straight to the clear spot */ const upK=Math.max(0,0.14-PIT)*dist*1.15+airLook*0.55; cam.lookAt(P.x+(lockPt.x-P.x)*lockMix+(CQ?-Math.sin(yaw)*(L.interior?2.6*AS:1.2):0),P.y+(ps<1?0.9*ps+0.35:HY)+(L.cam.lookH||0)+upK,P.z+(lockPt.z-P.z)*lockMix+(CQ?-Math.cos(yaw)*(L.interior?2.6*AS:1.2):0));   // in close quarters, look past him down the way ahead
+    /* V414: THE KNIGHT STAYS PUT ON THE SCREEN. The whole camera used to glide after its target, so turning the view left him
+       sliding off-centre for a beat (a tester felt dizzy). Now only the knight's own travel is smoothed (camF follows him); the
+       angle you turn to is applied at once, so he sits in the same spot on screen while you look around. */
+    if(snapCam>0||!camF.ok){ camF.set(P.x,P.y,P.z); camF.ok=true; } else camF.lerp(_cP.set(P.x,P.y,P.z),Math.min(1,dt*12));
+    if(snapCam>0){ cam.position.copy(tmp); snapCam--; } else cam.position.set(tmp.x+(camF.x-P.x),tmp.y+(camF.y-P.y),tmp.z+(camF.z-P.z)); { const HB=L.camHard; if(HB&&HB(cam.position.x,cam.position.z,cam.position.y)&&!HB(tmp.x,tmp.z,tmp.y)) cam.position.copy(tmp); }   /* V160: gliding after the knight, never through the stone: if the glide is in a wall, go straight to the clear spot */ const upK=Math.max(0,0.14-PIT)*dist*1.15+airLook*0.55; cam.lookAt(P.x+(lockPt.x-P.x)*lockMix+(CQ?-Math.sin(yaw)*(L.interior?2.6*AS:1.2):0),P.y+(ps<1?0.9*ps+0.35:HY)+(L.cam.lookH||0)+upK,P.z+(lockPt.z-P.z)*lockMix+(CQ?-Math.cos(yaw)*(L.interior?2.6*AS:1.2):0));   // in close quarters, look past him down the way ahead
     if(typeof COMBAT!=='undefined'&&COMBAT.shakeAmt>0.001&&!calm){ const a=COMBAT.shakeAmt*(ps<1?0.6:1); cam.position.x+=(Math.random()-0.5)*a; cam.position.y+=(Math.random()-0.5)*a; cam.position.z+=(Math.random()-0.5)*a; }   // the blow lands
     if(L.follow) L.follow(P);
     if(L.cine) L.cine(cam,dt);   /* V150: a level's own cutscene camera (it blends from the follow camera and back) */

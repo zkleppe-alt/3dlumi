@@ -30,17 +30,27 @@ const HEARTHVALE=(function(){
     // the house pads: each house is let into the hill on a level — cut at the back, built up at the front (its stone terrace
     //  and the stilts under its porch take the rest); the pads hold, and the hill above is eased down to them at a walk
     const FIX=new Uint8Array(w*h); PADH={};
+    /* V414: a pad never takes the road — the Hilltop Lodge's had held the Trade Road's south lane up at the lodge's own floor,
+       a step of three paces' height off the road beside it */
+    const ROADT=(x,y)=>{ for(const [a,b] of [[0,0],[-1,0],[0,-1],[-1,-1]]){ const t=T(x+a,y+b); if(t===2||t===12) return true; } return false; };
     PADS.forEach(pd=>{ const [x0,y0,x1,y1]=pd.r; let mn=1e9, mx=-1e9; for(let y=Math.floor(y0);y<=Math.ceil(y1);y++) for(let x=Math.floor(x0);x<=Math.ceil(x1);x++){ const u=U[y*R1+x]; mn=Math.min(mn,u); mx=Math.max(mx,u); }
-      let h0=mn+(mx-mn)*pd.k; if(pd.front){ const fx=Math.round(pd.front[0]), fy=Math.round(pd.front[1]); h0=Math.max(h0,U[fy*R1+fx]-0.1); } PADH[pd.id]=h0; for(let y=Math.floor(y0);y<=Math.ceil(y1);y++) for(let x=Math.floor(x0);x<=Math.ceil(x1);x++){ U[y*R1+x]=h0; FIX[(y-Y0)*w+(x-X0)]=1; } });
+      let h0=mn+(mx-mn)*pd.k; if(pd.front){ const fx=Math.round(pd.front[0]), fy=Math.round(pd.front[1]); h0=Math.max(h0,U[fy*R1+fx]-0.1); } PADH[pd.id]=h0; for(let y=Math.floor(y0);y<=Math.ceil(y1);y++) for(let x=Math.floor(x0);x<=Math.ceil(x1);x++){ if(ROADT(x,y)) continue; U[y*R1+x]=h0; FIX[(y-Y0)*w+(x-X0)]=1; } });
     // right behind a pad the bank may be steep (a cut, its foot hidden by the house), so a cut doesn't carry up the whole hill
     const PDst=new Float32Array(w*h); for(let q=0;q<w*h;q++) PDst[q]=FIX[q]?0:1e9;
     for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const q=y*w+x; if(x) PDst[q]=Math.min(PDst[q],PDst[q-1]+1); if(y) PDst[q]=Math.min(PDst[q],PDst[q-w]+1); }
     for(let y=h-1;y>=0;y--) for(let x=w-1;x>=0;x--){ const q=y*w+x; if(x<w-1) PDst[q]=Math.min(PDst[q],PDst[q+1]+1); if(y<h-1) PDst[q]=Math.min(PDst[q],PDst[q+w]+1); }
-    const GG=(x,y,v)=>PDst[(y-Y0)*w+(x-X0)]<=1.5?1.3:Math.max(GR[v],0.52);
+    /* V414: a road through the hill quarter climbs at a walk, even passing a house's cut (it had made a step of 1.6 on the
+       Trade Road east of the gate, that a tester tripped on) */
+    const GG=(x,y,v)=>ROADT(x,y)?0.4:PDst[(y-Y0)*w+(x-X0)]<=1.5?1.3:Math.max(GR[v],0.52);
     for(let pass=0;pass<2;pass++){
       for(let y=Y0;y<=Y1;y++) for(let x=X0;x<=X1;x++){ if(FIX[(y-Y0)*w+(x-X0)]) continue; const v=y*R1+x, G=GG(x,y,v); U[v]=Math.min(U[v],U[v-1]+G,U[v-R1]+G,U[v-R1-1]+G*1.41,U[v-R1+1]+G*1.41); }
       for(let y=Y1;y>=Y0;y--) for(let x=X1;x>=X0;x--){ if(FIX[(y-Y0)*w+(x-X0)]) continue; const v=y*R1+x, G=GG(x,y,v); U[v]=Math.min(U[v],U[v+1]+G,U[v+R1]+G,U[v+R1+1]+G*1.41,U[v+R1-1]+G*1.41); } }
    
+    /* V414: and where the hill's foot was cut lower than the road's top end, the road is built up to meet it — an even ramp,
+       not a step (the road's own tiles only, and not beside a house, whose pad holds the road at its door) */
+    for(let pass=0;pass<3;pass++){
+      for(let y=Y0;y<=Y1;y++) for(let x=X0;x<=X1;x++){ if(PDst[(y-Y0)*w+(x-X0)]<=3||!ROADT(x,y)) continue; const v=y*R1+x; U[v]=Math.max(U[v],U[v-1]-0.4,U[v-R1]-0.4); }
+      for(let y=Y1;y>=Y0;y--) for(let x=X1;x>=X0;x--){ if(PDst[(y-Y0)*w+(x-X0)]<=3||!ROADT(x,y)) continue; const v=y*R1+x; U[v]=Math.max(U[v],U[v+1]-0.4,U[v+R1]-0.4); } }
     CLEAR.forEach(([x0,y0,x1,y1])=>{ for(let y=Math.floor(y0);y<=Math.ceil(y1);y++) for(let x=Math.floor(x0);x<=Math.ceil(x1);x++) o.clear&&o.clear(x,y); }); }
 
   // ═══ the plan (static: the decor and the trees under it give way before the world is drawn) ═══
