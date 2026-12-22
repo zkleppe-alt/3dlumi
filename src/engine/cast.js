@@ -74,6 +74,8 @@ const castPerson=(function(){
     if(D.parts.some(pt=>pt.seg==='head'&&pt.mat==='visor')){ const FACEM=new Set(['mouthD','teeth','eyeW','pupil','glint','lash','irisD','irisL','crease','blush','skin','brow','lip','iris']);
       r.head.traverse(o=>{ if(!o.isMesh||o.isSkinnedMesh) return; if(FACEM.has(o.userData.mat)) o.visible=false; else if(o.parent===r.head){ o.scale.multiplyScalar(1.2); o.position.y+=0.06; } });
       if(K.userData.face) delete K.userData.face; }
+    /* V416: under an open helm (the town guards' kettle hats) the old hair is put away — it is not seated with the helm (body3.js) */
+    else if(D.parts.some(pt=>pt.seg==='head'&&pt.mat==='steel')) r.head.traverse(o=>{ if(o.isMesh&&!o.isSkinnedMesh&&o.userData.mat==='hair') o.visible=false; });
     K.userData.castD=D; K.userData.castBase=base;   /* V193: body3.js reads what they wear */ K.scale.setScalar(D.scale||1); K.cast=D.name||name; K.userData.castK=K; K.userData.s0=K.scale.x; return K; };
 })();
 // the face at life: a blink every few seconds (now and then a double), the eyes drifting and settling, finding you when you

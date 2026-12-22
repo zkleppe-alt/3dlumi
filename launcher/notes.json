@@ -1,5 +1,18 @@
 [
  {
+  "v": "V416",
+  "date": "2026-12-21",
+  "title": "Bezalel's Wayfinder, and the testers' fixes",
+  "notes": [
+   "New quest line in Stormgate: once the capital's chapel is cleansed, Bezalel the tinkerer comes looking for you. Fetch three parts from three of his friends in Ironhold, Crystalpeak and Dusthaven, and he builds the Wayfinder.",
+   "The Wayfinder (☰ Items → 🧭, or 🕊 Travel on the map) takes you to the gate of any village you have walked to, even one whose chapel is still bound. It works outdoors, when no demons are close.",
+   "The town guards' kettle helmets sit properly on their heads again. The tops of their heads no longer stick up through the helmet.",
+   "Ranger Cody now sits astride his horse instead of standing through its back.",
+   "Chests and bedrolls at the bandit camps on hillsides rest on the ground instead of hanging in the air.",
+   "If you are ever penned in with no way to move, your knight now steps out to open ground by himself after a second."
+  ]
+ },
+ {
   "v": "V415",
   "date": "2026-12-19",
   "title": "The story opens like a book",

@@ -20,7 +20,7 @@ const MENU=(function(){
         h+=row(`${ic} ${nm}`, e&&!/^none/.test(S.equip[s])?E(e.name)+(s==='weapon'?` <span class="tag">[${e.type}]</span>`:''):(s==='body'&&e?E(e.name):'— none —'));
         if(s==='weapon') h+=row('✦ Combo Special','Ground Pound','gold'); }
       return h; },
-    Items(S){ let h=(typeof BIBLE!=='undefined'&&BIBLE.has()?`<button class="gm-item" data-act="bible"><span>📖 The Holy Bible <span class="ds">King James Version · General Aiden’s gift</span></span><i>read ▸</i></button>`:'')+sec('Potions'); const pots=Object.keys(SYS.POTIONS).filter(k=>S.inventory[k]>0&&!SYS.POTIONS[k].food);
+    Items(S){ let h=(typeof BIBLE!=='undefined'&&BIBLE.has()?`<button class="gm-item" data-act="bible"><span>📖 The Holy Bible <span class="ds">King James Version · General Aiden’s gift</span></span><i>read ▸</i></button>`:'')+(typeof WAYFIND!=='undefined'&&WAYFIND.has()?`<button class="gm-item" data-act="wayfind"><span>🧭 The Wayfinder <span class="ds">Bezalel’s gift · to any village you have walked to</span></span><i>use ▸</i></button>`:'')+sec('Potions'); const pots=Object.keys(SYS.POTIONS).filter(k=>S.inventory[k]>0&&!SYS.POTIONS[k].food);
       if(!pots.length) h+='<p class="gm-empty">— none · Healing Potions at any village shop, and more from Reuben’s wagon —</p>';
       pots.forEach(k=>{ const P=SYS.POTIONS[k]; h+=`<button class="gm-item" data-act="drink:${k}"><span>${P.emoji} ${E(P.name)} ×${S.inventory[k]} <span class="ds">${E(P.note)}</span></span><i>drink</i></button>`; });
       const fx=Object.keys(GAME.fx); if(fx.length) h+=`<p class="gm-hint">Active: ${fx.map(k=>k+' '+Math.ceil(GAME.fx[k])+'s').join(' · ')}</p>`;
@@ -60,6 +60,7 @@ const MENU=(function(){
           if(!L.s) return quest('🕯️ The Saltmere Light','The lighthouse has gone dark. Its keeper waits inside it, at the end of the harbour wall — up the steps from the quay.');
           const need=[!L.oil&&'🫙 lamp oil — the fishwife at the market (10g)',!L.wick&&'🧵 a lamp wick — the Chandlery (5g)',!L.flint&&'🪨 a flint — the boatwright, by the slipway'].filter(Boolean);
           return quest('🕯️ The Saltmere Light',need.length?'The keeper needs: '+need.join(' · ')+'.':'You have everything. Climb the lighthouse stair and light the lamp.'); })()
+        +(()=>{ const q=typeof WAYFIND!=='undefined'&&WAYFIND.questLine(); return q?quest(q[0],q[1]):''; })()   // V416
         +quest('⚔ The Ten Chapels',`Cleanse the realm’s chapels in order — <b>${S.chapels}/10</b> restored.${nx?` Next: <b>${E(nx.name)}</b> — ${E(nx.general)} is bound in the chapel.`:' The realm’s chapels all stand cleansed.'}`)
         +(S.hunt&&S.hunt.done?quest('⚔ Knight Tournaments',`Open — Stormgate’s marshals stand at the tilting yard rail, Dame Elspeth waits in the Throne Hall, and the keeps of Ironhold and Hellgate host their own.${winsLine(S)}`):quest('🔒 Knight Tournaments','The marshals will open the lists once Sir Aldric’s Demon Hunt is done.'))
         +(()=>{ const b=S.bounties||{}, P=S.portals||{}; if(!b.madisonTaken) return ''; if(S.homecoming) return quest('✓ The Princess Brought Home','Madison is home, and the wedding is past. The realm is at peace.');
@@ -201,7 +202,7 @@ const MENU=(function(){
       L.forEach(x=>{ h+=`<div class="vg-row ${x.ok?'on':''}"><span class="vg-ck">${x.ok?'✓':''}</span><span>${E(x.t)}${x.st&&!x.ok?` <span class="ds">· ${E(x.st)}</span>`:''}</span></div>`; }); }
     if(d.t.trust&&d.list.some(x=>x.grp==='lore'&&x.ok)) h+=`<p class="vg-charge">“${E(d.t.trust)}”</p>`;
     h+=sec('Found along the way')+row('🧰 Catacomb chests opened',d.chests)+row('📖 Scriptures read here',d.verses);
-    const lv=ENGINE.level; if(d.clean&&lv&&lv.id==='world') h+=`<button class="gm-btn" data-act="travel:${E(d.t.name)}">🕊 Travel to ${E(d.t.name)}</button>`;
+    const lv=ENGINE.level; if((d.clean||(typeof WAYFIND!=='undefined'&&WAYFIND.can(d.t.name)))&&lv&&lv.id==='world') h+=`<button class="gm-btn" data-act="travel:${E(d.t.name)}">${d.clean?'🕊':'🧭'} Travel to ${E(d.t.name)}</button>`;
     return h; }
   const fmt=ms=>{ const s=ms/1000; return Math.floor(s/60)+':'+(s%60).toFixed(1).padStart(4,'0'); };
   const quest=(t,d)=>{ const st=/^✓/.test(t)?'done':/^🔒/.test(t)?'lock':'on'; return `<div class="gm-quest ${st}"><div class="qt">${t}</div><div class="qd">${d}</div></div>`; };
@@ -271,7 +272,7 @@ const MENU=(function(){
     box.querySelectorAll('[data-town]').forEach(b=>b.addEventListener('click',e=>{ e.stopPropagation(); const n=b.dataset.town, ti=SYS.TOWN_DATA.findIndex(t=>t.name===n);
       tip.textContent=n+(ti<0?(n==='Homestead'&&!S.abaddonWon?' — the gate is barred':''):ti<S.chapels?' — cleansed':' — still bound'); tip.style.left=b.style.left; tip.style.top=b.style.top; tip.hidden=false;
       // 🕊 travel (3D only — the realm is far wider to walk than the 2D map): to any cleansed town, the Homestead or Hearthvale, from the open realm
-      const tv=$('gmTravel'), ok=(ti>=0&&ti<S.chapels)||(n==='Homestead'&&!!S.abaddonWon)||n==='Hearthvale', lv=ENGINE.level, here=lv&&lv.id==='world', fight=here&&lv.combat&&lv.combat.foes.some(d=>d.alive&&Math.hypot(d.x-ENGINE.P.x,d.z-ENGINE.P.z)<7);
+      const tv=$('gmTravel'), ok=(ti>=0&&ti<S.chapels)||(n==='Homestead'&&!!S.abaddonWon)||n==='Hearthvale'||(typeof WAYFIND!=='undefined'&&WAYFIND.can(n)), lv=ENGINE.level, here=lv&&lv.id==='world', fight=here&&lv.combat&&lv.combat.foes.some(d=>d.alive&&Math.hypot(d.x-ENGINE.P.x,d.z-ENGINE.P.z)<7);
       if(tv) tv.innerHTML=ok?(here?(fight?`<p class="gm-note">Not with demons this close.</p>`:`<button class="gm-btn" data-act="travel:${UI.esc(n)}">🕊 Travel to ${UI.esc(n)}</button>`):`<p class="gm-hint">Travel from the open realm, outdoors.</p>`):''; })); }
   function act(a){ const [k,v]=a.split(':'), S=GAME.S; note='';
     if(k==='wear') GAME.wear(v);
@@ -328,6 +329,7 @@ const MENU=(function(){
     else if(k==='artstyle'){ GAME.save&&GAME.save(); if(typeof ART!=='undefined') ART.set(ART.on?'classic':'painted'); return; }
     else if(k==='look2'){ try{ localStorage.setItem('klk3d_look2',(typeof LOOK2!=='undefined'&&LOOK2)?'0':'1'); }catch(e){} GAME.save&&GAME.save(); location.reload(); return; }
     else if(k==='bible'){ toggle(false); if(typeof BIBLE!=='undefined') BIBLE.open(); return; }   // V398
+    else if(k==='wayfind'){ toggle(false); if(typeof WAYFIND!=='undefined') WAYFIND.open(); return; }   // V416
     else if(k==='journal'){ toggle(false); if(typeof JOURNAL!=='undefined') JOURNAL.open(); return; }
     else if(k==='pad'){ toggle(false); if(typeof PAD!=='undefined') PAD.open(); return; }
     else if(k==='save'){ note=GAME.save()?'Saved to Slot '+GAME.slot+'.':'This browser would not store the save — use Export Save Code.'; }

@@ -34,6 +34,8 @@ const SNEAK=(function(){
       { const lt=prism(1.6,1.1,1.8,0x5a4a3a); lt.position.set(-2.2,0,0.6); lt.rotation.y=0.5; g.add(lt); }
       const box=new THREE.Group(); box.position.set(1.9,0,-1.1); box.rotation.y=-0.4; g.add(box); B(0.7,0.42,0.48,0x5a3a20,0,0,0,box); B(0.74,0.06,0.52,0xb08a3a,0,0.42,0,box); B(0.06,0.44,0.5,0xb08a3a,-0.2,0,0,box); B(0.06,0.44,0.5,0xb08a3a,0.2,0,0,box);
       const lid=B(0.72,0.1,0.5,0x6a4426,0,0.46,0,box);
+      /* V416: each piece sits on the ground under it — on a hillside the strongbox and bedrolls had hung in the air, at the fire's height */
+      g.children.forEach(ch=>{ if(ch.isLight) return; ch.position.y+=gAt(cx+ch.position.x,cz+ch.position.z)-g.position.y; });
       g.traverse(m=>{ if(m.isMesh) m.castShadow=true; });
       const zz=[]; for(let k=0;k<3;k++){ const cv=document.createElement('canvas'); cv.width=cv.height=64; const c2=cv.getContext('2d'); c2.fillStyle='rgba(230,235,255,0.95)'; c2.font='bold 44px Georgia,serif'; c2.textAlign='center'; c2.fillText('z',32,46);
         const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false})); sp.scale.setScalar(0.35); sp.visible=false; scene.add(sp); zz.push({sp,ph:k/3}); }

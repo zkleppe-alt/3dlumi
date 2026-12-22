@@ -279,6 +279,9 @@ const BODY3=(function(){
       hc=age?(vh('gc')<0.5?0xc8c4bc:0x9a968e):TP.hair[Math.floor(vh('hc')*TP.hair.length)%TP.hair.length];
       if(!fem&&!/child/.test(cast0)&&(bd!=null||vh('bd')<0.35)) bd=hc;
       if(age) old=true; }
+    /* V416: under a steel helm (the town guards' kettle hats), no hair at all: even cut close it stood up through the helm's crown, a
+       dark dome a tester took for the top of the head poking out */
+    if(!N.hair&&typeof KIT_HAT!=='undefined'&&KIT_HAT[cast0]==='helm') hair2=null;
     return {fem,skin:base.skin?base.skin[1]:0xe0b080,dress,kind,hair:hair2,hairCol:hc,beard:bd,hats:hasHat,old,pat,hide:N.hide||[],bun:!!N.bun,crown:!!N.crown}; }
   const HAIR={}; function hairSrc(f){ if(HAIR[f]) return HAIR[f]; return HAIR[f]=loadLibs().then(()=>new Promise((res,rej)=>new THREE.GLTFLoader().load(DIR+f+'.gltf',res,undefined,rej))); }
   function folk(K,given){ if(!on()||!K||!K.rig||K.userData.b3||(!K.userData.castD&&!given)) return null; const sp=given||folkSpec(K); if(!sp) return null; K.userData.b3='loading';
@@ -329,7 +332,7 @@ const BODY3=(function(){
     if(pts.length<20) return; let top=-1e9, cx=0, cz=0; pts.forEach(p=>{ if(p.y>top) top=p.y; }); const crownPts=pts.filter(p=>p.y>top-0.1); crownPts.forEach(p=>{ cx+=p.x; cz+=p.z; }); cx/=crownPts.length; cz/=crownPts.length;
     let rad=0, back=1e9; pts.filter(p=>p.y>top-0.12).forEach(p=>{ rad=Math.max(rad,Math.hypot(p.x-cx,(p.z-cz)*0.9)); back=Math.min(back,p.z); });
     const hair=sp.hair&&sp.hair!=='Hair_Buzzed'?0.02:0.006;
-    const main=hats.filter(o=>o.parent===r.head&&!/feather|plume|tie/.test(o.userData.mat||'')), all=hats.filter(o=>o.parent===r.head);
+    const main=hats.filter(o=>o.parent===r.head&&!/feather|plume|tie|tuft|hair/.test(o.userData.mat||'')), all=hats.filter(o=>o.parent===r.head);   /* V416: not the tuft on a kettle hat, nor the old hair under it: the hat was seated by their tops, and sank by a tuft's height (the guards' heads came up through their helmets) */
     if(main.length){ const bb=new THREE.Box3(), tmp=new THREE.Box3(); main.forEach(o=>{ o.geometry.computeBoundingBox(); tmp.copy(o.geometry.boundingBox).applyMatrix4(o.matrix); bb.union(tmp); });
       const hgt=bb.max.y-bb.min.y, crown=hgt<0.06;
       const half=Math.max(bb.max.x-bb.min.x,(bb.max.z-bb.min.z)*0.95)/2, need=rad*(crown?1.04:1.1)+hair, k=half<need?need/half:1;

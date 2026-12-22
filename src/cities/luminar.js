@@ -132,6 +132,7 @@
   const TRUST_LOCKS=[];   // V362: the catacomb entrances, to be chained until their town trusts you
   if(typeof CATACOMB!=='undefined') Object.keys(CATACOMB.LV).map(Number).forEach(t=>{ if(CHAPELS[t]&&!(t===7&&CAP_ON)&&!(t===9&&HG_ON)){ const sp0=world.spots.length; const r=CATACOMB.attach(world,{town:t,door:chapelDoor(t),near:t===4?WD.buildings.find(b=>b.id==='dh_bazaar'):t===7?WD.buildings.find(b=>b.id==='sg_keep'):null,td:CHAPELS[t].td,C:CHAPELS[t],tint:WD.generalTints[t],cleansed:q=>cleansed(q),nave:()=>chapel(t).enterTop()}); if(t===0) world.cata=r; if(t>0) TRUST_LOCKS.push({t,spots:world.spots.slice(sp0),r}); } });
   if(typeof SIDEQ!=='undefined') SIDEQ.world(world,{cleansed:q=>cleansed(q),skip:[].concat(CAP_ON?['Stormgate']:[],HG_ON?['Hellgate']:[])});
+  if(typeof WAYFIND!=='undefined') try{ WAYFIND.world(world,{cleansed:q=>cleansed(q)}); }catch(e){ console.warn('[wayfinder]',e); }   // V416: Bezalel's Wayfinder — its three parts, and where you have been
   if(typeof WILDS!=='undefined') WILDS.attach(world,WD);   // V175: the heights, the rivers' crossings, the wayside shrines   /* V173: the villagers' errands and hints about the catacombs */   /* V147: Hearthvale's churchyard mausoleum and the catacombs under it */   /* V144: the sleeping demon camps */   /* V132: travellers, shepherds and wildlife on the roads between the towns */   /* V131: rain, snow, sand, ash and mist by the land */
   if(typeof LANDMARKS!=='undefined') world.lmarks=LANDMARKS.attach(world);
   if(typeof AOG!=='undefined') world.aog=AOG.attach(world);   // V339: the whole armour of God — the old pilgrim road and its waystation
@@ -379,6 +380,7 @@
       if(typeof XMAS!=='undefined') try{ XMAS.attach(lv,{buildings:lv._buildings,towns:lv.towns,decor:CAPCITY.D.decor,chapelTown:WD.chapelTown}); }catch(e){ console.warn('[capital] xmas',e); }
       // Stormgate's three who ask for help, in the market
       if(typeof SIDEQ!=='undefined') try{ SIDEQ.world(lv,{cleansed:q=>cleansed(q)}); }catch(e){ console.warn('[capital] sidequests',e); }
+      if(typeof WAYFIND!=='undefined') try{ WAYFIND.capital(lv,{cleansed:q=>cleansed(q)}); }catch(e){ console.warn('[capital] wayfinder',e); }   // V416: Bezalel the tinkerer
       return lv; };
     ENGINE.add({id:'capital',lazy:()=>capDress(CAPCITY.build({enter:b=>enterFor(b),chapelLight:b=>cleansed(WD.chapelTown[b.id]),out:gateOut}))});
     const capLv=()=>ENGINE.get('capital');

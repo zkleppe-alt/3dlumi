@@ -61,7 +61,7 @@ const ENGINE=(function(){
   // ── HUD ──
   const plateH=$('placeName'), zoneEl=$('zone'), talkB=$('talk'), swingB=$('swing'), say=$('say'), sayWho=$('sayWho'), sayText=$('sayText'), sayMore=$('sayMore'), fade=$('fade'), acts=$('acts');
   const REST_POSE=new Set(['sit','fish','lie']);
-  let gms=0, shN=0; const camF=new THREE.Vector3(), _cP=new THREE.Vector3();   // V409: game time (ms), stopped by menus and conversations
+  let gms=0, shN=0, penT=0; const camF=new THREE.Vector3(), _cP=new THREE.Vector3();   // V409: game time (ms), stopped by menus and conversations
   let snapCam=0, pendGo=null, goT=0; let lastZone='', near=null, convo=null, busy=false, ps=1, presT=0, holdT=0, holdMode=null;
   // V140: THE PACE — on foot he walks (a brisk walk, the stick's push for slower); sprint is a toggle (V / L3 / the 🏃 button),
   //  and crouch is a toggle (X / ✚→ / the 🦶 button): a slow creep, low, that the demons are slower to notice. Either one turns
@@ -344,6 +344,9 @@ const ENGINE=(function(){
     K.climbing=!!CL; if(CL) climbStep(dt,(convo||busy||paused||hold)?0:ix,(convo||busy||paused||hold)?0:iz);
     else if(l>0.08){ const onFoot=!(L.mounted&&L.mounted())&&!(L.driving&&L.driving()), sp=(L.speed||4.3)*(onFoot?FOOT_PACE(L,ps)*PACE.mult(L):1)*(GAME.fx.swift?1.3:1)*(onFoot&&GAME.S.equip&&SYS.EQUIP[GAME.S.equip.legs]&&SYS.EQUIP[GAME.S.equip.legs].swift?1+SYS.EQUIP[GAME.S.equip.legs].swift:1)   /* V339: the Shoes of the Gospel of Peace */*(L.speedMult?L.speedMult():1)*(K.swimming?(K._under>0?1.05:0.58):1)*(L.combat?(COMBAT.moveMul?COMBAT.moveMul():COMBAT.pl.blocking?0.6:1):1), s=Math.min(1,l)*sp*dt/l, sn=Math.sin(yaw), cs=Math.cos(yaw), mx=(ix*cs+iz*sn)*s, mz=(-ix*sn+iz*cs)*s;
       const okX=L.canMove(P.x,P.z,P.x+mx,P.z)&&!blocked(P.x+mx,P.z); if(okX) P.x+=mx; const okZ=L.canMove(P.x,P.z,P.x,P.z+mz)&&!blocked(P.x,P.z+mz); if(okZ) P.z+=mz;
+      /* V416: held penned — pushing and no way out in any direction for over a second (a tester was caught in the catacomb's
+         floor) — and he steps to the nearest open ground, as ☰ System → Unstick me would */
+      if(!okX&&!okZ){ penT+=dt; if(penT>1.2){ penT=0; if(!L.custom&&(freeN(L,P.x,P.z)===0||!standable(L,P.x,P.z))) unstick(L); } } else penT=0;
       // corner help: pushing into a wall beside an opening slides you onto the opening's line, so a one-tile
       // corridor can be entered without lining up by hand
       if(L.cornerHelp!==false){ const big=Math.max(Math.abs(mx),Math.abs(mz)), sl=big;

@@ -3261,3 +3261,28 @@ Zak's design: "a storybook opening and flopping pages with the same type animati
 - **Layout:** landscape screens show the words left and the picture right of the spine. Tall screens (h > 1.05 w) show the picture above a horizontal spine and the words below, and the pages flip vertically.
 - **Removed:** the letterbox bars and the DOM caption.
 - **API:** `INTRO.total` is now `COVER + TOT`; `play(done,{at,freeze})` is unchanged.
+
+## V416 — 2026-12-21 — Bezalel's Wayfinder; the guards' helmets; Cody astride; the camps on the slopes; unpenning
+From the second tester's reports (robby, V415) and Zak's design: a Stormgate quest line that gives fast travel to the villages you have visited. Zak's choices: a tinkerer's Wayfinder, three parts gathered across the realm, any visited village (bound or cleansed), and outdoors only with no demons near.
+- **engine/wayfinder.js (new), `WAYFIND`:**
+  - Once Stormgate (town 7) is cleansed, Bezalel the tinkerer walks up to you after 4 s of quiet in the capital (wall-clock time, since the level's own dt stands still in scenes). He tells you of the Wayfinder and goes to a workshop spot by the Grand Market.
+  - Three part-holders stand near the middle of their towns in the realm: Tubal the brazier in Ironhold (gears), Hiram the lens-grinder in Crystalpeak (lens) and Zillah of the caravans in Dusthaven (lodestone). Each gives a part once Bezalel has sent you (`S.wf.s=1`).
+  - With all three parts, Bezalel builds it: `S.wf.s=3`, a journal entry (Exodus 31:2–4), and a toast.
+  - `S.townsSeen` is marked when you stand within 18 of a town's middle. It is seeded from Hearthvale, the cleansed towns and `capSeen`.
+  - `WAYFIND.open()` is a sheet of visited villages, each marked cleansed or still bound; `go()` lands you at the town's gate. Both work from the world or the capital, and not with demons within 7.
+  - `questLine()` feeds the quest log.
+- **Wiring:**
+  - luminar.js: `WAYFIND.world` after `SIDEQ.world`, and `WAYFIND.capital` in `capDress`.
+  - build.py: wayfinder.js added after sidequests.js.
+  - menu.js:
+    - the quest log line;
+    - the ☰ Items "🧭 The Wayfinder" entry (`act:wayfind`);
+    - the map's travel `ok` and the village card's travel button also accept `WAYFIND.can(name)`.
+- **Helmets (body3.js `fitHats`, cast.js):** `main` (the meshes the hat is seated by) excluded only feather, plume and tie. A kettle hat's **tuft** and the old cast **hair** counted, so the hat was seated by the tuft's top and sank by its height, and the new head's skull came up through the crown. Both are now excluded.
+  - Under a steel helm (`KIT_HAT[...]==='helm'`), the body gets no hair (`hair2=null`), since even a buzz cut stood above the crown.
+  - cast.js hides the old hair meshes under an open helm.
+  - Verified on Hearthvale's gate guard and Caleb the watchman: before, a dark dome and bare scalp showed above the brim; after, the helm covers the head.
+- **rogues.js, Ranger Cody:** `f.rider` is the cast rig. The rogues anim drives `rider.animate(dt,'ride')` with `ride.speed` from his own motion, so he sits astride instead of standing through the horse's back.
+- **sneak.js, bandit camps:** each child of a camp's group is set on the ground under it. On a slope, the strongbox floated 0.88 above the ground (robby's "flying box" near 190,57) and the bedrolls floated too.
+- **core.js, unpenning:** pushing for 1.2 s with neither axis able to move, while `freeN==0` or the spot can't be stood on, calls `unstick(L)`. This is a safety net for robby's "stuck in the floor" in the first catacomb room near 61,33, which didn't reproduce (the floor there is level 2.4 and every direction moved).
+- **Not found:** robby's "is he supposed to be floating?" near 98,60. No folk or object there sits above the ground in a late save; a screenshot is needed.

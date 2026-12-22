@@ -55,7 +55,7 @@ function rogues(world,R,DD){
     // V195: the new animals and the new bodies reach him too — his grey stallion rigged and moving, Cody himself on the base body, astride
     if(typeof ANIM3!=='undefined'&&ANIM3.on) ANIM3.dress(g,'horse',{tint:[0x6a6a72,0x9a9aa2,0xc8c8d0],rider});
     if(typeof BODY3!=='undefined'&&BODY3.on) BODY3.folk(rider);
-    world.scene.add(g); const f={g,x,z,y:0,who:'Ranger Cody',rest:0,reach:0.6,still:true,lines:null,label:'Talk'}; world.folk.push(f); return f; }
+    world.scene.add(g); const f={g,x,z,y:0,who:'Ranger Cody',rest:0,reach:0.6,still:true,lines:null,label:'Talk',rider:rider.userData.castK||(rider.animate?rider:null)}; world.folk.push(f); return f; }
   function codyLines(who){ const r=rr(); if(r.d>=R.need&&r.e>=R.need) return R.codyLines.arrest.map(strip); const n=Math.min(7,who==='dylan'?r.d:r.e); return (R.codyLines[who][n]||[`${who==='dylan'?'Dylan':'Ethan'} again? I’ll get him, knight.`]).map(strip); }
   function callCody(who){ const s=pick(9,12)||{x:P.x+6,z:P.z}; const f=cody(s.x,s.z); f.home={x:s.x,z:s.z}; f.who2=who; f.state='arrive'; f.t=0; f.mute=true; rg.cody=f; }
   function finish(who){ const r=rr(); if(who==='dylan') r.d=Math.min(R.need,r.d+1); else r.e=Math.min(R.need,r.e+1); rg.pending={who,t:1.7}; rg.t=0; rg.next=150+Math.random()*120; GAME.save(); }
@@ -74,6 +74,8 @@ function rogues(world,R,DD){
     UI.toast('🛡️ Livery unlocked: Ranger’s Watch — Dylan and Ethan await justice off Stormgate’s south shore. Change your livery at Home.',4600); }
   // ── each frame ──
   world.anim.push((t,dt)=>{ dt=dt||0.016; if(ENGINE.level!==world) return; const r=rr(), talking=!document.getElementById('say').hidden||UI.open;
+    /* V416: Ranger Cody sits his horse — astride, his legs either side of it (he had stood up straight through its back) */
+    [rg.cody,rg.patrol].forEach(f=>{ if(f&&f.rider&&f.g.visible&&Math.hypot(f.x-P.x,f.z-P.z)<40){ const mv=f._rx!==undefined?Math.hypot(f.x-f._rx,f.z-f._rz)/Math.max(dt,1e-3):0; f._rx=f.x; f._rz=f.z; f.rider.ride={speed:Math.min(1,mv/4),run:mv>3?1:0}; try{ f.rider.animate(dt,'ride'); }catch(e){} } });
     if(rg.ethan&&!world.combat.foes.includes(rg.ethan)) rg.ethan=null;   // the demons were respawned under him
     jail.visible=pier.visible=r.jailed; const ji=world.spots.indexOf(jailSpot); if(r.jailed){ if(ji<0) world.spots.push(jailSpot); } else if(ji>=0) world.spots.splice(ji,1);
     // after the arrest Cody patrols, aimless, and has a saying for anyone who stops him
