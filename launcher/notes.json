@@ -1,5 +1,16 @@
 [
  {
+  "v": "V419",
+  "date": "2026-12-22",
+  "title": "Pull the stones, and a clean dark underground",
+  "notes": [
+   "Stone ossuaries and ore carts can now be pulled. Stand against one, hold Guard and walk away from it, and you drag it after you a pace at a time, so a stone pushed into a corner can always be brought back.",
+   "The catacombs no longer show the sky and its clouds above the low walls of the vaults.",
+   "The general's vision in the catacombs moves like a person while you spar: he walks, stands and swings, instead of gliding about stiff as a statue.",
+   "On a keyboard, hints that named controller buttons (Ⓐ, Ⓑ) now name your own keys, such as [E] and [Alt]."
+  ]
+ },
+ {
   "v": "V418",
   "date": "2026-12-22",
   "title": "Smoother roads across the realm",

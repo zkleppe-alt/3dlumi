@@ -130,8 +130,9 @@ vec3 artGrade(vec3 c){ vec2 q=vArtW.xz+vArtW.y*vec2(0.37,0.61);
 
   // dress each level once: sky and haze outdoors, the lights warmed, ink lines put away (the rim light draws the edges now)
   function dress(lv){ const sc=lv.scene; if(!sc||sc.userData.art) return; sc.userData.art=true;
-    const outdoor=sc.background&&sc.background.isColor&&sc.fog&&!lv.close;
+    const outdoor=sc.background&&sc.background.isColor&&sc.fog&&!lv.close&&!/^cata/.test(lv.id||'');   /* V419: never under the ground — the catacombs had a sky (its clouds over the low walls of a vault read as a mess) */
     if(outdoor){ sc.add(skyDome(lv)); sc.children.forEach(o=>{ if(o.isSprite&&o.renderOrder===-9) o.visible=false; });   /* the older look's cloud cards */ if(sc.fog.isFog){ sc.fog.near=14; sc.fog.far=92; }   /* a long blue haze: near things clear, the middle distance softening, the far hills pale */ }
+    else if(/^cata/.test(lv.id||'')) sc.children.forEach(o=>{ if(o.isSprite&&o.renderOrder===-9) o.visible=false; });   // V419: and no cloud cards underground
     sc.traverse(o=>{ if(o.isHemisphereLight){ o.color.lerp(new THREE.Color(0xcfe2ff),0.6); o.groundColor.lerp(new THREE.Color(0x7a7458),0.5); o.intensity*=1.18; }
       if(o.isDirectionalLight) o.color.lerp(new THREE.Color(0xfff0d6),0.7); });
     const gf=grassField(lv); if(gf){ sc.add(gf); lv.artGrass=gf; } }

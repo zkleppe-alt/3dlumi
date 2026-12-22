@@ -12,6 +12,10 @@
 // ════════════════════════════════════════════════════════════════
 const $=id=>document.getElementById(id);
 // ── panels: shops, the inn, pickers, result cards ──
+/* V419: words written for the controller (Ⓑ to dodge, press Ⓐ) name the player's own keys when he plays on a keyboard —
+     a tester at a computer was told about phone buttons */
+function INPUT_TEXT(t){ if(typeof t!=='string'||!/[ⒶⒷ]/.test(t)) return t; try{ const pad=typeof PAD!=='undefined'&&PAD.connected, tch=document.body.classList.contains('touch'); if(pad||tch||typeof KEYS==='undefined') return t;
+      const k=id=>'['+KEYS.keysFor(id).split(' / ')[0]+']'; return t.replace(/Ⓑ to dodge/g,k('dodge')+' to dodge').replace(/Ⓐ/g,k('act')).replace(/Ⓑ/g,k('guard')); }catch(e){ return t; } }
 const UI=(function(){
   const el=$('sheet'), title=$('sheetTitle'), body=$('sheetBody'); let onAct=null, onClose=null, hold=0;
   el.addEventListener('click',e=>{ const a=e.target.closest('[data-act]'); if(a&&onAct&&performance.now()>hold){ onAct(a.dataset.act,a); } });
@@ -20,7 +24,7 @@ const UI=(function(){
     $('sheetClose').hidden=!!o.noClose; hold=performance.now()+(o.holdMs||0); body.scrollTop=o.keepScroll?body.scrollTop:0; }
   function close(){ if(el.hidden) return; el.hidden=true; const f=onClose; onAct=null; onClose=null; if(f) f(); }
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  let tT=0; function toast(msg,ms){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(tT); tT=setTimeout(()=>t.hidden=true,ms||1800); }
+  let tT=0; function toast(msg,ms){ const t=$('toast'); t.textContent=INPUT_TEXT(msg); t.hidden=false; clearTimeout(tT); tT=setTimeout(()=>t.hidden=true,ms||1800); }
   return { sheet, close, esc, toast, get open(){ return !el.hidden; } };
 })();
 
@@ -72,7 +76,7 @@ const ENGINE=(function(){
       K.crouch=this.crouch; if(typeof UI!=='undefined') UI.toast(this.crouch?'🦶 Crouching — creeping low':this.sprint?'🏃 Sprinting':(k==='crouch'?'🚶 Standing — walking':'🚶 Walking'),1100); this.paint(); },
     paint(){ const s=document.getElementById('sprintBtn'), c=document.getElementById('crouchBtn'); if(s) s.classList.toggle('on',this.sprint); if(c) c.classList.toggle('on',this.crouch); } };
   function show(){ sayWho.textContent=convo.who; sayText.textContent=convo.lines[convo.i]; sayMore.textContent=convo.i<convo.lines.length-1?'Tap to continue':'Tap to close'; say.hidden=false; }
-  function speak(who,lines,f,then){ convo={who,lines,i:0,f,then}; show(); }
+  function speak(who,lines,f,then){ if(Array.isArray(lines)) lines=lines.map(INPUT_TEXT); convo={who,lines,i:0,f,then}; show(); }
   function act(){
     if(UI.open) return;
     if(convo){ convo.i++; if(convo.i>=convo.lines.length){ const th=convo.then; convo=null; say.hidden=true; if(th) th(); } else show(); return; }

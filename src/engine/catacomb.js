@@ -1892,10 +1892,20 @@ const CATACOMB=(function(){
     // ── the ossuaries: lean into one (or Ⓐ Push) and it grinds a pace along; with the Staff, hook one and drag it toward you ──
     let lean=0, leanDir=null;
     an.push((t2,dt)=>{ dt=dt||0.016; const P=ENGINE.P, mi=ENGINE.moveInput(); dyn.blocks.forEach(b=>{ if(b.mv){ b.mv.u=Math.min(1,b.mv.u+dt/0.38); const u=b.mv.u, e=u*u*(3-2*u); b.g.position.set(b.mv.fx+(b.x-b.mv.fx)*e+0.5,hAt(b.mv.fx,b.mv.fz)+(hAt(b.x,b.y)-hAt(b.mv.fx,b.mv.fz))*e,b.mv.fz+(b.y-b.mv.fz)*e+0.5);   /* V328: on its own floor's height (it was drawn at 0, under a raised floor) */ if(u>=1){ b.mv=null; onBlockMoved(b); } } });
+      if(pullMv){ pullMv.u=Math.min(1,pullMv.u+dt/0.38); const e=pullMv.u*pullMv.u*(3-2*pullMv.u); P.x=pullMv.fx+(pullMv.tx-pullMv.fx)*e; P.z=pullMv.fz+(pullMv.tz-pullMv.fz)*e; if(pullMv.u>=1) pullMv=null; lean=0; return; }
       if(Math.hypot(mi.x,mi.z)<0.5||ENGINE.holding){ lean=0; return; } const ax=Math.abs(mi.x)>Math.abs(mi.z)?Math.sign(mi.x):0, az=ax?0:Math.sign(mi.z);
+      /* V419: PULL — hold Guard against a stone and back away from it, and you drag it a pace after you (a tester could wedge one in a
+         corner and be stuck for good) */
+      if((typeof COMBAT!=='undefined'&&COMBAT.pl&&COMBAT.pl.bDown)||(ENGINE.K&&ENGINE.K.guarding)){ const px=Math.floor(P.x), pz=Math.floor(P.z), b=blockAt(px-ax,pz-az); if(!b||b.mv||b.solved){ lean=0; return; }
+        const lat=ax?Math.abs(P.z-(b.y+0.5)):Math.abs(P.x-(b.x+0.5)); if(lat>0.42){ lean=0; return; }
+        if(Math.abs(ax?P.x-(b.x+0.5):P.z-(b.y+0.5))>1.35){ lean=0; return; } lean=0; tryPull(b,ax,az,px,pz); return; }   /* at once: he is already stepping away */
       const px=Math.floor(P.x), pz=Math.floor(P.z), b=blockAt(px+ax,pz+az); if(!b||b.mv||b.solved){ lean=0; return; }
       const lat=ax?Math.abs(P.z-(b.y+0.5)):Math.abs(P.x-(b.x+0.5)), gap=ax?Math.abs(P.x-(b.x+0.5)):Math.abs(P.z-(b.y+0.5)); if(lat>0.38||gap>1.05){ lean=0; return; }
       const dir=ax+','+az; if(dir!==leanDir){ leanDir=dir; lean=0; } lean+=dt; if(lean<0.45) return; lean=0; tryPush(b,ax,az,true); });
+    let pullMv=null;
+    function tryPull(b,ax,az,px,pz){ const tx=px+ax, ty=pz+az, cc=at(tx,ty);
+      if(!(cc==='.'||cc==='P'||cc===','||cc==='B'||cc==='~'||(cc==='W'&&smashed(tx+','+ty)))||blockAt(tx,ty)||doorKey(tx,ty)||Math.abs(hAt(tx,ty)-hAt(px,pz))>0.3||Math.abs(hAt(px,pz)-hAt(b.x,b.y))>0.3){ UI.toast('No room behind you to pull it.',1000); return false; }
+      const P=ENGINE.P; pullMv={fx:P.x,fz:P.z,tx:tx+0.5,tz:ty+0.5,u:0}; b.mv={fx:b.x,fz:b.y,u:0}; b.x=px; b.y=pz; if(typeof AUDIO2D!=='undefined') AUDIO2D.noise(null,{dur:0.4,fc:300,fc1:120,q:0.6,gain:0.22,decay:0.8}); return true; }
     function tryPush(b,ax,az,quiet){ if(b.mv||b.solved) return false; const nx=b.x+ax, ny=b.y+az, cc=at(nx,ny), P=ENGINE.P;
       if(!(cc==='.'||cc==='P'||cc===','||cc==='B'||cc==='~'||(cc==='W'&&smashed(nx+','+ny)))||blockAt(nx,ny)||doorKey(nx,ny)||Math.abs(hAt(nx,ny)-hAt(b.x,b.y))>0.3||(Math.floor(P.x)===nx&&Math.floor(P.z)===ny)||RECT.some(r=>Math.abs(nx+0.5-r.x)<r.hx+0.4&&Math.abs(ny+0.5-r.z)<r.hz+0.4)){ if(!quiet) UI.toast('It won’t go any further that way.',1000); return false; }
       b.mv={fx:b.x,fz:b.y,u:0}; b.x=nx; b.y=ny; if(typeof AUDIO2D!=='undefined') AUDIO2D.noise(null,{dur:0.4,fc:300,fc1:120,q:0.6,gain:0.22,decay:0.8}); return true; }
@@ -1922,7 +1932,7 @@ const CATACOMB=(function(){
         if(d<1.3){ tryPush(b,ax,az); return; } if(!b.pull) return; if(!staff()){ ENGINE.speak('A stone ossuary',['It sits in a slot cut into the wall, flush at the back — there is no getting behind it to push.','It has iron rings on its sides. Something hooked could drag it out.']); return; }
         const lat=ax?Math.abs(dz):Math.abs(dx); if(lat>0.45){ UI.toast('Stand square to it to hook it.',1000); return; } if(hooking) return; const line=hookLine(b.g.position.x,0.45,b.g.position.z); hooking={kind:'pull',u:0,dur:0.3,line}; tryPush(b,-ax,-az); }};
       lv.spots.push(b.spot); an.push(()=>{ b.spot.x=b.g.position.x; b.spot.z=b.g.position.z; const P=ENGINE.P, d=Math.hypot(P.x-b.spot.x,P.z-b.spot.z); b.spot.label=b.solved?'Look':d<1.3?'Push':staff()?'Hook':'Look'; b.spot.far=d>=1.3&&!b.solved; b.spot.r=b.solved?0.9:d<1.3?1.25:(b.pull?5:1.25); }); });
-    let hinted=false; an.push(()=>{ if(hinted||clean()) return; const P=ENGINE.P; dyn.blocks.forEach(b=>{ if(!hinted&&!b.solved&&!b.pull&&Math.hypot(P.x-b.x-0.5,P.z-b.y-0.5)<3.2){ hinted=true; if(!s().pushTip){ s().pushTip=true; UI.toast(CF.motif==='hammer'?'🛒 An ore cart on the old rails — Ⓐ Push it (or lean into it) to roll it a pace. A plate with a gold cross wants a weight.':'🪨 A stone ossuary on iron runners — Ⓐ Push it (or lean into it) to slide it a pace. A plate with a gold cross wants a weight.',4200); } } }); });
+    let hinted=false; an.push(()=>{ if(hinted||clean()) return; const P=ENGINE.P; dyn.blocks.forEach(b=>{ if(!hinted&&!b.solved&&!b.pull&&Math.hypot(P.x-b.x-0.5,P.z-b.y-0.5)<3.2){ hinted=true; if(!s().pushTip){ s().pushTip=true; UI.toast(CF.motif==='hammer'?'🛒 An ore cart on the old rails — Ⓐ Push it (or lean into it) to roll it a pace — hold Guard and back away to pull it. A plate with a gold cross wants a weight.':'🪨 A stone ossuary on iron runners — Ⓐ Push it (or lean into it) to slide it a pace — hold Guard and back away to pull it. A plate with a gold cross wants a weight.',4200); } } }); });
     // ── the thin floor: step on it, and down you go ──
     let falling=false;
     an.push((t2,dt)=>{ if(!dyn.crack) return; dyn.crack.g.visible=!fell()||falling; if(falling){ dyn.crack.tiles.forEach((q,i)=>{ q.vy+=(dt||0.016)*9; q.g.position.y-=q.vy*(dt||0.016); q.g.rotation.x+=(dt||0.016)*(i%3-1); }); return; }
@@ -2214,7 +2224,7 @@ const CATACOMB=(function(){
     // ── the general's tomb: his spirit, the spar, the question, the crook ──
     let spar=null, ghost=null;
     if(dyn.tomb){ ghost=spirit(OPT.tint); ghost.position.set(dyn.tomb.x,1.55,dyn.tomb.z); ghost.visible=false; ghost.userData.f=1; room.add(ghost);
-      an.push((t2,dt)=>{ if(!ghost.visible) return; const u=ghost.userData; u.f=Math.min(1,(u.f||0)+(dt||0.016)/1.8); const e=u.f*u.f*(3-2*u.f);
+      an.push((t2,dt)=>{ if(!ghost.visible) return; const u=ghost.userData; { const ck=ghost.children[0]&&ghost.children[0].userData.castK; if(ck&&ck.animate) try{ ck.animate(Math.min(0.1,dt||0.016),'idle'); }catch(e){} }   // V419: he breathes u.f=Math.min(1,(u.f||0)+(dt||0.016)/1.8); const e=u.f*u.f*(3-2*u.f);
         ghost.position.y=1.25+0.3*e+Math.sin(t2*1.6)*0.06; ghost.userData.mats.forEach(m=>m.opacity=0.82*e); ghost.children[1].material.opacity=(0.1+Math.sin(t2*2)*0.03)*e; ghost.scale.setScalar(0.92+0.08*e); }); }
     function showGhost(){ if(!ghost) return; ghost.visible=true; ghost.userData.f=0; }
     if(dyn.tomb){
@@ -2227,8 +2237,12 @@ const CATACOMB=(function(){
       ENGINE.speak(td.general+'’s tomb',CF.tomb.open,null,()=>{ showGhost(); if(typeof SFX!=='undefined') SFX.play('portal'); ENGINE.speak('A vision of '+td.general,CF.tomb.vision,null,startSpar); }); }
     function startSpar(){ const P=ENGINE.P, tx=dyn.tomb.x, tz=dyn.tomb.z+2.6; ghost.visible=false; const g=spirit(OPT.tint);
       const f=COMBAT.foe(lv,{x:tx,z:tz,hx:tx,hz:tz,post:'spar',pdx:1,pdz:0,patrol:3,hp:70,level:td.lvl+1,xp:0,atk:6,form:1,style:'claw',model:g,spar:true}); if(!f) return; f.alert=true; f.lungeCd=40;
-      spar={f,parries:0,wasStag:false}; UI.toast('⚔ The spar — watch for the red flash, and Guard as the blow lands.',2600); }
-    an.push(()=>{ if(!spar) return; const f=spar.f, S0=GAME.S;
+      spar={f,parries:0,wasStag:false,ck:g.children[0]&&g.children[0].userData.castK,lx:f.x,lz:f.z,ll:0}; UI.toast('⚔ The spar — watch for the red flash, and Guard as the blow lands.',2600); }
+    an.push((t2,dt)=>{ if(!spar) return; const f=spar.f, S0=GAME.S;
+      /* V419: the vision moves as a man does — he walks, stands, and swings — where his figure had slid about the floor stiff as a
+         statue (a tester: "he will move but his limbs won't") */
+      if(spar.ck&&spar.ck.animate){ dt=Math.min(0.1,dt||0.016); const mv=Math.hypot(f.x-spar.lx,f.z-spar.lz)/Math.max(dt,1e-3); spar.lx=f.x; spar.lz=f.z; const lg=f.lunge||0;
+        if(lg>0&&!(spar.ll>0)&&spar.ck.swing) spar.ck.swing(1,0.35); spar.ll=lg; try{ spar.ck.animate(dt,mv>0.4?'walk':'idle',Math.min(1.6,Math.max(0.6,mv/2))); }catch(e){} }
       if(f.stag>0&&!spar.wasStag){ spar.parries++; UI.toast(spar.parries>=2?'🛡 Turned whole — twice.':'🛡 One turned. Again.',1400); } spar.wasStag=f.stag>0;
       if(spar.parries>=2||!f.alive||f.hp<=f.maxHp*0.35){ endSpar(true); return; }
       if(S0.hp<S0.maxHp*0.3){ endSpar(false); } });
