@@ -3286,3 +3286,14 @@ From the second tester's reports (robby, V415) and Zak's design: a Stormgate que
 - **sneak.js, bandit camps:** each child of a camp's group is set on the ground under it. On a slope, the strongbox floated 0.88 above the ground (robby's "flying box" near 190,57) and the bedrolls floated too.
 - **core.js, unpenning:** pushing for 1.2 s with neither axis able to move, while `freeN==0` or the spot can't be stood on, calls `unstick(L)`. This is a safety net for robby's "stuck in the floor" in the first catacomb room near 61,33, which didn't reproduce (the floor there is level 2.4 and every direction moved).
 - **Not found:** robby's "is he supposed to be floating?" near 98,60. No folk or object there sits above the ground in a late save; a screenshot is needed.
+
+## V417 — 2026-12-22 — mouse look kept through doors; G toggles it; hold T to face the view; the doodles grounded
+From Zak ("after passing through doors or worlds the mouse unlocks and I have to reclick"), KITFO's idea (a button to face the way the mouse is angled whatever WASD does), and robby's report at (98,60) on V415.
+- **core.js, mouse look:**
+  - `frame()` frees the pointer whenever the game isn't `lockable()` (busy with a door or travel, a menu, a sheet, a custom level). It now marks that release `autoFree`.
+  - `pointerlockchange` records the player's intent: gaining the lock sets `wantLock`, and a release we didn't make (Esc) clears it.
+  - When `wantLock` is set and the game is lockable again, `relock()` requests the lock, throttled to 0.7 s. If the browser refuses without a gesture, a toast says "Click or press G" once.
+- **G (KEYS `mlook`):** toggles mouse look. Freeing the mouse with G sets `userFree`, so it won't be taken back.
+- **Hold T (KEYS `faceview`):** the knight faces the view (`yaw+π`) as in first person, walking and strafing. Riding, driving, scenes and custom levels are excluded. Tested: holding T and A with yaw 1.2 gave a facing of −1.77 (≡ 4.51 against the wanted 4.34, the camera's own drift), and he turned back to his walk on release.
+- **keys.js:** both actions are rebindable; the Mouse hint mentions G, Esc, the auto-retake and T.
+- **rogues.js, doodles:** robby's floater near (98,60) on a Lv 4, chapter-1 save. A scan there in ch1 found nothing else above the ground; the doodle at (80.7,64.5) is in view. Each sprite frame had 1–2 empty pixel rows under its feet (3.6–7.1 % of its height, 6–12 cm), so the doodles stood off the ground and bobbed up on alternate walk frames. Each frame's empty bottom rows are now measured from the loaded texture (`f.fe`), and the card is lowered by them.

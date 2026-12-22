@@ -145,6 +145,9 @@ const ENGINE=(function(){
     if(UI.open) return;
     if(L&&L.custom){ const b=keyBtn[k]; if(b){ held[b]=true; pressed[b]=true; e.preventDefault(); } return; }
     if(keyBtn[k]==='B'&&L&&L.combat){ COMBAT.bDown(); e.preventDefault(); return; }
+    /* V417: G frees the mouse or takes it back for looking; the browser takes a key press as leave to grab it again */
+    if(k==='mlook'){ e.preventDefault(); if(mlock){ wantLock=false; userFree=true; if(document.exitPointerLock) document.exitPointerLock(); UI.toast('🖱 Mouse free — G or a click to look with it again',1800); } else if(lockable()&&cv.requestPointerLock){ wantLock=true; try{ const r=cv.requestPointerLock(); if(r&&r.catch) r.catch(()=>{}); }catch(_){} } return; }
+    if(k==='faceview'){ e.preventDefault(); return; }
     if(k==='jump'){ e.preventDefault(); jump(); return; }
     if(k==='sprint'||k==='crouch'){ e.preventDefault(); if(!e.repeat) PACE.toggle(k); return; }
     if(k==='dodge'){ e.preventDefault(); if(L&&L.combat&&!convo&&!busy) COMBAT.dodge(moveDir()); return; }
@@ -280,12 +283,18 @@ const ENGINE=(function(){
     else if(e.button===1){ if(L&&L.combat) COMBAT.toggleLock(); } });
   addEventListener('mouseup',e=>{ if(e.button===0&&typeof COMBAT!=='undefined') COMBAT.chargeRelease(); if(e.button===2) K.guarding=false;   /* V407: even once the mouse is free */ if(!mlock) return; if(e.button===2){ if(typeof COMBAT!=='undefined') COMBAT.bUp(); K.guarding=false; } });
   cv.addEventListener('contextmenu',e=>e.preventDefault());
-  document.addEventListener('pointerlockchange',()=>{ mlock=document.pointerLockElement===cv; document.body.classList.toggle('mlook',mlock); if(!mlock){ K.guarding=false; if(typeof COMBAT!=='undefined'&&COMBAT.pl.bDown) COMBAT.bUp(); } });
+  document.addEventListener('pointerlockchange',()=>{ mlock=document.pointerLockElement===cv; document.body.classList.toggle('mlook',mlock); if(mlock){ wantLock=true; userFree=false; relockSaid=false; } else if(!autoFree) wantLock=false; autoFree=false; if(!mlock){ K.guarding=false; if(typeof COMBAT!=='undefined'&&COMBAT.pl.bDown) COMBAT.bUp(); } });
   addEventListener('mousemove',e=>{ if(!mlock||!L||L.custom) return; const m=MS(), dx=e.movementX||0, dy=e.movementY||0; if(Math.abs(dx)>300||Math.abs(dy)>300) return;   // (a jump some browsers send on lock)
     if(Math.abs(dx)>1) lookT=performance.now();
     yaw-=dx*0.0024*m.sens; pitch=Math.min(1.3,Math.max(PMIN(),pitch+dy*0.0019*m.sens*(m.inv?-1:1)));
     if(typeof COMBAT!=='undefined'&&COMBAT.lockTarget()){ const t=performance.now(); if(t-flickT>350) flick=0; flickT=t; flick+=dx; if(Math.abs(flick)>140){ COMBAT.switchLock(Math.sign(flick)); flick=0; flickT=t+250; } } });
-  const mouseFree=()=>{ if(mlock&&document.exitPointerLock) document.exitPointerLock(); };
+  const mouseFree=()=>{ if(mlock&&document.exitPointerLock){ autoFree=true; document.exitPointerLock(); } };
+  /* V417: the mouse let go for a door, a new place, a scene or a menu is taken back the moment the game is playable again —
+     a tester had to click the screen after every doorway. Only a lock the player let go of himself (Esc, G) stays free. If the
+     browser won't allow it without a click, a word says how. */
+  let wantLock=false, userFree=false, autoFree=false, relockT=0, relockSaid=false;
+  function relock(){ if(mlock||!wantLock||userFree||!lockable()||!cv.requestPointerLock) return; const n=performance.now(); if(n-relockT<700) return; relockT=n;
+    try{ const r=cv.requestPointerLock(); if(r&&r.catch) r.catch(()=>{ if(!relockSaid){ relockSaid=true; UI.toast('🖱 Click or press G to look with the mouse again',2200); } }); }catch(_){} }
   // two fingers on the screen: pinch to zoom (phones have no wheel)
   let pinch=0; cv.addEventListener('touchmove',e=>{ if(L.custom||e.touches.length!==2) { pinch=0; return; } const a=e.touches[0], b=e.touches[1], d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
     if(pinch){ const k=ps<1?GRAND_CAM:1; dist=Math.min(L.cam.max*k,Math.max(L.cam.min*k*0.6,dist*pinch/d)); } pinch=d; did=null; e.preventDefault(); },{passive:false});
@@ -335,7 +344,7 @@ const ENGINE=(function(){
       L.anim.forEach(fn=>fn(t,dt)); if(L.custom.camera) L.custom.camera(cam,dt);
       if(PETS3D) PETS3D.tick(dt,t,P,L);
       R.shadowMap.needsUpdate=true; R.render(L.scene,cam); requestAnimationFrame(frame); return; }
-    if(mlock&&!lockable()) mouseFree();
+    if(mlock&&!lockable()) mouseFree(); else if(!mlock&&wantLock) relock();
     if(holdT>0) holdT-=dt; const hold=holdT>0;   // ENGINE.hold(s): sat in a chair and the like — no walking, swinging or guarding
     /* V407: a fight stops for the fall, a scene, a kneel — but not for a rest: sitting (a bench, a campfire, a chair), lying down or
        fishing no longer freezes the demons round you (it had been a free, safe pause anywhere). A blow stands you up (combat.js). */
@@ -382,7 +391,7 @@ const ENGINE=(function(){
     if(typeof COMBAT!=='undefined'&&L.combat){ const tg=COMBAT.lockTarget(); if(tg&&!(convo||busy||paused||hold)){   // locked on: face the foe, and the camera swings round behind you to frame it (the look stick still nudges it)
         const want=Math.atan2(tg.x-P.x,tg.z-P.z); if(!COMBAT.pl.dashing){ let d=want-P.face; d=Math.atan2(Math.sin(d),Math.cos(d)); P.face+=d*Math.min(1,dt*14); }
         if(!lookV.y){ let dy=(want+Math.PI)-yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); yaw+=dy*Math.min(1,dt*5); } } }
-    if(fpOK()&&!(L.mounted&&L.mounted())&&!(L.driving&&L.driving())&&!(convo||busy||paused)&&!(typeof COMBAT!=='undefined'&&COMBAT.pl&&COMBAT.pl.dashing>0)){ let d=(yaw+Math.PI)-P.face; d=Math.atan2(Math.sin(d),Math.cos(d)); P.face+=d*Math.min(1,dt*18); }   /* V237: in first person he faces where you look */
+    if((fpOK()||keys.faceview&&!L.custom)&&!(L.mounted&&L.mounted())&&!(L.driving&&L.driving())&&!(convo||busy||paused)&&!(typeof COMBAT!=='undefined'&&COMBAT.pl&&COMBAT.pl.dashing>0)){ let d=(yaw+Math.PI)-P.face; d=Math.atan2(Math.sin(d),Math.cos(d)); P.face+=d*Math.min(1,dt*18); }   /* V237: in first person he faces where you look */
     K.fp=fpMix>0.5;
     // V330: in the water — swimming (the weapon put up, a splash going in, rings on the water round him); and never left in water
     //  too rough to swim: the current carries him back to where he last stood on land

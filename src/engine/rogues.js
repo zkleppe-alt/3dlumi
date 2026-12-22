@@ -110,7 +110,9 @@ function rogues(world,R,DD){
 
   // ── the doodles ──
   if(DD&&DD.at){ const loader=new THREE.TextureLoader();
-    DD.at.forEach(d0=>{ const spr=DD.spr[d0.kind]; if(!spr) return; const tex=loader.load(spr.src); tex.magFilter=THREE.NearestFilter; tex.minFilter=THREE.NearestFilter; tex.repeat.set(1/4,1);
+    DD.at.forEach(d0=>{ const spr=DD.spr[d0.kind]; if(!spr) return; const tex=loader.load(spr.src,t=>{ /* V417: how many empty pixel rows sit under each frame's feet — a doodle stood a hand's width
+        off the ground on them (a tester: "is he supposed to be floating?"), and bobbed up as he walked */ try{ const im=t.image, c=document.createElement('canvas'); c.width=im.width; c.height=im.height; const gx=c.getContext('2d'); gx.drawImage(im,0,0); const px=gx.getImageData(0,0,im.width,im.height).data, fw=im.width/4, fe=[];
+          for(let fi=0;fi<4;fi++){ let low=im.height-1; scan: for(let y=im.height-1;y>=0;y--) for(let x=Math.floor(fi*fw);x<Math.floor((fi+1)*fw);x++) if(px[(y*im.width+x)*4+3]>100){ low=y; break scan; } fe.push((im.height-1-low)/im.height); } f.fe=fe; }catch(e){} }); tex.magFilter=THREE.NearestFilter; tex.minFilter=THREE.NearestFilter; tex.repeat.set(1/4,1);
       const h=spr.fh/16*0.95, w=spr.fw/16*0.95, m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,transparent:true,alphaTest:0.4,side:THREE.DoubleSide}));
       const g=new THREE.Group(); m.position.y=h/2; g.add(m); world.scene.add(g); const sh=new THREE.Mesh(new THREE.CircleGeometry(0.32,12),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.18,depthWrite:false})); sh.rotation.x=-Math.PI/2; sh.position.y=0.02; g.add(sh);
       const f={g,x:d0.x+0.5,z:d0.y+0.5,y:0,who:'???',rest:0,still:true,lines:null,label:'Talk',ang:d0.ang,sp:d0.sp,wait:0,stare:0,frame:0,ft:0,tex,m};
@@ -123,6 +125,6 @@ function rogues(world,R,DD){
           if(world.walkTile(Math.floor(d.x),Math.floor(nz))&&world.T(Math.floor(d.x),Math.floor(nz))!==39&&world.T(Math.floor(d.x),Math.floor(nz))!==40) d.z=nz; else bump=true;
           if(bump) d.ang+=Math.PI*(0.5+Math.random()); moving=d.x!==ox||d.z!==oz; if(Math.abs(Math.cos(d.ang))>0.05) d.flip=Math.cos(d.ang)<0; }
         if(moving){ d.ft+=dt; if(d.ft>0.2){ d.ft=0; d.frame=(d.frame+1)%4; } } else d.frame=0;
-        d.tex.offset.x=d.frame/4; d.m.scale.x=d.flip?-1:1; d.g.position.set(d.x,world.ground(d.x,d.z),d.z); d.g.rotation.y=Math.atan2(cam.position.x-d.x,cam.position.z-d.z); d.g.scale.setScalar(VIEWMODE.ps(world)<1?0.6:1); }); }); }
+        d.tex.offset.x=d.frame/4; d.m.position.y=d.m.geometry.parameters.height*(0.5-(d.fe?d.fe[d.frame]:0)); d.m.scale.x=d.flip?-1:1; d.g.position.set(d.x,world.ground(d.x,d.z),d.z); d.g.rotation.y=Math.atan2(cam.position.x-d.x,cam.position.z-d.z); d.g.scale.setScalar(VIEWMODE.ps(world)<1?0.6:1); }); }); }
   return rg;
 }

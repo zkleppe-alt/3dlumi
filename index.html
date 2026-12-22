@@ -7,7 +7,7 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* V229: an installable web app — play offline, in its own window (sw.js); only where it is served over the web.
    V282: installed (its own window), it keeps the version you have until you choose to update, like the desktop launcher. */
-window.KLK_VER='V416';
+window.KLK_VER='V417';
 try{ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search))) addEventListener('load',async()=>{
   try{ const reg=await navigator.serviceWorker.register('sw.js'); const app=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
     if(!app) return; await navigator.serviceWorker.ready; const sw=navigator.serviceWorker.controller||reg.active; if(!sw) return; sw.postMessage({pin:true});
@@ -2347,6 +2347,8 @@ const KEYS=(function(){
     {id:'left',label:'◀ Left',canon:'a',def:['a','arrowleft'],grp:'Move'}, {id:'right',label:'▶ Right',canon:'d',def:['d','arrowright'],grp:'Move'},
     {id:'turnl',label:'↺ Turn the view left',canon:'turnl',def:[',',null],grp:'Move'}, {id:'turnr',label:'↻ Turn the view right',canon:'turnr',def:['.',null],grp:'Move'},
     {id:'jump',label:'⤴ Jump',canon:'jump',def:['space',null],grp:'Move'},
+    {id:'faceview',label:'🧭 Face the view, hold (walk and strafe facing where you look)',canon:'faceview',def:['t',null],grp:'Move'},   // V417
+    {id:'mlook',label:'🖱 Mouse look on / off',canon:'mlook',def:['g',null],grp:'Move'},   // V417
     {id:'sprint',label:'🏃 Sprint on / off',canon:'sprint',def:['v',null],grp:'Move'}, {id:'crouch',label:'🦶 Crouch on / off (creep, unseen)',canon:'crouch',def:['x',null],grp:'Move'},
     {id:'dodge',label:'💨 Dodge roll (the way you are moving)',canon:'dodge',def:['alt','c'],grp:'Fight'},
     {id:'act',label:'Ⓐ Talk · open · next line',canon:'e',def:['e','enter'],grp:'Act'}, {id:'strike',label:'⚔ Swing (or left click)',canon:' ',def:['j',null],grp:'Fight'},
@@ -2383,7 +2385,7 @@ const KEYS=(function(){
     let grp=''; ACTIONS.forEach(a=>{ if(a.grp!==grp){ grp=a.grp; h+=`<div class="gm-sec">${grp}</div>`; }
       h+=`<div class="gm-item" style="display:flex;gap:6px;align-items:center"><span style="flex:1">${UI.esc(a.label)}</span>`+[0,1].map(i=>{ const on=listen&&listen.id===a.id&&listen.slot===i;
         return `<button class="gm-item ${on?'worn':''}" style="width:84px;justify-content:center;margin:0" data-act="k:${a.id}:${i}">${on?'press…':UI.esc(name(binds[a.id][i]))}</button>`; }).join('')+'</div>'; });
-    h+=`<div class="gm-sec">Mouse</div><p class="gm-hint">Click the game to steer the view with the mouse (Esc frees the cursor). Left click swings, hold right click to guard, middle click locks on; scroll to zoom.</p>`
+    h+=`<div class="gm-sec">Mouse</div><p class="gm-hint">Click the game (or press G) to steer the view with the mouse; G or Esc frees the cursor, and after a door or a new place it is taken back by itself. Hold T to face where you look. Left click swings, hold right click to guard, middle click locks on; scroll to zoom.</p>`
       +`<div class="gm-item" style="display:flex;gap:6px;align-items:center"><span style="flex:1">Look speed</span><button class="gm-item" style="width:44px;justify-content:center;margin:0" data-act="ms:-">−</button><b style="width:44px;text-align:center">${mouse.sens.toFixed(1)}×</b><button class="gm-item" style="width:44px;justify-content:center;margin:0" data-act="ms:+">+</button></div>`
       +`<button class="gm-item ${mouse.inv?'worn':''}" data-act="inv"><span>Invert up and down</span><i>${mouse.inv?'on':'off'}</i></button>`;
     h+=`<div class="gm-sec">Controller</div><p class="gm-hint">Plug in a controller (Xbox, PlayStation, Switch Pro, 8BitDo…) and press any button. Left stick walks · right stick turns the view · (defaults) Ⓐ talk / next line (or jump, when there's nothing to talk to) · Ⓑ dodge roll · Ⓧ or RT swing (hold to charge) · Ⓨ talk / open · LB or LT guard · RB or R3 lock on · L3 or ✚↓ mount · ✚↑ potion · ✚← surface · Start menu. In menus: stick or ✚ to move, Ⓐ to choose, Ⓑ to go back.</p>`;
@@ -5227,6 +5229,9 @@ const ENGINE=(function(){
     if(UI.open) return;
     if(L&&L.custom){ const b=keyBtn[k]; if(b){ held[b]=true; pressed[b]=true; e.preventDefault(); } return; }
     if(keyBtn[k]==='B'&&L&&L.combat){ COMBAT.bDown(); e.preventDefault(); return; }
+    /* V417: G frees the mouse or takes it back for looking; the browser takes a key press as leave to grab it again */
+    if(k==='mlook'){ e.preventDefault(); if(mlock){ wantLock=false; userFree=true; if(document.exitPointerLock) document.exitPointerLock(); UI.toast('🖱 Mouse free — G or a click to look with it again',1800); } else if(lockable()&&cv.requestPointerLock){ wantLock=true; try{ const r=cv.requestPointerLock(); if(r&&r.catch) r.catch(()=>{}); }catch(_){} } return; }
+    if(k==='faceview'){ e.preventDefault(); return; }
     if(k==='jump'){ e.preventDefault(); jump(); return; }
     if(k==='sprint'||k==='crouch'){ e.preventDefault(); if(!e.repeat) PACE.toggle(k); return; }
     if(k==='dodge'){ e.preventDefault(); if(L&&L.combat&&!convo&&!busy) COMBAT.dodge(moveDir()); return; }
@@ -5362,12 +5367,18 @@ const ENGINE=(function(){
     else if(e.button===1){ if(L&&L.combat) COMBAT.toggleLock(); } });
   addEventListener('mouseup',e=>{ if(e.button===0&&typeof COMBAT!=='undefined') COMBAT.chargeRelease(); if(e.button===2) K.guarding=false;   /* V407: even once the mouse is free */ if(!mlock) return; if(e.button===2){ if(typeof COMBAT!=='undefined') COMBAT.bUp(); K.guarding=false; } });
   cv.addEventListener('contextmenu',e=>e.preventDefault());
-  document.addEventListener('pointerlockchange',()=>{ mlock=document.pointerLockElement===cv; document.body.classList.toggle('mlook',mlock); if(!mlock){ K.guarding=false; if(typeof COMBAT!=='undefined'&&COMBAT.pl.bDown) COMBAT.bUp(); } });
+  document.addEventListener('pointerlockchange',()=>{ mlock=document.pointerLockElement===cv; document.body.classList.toggle('mlook',mlock); if(mlock){ wantLock=true; userFree=false; relockSaid=false; } else if(!autoFree) wantLock=false; autoFree=false; if(!mlock){ K.guarding=false; if(typeof COMBAT!=='undefined'&&COMBAT.pl.bDown) COMBAT.bUp(); } });
   addEventListener('mousemove',e=>{ if(!mlock||!L||L.custom) return; const m=MS(), dx=e.movementX||0, dy=e.movementY||0; if(Math.abs(dx)>300||Math.abs(dy)>300) return;   // (a jump some browsers send on lock)
     if(Math.abs(dx)>1) lookT=performance.now();
     yaw-=dx*0.0024*m.sens; pitch=Math.min(1.3,Math.max(PMIN(),pitch+dy*0.0019*m.sens*(m.inv?-1:1)));
     if(typeof COMBAT!=='undefined'&&COMBAT.lockTarget()){ const t=performance.now(); if(t-flickT>350) flick=0; flickT=t; flick+=dx; if(Math.abs(flick)>140){ COMBAT.switchLock(Math.sign(flick)); flick=0; flickT=t+250; } } });
-  const mouseFree=()=>{ if(mlock&&document.exitPointerLock) document.exitPointerLock(); };
+  const mouseFree=()=>{ if(mlock&&document.exitPointerLock){ autoFree=true; document.exitPointerLock(); } };
+  /* V417: the mouse let go for a door, a new place, a scene or a menu is taken back the moment the game is playable again —
+     a tester had to click the screen after every doorway. Only a lock the player let go of himself (Esc, G) stays free. If the
+     browser won't allow it without a click, a word says how. */
+  let wantLock=false, userFree=false, autoFree=false, relockT=0, relockSaid=false;
+  function relock(){ if(mlock||!wantLock||userFree||!lockable()||!cv.requestPointerLock) return; const n=performance.now(); if(n-relockT<700) return; relockT=n;
+    try{ const r=cv.requestPointerLock(); if(r&&r.catch) r.catch(()=>{ if(!relockSaid){ relockSaid=true; UI.toast('🖱 Click or press G to look with the mouse again',2200); } }); }catch(_){} }
   // two fingers on the screen: pinch to zoom (phones have no wheel)
   let pinch=0; cv.addEventListener('touchmove',e=>{ if(L.custom||e.touches.length!==2) { pinch=0; return; } const a=e.touches[0], b=e.touches[1], d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
     if(pinch){ const k=ps<1?GRAND_CAM:1; dist=Math.min(L.cam.max*k,Math.max(L.cam.min*k*0.6,dist*pinch/d)); } pinch=d; did=null; e.preventDefault(); },{passive:false});
@@ -5417,7 +5428,7 @@ const ENGINE=(function(){
       L.anim.forEach(fn=>fn(t,dt)); if(L.custom.camera) L.custom.camera(cam,dt);
       if(PETS3D) PETS3D.tick(dt,t,P,L);
       R.shadowMap.needsUpdate=true; R.render(L.scene,cam); requestAnimationFrame(frame); return; }
-    if(mlock&&!lockable()) mouseFree();
+    if(mlock&&!lockable()) mouseFree(); else if(!mlock&&wantLock) relock();
     if(holdT>0) holdT-=dt; const hold=holdT>0;   // ENGINE.hold(s): sat in a chair and the like — no walking, swinging or guarding
     /* V407: a fight stops for the fall, a scene, a kneel — but not for a rest: sitting (a bench, a campfire, a chair), lying down or
        fishing no longer freezes the demons round you (it had been a free, safe pause anywhere). A blow stands you up (combat.js). */
@@ -5464,7 +5475,7 @@ const ENGINE=(function(){
     if(typeof COMBAT!=='undefined'&&L.combat){ const tg=COMBAT.lockTarget(); if(tg&&!(convo||busy||paused||hold)){   // locked on: face the foe, and the camera swings round behind you to frame it (the look stick still nudges it)
         const want=Math.atan2(tg.x-P.x,tg.z-P.z); if(!COMBAT.pl.dashing){ let d=want-P.face; d=Math.atan2(Math.sin(d),Math.cos(d)); P.face+=d*Math.min(1,dt*14); }
         if(!lookV.y){ let dy=(want+Math.PI)-yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); yaw+=dy*Math.min(1,dt*5); } } }
-    if(fpOK()&&!(L.mounted&&L.mounted())&&!(L.driving&&L.driving())&&!(convo||busy||paused)&&!(typeof COMBAT!=='undefined'&&COMBAT.pl&&COMBAT.pl.dashing>0)){ let d=(yaw+Math.PI)-P.face; d=Math.atan2(Math.sin(d),Math.cos(d)); P.face+=d*Math.min(1,dt*18); }   /* V237: in first person he faces where you look */
+    if((fpOK()||keys.faceview&&!L.custom)&&!(L.mounted&&L.mounted())&&!(L.driving&&L.driving())&&!(convo||busy||paused)&&!(typeof COMBAT!=='undefined'&&COMBAT.pl&&COMBAT.pl.dashing>0)){ let d=(yaw+Math.PI)-P.face; d=Math.atan2(Math.sin(d),Math.cos(d)); P.face+=d*Math.min(1,dt*18); }   /* V237: in first person he faces where you look */
     K.fp=fpMix>0.5;
     // V330: in the water — swimming (the weapon put up, a splash going in, rings on the water round him); and never left in water
     //  too rough to swim: the current carries him back to where he last stood on land
@@ -28688,7 +28699,9 @@ function rogues(world,R,DD){
 
   // ── the doodles ──
   if(DD&&DD.at){ const loader=new THREE.TextureLoader();
-    DD.at.forEach(d0=>{ const spr=DD.spr[d0.kind]; if(!spr) return; const tex=loader.load(spr.src); tex.magFilter=THREE.NearestFilter; tex.minFilter=THREE.NearestFilter; tex.repeat.set(1/4,1);
+    DD.at.forEach(d0=>{ const spr=DD.spr[d0.kind]; if(!spr) return; const tex=loader.load(spr.src,t=>{ /* V417: how many empty pixel rows sit under each frame's feet — a doodle stood a hand's width
+        off the ground on them (a tester: "is he supposed to be floating?"), and bobbed up as he walked */ try{ const im=t.image, c=document.createElement('canvas'); c.width=im.width; c.height=im.height; const gx=c.getContext('2d'); gx.drawImage(im,0,0); const px=gx.getImageData(0,0,im.width,im.height).data, fw=im.width/4, fe=[];
+          for(let fi=0;fi<4;fi++){ let low=im.height-1; scan: for(let y=im.height-1;y>=0;y--) for(let x=Math.floor(fi*fw);x<Math.floor((fi+1)*fw);x++) if(px[(y*im.width+x)*4+3]>100){ low=y; break scan; } fe.push((im.height-1-low)/im.height); } f.fe=fe; }catch(e){} }); tex.magFilter=THREE.NearestFilter; tex.minFilter=THREE.NearestFilter; tex.repeat.set(1/4,1);
       const h=spr.fh/16*0.95, w=spr.fw/16*0.95, m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,transparent:true,alphaTest:0.4,side:THREE.DoubleSide}));
       const g=new THREE.Group(); m.position.y=h/2; g.add(m); world.scene.add(g); const sh=new THREE.Mesh(new THREE.CircleGeometry(0.32,12),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.18,depthWrite:false})); sh.rotation.x=-Math.PI/2; sh.position.y=0.02; g.add(sh);
       const f={g,x:d0.x+0.5,z:d0.y+0.5,y:0,who:'???',rest:0,still:true,lines:null,label:'Talk',ang:d0.ang,sp:d0.sp,wait:0,stare:0,frame:0,ft:0,tex,m};
@@ -28701,7 +28714,7 @@ function rogues(world,R,DD){
           if(world.walkTile(Math.floor(d.x),Math.floor(nz))&&world.T(Math.floor(d.x),Math.floor(nz))!==39&&world.T(Math.floor(d.x),Math.floor(nz))!==40) d.z=nz; else bump=true;
           if(bump) d.ang+=Math.PI*(0.5+Math.random()); moving=d.x!==ox||d.z!==oz; if(Math.abs(Math.cos(d.ang))>0.05) d.flip=Math.cos(d.ang)<0; }
         if(moving){ d.ft+=dt; if(d.ft>0.2){ d.ft=0; d.frame=(d.frame+1)%4; } } else d.frame=0;
-        d.tex.offset.x=d.frame/4; d.m.scale.x=d.flip?-1:1; d.g.position.set(d.x,world.ground(d.x,d.z),d.z); d.g.rotation.y=Math.atan2(cam.position.x-d.x,cam.position.z-d.z); d.g.scale.setScalar(VIEWMODE.ps(world)<1?0.6:1); }); }); }
+        d.tex.offset.x=d.frame/4; d.m.position.y=d.m.geometry.parameters.height*(0.5-(d.fe?d.fe[d.frame]:0)); d.m.scale.x=d.flip?-1:1; d.g.position.set(d.x,world.ground(d.x,d.z),d.z); d.g.rotation.y=Math.atan2(cam.position.x-d.x,cam.position.z-d.z); d.g.scale.setScalar(VIEWMODE.ps(world)<1?0.6:1); }); }); }
   return rg;
 }
 

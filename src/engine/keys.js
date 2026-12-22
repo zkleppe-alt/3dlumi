@@ -11,6 +11,8 @@ const KEYS=(function(){
     {id:'left',label:'◀ Left',canon:'a',def:['a','arrowleft'],grp:'Move'}, {id:'right',label:'▶ Right',canon:'d',def:['d','arrowright'],grp:'Move'},
     {id:'turnl',label:'↺ Turn the view left',canon:'turnl',def:[',',null],grp:'Move'}, {id:'turnr',label:'↻ Turn the view right',canon:'turnr',def:['.',null],grp:'Move'},
     {id:'jump',label:'⤴ Jump',canon:'jump',def:['space',null],grp:'Move'},
+    {id:'faceview',label:'🧭 Face the view, hold (walk and strafe facing where you look)',canon:'faceview',def:['t',null],grp:'Move'},   // V417
+    {id:'mlook',label:'🖱 Mouse look on / off',canon:'mlook',def:['g',null],grp:'Move'},   // V417
     {id:'sprint',label:'🏃 Sprint on / off',canon:'sprint',def:['v',null],grp:'Move'}, {id:'crouch',label:'🦶 Crouch on / off (creep, unseen)',canon:'crouch',def:['x',null],grp:'Move'},
     {id:'dodge',label:'💨 Dodge roll (the way you are moving)',canon:'dodge',def:['alt','c'],grp:'Fight'},
     {id:'act',label:'Ⓐ Talk · open · next line',canon:'e',def:['e','enter'],grp:'Act'}, {id:'strike',label:'⚔ Swing (or left click)',canon:' ',def:['j',null],grp:'Fight'},
@@ -47,7 +49,7 @@ const KEYS=(function(){
     let grp=''; ACTIONS.forEach(a=>{ if(a.grp!==grp){ grp=a.grp; h+=`<div class="gm-sec">${grp}</div>`; }
       h+=`<div class="gm-item" style="display:flex;gap:6px;align-items:center"><span style="flex:1">${UI.esc(a.label)}</span>`+[0,1].map(i=>{ const on=listen&&listen.id===a.id&&listen.slot===i;
         return `<button class="gm-item ${on?'worn':''}" style="width:84px;justify-content:center;margin:0" data-act="k:${a.id}:${i}">${on?'press…':UI.esc(name(binds[a.id][i]))}</button>`; }).join('')+'</div>'; });
-    h+=`<div class="gm-sec">Mouse</div><p class="gm-hint">Click the game to steer the view with the mouse (Esc frees the cursor). Left click swings, hold right click to guard, middle click locks on; scroll to zoom.</p>`
+    h+=`<div class="gm-sec">Mouse</div><p class="gm-hint">Click the game (or press G) to steer the view with the mouse; G or Esc frees the cursor, and after a door or a new place it is taken back by itself. Hold T to face where you look. Left click swings, hold right click to guard, middle click locks on; scroll to zoom.</p>`
       +`<div class="gm-item" style="display:flex;gap:6px;align-items:center"><span style="flex:1">Look speed</span><button class="gm-item" style="width:44px;justify-content:center;margin:0" data-act="ms:-">−</button><b style="width:44px;text-align:center">${mouse.sens.toFixed(1)}×</b><button class="gm-item" style="width:44px;justify-content:center;margin:0" data-act="ms:+">+</button></div>`
       +`<button class="gm-item ${mouse.inv?'worn':''}" data-act="inv"><span>Invert up and down</span><i>${mouse.inv?'on':'off'}</i></button>`;
     h+=`<div class="gm-sec">Controller</div><p class="gm-hint">Plug in a controller (Xbox, PlayStation, Switch Pro, 8BitDo…) and press any button. Left stick walks · right stick turns the view · (defaults) Ⓐ talk / next line (or jump, when there's nothing to talk to) · Ⓑ dodge roll · Ⓧ or RT swing (hold to charge) · Ⓨ talk / open · LB or LT guard · RB or R3 lock on · L3 or ✚↓ mount · ✚↑ potion · ✚← surface · Start menu. In menus: stick or ✚ to move, Ⓐ to choose, Ⓑ to go back.</p>`;
