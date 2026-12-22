@@ -1,5 +1,14 @@
 [
  {
+  "v": "V418",
+  "date": "2026-12-22",
+  "title": "Smoother roads across the realm",
+  "notes": [
+   "Roads are smoothed once the whole land is shaped. The last steep steps, such as the knee-high one on the river road below Dusthaven, are now gentle ramps.",
+   "Steep spots on roads across the realm went from 49 to 11, and the worst left is a gentle rise."
+  ]
+ },
+ {
   "v": "V417",
   "date": "2026-12-22",
   "title": "The mouse stays with you, and a key to face the view",

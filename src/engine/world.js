@@ -1080,6 +1080,15 @@ function buildWorld(WD,opt){
     if(!opt.land&&typeof WESTRIVER!=='undefined'&&WESTRIVER.shape) WESTRIVER.shape({U,GR,DD,R1,W,H,T});   // V375: the West River's banks — cut earth banks, the gorge's cliffs, the rocky rapids
     if(!opt.land&&typeof CRYSTALRIVER!=='undefined'&&CRYSTALRIVER.shape) CRYSTALRIVER.shape({U,GR,DD,R1,W,H,T});   // V376: the Crystal River's ravine and basalt banks
     if(!opt.land&&typeof LAKESHORE!=='undefined'&&LAKESHORE.shape) LAKESHORE.shape({U,GR,DD,R1,W,H,T});   // V377: the North Water's cliffs, and the Isle of Quiet's hill
+    /* V418: LAST, THE ROADS EVENED. After the wilds, the towns and the rivers have each shaped the land, a road could still meet a
+       step where two of them met (a knee-high one on the coast road west of Dusthaven, at 255,143). Each road corner, outside
+       held ground, is eased toward what its road neighbours allow (a rise of 0.42 a tile), a few passes each way: the road
+       becomes a ramp, and the land beside it keeps its own shape (a bank where they part). */
+    if(!opt.land){ const RT=(x,y)=>{ for(const [a,b] of [[0,0],[-1,0],[0,-1],[-1,-1]]){ const t=T(x+a,y+b); if(t===2) return true; } return false; };
+      const RV=new Uint8Array((W+1)*(H+1)); for(let y=1;y<H;y++) for(let x=1;x<W;x++){ const v=y*R1+x; if(DD[v]>0&&RT(x,y)) RV[v]=1; }
+      const G=0.42, relax=(x,y)=>{ const v=y*R1+x; if(!RV[v]) return; let lo=-1e9, hi=1e9, n=0; for(const d of [1,-1,R1,-R1]){ const u=v+d; if(!RV[u]) continue; n++; lo=Math.max(lo,U[u]-G); hi=Math.min(hi,U[u]+G); } if(!n) return;
+        const tg=lo>hi?(lo+hi)/2:Math.min(hi,Math.max(lo,U[v])); U[v]+=(tg-U[v])*0.7; };
+      for(let pass=0;pass<8;pass++){ if(pass%2===0){ for(let y=1;y<H;y++) for(let x=1;x<W;x++) relax(x,y); } else { for(let y=H-1;y>0;y--) for(let x=W-1;x>0;x--) relax(x,y); } } }
     return U; })();
   const roll0=(fx,fz)=>{ if(!ROLL) return 0; const x=Math.floor(fx), y=Math.floor(fz); if(x<0||y<0||x>=W||y>=H) return 0; const u=fx-x, v=fz-y, r=W+1;
     return (ROLL[y*r+x]*(1-u)+ROLL[y*r+x+1]*u)*(1-v)+(ROLL[(y+1)*r+x]*(1-u)+ROLL[(y+1)*r+x+1]*u)*v; };
